@@ -7,8 +7,8 @@ use axum::http::{HeaderValue, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
 use omb_backend::cloud_send::chats::{self, Roster};
-use omb_backend::cloud_send::files;
 use omb_backend::cloud_send::{bodies, transcript::stored_name};
+use omb_backend::cloud_send::{file_writes, files};
 use omb_backend::js_data;
 use omb_backend::registry::{Part, ReadError, read_leased_part};
 use rusqlite::{Connection, TransactionBehavior};
@@ -144,7 +144,7 @@ pub(super) async fn serve(
         "/changes" if get => unserved(),
         "/changes" => not_allowed(),
         "/files" if get => files_route(&reads, &uri).await,
-        "/files" if post => owner_only(&caller, "Only My Cloud's owner can move files into it."),
+        "/files" if post => files_post(&reads, &uri, &caller, body).await,
         "/scope" | "/home" if post => unserved(),
         "/scope" | "/home" | "/files" => not_allowed(),
         "/kind" if get || method == Method::DELETE => unserved(),
@@ -632,4 +632,97 @@ async fn freeze_route(
         }
         Err(_) => super::move_freeze::unavailable(),
     }
+}
+
+const FILES_SHAPE: &str = "send ?path, size, sha256, offset and mode";
+
+async fn files_post(reads: &Reads, uri: &Uri, caller: &Caller, body: Body) -> Response {
+    if !caller.owner {
+        return say(
+            StatusCode::FORBIDDEN,
+            "Only My Cloud's owner can move files into it.",
+        );
+    }
+    let last: std::collections::HashMap<String, String> =
+        url::form_urlencoded::parse(uri.query().unwrap_or("").as_bytes())
+            .map(|(name, value)| (name.into_owned(), value.into_owned()))
+            .collect();
+    let Some(put) = bodies::put(&last) else {
+        return say(StatusCode::BAD_REQUEST, FILES_SHAPE);
+    };
+    let Some(permit) = reads.asset_slots.acquire().await else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    let found = async {
+        let (bots, _, _) = roster(reads).await?;
+        let lease = reads.lease.clone().lock_owned().await;
+        let root = tokio::task::spawn_blocking(move || lease.open_root())
+            .await
+            .map_err(io::Error::other)??;
+        Ok::<_, io::Error>((bots, root))
+    }
+    .await;
+    let (bots, root) = match found {
+        Ok(found) => found,
+        Err(cause) => return io_failed("files", &cause),
+    };
+    let bot = file_writes::bot_of(&put.path)
+        .and_then(|id| bots.iter().find(|record| record["id"] == id))
+        .cloned();
+    let returning = bot
+        .as_ref()
+        .filter(|record| record["movedTo"]["back"] == true)
+        .and_then(|record| record["movedTo"]["at"].as_u64())
+        .map(|at| (record_id(bot.as_ref()), at.to_string()));
+    let (put, root) = (std::sync::Arc::new(put), std::sync::Arc::new(root));
+    let begun = {
+        let (put, root, here) = (put.clone(), root.clone(), bot.is_some());
+        tokio::task::spawn_blocking(move || file_writes::start(&root, &put, here)).await
+    };
+    let held = match begun {
+        Ok(Ok(file_writes::Start::Take(held))) => held,
+        Ok(Ok(file_writes::Start::Answer(done))) => return put_answer(done),
+        Ok(Err(cause)) => return io_failed("files", &cause),
+        Err(_) => return put_failed(),
+    };
+    let Some(limit) = file_writes::limit(&put, held) else {
+        return put_answer(file_writes::too_long(held));
+    };
+    let Ok(bytes) = to_bytes(body, limit).await else {
+        return put_answer(file_writes::too_long(held));
+    };
+    let result = tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        let again = returning
+            .as_ref()
+            .map(|(bot, at)| (bot.as_str(), at.as_str()));
+        file_writes::take(&root, &put, &bytes, held, again)
+    })
+    .await;
+    match result {
+        Ok(Ok(done)) => put_answer(done),
+        Ok(Err(cause)) => io_failed("files", &cause),
+        Err(_) => put_failed(),
+    }
+}
+
+fn record_id(record: Option<&Value>) -> String {
+    record
+        .and_then(|record| record["id"].as_str())
+        .unwrap_or_default()
+        .to_owned()
+}
+
+fn put_answer(done: file_writes::Answer) -> Response {
+    answer(
+        StatusCode::from_u16(done.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+        done.body,
+    )
+}
+
+fn put_failed() -> Response {
+    say(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "Could not write this computer's files.",
+    )
 }

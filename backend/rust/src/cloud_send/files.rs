@@ -59,7 +59,7 @@ fn names(root: &File, relative: &str) -> io::Result<Option<Vec<String>>> {
     Ok(Some(names))
 }
 
-fn sha256_of(root: &File, path: &str) -> io::Result<String> {
+pub(super) fn sha256_of(root: &File, path: &str) -> io::Result<String> {
     let mut file = File::from(openat(
         root,
         path,

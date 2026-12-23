@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { copyFileSync } from "node:fs";
-import { copyFile, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { copyFileSync, cpSync } from "node:fs";
+import { copyFile, cp, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -21,6 +21,8 @@ export const CLOUD = { id: "my-cloud", name: "My Cloud" };
 export const LAPTOP = { id: "computer-laptop", name: "Laptop" };
 export const ACME = { id: "team-acme", name: "Acme" };
 const run = promisify(execFile);
+const FILE_TREES = ["workspaces", "task-workspaces", "tmp", "move-back-kept"];
+const copyTrees = (from, to) => Promise.all(FILE_TREES.map((name) => cp(join(from, name), join(to, name), { recursive: true, verbatimSymlinks: true }).catch((error) => { if (error.code !== "ENOENT") throw error; })));
 const AUTOMATION_FILES = ["bot-arrivals.json", "routines.json", "routines-events.json", "webhooks.json", "webhooks-events.json", "app-triggers.json", "app-triggers-events.json", "waits.json", "waits-events.json", "moved.json"];
 
 const TIME_KEYS = new Set(["at", "lapseAt", "hold"]);
@@ -107,6 +109,7 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
         Object.assign(nodeConfig, settings);
         copyVerificationWorkspace(source, copy);
         copyFileSync(join(source, "environment-id"), join(copy, "environment-id"));
+        for (const name of FILE_TREES) { try { cpSync(join(source, name), join(copy, name), { recursive: true, verbatimSymlinks: true }); } catch (error) { if (error.code !== "ENOENT") throw error; } }
         for (const name of nodeFiles ? AUTOMATION_FILES : []) {
           try { copyFileSync(join(source, name), join(copy, name)); } catch (error) { if (error.code !== "ENOENT") throw error; }
         }
@@ -188,6 +191,7 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
     for (const name of ["bots.json", "groups.json", "registry.db", "data-format.json", "messages.db", "registry.generation", "registry.db-wal", "messages.db-wal", "bot-arrivals.json", "config.json", ...AUTOMATION_FILES]) {
       await copyFile(join(nodeDir, name), join(crossRoot, name)).catch((error) => { if (error.code !== "ENOENT") throw error; });
     }
+    await copyTrees(nodeDir, crossRoot);
     await copyFile(join(root, "config.json"), join(crossRoot, "config.json"));
     await copyFile(join(root, "environment-id"), join(crossRoot, "environment-id"));
     await boot(root, crossRoot);

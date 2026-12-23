@@ -56,3 +56,21 @@ Tested by `backend/rust/tests/differential/move-freeze.test.mjs` (formats 2 and 
 * `green-mobile-standalone.log`: 15 tests, 13 pass, 2 fail (`paired` and the typed-code standalone session; `paired`'s parent is expected).
 * `green-cargo-*.log`: `cargo test --bin omb-backend` 296 pass, 1 ignored; `--lib` 264 pass, 4 ignored; `write_routes`, `outside_json`, `bot_move_files` pass; run under
   `verification/with-upstream.mjs`. Formatting and clippy `-D warnings` on the default, `--all-features` and `--no-default-features` targets: clean.
+
+## Slice 2: `POST /api/cloud-send/files`
+
+Tested by `move-files-write.test.mjs` (formats 2 and 3, against pinned Node, each caller of the matrix; Rust's unit tests in `src/cloud_send/file_writes.rs`).
+
+* Parts by offset into `tmp/move-files/<sha256>-<size>.partial`, opened without following a link and without waiting on a pipe, every folder opened from the data folder one step at a time, none a link.
+  Wrong offset: 409 `{ received }`; a part longer than the smaller of 8 MiB and what is missing: 413; whole but wrong hash: 422 and the partial removed; whole: placed.
+  A file already there is 409 unless it has the same hash (201 `stored: false`) or the move names it with `mode=replace` and `expect=<its hash>`; a bot coming back has the old file set aside under
+  `move-back-kept/<bot>-<at>/…`. A file lands whole or not at all (linked into place from the partial, never written in place); a hang-up part way keeps nothing of the part.
+* Only the owner: a phone or a member gets Node's 403. A path that is not a bot's file, a bot not on this server, a secret-class name: Node's refusals.
+* Restart between parts goes on from the bytes kept; each of Node and Rust finishes a file the other began.
+* The query is parsed by `cloud_send::bodies::put` (JavaScript's number reading: `0x10`, blanks, empty is 0; at most 2^53-1), with a fuzz target.
+* Harness: `cross()` and the Node boot now copy `workspaces`, `task-workspaces`, `tmp` and `move-back-kept`. `desktop-readiness` and `cloud-send-gate` list the route as served.
+
+Evidence: `red-files-write.log` (22 tests, 0 pass on the earlier binary), `green-move-s2.log` (209 of 209: move-freeze, move-files-write, cloud-send-*, bot-move-*, desktop-readiness),
+`defect-files-overwrite.log` (a file in the way unlinked: 10 fail, in the conflict, bad path, link and restart tests, both formats), `defect-files-follow-links.log` (folders opened following links: 6 fail, the link and restart tests).
+`green-conversation-writes-s2.log` and `green-mobile-standalone-s2.log` are the same 104/2/3 and 13/2 as before this slice; `green-cargo-*-s2.log` the cargo tests.
+Left over: no fixture fills the disk, so "disk full" is untested; a hang-up is tested, a `kill -9` between parts is the restart test's.

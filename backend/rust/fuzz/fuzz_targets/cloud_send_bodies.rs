@@ -1,7 +1,7 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use omb_backend::cloud_send::bodies::{VERIFY_IDS, names, verify};
+use omb_backend::cloud_send::bodies::{VERIFY_IDS, names, put, verify};
 use omb_backend::cloud_send::transcript::{attached_paths, row_names, stored_name};
 use omb_backend::json_input;
 
@@ -20,6 +20,15 @@ fuzz_target!(|data: &[u8]| {
         }
     }
     if let Ok(text) = std::str::from_utf8(data) {
+        let query: std::collections::HashMap<String, String> = text
+            .split('&')
+            .filter_map(|pair| pair.split_once('='))
+            .map(|(name, value)| (name.to_owned(), value.to_owned()))
+            .collect();
+        if let Some(part) = put(&query) {
+            assert!(part.size <= (1 << 53) - 1 && part.offset <= (1 << 53) - 1);
+            assert!(part.sha256.len() == 64 && part.path.chars().count() <= 4096);
+        }
         let _ = attached_paths(text);
     }
 });
