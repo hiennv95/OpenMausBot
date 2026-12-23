@@ -3,6 +3,7 @@ use super::{
     folder::{DIR, SelectionError, read, selected_dir},
     projection, template_files,
 };
+use crate::workspace::bot_profile::history;
 use crate::{
     botmrr::{self, InstallTemplate, ManifestKind},
     protocol,
@@ -376,6 +377,7 @@ pub(super) async fn install(State(writes): State<ShareWrites>, request: Request)
             let rooms = rooms.into_iter().map(|room| projection::project_group(room, &bots))
                 .collect::<io::Result<Vec<_>>>()?;
             let mut targets: Vec<template_files::SkillTarget<'_>> = Vec::new();
+            let mut seeds: Vec<template_files::SeedTarget<'_>> = Vec::new();
             for (index, _) in agent_keys.iter().enumerate() {
                 let Some(bot) = bots.get(index) else {
                     continue;
@@ -383,6 +385,9 @@ pub(super) async fn install(State(writes): State<ShareWrites>, request: Request)
                 let Some(bot_id) = bot["id"].as_str() else {
                     continue;
                 };
+                if let Some(memory) = template.agent_memory(index) {
+                    seeds.push(template_files::SeedTarget { bot_id, memory });
+                }
                 for name in template.agent_skill_names(index) {
                     if let Some(skill) = template.skills().iter().find(|skill| skill.name == name) {
                         targets.push(template_files::SkillTarget { bot_id, skill });
@@ -416,7 +421,7 @@ pub(super) async fn install(State(writes): State<ShareWrites>, request: Request)
                 now_ms,
                 &template_files::imported_at(now_ms),
                 &package_id,
-                &targets,
+                (&targets, &seeds),
                 &plans,
                 &mut written,
             )?;
@@ -444,6 +449,15 @@ pub(super) async fn install(State(writes): State<ShareWrites>, request: Request)
                 );
             }
         };
+        for bot in &bots {
+            let folder = lease
+                .directory()
+                .join("bots")
+                .join(bot["id"].as_str().expect("projected bot id"));
+            if history::mirror(&folder, bot["soul"].as_str().unwrap_or_default()).is_err() {
+                eprintln!("could not write bot soul mirror");
+            }
+        }
         let chiefs = if section.is_empty() {
             Vec::new()
         } else {

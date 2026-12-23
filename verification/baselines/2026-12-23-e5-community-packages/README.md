@@ -20,7 +20,7 @@ Task E5, branch `rust/team2-e5-community`, from `7ac4766f7`. macOS arm64 only. P
 
 ## Gaps
 
-- Not installed yet (422, nothing written): playbooks, presets, connections, examples, team brief, cron routines, skill sidecar files, agent `seed` memory, `mascotExpression`/`mascotBody`/avatar pictures, rooms in a personal bot.
+- Not installed yet (422, nothing written): playbooks, presets, connections, examples, team brief, cron routines, `mascotExpression`/`mascotBody`/avatar pictures, rooms in a personal bot.
 - Organization library: no Rust implementation.
 
 ## C1: installing on format 2
@@ -28,7 +28,8 @@ Task E5, branch `rust/team2-e5-community`, from `7ac4766f7`. macOS arm64 only. P
 - `registry/write/bots/inline_batch.rs` adds the bots, rooms and department to `bots.json`, `groups.json` and `section-contexts.json`; `append` in `registry/write/bots.rs` only hands over to it. `bots.json` goes through `inline::write`, the same writer a bot that arrives by a move uses, so the shadow rows follow.
 - What is stored equals pinned Node's files, key order included, with ids and times masked. One intended difference: `approvalMode: "ask"` and `autoApprove: false`, where Node stores no level and answers `full`.
 - A Chief of Staff in charge of every department also gets the new one in `managedSections`, on disk and in the open window, as Node does.
-- `rust-inline-append.json` holds the earlier text of the three files and of `routines.json` until all are written. An error, or a stop found at the next start, puts them back. Files changed since by another backend are kept. The order is department, bots, rooms, so Node can open a stopped workspace.
+- `rust-inline-append.json` holds the earlier text of the three files and of `routines.json` until all are written. An error, or a stop found at the next start, puts them back and removes the new bots' `workspaces/` and `skill-state/` folders. Files changed since by another backend are kept. The order is department, bots, rooms, so Node can open a stopped workspace.
+- Each new bot gets `bots/<id>/SOUL.md`, as on Node, on both formats. The differential compares it.
 - An install that fails while writing skills removes the new bots' `workspaces/` and `skill-state/` folders, on both formats.
 - Evidence: `c1-differential.log` (formats 2 and 3 against pinned Node, plus the stopped install), `c1-gate.log` (summary of fmt, Clippy, Rust tests, oxlint).
 
@@ -41,10 +42,28 @@ Gaps:
 
 - `botmrr.md`, and a `bot.md` or `team.md` whose frontmatter says `botmrr: 1`, install through the same upgrade as v1 package JSON. The preview's checks run first, so a file the preview refuses is not installed.
 - Fields a v1 package does not have are dropped, as Node drops them; that now covers v1 JSON too.
-- Missing frontmatter, a missing section and another BotMRR version are refused in Node's words.
+- For `botmrr.md`, missing frontmatter, a missing section and another BotMRR version are refused in Node's words.
 - Evidence: `c2-differential.log`, `c2-gate.log`.
 
-Gap: a v1 file with playbooks, such as pinned Node's own `legacy-botmrr.v1.md`, is refused with 422 and writes nothing until playbooks are installed (C4).
+Gaps:
+
+- A `bot.md` or `team.md` without frontmatter gets Rust's own sentence, which `template_preview_answers_and_refuses` in `protocol.rs` pins; Node says "This Markdown is missing YAML frontmatter".
+- A v1 file with playbooks, such as pinned Node's own `legacy-botmrr.v1.md`, is refused with 422 and writes nothing until playbooks are installed (C4).
+
+## C3: skill files and seed notes
+
+- The files a skill lists beside `SKILL.md` are written under `workspaces/<bot>/skills/<skill>/`, private and never executable, with `files`, `filesSha256`, `source`, `warnings` and `skippedFiles` in `skill-state/<bot>/skills.json`. Notes go to `MEMORY.md` and `memory/<topic>.md`, with credentials masked.
+- Checked before anything is written: plain relative paths inside the skill (no `..`, hidden, generated, device or key-file names, six levels at most), text only, no credential, 30 files, 128 KB a file, 512 KB a skill, 4 MB of skills in the package; notes only as `MEMORY.md` or `memory/<topic>.md`, 256 KB each, 100 files, 1 MB. The preview refuses the same.
+- Writing follows no link: a bot's folders are created or must be real folders, and files are opened without following one.
+- The differential compares every file, its mode and the skill state with pinned Node, and sends nine unsafe packages to both.
+- Evidence: `c3-differential.log`, `c3-gate.log`, `c3-related.log`. The last one is this suite with `desktop-readiness`, `task-writes` and `bot-arrive`: 106 of 106, none skipped, with the default and the `contract-fixture` release builds both made from this code. macOS arm64 only.
+
+Gaps:
+
+- Website passwords the server holds are not looked for in skill files or notes, as Node does by value; Rust does not hold them.
+- Names that differ only in Unicode composition count as two files; on macOS the second fails to write and the install is undone, where Node refuses the package.
+- Notes are not added to the memory search index at install.
+- `fuzz/smoke.sh` was not run: it needs a nightly toolchain, which this machine does not have.
 
 ## Rows for `verification/deviation-registry.md`, to add at the merge
 

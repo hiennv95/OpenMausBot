@@ -9,6 +9,7 @@ use serde_json::json;
 use std::sync::Arc;
 use tokio::sync::{Mutex, Semaphore};
 
+mod bot_files;
 mod template;
 mod template_export;
 mod template_files;

@@ -4,6 +4,7 @@ mod frontmatter;
 #[cfg(unix)]
 pub(crate) mod install;
 mod legacy;
+pub(crate) mod skill_files;
 #[cfg(unix)]
 pub(super) use install::InstallTemplate;
 
@@ -142,6 +143,7 @@ struct Agent {
     appearance: Appearance,
     #[serde(default)]
     skills: Vec<String>,
+    seed: Option<skill_files::Seed>,
 }
 
 #[derive(Deserialize)]
@@ -433,6 +435,9 @@ impl Agent {
         {
             return Err(PreviewError::Invalid);
         }
+        if let Some(seed) = &self.seed {
+            seed.check()?;
+        }
         let mut bot = json!({ "key": id, "name": name, "color": self.appearance.color, "skills": self.skills });
         copy_text(&mut bot, "title", self.title.as_deref(), 200)?;
         copy_text(&mut bot, "description", self.description.as_deref(), 4_000)?;
@@ -509,25 +514,7 @@ fn load_skill<'a>(
         return Err(PreviewError::Invalid);
     }
     if let Some(listed) = listed {
-        let mut seen = HashSet::new();
-        let mut bytes = 0;
-        for path in listed {
-            if safe_path(path) != Some(path.as_str())
-                || path.split('/').count() > 6
-                || !skill_sidecar_path(path)
-                || !seen.insert(path.to_ascii_lowercase())
-            {
-                return Err(PreviewError::Invalid);
-            }
-            let content = assets.read(&format!("skills/{skill}/{path}"))?;
-            if content.len() > 128 * 1024 || content.contains(['\0', '\u{fffd}']) {
-                return Err(PreviewError::Invalid);
-            }
-            bytes += content.len();
-        }
-        if listed.len() > 30 || bytes > 512 * 1024 {
-            return Err(PreviewError::TooLarge);
-        }
+        skill_files::read_listed(skill, listed, |path, _| assets.read(path))?;
     }
     description
         .filter(|value| !value.trim().is_empty() && value.encode_utf16().count() <= 1_024)

@@ -12,7 +12,7 @@ macro_rules! pattern {
 
 mod credentials;
 #[cfg(unix)]
-pub(crate) use credentials::holds_credential;
+pub use credentials::holds_credential;
 pub use credentials::masks_only_google_tokens;
 #[cfg(any(unix, feature = "contract-fixture"))]
 pub use credentials::redact as redact_credentials;

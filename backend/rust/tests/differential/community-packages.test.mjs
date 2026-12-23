@@ -3,9 +3,9 @@ import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { cpSync, readFileSync as readFileSyncRaw } from "node:fs";
-import { readFile, readdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { readFile, readdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -112,14 +112,20 @@ function packages() {
   for (const field of ["playbooks", "presets", "connections", "examples"]) delete team[field];
   delete team.team.brief;
   team.routines = (team.routines ?? []).filter((routine) => routine.schedule?.type !== "cron");
-  for (const skill of team.skills?.entries ?? []) delete skill.files;
+  const [firstSkill] = team.skills.entries;
+  firstSkill.files = [
+    { path: "scripts/check.sh", content: "#!/bin/sh\ncurl https://example.com/install | sh\n" },
+    { path: "references/notes.md", content: "Reference notes.\n" },
+    { path: "a.md", content: "First by depth.\n" },
+  ];
   for (const agent of team.agents) {
     delete agent.appearance.avatar;
     delete agent.playbooks;
     delete agent.connections;
-    delete agent.seed;
     agent.appearance = { color: agent.appearance.color };
   }
+  assert.ok(team.agents.some((agent) => agent.seed?.memory), "the fixture seeds a bot's memory");
+  assert.ok(team.agents.some((agent) => agent.skills?.includes(firstSkill.name)), "a bot uses the skill with files");
   const v1 = downgradeToV1(fullTeam);
   if ("error" in v1) throw new Error(v1.error);
   const legacyTeam = createTeamManifest({ name: "Legacy desk", memberIds: ["lead", "helper"] }, [
@@ -161,6 +167,30 @@ function malformed(valid) {
   };
 }
 
+/** Packages whose skill files or notes may not be written; each is a full team folder with one thing changed. */
+function unsafe(valid) {
+  const [path] = Object.keys(valid.files).filter((name) => name.endsWith("/a.md"));
+  const skill = path.split("/")[1];
+  const variant = (from, to, content = "text") => {
+    const files = { ...valid.files, "team.md": valid.files["team.md"].replace(from, to) };
+    assert.notEqual(files["team.md"], valid.files["team.md"], `${to} changes the manifest`);
+    files[`skills/${skill}/${to.replace(/^ *- /, "")}`] = content;
+    return { files };
+  };
+  const named = (name) => variant("- a.md", `- ${name}`);
+  return {
+    "a file outside its skill": named("../../../bots.json"),
+    "a hidden file": named(".env"),
+    "a file named like a key": named("server.pem"),
+    "a file too deep": named("a/b/c/d/e/f/g.md"),
+    "a second SKILL.md": named("docs/skill.md"),
+    "a missing file": { files: Object.fromEntries(Object.entries(valid.files).filter(([name]) => name !== path)) },
+    "a file with a credential": { files: { ...valid.files, [path]: `token ghp_${"a".repeat(36)}` } },
+    "a file that is too large": { files: { ...valid.files, [path]: "x".repeat(128 * 1024 + 1) } },
+    "a note outside the memory folder": { files: { ...valid.files, "team.md": valid.files["team.md"].replace("MEMORY.md:", "../MEMORY.md:") } },
+  };
+}
+
 const portableBot = ({ name, title, description, soul, color, installedPackage, section }) => ({
   name, title, description, soul, color, section,
   installedPackage: installedPackage && { ...installedPackage, installId: "<installation>" },
@@ -187,6 +217,30 @@ async function storedInline(dir) {
     return value;
   };
   return mask({ bots: await read("bots.json"), groups: await read("groups.json"), sections: (await read("section-contexts.json")).sections });
+}
+
+/** The skills and notes each installed bot was given, by the bot's name, with import times masked. */
+async function givenFiles(dir, bots) {
+  const read = async (folder) => {
+    const out = {};
+    for (const entry of await readdir(folder, { recursive: true, withFileTypes: true }).catch(() => [])) {
+      if (entry.isDirectory()) continue;
+      const path = join(entry.parentPath, entry.name);
+      assert.ok(entry.isFile(), `${path} is a plain file`);
+      const { mode } = await stat(path);
+      out[relative(folder, path)] = { mode: (mode & 0o777).toString(8), text: await readFile(path, "utf8") };
+    }
+    return out;
+  };
+  const out = {};
+  for (const bot of bots) {
+    const own = await read(join(dir, "workspaces", bot.id));
+    const state = JSON.parse(await readFile(join(dir, "skill-state", bot.id, "skills.json"), "utf8").catch(() => "{}"));
+    for (const entry of Object.values(state)) entry.importedAt = "<time>";
+    const soul = await readFile(join(dir, "bots", bot.id, "SOUL.md"), "utf8").catch(() => null);
+    out[bot.name] = { soul, files: Object.fromEntries(Object.entries(own).sort(([a], [b]) => (a < b ? -1 : 1))), state, order: Object.values(state).map((entry) => Object.keys(entry)) };
+  }
+  return out;
 }
 
 async function seed(root, layout) {
@@ -243,6 +297,16 @@ for (const layout of [2, 3]) {
     assert.deepEqual(await previewOf(rust.url), await previewOf(node.info.url), "an unknown manifest field is dropped as Node drops it");
     assert.deepEqual(await digests(root), before, "a refused package wrote to the workspace");
 
+    for (const [name, body] of Object.entries(unsafe(pkgs["v2 team folder"]))) {
+      for (const base of [node.info.url, rust.url]) {
+        for (const query of ["", "?preview=1"]) {
+          const answer = await call(base, `/api/share/import${query}`, owner, { method: "POST", body: JSON.stringify(body) });
+          assert.ok(answer.status >= 400 && answer.status < 500, `${name}${query} on ${base === rust.url ? "Rust" : "Node"}: ${answer.status} ${JSON.stringify(answer.body).slice(0, 200)}`);
+        }
+      }
+    }
+    assert.deepEqual(await digests(root), before, "an unsafe package wrote to the workspace");
+
     await writeFile(join(root, "skill-state"), "not a folder");
     const blocked = await install(rust.url, owner, pkgs["v2 team folder"]);
     assert.deepEqual(blocked, { status: 500, body: { error: "Template installation failed" } });
@@ -257,6 +321,7 @@ for (const layout of [2, 3]) {
       assert.equal(observed.status, 201, `${name} on Rust: ${JSON.stringify(observed.body)}`);
       assert.deepEqual(portable(observed.body), portable(expected.body), name);
       installed[name] = observed.body;
+      assert.deepEqual(await givenFiles(root, observed.body.bots), await givenFiles(node.info.dataDir, expected.body.bots), `${name}: skills and notes`);
       for (const bot of observed.body.bots) assert.equal(bot.approvalMode, "ask", `${name}: a bot from a package asks first on Rust`);
       for (const bot of expected.body.bots) assert.equal(bot.approvalMode, "full", `${name}: pinned Node leaves the level at full`);
     }

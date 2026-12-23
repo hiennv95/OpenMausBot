@@ -5,12 +5,15 @@ const ROOMS: &str = "groups.json";
 const SECTIONS: &str = "section-contexts.json";
 const ROUTINES: &str = "routines.json";
 const MAX_MANAGED: usize = 100;
+const MAX_JOURNAL: u64 = 64 * 1024 * 1024;
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Journal {
     version: u8,
     files: Vec<JournalFile>,
+    #[serde(default)]
+    bots: Vec<String>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -32,13 +35,17 @@ fn digest(bytes: Option<&[u8]>) -> Option<String> {
 }
 
 fn read_optional(path: &Path) -> io::Result<Option<Vec<u8>>> {
+    read_within(path, MAX_ROSTER)
+}
+
+fn read_within(path: &Path, limit: u64) -> io::Result<Option<Vec<u8>>> {
     match fs::symlink_metadata(path) {
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error),
         Ok(details) if !details.is_file() => {
             return Err(invalid("workspace file must be a regular file"));
         }
-        Ok(details) if details.len() > MAX_ROSTER => {
+        Ok(details) if details.len() > limit => {
             return Err(invalid("workspace file exceeds the roster limit"));
         }
         Ok(_) => {}
@@ -79,7 +86,7 @@ pub(crate) fn recover(directory: &Path) -> io::Result<()> {
 
 /// Whether the install the journal describes is complete on disk.
 fn settle(directory: &Path) -> io::Result<bool> {
-    let Some(bytes) = read_optional(&directory.join(JOURNAL))? else {
+    let Some(bytes) = read_within(&directory.join(JOURNAL), MAX_JOURNAL)? else {
         return Ok(false);
     };
     let journal: Journal = serde_json::from_slice(&bytes)
@@ -114,9 +121,30 @@ fn settle(directory: &Path) -> io::Result<bool> {
             }
         }
     }
+    if !finished {
+        remove_absent_bots(directory, &journal.bots)?;
+    }
     fs::remove_file(directory.join(JOURNAL))?;
     File::open(directory)?.sync_all()?;
     Ok(finished)
+}
+
+fn remove_absent_bots(directory: &Path, bots: &[String]) -> io::Result<()> {
+    let roster = read_roster(directory, FILE)?;
+    for bot in bots {
+        Uuid::parse_str(bot)
+            .map_err(|_| invalid("template install journal names an unknown bot"))?;
+        if roster.iter().any(|record| record["id"] == bot.as_str()) {
+            continue;
+        }
+        for parent in ["workspaces", "skill-state"] {
+            match fs::remove_dir_all(directory.join(parent).join(bot)) {
+                Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+                _ => {}
+            }
+        }
+    }
+    Ok(())
 }
 
 fn names(record: &Value, key: &str) -> Vec<String> {
@@ -335,6 +363,7 @@ pub(super) fn append<T>(
     for room in &rooms {
         next_groups.insert(0, room.clone());
     }
+    let added = bots.iter().map(|bot| bot.id.to_string()).collect();
     let section = department
         .as_ref()
         .map(|department| department.name.clone());
@@ -362,6 +391,7 @@ pub(super) fn append<T>(
     };
     let journal = Journal {
         version: 1,
+        bots: added,
         files: vec![
             entry(FILE, &bots_before, Some(&bots_after))?,
             entry(
@@ -373,7 +403,15 @@ pub(super) fn append<T>(
             entry(ROUTINES, &routines_before, routines_after.as_deref())?,
         ],
     };
-    replace(&directory, JOURNAL, Some(&serde_json::to_vec(&journal)?))?;
+    let journal = serde_json::to_vec(&journal)?;
+    if bots_after.len().max(journal.len() / 8) as u64 > MAX_ROSTER
+        || rooms_after
+            .as_ref()
+            .is_some_and(|rooms| rooms.len() as u64 > MAX_ROSTER)
+    {
+        return Err(invalid("workspace is too large for a template install"));
+    }
+    replace(&directory, JOURNAL, Some(&journal))?;
 
     let published = (|| {
         if let Some(staged) = staged_department {
@@ -570,11 +608,18 @@ mod tests {
             let before = snapshot(dir.path());
             let mut lease = WorkspaceLease::acquire(dir.path()).unwrap();
             let routines = dir.path().join(ROUTINES);
+            let root = dir.path();
+            fs::create_dir_all(root.join("workspaces/kept")).unwrap();
             let crashed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 team(
                     &mut lease,
                     &[draft("Lead"), draft("Scout")],
-                    |_, _, _| {
+                    |_, bots, _| {
+                        for (bot, parent) in bots.iter().flat_map(|bot| {
+                            ["workspaces", "skill-state"].map(|parent| (bot, parent))
+                        }) {
+                            fs::create_dir_all(root.join(parent).join(bot.id.to_string()))?;
+                        }
                         fs::write(
                             &routines,
                             r#"{"version":1,"routines":[{"id":"r"}],"runs":[]}"#,
@@ -595,6 +640,10 @@ mod tests {
             crate::registry::read_inline_workspace(&lease).unwrap();
             let after = snapshot(dir.path());
             assert!(after[4].is_none(), "{label}: the journal stays");
+            let folders = |parent: &str| fs::read_dir(root.join(parent)).unwrap().count();
+            let added = if kept { 2 } else { 0 };
+            assert_eq!(folders("workspaces"), 1 + added, "{label}");
+            assert_eq!(folders("skill-state"), added, "{label}");
             if kept {
                 let bots: Vec<Value> =
                     serde_json::from_slice(after[0].as_deref().unwrap()).unwrap();
@@ -604,6 +653,65 @@ mod tests {
                 assert_eq!(after, before, "{label}");
             }
         }
+    }
+
+    #[test]
+    fn large_rosters_install_and_open_again_or_are_refused_untouched() {
+        for (megabytes, fits) in [(5, true), (8, false)] {
+            let dir = workspace();
+            let mut bots: Vec<Value> =
+                serde_json::from_slice(&fs::read(dir.path().join(FILE)).unwrap()).unwrap();
+            bots[0]["soul"] = json!("\"".repeat(megabytes * 1024 * 1024 / 2 - 300));
+            fs::write(dir.path().join(FILE), serde_json::to_vec(&bots).unwrap()).unwrap();
+            let before = snapshot(dir.path());
+            let mut lease = WorkspaceLease::acquire(dir.path()).unwrap();
+            let done = team(
+                &mut lease,
+                &[draft("Lead"), draft("Scout")],
+                |_, _, _| {
+                    if fits {
+                        return Ok(());
+                    }
+                    fs::write(dir.path().join(ROUTINES), "{}")
+                },
+                |_| {},
+            );
+            assert_eq!(done.is_ok(), fits, "{megabytes} MB");
+            if !fits {
+                fs::write(dir.path().join(ROUTINES), before[3].as_deref().unwrap()).unwrap();
+                assert_eq!(snapshot(dir.path()), before);
+            }
+            let opened = crate::registry::read_inline_workspace(&lease).unwrap();
+            assert_eq!(opened.bots.len(), if fits { 3 } else { 1 });
+        }
+    }
+
+    #[test]
+    fn a_large_journal_is_still_read_after_a_stop() {
+        let dir = workspace();
+        let mut bots: Vec<Value> =
+            serde_json::from_slice(&fs::read(dir.path().join(FILE)).unwrap()).unwrap();
+        bots[0]["soul"] = json!("\"".repeat(3 * 1024 * 1024));
+        fs::write(dir.path().join(FILE), serde_json::to_vec(&bots).unwrap()).unwrap();
+        let before = snapshot(dir.path());
+        let mut lease = WorkspaceLease::acquire(dir.path()).unwrap();
+        let crashed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            team(
+                &mut lease,
+                &[draft("Lead"), draft("Scout")],
+                |_, _, _| Ok(()),
+                |at| {
+                    if at == Phase::RosterPublished {
+                        panic!("fixture crash");
+                    }
+                },
+            )
+            .unwrap();
+        }));
+        assert!(crashed.is_err());
+        assert!(fs::metadata(dir.path().join(JOURNAL)).unwrap().len() > MAX_ROSTER);
+        recover(dir.path()).unwrap();
+        assert_eq!(snapshot(dir.path()), before);
     }
 
     #[test]

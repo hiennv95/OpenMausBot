@@ -1,4 +1,7 @@
-use super::{ManifestKind, PreviewError, Upload, folder, frontmatter, key, legacy, text};
+use super::skill_files::{Seed, read_listed};
+use super::{
+    MANIFEST_LIMIT, ManifestKind, PreviewError, Upload, folder, frontmatter, key, legacy, text,
+};
 use omb_backend::registry::{
     ApprovalSuggestion, BotDraft, FilePackage, RequiredApp, RoomDraft, RoomResponder,
 };
@@ -275,6 +278,7 @@ struct Agent {
     approval: Option<ApprovalSuggestion>,
     #[serde(default)]
     skills: Vec<String>,
+    seed: Option<Seed>,
 }
 
 #[derive(Deserialize)]
@@ -308,6 +312,8 @@ pub(crate) struct PackageSkill {
     pub instructions: String,
     pub license: Option<String>,
     pub compatibility: Option<String>,
+    pub source: Option<String>,
+    pub files: Vec<(String, String)>,
 }
 
 pub(crate) struct PackageRoutine {
@@ -502,6 +508,18 @@ impl InstallTemplate {
         }
     }
 
+    pub(crate) fn agent_memory(&self, index: usize) -> Option<&BTreeMap<String, String>> {
+        match self {
+            Self::Personal(bot) | Self::Team(bot) => bot
+                .agents
+                .get(index)
+                .and_then(|agent| agent.seed.as_ref())
+                .map(|seed| &seed.memory)
+                .filter(|memory| !memory.is_empty()),
+            Self::Department(_) => None,
+        }
+    }
+
     pub(crate) fn routine_plans(&self) -> &[PackageRoutine] {
         match self {
             Self::Personal(bot) | Self::Team(bot) => &bot.routine_plans,
@@ -627,14 +645,42 @@ fn parse_manifest(
 }
 
 fn parse_v1(package: Map<String, Value>, department: bool) -> Result<BotPackage, PreviewError> {
-    let (metadata, files) = upgrade_v1(package)?;
-    parse_metadata(metadata, department, &mut |path: &str, limit: usize| {
+    let UpgradedV1 {
+        metadata,
+        files,
+        sources,
+    } = upgrade_v1(package)?;
+    let mut package = parse_metadata(metadata, department, &mut |path: &str, limit: usize| {
         let body = files.get(path).ok_or(PreviewError::Invalid)?;
         if body.len() > limit {
             return Err(PreviewError::TooLarge);
         }
         Ok(body.clone())
-    })
+    })?;
+    for skill in &mut package.skill_entries {
+        skill.source = sources.get(&skill.name).cloned();
+    }
+    Ok(package)
+}
+
+fn portable_source(entry: &Value) -> Result<Option<String>, PreviewError> {
+    let source = match entry.get("source") {
+        None | Some(Value::Null) => return Ok(None),
+        Some(source) => source.as_str().ok_or(PreviewError::Invalid)?.trim(),
+    };
+    let lower = source.to_ascii_lowercase();
+    let bytes = lower.as_bytes();
+    let drive = bytes.first().is_some_and(u8::is_ascii_lowercase)
+        && bytes.get(1) == Some(&b':')
+        && matches!(bytes.get(2), Some(b'/' | b'\\'));
+    if utf16_len(source) > 2_000
+        || drive
+        || lower.starts_with(['/', '\\'])
+        || lower.starts_with("file:")
+    {
+        return Err(PreviewError::Invalid);
+    }
+    Ok((!source.is_empty()).then(|| source.to_owned()))
 }
 
 /// The fields a version 1 package can hold; pinned Node drops every other one.
@@ -695,10 +741,11 @@ fn utf16_prefix(text: &str, units: usize) -> &str {
     text
 }
 
-type UpgradedV1 = (
-    Map<String, Value>,
-    std::collections::HashMap<String, String>,
-);
+struct UpgradedV1 {
+    metadata: Map<String, Value>,
+    files: HashMap<String, String>,
+    sources: HashMap<String, String>,
+}
 
 fn upgrade_v1(mut package: Map<String, Value>) -> Result<UpgradedV1, PreviewError> {
     let leader = package.remove("chiefOfStaff");
@@ -730,13 +777,15 @@ fn upgrade_v1(mut package: Map<String, Value>) -> Result<UpgradedV1, PreviewErro
             routine.insert("enabledAfterInstall".into(), json!(false));
         }
     }
-    let mut instructions = std::collections::HashMap::new();
+    let mut files = HashMap::new();
+    let mut sources = HashMap::new();
     if let Some(skills) = skills {
         let entries = skills
             .get("entries")
             .and_then(Value::as_array)
             .ok_or(PreviewError::Invalid)?;
         let mut names = Vec::new();
+        let mut listed = Map::new();
         for entry in entries {
             let name = entry
                 .get("name")
@@ -746,19 +795,44 @@ fn upgrade_v1(mut package: Map<String, Value>) -> Result<UpgradedV1, PreviewErro
                 .get("instructions")
                 .and_then(Value::as_str)
                 .ok_or(PreviewError::Invalid)?;
-            if entry
-                .get("files")
-                .is_some_and(|files| !files.as_array().is_some_and(Vec::is_empty))
-            {
-                return Err(PreviewError::Unsupported);
+            if let Some(source) = portable_source(entry)? {
+                sources.insert(name.to_owned(), source);
             }
-            instructions.insert(format!("skills/{name}/SKILL.md"), body.to_owned());
+            let beside = match entry.get("files") {
+                None => &[][..],
+                Some(files) => files.as_array().ok_or(PreviewError::Invalid)?,
+            };
+            let mut paths = Vec::with_capacity(beside.len());
+            for file in beside {
+                let field = |key: &str| {
+                    file.get(key)
+                        .and_then(Value::as_str)
+                        .ok_or(PreviewError::Invalid)
+                };
+                let path = field("path")?;
+                files.insert(
+                    format!("skills/{name}/{path}"),
+                    field("content")?.to_owned(),
+                );
+                paths.push(json!(path));
+            }
+            if !paths.is_empty() {
+                listed.insert(name.to_owned(), Value::Array(paths));
+            }
+            files.insert(format!("skills/{name}/SKILL.md"), body.to_owned());
             names.push(json!(name));
+        }
+        if !listed.is_empty() {
+            package.insert("skillFiles".into(), Value::Object(listed));
         }
         package.insert("skills".into(), Value::Array(names));
     }
     package.insert("botmrr".into(), json!(2.0));
-    Ok((package, instructions))
+    Ok(UpgradedV1 {
+        metadata: package,
+        files,
+        sources,
+    })
 }
 
 fn parse_metadata(
@@ -793,16 +867,12 @@ fn parse_metadata(
                 }
             }
             if fields
-                .get("seed")
-                .is_some_and(|seed| !seed.as_object().is_some_and(serde_json::Map::is_empty))
-                || fields
-                    .get("appearance")
-                    .and_then(Value::as_object)
-                    .is_some_and(|look| look.keys().any(|key| key != "color"))
+                .get("appearance")
+                .and_then(Value::as_object)
+                .is_some_and(|look| look.keys().any(|key| key != "color"))
             {
                 return Err(PreviewError::Unsupported);
             }
-            fields.remove("seed");
             if fields
                 .get("skills")
                 .is_some_and(|value| value.as_array().is_some_and(Vec::is_empty))
@@ -955,15 +1025,15 @@ impl BotPackage {
             if agent.skills.len() > MAX_AGENT_SKILLS {
                 return Err(PreviewError::Invalid);
             }
+            if let Some(seed) = &agent.seed {
+                seed.check()?;
+            }
         }
         for (name, paths) in &self.skill_files {
             if !named_skills.contains(name.as_str())
                 || paths.iter().any(|path| path.trim().is_empty())
             {
                 return Err(PreviewError::Invalid);
-            }
-            if !paths.is_empty() {
-                return Err(PreviewError::Unsupported);
             }
         }
         self.validate_routines(&agent_keys)?;
@@ -1149,6 +1219,7 @@ impl BotPackage {
         names.sort_unstable();
         names.dedup();
         let mut entries = Vec::with_capacity(names.len());
+        let mut total = 0;
         for name in names {
             let content = read(&format!("skills/{name}/SKILL.md"), SKILL_MD_LIMIT + 1)?;
             if content.len() > SKILL_MD_LIMIT {
@@ -1162,12 +1233,22 @@ impl BotPackage {
             {
                 return Err(PreviewError::Invalid);
             }
+            let files = match self.skill_files.get(name) {
+                Some(listed) => read_listed(name, listed, &mut *read)?,
+                None => Vec::new(),
+            };
+            total += content.len() + files.iter().map(|(_, text)| text.len()).sum::<usize>();
+            if total > MANIFEST_LIMIT {
+                return Err(PreviewError::TooLarge);
+            }
             entries.push(PackageSkill {
                 name: name.to_owned(),
                 description: description.trim().to_owned(),
                 instructions: content,
                 license,
                 compatibility,
+                source: None,
+                files,
             });
         }
         self.skill_entries = entries;
@@ -1400,14 +1481,17 @@ mod tests {
         sidecars["skills"] = json!(["probe"]);
         sidecars["skillFiles"] = json!({ "probe": ["references/extra.md"] });
         let probe = skill_md("probe", "Checks things");
+        let lone = [("skills/probe/SKILL.md", probe.as_str())];
         assert!(matches!(
-            with_files(
-                ManifestKind::Team,
-                sidecars,
-                &[("skills/probe/SKILL.md", probe.as_str())]
-            ),
-            Err(PreviewError::Unsupported)
+            with_files(ManifestKind::Team, sidecars.clone(), &lone),
+            Err(PreviewError::Invalid)
         ));
+        let whole = [lone[0], ("skills/probe/references/extra.md", "More")];
+        let parsed = with_files(ManifestKind::Team, sidecars, &whole).unwrap();
+        assert_eq!(
+            parsed.skills()[0].files,
+            [("references/extra.md".to_owned(), "More".to_owned())]
+        );
     }
 
     #[test]
@@ -1732,6 +1816,22 @@ mod tests {
             ),
             Err(PreviewError::TooLarge)
         ));
+        let mut beside = v1_package();
+        beside["skills"]["entries"][0]["source"] = json!("https://example.com/check");
+        beside["skills"]["entries"][0]["files"] = json!([{ "path": "a.md", "content": "A" }]);
+        let parsed = parse(ManifestKind::LegacyMarkdown, &v1_markdown(&beside)).unwrap();
+        assert_eq!(
+            parsed.skills()[0].source.as_deref(),
+            Some("https://example.com/check")
+        );
+        assert_eq!(parsed.skills()[0].files.len(), 1);
+        for source in ["/etc/passwd", "file:///x", "C:\\x", "\\\\host\\x"] {
+            beside["skills"]["entries"][0]["source"] = json!(source);
+            assert!(
+                parse(ManifestKind::LegacyMarkdown, &v1_markdown(&beside)).is_err(),
+                "{source}"
+            );
+        }
         let mut playbooks = v1_package();
         playbooks["playbooks"] = json!([{ "key": "p" }]);
         assert!(matches!(
