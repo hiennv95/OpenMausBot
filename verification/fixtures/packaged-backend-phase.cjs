@@ -101,6 +101,11 @@ async function main() {
 
   try {
     const backend = phase.startsWith("rust") ? "rust" : undefined;
+    if (phase === "rust-refused") {
+      const refused = await start(await freePort(), backend);
+      Object.assign(result, { outcome: refused.outcome, exitCode: await refused.exit });
+      return;
+    }
     if (backend === "rust") {
       const held = await holdPort();
       const busy = await start(held.address().port, backend);
