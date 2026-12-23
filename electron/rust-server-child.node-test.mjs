@@ -116,6 +116,7 @@ for (const [name, options, reason] of [
     const [code] = await once(child, "exit");
     assert.equal(code, 1);
     assert.equal(child.pid, undefined);
+    assert.equal(child.rustBackendUnavailable, true);
     assert.doesNotThrow(() => child.kill());
     assert.throws(() => child.postMessage({ type: "openmausbot:desktop-mutation-token" }), { code: RUST_BACKEND_UNAVAILABLE });
     assert.equal(logs.length, 1);

@@ -10750,6 +10750,7 @@
   "native.dialog.serverStopped.body": "A recuperação automática não conseguiu reiniciar o servidor em segundo plano. Saia e abra o OpenMausBot de novo para tentar novamente. As sessões de chat interrompidas não foram reenviadas.\n\nLog do servidor: {log}",
   "native.dialog.serverFailed.title": "Não foi possível iniciar o servidor dos bots",
   "native.dialog.serverFailed.portsTaken": "Outro processo respondeu às verificações de integridade em todas as portas do OpenMausBot — provavelmente uma segunda cópia do app ou outro programa nas portas 8799–28799. Feche esse programa. Depois, saia do OpenMausBot e abra novamente.",
+  "native.dialog.serverFailed.rustBackend": "O OpenMausBot está configurado para usar o backend em Rust (OMB_DESKTOP_BACKEND=rust), mas o programa omb-backend está ausente ou foi feito para outro tipo de computador, então nenhum servidor foi iniciado. Remova OMB_DESKTOP_BACKEND para usar o servidor integrado ou reinstale o OpenMausBot.",
   "native.dialog.serverFailed.slow": "O servidor em segundo plano não iniciou a tempo — geralmente é só uma demora na inicialização, não um conflito de portas. Saia e abra o OpenMausBot novamente.",
   "native.dialog.serverFailed.keepsHappening": "Se isso continuar acontecendo, confira {log}.",
   "native.dialog.serverFailed.keepTrying": "Este computador é uma casa sempre ligada, então ele continua tentando iniciar o servidor a cada 5 minutos.",

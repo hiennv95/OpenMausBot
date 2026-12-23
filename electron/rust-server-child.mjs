@@ -85,6 +85,7 @@ function binaryProblem(binary, machine) {
 function unavailableChild(message) {
   const child = new EventEmitter();
   child.pid = undefined;
+  child.rustBackendUnavailable = true;
   child.kill = () => true;
   child.postMessage = () => {
     throw Object.assign(new Error(message), { code: RUST_BACKEND_UNAVAILABLE });
