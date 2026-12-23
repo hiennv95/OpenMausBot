@@ -33,7 +33,10 @@ pub fn call(
     arguments: &Json,
     env: &dyn Fn(&str) -> Option<String>,
 ) -> Option<Answer> {
-    if !matches!(name, "list_bots" | "tool_result_read" | "session_search") {
+    if !matches!(
+        name,
+        "list_bots" | "list_rooms" | "tool_result_read" | "session_search"
+    ) {
         return None;
     }
     let arguments = if name == "session_search" {
@@ -57,6 +60,7 @@ pub fn call(
                 };
             }
             "session_search" => session(&arguments, env).await,
+            "list_rooms" => list_rooms(env).await.map(|text| (text, false)),
             _ => list_bots(env).await.map(|text| (text, false)),
         };
         match answered {
@@ -433,6 +437,86 @@ async fn read_result(
         other => js_string(other),
     };
     Ok((format!("{text}\n\n[{tail}]"), false))
+}
+
+async fn list_rooms(env: &dyn Fn(&str) -> Option<String>) -> Result<String, String> {
+    let (bot, thread) = (
+        env("OMB_BOT_ID").unwrap_or_default(),
+        env("OMB_THREAD_ID").unwrap_or_default(),
+    );
+    let path = format!(
+        "/api/internal/rooms?fromBotId={}&fromThreadId={}",
+        encode(&bot),
+        encode(&thread)
+    );
+    let answer = api(env, "GET", &path, None).await?;
+    let records = |key: &str| -> Vec<&Value> {
+        answer
+            .get(key)
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter(|record| record.is_object())
+            .collect()
+    };
+    let (rooms, unpostable) = (records("rooms"), records("unpostable"));
+    let elsewhere = match answer.get("elsewhere").and_then(Value::as_str) {
+        Some(line) if !line.is_empty() => format!("\n\n{line}"),
+        _ => String::new(),
+    };
+    let blocked = if unpostable.is_empty() {
+        String::new()
+    } else {
+        let lines: Vec<String> = unpostable
+            .iter()
+            .map(|room| {
+                format!(
+                    "- {}: {}",
+                    js_string(room.get("name")),
+                    js_string(room.get("reason"))
+                )
+            })
+            .collect();
+        format!(
+            "\n\nRooms you are in but cannot post into (no id — there is nothing to retry; give the user the reason instead):\n{}",
+            lines.join("\n")
+        )
+    };
+    if rooms.is_empty() {
+        return Ok(format!(
+            "You are not in any room you can post into on this place. Tell the user what you wanted to share and let them decide where it goes.{blocked}{elsewhere}"
+        ));
+    }
+    let lines: Vec<String> = rooms
+        .iter()
+        .map(|room| {
+            let members = room
+                .get("members")
+                .and_then(Value::as_array)
+                .map(|names| {
+                    names
+                        .iter()
+                        .map(|name| js_string(Some(name)))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                })
+                .unwrap_or_default();
+            format!(
+                "- {} [id: {}]{}",
+                js_string(room.get("name")),
+                js_string(room.get("id")),
+                if members.is_empty() {
+                    String::new()
+                } else {
+                    format!(" — members: {members}")
+                }
+            )
+        })
+        .collect();
+    Ok(format!(
+        "Rooms you can post into:\n{}\n\nUse post_to_room with one of these ids. A post adds one message to the room; it does not start anyone's turn, so nobody replies to it automatically.{blocked}{elsewhere}",
+        lines.join("\n")
+    ))
 }
 
 async fn list_bots(env: &dyn Fn(&str) -> Option<String>) -> Result<String, String> {

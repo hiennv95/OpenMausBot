@@ -695,6 +695,65 @@ test("rows Rust writes are searchable by pinned Node's recall exactly as by Rust
   assert.ok(found >= texts.length, "Rust's own rows are found");
 });
 
+const roomsSpec = (extra = {}) => ({
+  bots: [bot("asker"), bot("peer"), bot("memo", { patch: { hidden: true } })],
+  rooms: [
+    { key: "team", name: "Pricing room", members: ["asker", "peer", "memo"] },
+    { key: "other", name: "Not yours", members: ["peer", "memo"] },
+    { key: "pending", name: "Unfinished", members: ["asker", "peer"], setup: { completed: false } },
+    { key: "said", name: "Unfinished but said", members: ["asker"], setup: { completed: false } },
+    { key: "dm", name: "Pair", members: ["asker", "peer"], dm: true },
+  ],
+  messages: [{ thread: "said", text: "hello room" }, { thread: "team", text: "kickoff" }],
+  ...extra,
+});
+
+const roomsRound = async (rigged) => {
+  const out = {
+    tool: await rigged.tools("list_rooms"),
+    forged: await rigged.tools("list_rooms", {}, { token: "ab".repeat(32) }),
+    route: await rigged.agent(`/api/internal/rooms?fromBotId=${rigged.ids.asker.bot}`),
+    otherSender: await rigged.agent(`/api/internal/rooms?fromBotId=${rigged.ids.peer.bot}`),
+    noToken: await rigged.agent("/api/internal/rooms", null),
+    hooks: await rigged.agent("/api/internal/rooms", rigged.hooks),
+  };
+  await rigged.end();
+  out.ended = await rigged.tools("list_rooms");
+  out.endedRoute = await rigged.agent("/api/internal/rooms");
+  return idsAsWords(out);
+};
+
+test("list_rooms answers like pinned Node: member rooms, unfinished rooms and no one-to-one channels", {
+  skip: process.platform === "win32", timeout: 200_000,
+}, async (t) => {
+  const { node, rust } = await both(t, roomsSpec(), roomsRound);
+  const text = node.tool.result.content[0].text;
+  assert.match(text, /Pricing room \[id: <id \d+>\] — members: asker, peer, memo/);
+  assert.match(text, /Unfinished but said/);
+  assert.match(text, /Unfinished: that room is still being set up/);
+  assert.doesNotMatch(text, /Not yours|Pair/);
+  for (const key of Object.keys(node)) assert.deepEqual(rust[key], node[key], key);
+});
+
+test("list_rooms lists fifty rooms at most, like pinned Node", {
+  skip: process.platform === "win32", timeout: 200_000,
+}, async (t) => {
+  const crowd = Array.from({ length: 55 }, (_, at) => ({ key: `r${at}`, name: `Room ${at}`, members: ["asker"] }));
+  const { node, rust } = await both(t, roomsSpec({ rooms: crowd, messages: [] }), async (rigged) => idsAsWords({ tool: await rigged.tools("list_rooms") }));
+  assert.equal(node.tool.result.content[0].text.split("\n").filter((line) => line.startsWith("- Room ")).length, 50);
+  assert.deepEqual(rust, node);
+});
+
+test("list_rooms refuses in words when the person's other places are noted, which Rust does not read", {
+  skip: process.platform === "win32", timeout: 200_000,
+}, async (t) => {
+  const places = { v: 1, at: 1, self: { name: "Laptop", kind: "computer" }, places: [{ name: "Cloud", kind: "cloud", bots: ["x"] }] };
+  const { node, rust } = await both(t, roomsSpec({ places }), async (rigged) => ({ tool: await rigged.tools("list_rooms") }));
+  assert.match(node.tool.result.content[0].text, /Rooms on another of the person's places/);
+  assert.equal(rust.tool.result.isError, true);
+  assert.match(rust.tool.result.content[0].text, /not ported to the Rust backend/);
+});
+
 const damageIndex = (directory, statement) => run(process.execPath, ["-e", `
   const { DatabaseSync } = require("node:sqlite");
   const db = new DatabaseSync(process.argv[1] + "/messages.db", { defensive: false });

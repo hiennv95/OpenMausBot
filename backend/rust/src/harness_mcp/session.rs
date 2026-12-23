@@ -32,6 +32,13 @@ pub struct Scope {
     pub tasks: BTreeMap<String, String>,
 }
 
+/// Rooms the asker is in: `(id, name, member names)` it can post into, and `(name, reason)` it cannot.
+#[derive(Default)]
+pub struct RoomList {
+    pub rooms: Vec<(String, String, Vec<String>)>,
+    pub unpostable: Vec<(String, String)>,
+}
+
 #[derive(Clone, Copy, Default)]
 pub struct Range {
     pub since: Option<i64>,
@@ -59,6 +66,7 @@ pub struct Message {
 
 /// The conversations behind the two routes.
 pub trait HistorySource: Send + Sync {
+    fn rooms(&self, bot_id: &str, thread_id: &str) -> Result<RoomList, Refusal>;
     fn scope(&self, bot_id: &str, thread_id: &str) -> Result<Scope, Refusal>;
     fn recall(
         &self,
@@ -221,6 +229,28 @@ pub fn search(
         200,
         json!({ "hits": hits, "memoryHits": [], "teamHits": [] }),
     )
+}
+
+/// `GET /api/internal/rooms`: at most 50 of each, as Node lists them.
+pub fn rooms(source: &dyn HistorySource, bot_id: &str, thread_id: &str) -> Reply {
+    match source.rooms(bot_id, thread_id) {
+        Ok(list) => {
+            let rooms: Vec<Value> = list
+                .rooms
+                .into_iter()
+                .take(50)
+                .map(|(id, name, members)| json!({ "id": id, "name": name, "members": members }))
+                .collect();
+            let unpostable: Vec<Value> = list
+                .unpostable
+                .into_iter()
+                .take(50)
+                .map(|(name, reason)| json!({ "name": name, "reason": reason }))
+                .collect();
+            (200, json!({ "rooms": rooms, "unpostable": unpostable }))
+        }
+        Err(refusal) => refused(refusal),
+    }
 }
 
 pub fn read(source: &dyn HistorySource, thread_id: &str, query: &[(String, String)]) -> Reply {

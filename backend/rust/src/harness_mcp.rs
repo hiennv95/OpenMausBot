@@ -38,6 +38,6 @@ pub fn data_tools() -> Vec<serde_json::Value> {
 pub use roster::{Roster, RosterSource, Unsupported};
 pub use routes::{Harness, MAX_BODY_BYTES, TURN_ENDED_REFUSAL, router};
 pub use session::{
-    HistorySource, Hit, Message, Range, Refusal, Room, Scope, peer_author, tidy_snippet,
+    HistorySource, Hit, Message, Range, Refusal, Room, RoomList, Scope, peer_author, tidy_snippet,
 };
 pub use stdio::{MAX_LINE_BYTES, StdioServer, serve};

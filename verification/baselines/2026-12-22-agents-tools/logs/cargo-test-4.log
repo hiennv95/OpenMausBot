@@ -1,0 +1,276 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 302
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.6s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (<repo>/backend/rust)
+    Finished `release` profile [optimized] target(s) in 54.48s
+     Running unittests src/lib.rs (target/default/release/deps/omb_backend-12b1affeafd65fa8)
+
+running 238 tests
+test announcements::tests::now_constant_matches_node ... ok
+test announcements::tests::route_pass_405_and_disabled_body ... ok
+test announcements::tests::feed_skips_bad_duplicate_and_expired_keeps_good ... ok
+test announcements::tests::route_enabled_body ... ok
+test announcements::tests::urls_images_versions_and_localized ... ok
+test announcements::tests::releases_vectors ... ok
+test announcements::tests::prompts_vectors ... ok
+test announcements::tests::card_vectors ... ok
+test announcements::tests::feed_outer_and_limits ... ok
+test bot_link::tests::a_record_is_read_by_node_s_schema ... ok
+test caches::tests::routes_pass_when_unavailable_and_dispatch_when_available ... ok
+test bot_link::tests::ended_links_are_ten_at_most_and_expire ... ok
+test caches::tests::clear_off_maps_to_409_with_exact_node_message ... ok
+test caches::tests::post_is_a_dry_run_unless_body_says_dry_run_false ... ok
+test caches::tests::any_state_shape_reads_as_counters_never_an_error ... ok
+test bot_link::tests::a_switch_is_one_strict_shape ... ok
+test caches::tests::cap_is_smaller_of_10gib_and_15_percent_unless_overridden ... ok
+test caches::tests::standalone_availability_is_always_off ... ok
+test bot_link::tests::pairing_and_unpairing_keep_one_record ... ok
+test caches::tests::switch_is_on_only_on_a_cloud_home_that_sets_it ... ok
+test bot_link::tests::origins_follow_the_network ... ok
+test companion::direct::origin::tests::an_early_http_refusal_is_drained_after_the_origin_stops_reading ... ok
+test companion::direct::origin::tests::attachment_paths_match_the_pinned_companion_allowlist ... ok
+test companion::direct::tests::only_the_expected_pong_clears_the_deadline_and_preserves_ping_cadence ... ok
+test companion::tests::client_json_matches_utf16_and_canonical_conn_rules ... ok
+test companion::tests::ephemeral_generation_rejects_out_of_range_scalars ... ok
+test companion::tests::a_match_does_not_skip_later_credentials_or_the_candidate_limit ... ok
+test companion::tests::pinned_invalid_client_handshakes_emit_no_response ... ok
+test companion::tests::pinned_relay_and_direct_handshakes_with_exact_records ... ok
+test companion::tests::record_errors_permanently_close_both_directions ... ok
+test companion::tests::resolver_only_offers_p256 ... ok
+test companion::yamux::tests::control_frames_and_bad_opens_are_refused ... ok
+test companion::yamux::tests::draining_refuses_new_streams_and_consuming_cannot_mint_credit ... ok
+test companion::tests::shared_handshake_keys_are_bound_to_the_first_messages_point ... ok
+test companion::yamux::tests::write_credit_and_half_closes_are_independent_per_stream ... ok
+test companion::yamux::tests::pinned_computer_sessions_match_frame_sequences ... ok
+test companion::yamux::tests::pinned_valid_and_invalid_frames ... ok
+test data::sql::tests::a_query_relation_drops_the_terminator ... ok
+test data::sql::tests::reads_creates_and_refusals_are_judged_like_pinned_node ... ok
+test data::sql::tests::table_identifiers_accept_names_and_refuse_expressions ... ok
+test companion::direct::origin::tests::a_response_stalled_without_yamux_credit_resets_its_pipe ... ok
+test companion::direct::origin::tests::compat_routes_reach_the_fixture_through_noise ... ok
+test devices::tests::labels_are_cleaned_and_truncated ... ok
+test companion::direct::origin::tests::upload_routes_reach_the_fixture_as_uploads ... ok
+test engine::claude_invocation::environment::tests::an_engine_inherits_no_credential_pinned_node_strips ... ok
+test engine::claude_invocation::hook_tests::windows_hook_passes_the_subcommand_without_shell_quoting ... ok
+test engine::claude_invocation::provider::tests::chooses_the_same_instance_as_turn_preparation ... ok
+test engine::claude_invocation::sdk::tests::values_that_start_with_a_dash_keep_the_equals_form ... ok
+test companion::direct::tests::pairing_replay_expires_without_another_request ... ok
+test devices::tests::dropping_the_owner_unlocks_even_with_an_inherited_descriptor ... ok
+test engine::claude_invocation::tools::tests::autocompact_windows ... ok
+test engine::claude_invocation::tools::tests::deny_rules_that_may_reach_ask_user ... ok
+test engine::claude_invocation::tools::tests::tool_search_follows_claude_code_readings ... ok
+test engine::default_selection::tests::a_claude_account_ranks_before_a_chatgpt_plan_and_ties_keep_their_order ... ok
+test engine::default_selection::tests::a_custom_endpoint_and_free_fallback_follow_native_plans ... ok
+test engine::default_selection::tests::a_signed_out_engine_yields_to_a_ready_one_and_is_never_picked_alone ... ok
+test engine::default_selection::tests::an_unavailable_unverified_disabled_or_modelless_engine_is_never_picked ... ok
+test engine::droid_catalog::tests::an_engine_that_signs_in_with_a_key_keeps_only_droids ... ok
+test companion::tests::standalone_host_key_file_is_strict ... ok
+test engine::droid_catalog::tests::javascript_prints_numbers_in_a_model_name ... ok
+test engine::droid_catalog::tests::usage_data_follows_the_choice_and_what_forces_it_off ... ok
+test engine::hermes_catalog::tests::a_command_line_splits_into_words ... ok
+test devices::tests::store_guards_reject_bad_files_and_times ... ok
+test engine::hermes_catalog::tests::a_hosted_key_counts_only_with_a_value ... ok
+test engine::hermes_catalog::tests::plain_scalars_are_typed_like_the_core_schema ... ok
+test engine::hermes_catalog::tests::what_hermes_reads_differently_is_left_alone ... ok
+test engine::hermes_catalog::tests::a_config_never_panics_the_reader ... ok
+test companion::direct::origin::tests::upload_forward_streams_before_eof_and_refuses_revocation ... ok
+test companion::direct::origin::tests::a_lost_pairing_receipt_expires_and_closes_only_its_own_sessions ... ok
+test data::sheet::tests::result_names_continue_after_the_highest_card_and_survive_a_reload ... ok
+test engine::probe_process::tests::a_command_counts_the_processes_its_engine_started_since_it_began ... ok
+test engine::probe_process::tests::a_group_id_that_names_more_than_one_engine_is_refused ... ok
+test engine::probe_process::tests::a_proc_stat_line_reads_cpu_ticks_parent_and_start ... ok
+test engine::probe_process::tests::a_ps_table_reads_into_rows_started_that_long_ago ... ok
+test engine::droid_catalog::tests::generated::a_help_never_lists_an_id_twice ... ok
+test data::sheet::tests::a_missing_or_misshapen_sheet_starts_empty ... ok
+test engine::probe_process::tests::an_engine_is_not_recorded_without_both_identity_fields ... ok
+test engine::claude_invocation::settings::tests::tool_search_reads_main_checkout_then_launch_folder_then_home ... ok
+test devices::tests::authentication_and_updates_roundtrip ... ok
+test engine::claude_invocation::settings::tests::reads_project_home_and_managed_policy_with_conservative_errors ... ok
+test engine::probe_process::tests::a_ps_that_fails_leaves_the_group_running ... ok
+test engine::probe_process::tests::exited_leader_with_no_descendants_preserves_the_exit_status ... ok
+test engine::probe_process::tests::ps_cpu_and_elapsed_times_read_like_pinned_node ... ok
+test engine::probe_process::tests::only_the_recorded_boot_is_the_same_boot ... ok
+test engine::prompt::memory::tests::expired_entries_hide_their_continuations_but_struck_entries_stay ... ok
+test engine::prompt::memory::tests::topic_headers_match_pinned_node ... ok
+test engine::prompt::replay_bound_keeps_the_latest_line_and_shortens_at_utf8_boundaries ... ok
+test engine::prompt::tests::clip_counts_utf16_like_node ... ok
+test engine::prompt::tests::turn_clock_matches_pinned_node ... ok
+test engine::provider_view::tests::a_model_with_a_newer_one_in_its_line_is_older_unless_it_is_the_default ... ok
+test engine::seatbelt::tests::a_missing_directory_is_refused_before_launch ... ok
+test engine::seatbelt::tests::a_profile_the_kernel_refuses_runs_nothing ... ok
+test engine::probe_process::tests::a_recorded_group_is_ended_only_while_its_leader_is_the_same_process ... ok
+test engine::prompt::memory::tests::node_memory_notes_include_core_and_topic_metadata ... ok
+test engine::probe_process::tests::observing_exit_reserves_the_group_leader_until_cleanup ... ok
+test engine::seatbelt::tests::a_subprocess_is_confined_like_its_parent ... ok
+test engine::seatbelt::tests::a_symlink_out_of_the_workspace_is_denied ... ok
+test engine::seatbelt::tests::the_bot_reads_and_writes_its_own_workspace_home_and_temp ... ok
+test engine::prompt::tests::arbitrary_records_never_panic ... ok
+test events::tests::eviction_keeps_the_upstream_frame_and_char_budgets ... ok
+test engine::seatbelt::tests::the_engine_cannot_open_a_network_connection ... ok
+test events::tests::person_frames_reach_only_that_persons_streams ... ok
+test harness_mcp::agents::tests::a_bound_counts_as_stated_only_where_it_stands_alone ... ok
+test harness_mcp::agents_call::tests::a_line_follows_the_pinned_template ... ok
+test harness_mcp::agents::tests::burst_is_the_old_name_of_swarm ... ok
+test harness_mcp::bounds::tests::a_negative_offset_is_refused_in_words_and_other_calls_pass ... ok
+test harness_mcp::capability::tests::a_record_past_its_orphan_lifetime_is_refused_and_dropped ... ok
+test harness_mcp::capability::tests::a_turn_cannot_mint_for_a_generation_that_is_not_live ... ok
+test harness_mcp::roster::tests::a_bot_that_is_shared_or_owned_makes_the_list_unsupported ... ok
+test harness_mcp::agents_call::tests::a_long_result_that_cannot_be_saved_keeps_its_first_sixteen_thousand_units_and_says_so ... ok
+test harness_mcp::roster::tests::a_hidden_bot_and_the_asker_are_not_listed_and_own_department_comes_first ... ok
+test harness_mcp::roster::tests::closed_departments_keep_bots_apart_unless_a_chief_is_in_charge ... ok
+test harness_mcp::roster::tests::status_follows_activity_then_busy ... ok
+test harness_mcp::roster::tests::with_a_coordinator_two_bots_that_are_not_chiefs_do_not_see_each_other ... ok
+test harness_mcp::session::tests::a_peer_is_named_by_the_opening_of_its_message ... ok
+test harness_mcp::session::tests::a_query_is_every_content_word_as_a_quoted_phrase ... ok
+test harness_mcp::session::tests::a_snippet_loses_its_marks_and_extra_space ... ok
+test harness_mcp::session::tests::spans_and_epoch_times_read_as_pinned_node_reads_them ... ok
+test harness_mcp::stdio::tests::a_listed_tool_is_refused_as_not_ported_and_an_unlisted_one_as_unknown ... ok
+test harness_mcp::tool_results::tests::a_page_counts_utf16_units_and_never_starts_inside_a_pair ... ok
+test harness_mcp::stdio::tests::an_oversized_frame_ends_the_session ... ok
+test harness_mcp::tool_results::tests::only_the_owning_bot_and_conversation_reads_a_result_until_it_expires ... ok
+test harness_mcp::tool_results::tests::text_past_the_limit_is_cut_and_flagged ... ok
+test perf_diagnostics::tests::bots_answers_report_or_null_and_passes_post ... ok
+test engine::seatbelt::tests::the_engine_inherits_no_environment_but_its_home_and_temp ... ok
+test perf_diagnostics::tests::launch_posts_answer_or_404_and_passes_get ... ok
+test engine::seatbelt::tests::another_bots_files_and_another_projects_history_are_denied ... ok
+test perf_diagnostics::tests::performance_answers_text_and_passes_every_other_request ... ok
+test perf_diagnostics::tests::storage_carries_now_measure_and_server_only_beside_a_report ... ok
+test perf_diagnostics::tests::storage_answers_report_or_null_without_now_dependency ... ok
+test perf_diagnostics::tests::storage_measure_posts_answer_or_404_fallback ... ok
+test harness_mcp::tool_results::tests::an_owner_keeps_sixteen_results_and_two_mebibytes_and_loses_the_oldest_first ... ok
+test registry::write::bots::lifecycle::tests::deleting_a_bot_leaves_it_in_no_room_of_an_inline_workspace ... ok
+test engine::local_hosts::tests::models_of_local_servers_join_the_list_like_pinned_node ... ok
+test engine::seatbelt::tests::odd_directory_names_keep_the_boundary ... ok
+test registry::write::bots::tests::crash_bot_append ... ignored, fixture subprocess
+test registry::write::bots::tests::a_rejected_row_or_result_leaves_the_roster_and_database_unchanged ... ok
+test engine::probe_process::tests::a_busy_command_gains_cpu_time_and_an_idle_or_gone_one_reads_nothing ... ok
+test engine::local_hosts::tests::an_older_lm_studio_and_silent_servers_match_pinned_node ... ok
+test registry::write::bots::tests::batch_guards_reject_bad_drafts_models_and_teams ... ok
+test engine::probe_process::tests::cleanup_waits_for_the_zombies_of_its_group_to_be_reaped ... ok
+test registry::write::bots::tests::inline_turn_records_usage_context_and_node_field_order ... ok
+test registry::write::bots::tests::confirmed_rewind_replaces_cursors_in_the_task_and_selected_bot ... ok
+test engine::probe_process::tests::a_group_nobody_here_can_signal_counts_as_gone ... ok
+test registry::write::bots::tests::node_reads_rust_resume_cursors_with_selected_thread_mirror ... ok
+test registry::write::bots::tests::node_reads_the_batch_and_continues_writing_the_new_bot ... ok
+test registry::write::bots::tests::node_reads_folder_move_with_only_the_moved_thread_cursors_cleared ... ok
+test registry::write::bots::tests::either_backend_recovers_interrupted_selection_without_losing_threads ... ok
+test registry::write::bots::tests::either_backend_recovers_interrupted_resume_cursor_write ... ok
+test registry::write::bots::tests::validator_edges_match_the_batch_rules ... ok
+test registry::write::departments::tests::catalog_guards_reject_bad_files ... ok
+test registry::write::departments::tests::invalid_departments_and_names_fail ... ok
+test registry::write::bots::tests::either_backend_recovers_interrupted_archive_and_replacement_main_together ... ok
+test registry::write::departments::tests::registration_roundtrip_and_conflicts ... ok
+test registry::write::inline::mirror::tests::a_shadow_write_failure_keeps_json_authoritative_and_the_next_save_retries ... ok
+test registry::write::inline::mirror::tests::flipped_and_unknown_shadow_schemas_are_never_written ... ok
+test registry::write::tests::ask_task_create_retry_and_guards ... ok
+test registry::write::tests::compensation_removes_only_the_failed_save_and_advances_generation ... ok
+test registry::write::tests::created_task_exposes_its_creation_key ... ok
+test registry::write::tests::desktop_send_id_bounds_match_the_wire_rule ... ok
+test registry::write::tests::roster_guards_reject_duplicates_and_mismatches ... ok
+test registry::write::tests::settled_workspace_guards_reject_bad_states ... ok
+test settings_status::linux_threads::tests::a_cgroup1_path_without_both_limits_falls_back_to_the_global_controller ... ok
+test settings_status::linux_threads::tests::a_container_limit_reads_like_container_limited ... ok
+test settings_status::linux_threads::tests::cgroup1_reads_only_a_line_whose_first_colon_starts_memory ... ok
+test settings_status::linux_threads::tests::cgroup2_reads_its_own_path_and_takes_the_lower_of_high_and_max ... ok
+test settings_status::linux_threads::tests::rlimits_bound_the_constrained_memory ... ok
+test settings_status::linux_threads::tests::the_gate_and_rounding_follow_gate_host_and_default_bot_threads ... ok
+test settings_status::linux_threads::tests::the_v1_page_rounded_maximum_counts_as_no_limit ... ok
+test settings_status::linux_threads::tests::this_machines_v1_cgroup_reads_like_node_and_libuv ... ok
+test settings_status::linux_threads::tests::total_memory_falls_back_to_sysinfo_and_box_memory_keeps_a_limit_below_it ... ok
+test settings_status::linux_threads::tests::values_read_like_glibc_scanf_and_libuv_slurp ... ok
+test settings_status::video::tests::video_connections_fall_back_without_exposing_keys ... ok
+test settings_status::video::tests::video_provider_choice_uses_its_own_connection ... ok
+test template_privacy::credentials::tests::a_credential_shape_or_secret_name_is_recognised_on_its_own ... ok
+test template_privacy::credentials::tests::pins_the_jwt_glued_google_and_key_lead_boundaries ... ok
+test template_privacy::credentials::tests::removes_secrets_outside_the_publication_patterns ... ok
+test template_privacy::credentials::tests::scales_on_the_inputs_that_used_to_stall_the_node_server ... ok
+test template_privacy::tests::publication_fields_remove_credentials_and_count_repeated_people_once ... ok
+test template_privacy::tests::upstream_publication_vectors_are_idempotent ... ok
+test template_privacy::tests::windows_user_is_removed_even_if_prose_looks_like_a_second_name ... ok
+test workspace_backup::gcm::tests::decrypt_verifies_and_a_flipped_bit_does_not ... ok
+test workspace_backup::gcm::tests::mcgrew_viega_test_13_empty ... ok
+test workspace_backup::gcm::tests::mcgrew_viega_test_14_one_zero_block ... ok
+test workspace_backup::gcm::tests::mcgrew_viega_test_15_four_blocks ... ok
+test workspace_backup::gcm::tests::mcgrew_viega_test_16_partial_block_with_aad_in_every_chunking ... ok
+test workspace_backup::gcm::tests::refuses_past_the_gcm_length_limit ... ok
+test workspace_backup::scrypt::tests::refuses_what_scrypt_does_not_define ... ok
+test workspace_backup::scrypt::tests::rfc_7914_empty ... ok
+test workspace_backup::scrypt::tests::rfc_7914_password_nacl ... ok
+test workspace_backup::scrypt::tests::rfc_7914_pleaseletmein ... ok
+test workspace_backup::stage::tests::a_size_near_the_largest_number_is_refused ... ok
+test workspace_backup::stage::tests::a_tar_of_too_many_entries_is_refused_and_a_full_one_is_judged_quickly ... ok
+test workspace_backup::stage::tests::manifests_of_every_wrong_shape_are_refused ... ok
+test workspace_backup::stage::tests::noise_and_damaged_tars_never_panic_and_are_refused ... ok
+test workspace_lease::crash::a_candidate_orphaned_by_a_crash_does_not_stop_the_next_starter ... ok
+test workspace_lease::crash::a_child_whose_parent_stays_is_admitted ... ok
+test workspace_lease::crash::a_live_process_with_other_start_ticks_loses_the_lease_only_on_linux ... ok
+test workspace_lease::crash::a_live_unrelated_process_at_the_recorded_pid_keeps_the_lease_busy_where_ticks_are_absent ... ok
+test workspace_lease::crash::a_new_owner_killed_right_after_taking_over_is_recovered_in_turn ... ok
+test workspace_lease::crash::a_parent_replaced_by_a_live_owner_while_its_child_is_starting_stops_the_child ... ok
+test workspace_lease::crash::a_parent_that_releases_while_its_child_is_starting_leaves_no_child_holder ... ok
+test workspace_lease::crash::a_reaper_killed_after_removing_the_stale_record_leaves_no_lease_to_wait_for ... ok
+test workspace_lease::crash::a_reaper_killed_after_winning_the_election_does_not_block_the_next_starter ... ok
+test workspace_lease::crash::a_reaper_killed_before_it_prepared_anything_leaves_the_stale_record_alone ... ok
+test workspace_lease::crash::a_reaper_killed_with_only_its_candidate_written_leaves_the_directory_recoverable ... ok
+test workspace_lease::crash::a_reaper_never_removes_a_lease_that_a_live_owner_linked_after_its_election ... ok
+test workspace_lease::crash::a_reaper_that_is_still_running_keeps_the_stale_record_in_place ... ok
+test workspace_lease::crash::a_reused_pid_is_a_dead_owner_on_linux_only_when_the_start_ticks_differ ... ok
+test workspace_lease::crash::an_owner_killed_between_linking_and_its_last_check_is_recovered ... ok
+test workspace_lease::crash::killed_claimant ... ignored, fixture subprocess
+test workspace_lease::crash::start_ticks_are_ignored_off_linux_and_not_read_for_an_absent_pid ... ok
+test workspace_lease::smt::prove_dead_matches_the_smt_model ... ignored, needs z3
+test workspace_lease::smt::validate_parent_matches_the_smt_model ... ignored, needs z3
+test workspace_lease::tests::a_claim_that_fails_its_post_link_check_removes_its_own_record ... ok
+test workspace_lease::tests::concurrent_child_slot_recovery_uses_claim_because_acquire_delegated_requires_a_live_parent_and_leaves_a_single_replacement_owner ... ok
+test workspace_lease::tests::dead_owner_is_retired_and_live_owner_is_not ... ok
+test workspace_lease::tests::delegated_and_invalid_records_are_refused ... ok
+test workspace_lease::tests::delegation_requires_canonical_pid_and_token ... ok
+test workspace_lease::tests::identity_helpers_match_their_rules ... ok
+test workspace_lease::tests::lease_roundtrip_and_live_owner_refusal ... ok
+test workspace_lease::tests::record_bytes_reject_directories_and_symlinks ... ok
+test workspace_lease::tests::record_validation_matrix ... ok
+test workspace_lease::tests::recovery_continues_past_a_reaper_that_crashed ... ok
+test registry::write::bots::tests::node_resolves_both_crash_points_from_rust ... ok
+test workspace_lease::tests::recovery_waits_for_a_live_reaper ... ok
+test workspace_lease::tests::release_only_unlinks_within_the_original_directory ... ok
+test workspace_lease::tests::root_acquisition_refuses_while_a_live_child_slot_record_exists ... ok
+test write_deadline::tests::a_partial_write_renews_the_deadline ... ok
+test workspace_lease::tests::recovery_stops_at_the_generation_limit_without_touching_the_stale_record ... ok
+test registry::write::bots::tests::rust_can_resume_each_commit_point_and_refuses_a_diverged_roster ... ok
+test registry::write::bots::tests::either_reader_recovers_selected_ask_task_and_roster_together ... ok
+test registry::write::bots::tests::either_reader_settles_interrupted_room_task_and_selection_together ... ok
+test registry::write::bots::tests::owner_deletion_recovers_at_each_commit_point_in_either_backend ... ok
+test registry::write::bots::tests::both_readers_settle_the_department_with_its_roster ... ok
+test registry::write::departments::tests::non_regular_catalog_and_stage_limit_fail ... ok
+test registry::write::bots::tests::room_switch_recovers_selection_and_read_cursor_together_in_both_backends ... ok
+test registry::write::bots::tests::both_readers_settle_rooms_and_bots_as_one_import ... ok
+
+test result: ok. 234 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 14.90s
+
+     Running tests/agents_roster.rs (target/default/release/deps/agents_roster-8d09d4c3e9f67204)
+
+running 7 tests
+test without_a_roster_source_the_route_stays_not_ported ... ok
+test the_token_names_the_bot_and_a_hidden_bot_is_not_listed ... ok
+test a_bot_api_conversation_gets_no_list_but_may_still_reach_its_results ... ok
+test an_ended_turn_is_refused ... ok
+test an_unreadable_roster_and_an_unsupported_one_give_no_list ... ok
+test a_caller_that_names_another_bot_or_conversation_or_kind_is_refused ... ok
+test the_bot_api_fence_refuses_exactly_what_pinned_nodes_fence_module_refuses ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/harness_mcp.rs (target/default/release/deps/harness_mcp-76ca5bf2313fe9d4)
+
+running 3 tests
+test the_release_binary_serves_the_ask_turn_agents_list ... ok
+test native_claude_hook_requires_the_turns_hook_capability ... ok
+test mounted_servers_and_internal_routes_match_pinned_node ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.85s
+

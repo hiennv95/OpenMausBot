@@ -251,3 +251,41 @@ Not tested: digest rows, rows after an edit/delete/branch (those writers belong 
 | `logs/related3-conversation-writes.log` | 111 tests, 106 pass, 0 fail, 3 skipped, 2 todo |
 | `logs/related3-engine-invocation.log` | exit 0 |
 | `cargo fmt --check`; clippy `-D warnings --all-targets`, default and `--all-features` | clean (`logs/clippy-*-3.log`) |
+
+## 8. Wave 2, last slice: recall gaps and `list_rooms`
+
+### Recall gaps
+- Missing or damaged index: `session-search` with a query answers 503 "The message search index is missing or damaged…"
+  (route and tool text), never an empty list. A listing with no query (`since` only) does not use the index and answers.
+  Test damages the FTS shadow table, then drops the index, on a live Rust workspace. Defect (errors turned into an empty
+  list) caught: `logs/defect4-empty-list-on-damage.log`.
+- Rows Rust writes stay in step with `messages_fts`: after a first send, an edit, an `active-branch` switch, the delete of
+  another bot (its rows) and a later turn, Node's `recallMessages` on a copy of the DB, Rust's route and a direct scan of
+  `messages` give the same ids for ten words (ASCII, CJK and kana), and FTS `integrity-check` passes. No Rust writer
+  left the index different from Node's.
+- Not covered: digest rows (Rust appends one only after tool use; the fake CLI turn makes none here), a task delete
+  (Rust has no `DELETE /api/bots/{id}/tasks/{thread}`; 405), rows after a bot-API turn.
+- Two time-dependent calls of the slice 2 table (`recent`, `recentNone`) were bounded with `until: 2026-06-30`; they
+  compared live-turn rows written a minute apart.
+
+### `list_rooms` (`index.ts:13023-13047`, `agents-call.ts:346-368`, `room-access.ts`)
+| Who sees which room | Rule (Node) | Rust |
+|---|---|---|
+| sender and conversation | `connectorThread`, else 403 | same helper as recall (`sender`) |
+| membership | `group.memberIds` includes the bot | same |
+| one-to-one channels | skipped (`group.dm`) | same |
+| unfinished setup | listed under "cannot post into" with a reason; `roomSetupPending`: a marker key exists, neither set, no message in the room | same; the message check reads `messages` |
+| Team Cloud private chat | `privateTo` | not applicable to a personal server |
+| audience floor, member visibility, hidden members | not consulted; member names include every member that exists | same |
+| archived rooms | no such state on a room | none |
+| Bot API fence | not on the allow list | not on it either: table extended with `session-read` and `rooms` (`bot-api-fence.json`) |
+| forged, hooks, ended, no token, other sender | gate | compared equal |
+| 50 rooms at most | `slice(0, 50)` | same |
+| "rooms on another place" note | `places-elsewhere.json` | refused in words when the file exists |
+
+`list_room_targets` was not ported: it needs `roomHandoffProblem`, department rules and `personalReach`, which Rust does
+not hold. It stays refused as not ported. Gap found, not fixed: `list_bots` also appends the same `places-elsewhere.json`
+note in Node; Rust's `list_bots` ignores that file (wave 1) and so omits the line when the file exists.
+
+Differences: a wrong method on `/api/internal/rooms` answers Rust's generic 501 where Node's router answers 404.
+

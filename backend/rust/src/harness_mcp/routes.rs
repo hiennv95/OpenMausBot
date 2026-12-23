@@ -200,9 +200,12 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
             }
         }
         (&Method::GET, "/api/internal/agents") => agents_roster(&harness, &capability),
-        (&Method::GET, path @ ("/api/internal/session-search" | "/api/internal/session-read")) => {
-            session_history(&harness, &capability, path.ends_with("search"), query).await
-        }
+        (
+            &Method::GET,
+            path @ ("/api/internal/session-search"
+            | "/api/internal/session-read"
+            | "/api/internal/rooms"),
+        ) => session_history(&harness, &capability, path, query).await,
         (&Method::GET, "/api/internal/tool-result") => {
             read_tool_result(&harness, &capability, &query)
         }
@@ -264,7 +267,7 @@ fn agents_roster(harness: &Harness, capability: &Capability) -> Response {
 async fn session_history(
     harness: &Harness,
     capability: &Capability,
-    searching: bool,
+    path: &str,
     query: Vec<(String, String)>,
 ) -> Response {
     let Some(source) = harness.history.clone() else {
@@ -273,16 +276,15 @@ async fn session_history(
             "not ported to the Rust backend: session history",
         );
     };
-    let thread = capability.thread_id.clone();
+    let (bot, thread) = (capability.bot_id.clone(), capability.thread_id.clone());
+    let path = path.to_owned();
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_millis() as i64);
-    let answered = tokio::task::spawn_blocking(move || {
-        if searching {
-            session::search(source.as_ref(), &thread, &query, now)
-        } else {
-            session::read(source.as_ref(), &thread, &query)
-        }
+    let answered = tokio::task::spawn_blocking(move || match path.as_str() {
+        "/api/internal/session-search" => session::search(source.as_ref(), &thread, &query, now),
+        "/api/internal/rooms" => session::rooms(source.as_ref(), &bot, &thread),
+        _ => session::read(source.as_ref(), &thread, &query),
     })
     .await;
     match answered {

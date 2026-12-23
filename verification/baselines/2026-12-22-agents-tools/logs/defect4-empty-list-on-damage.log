@@ -1,0 +1,37 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 355
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.4s using pnpm v10.33.0
+✖ a missing or damaged search index answers 503 in words, never an empty list (2024.951792ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2419.734584
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/agents-tools.test.mjs:764:1
+✖ a missing or damaged search index answers 503 in words, never an empty list (2024.951792ms)
+  AssertionError [ERR_ASSERTION]: {"status":200,"body":{"hits":[],"memoryHits":[],"teamHits":[]}}
+  
+  200 !== 503
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/agents-tools.test.mjs:779:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -38,14 +38,15 @@ try {
     }
     ids[key] = { bot: ids[bot].bot, thread: task.threadId };
   }
-  for (const { key, name, members, patch = {} } of spec.rooms ?? []) {
-    const room = store.createGroup(name, members.map((member) => ids[member].bot));
+  for (const { key, name, members, patch = {}, dm = false, setup } of spec.rooms ?? []) {
+    const room = store.createGroup(name, members.map((member) => ids[member].bot), dm, undefined, setup);
     if (Object.keys(patch).length) store.patchGroup(room.id, patch);
     ids[key] = { room: room.id, thread: room.threadId };
   }
   for (const { thread, ...message } of spec.messages ?? []) {
     store.appendMessage(ids[thread].thread, { role: "user", kind: "text", ...message });
   }
+  if (spec.places) writeFileSync(join(directory, "places-elsewhere.json"), JSON.stringify(spec.places));
   for (const key of spec.deleted ?? []) store.deleteTasks(ids[key].bot, [ids[key].thread]);
   if (spec.coordination) writeDepartmentCoordination(spec.coordination);
   flushLaterSaves();

@@ -1,0 +1,202 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 331
+Progress: resolved 613, reused 613, downloaded 0, added 571
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.5s using pnpm v10.33.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ GET /api/internal/agents lists the reachable bots and refuses a wrong caller like pinned Node (3718.693292ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a closed or chief-only department rule narrows the list like pinned Node (18072.2375ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ an ended turn's token no longer lists bots like pinned Node (6893.996417ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ the list_bots tool answers like pinned Node's agents server (8723.400916ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ tool-result saves and pages a bounded text like pinned Node (7195.173875ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ an ended turn's token can neither read nor save (6139.360334ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a bot keeps sixteen saved results and two mebibytes, the oldest going first (5018.504042ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a saved result is redacted as pinned Node redacts it, across a table of secrets (5669.949875ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ tool_result_read pages a saved result and a long list_bots saves its rest, like pinned Node (11991.429083ms)
+✔ the Bot API fence refuses the routes pinned Node's own fence module refuses (1.323791ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ session_search answers like pinned Node's agents server over a Node-written history (15476.967ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ session_read answers like pinned Node, and another bot's conversation stays unread (7904.820625ms)
+✔ what this backend does not hold is refused in words, never answered short (3259.435291ms)
+✔ rows Rust writes are searchable by pinned Node's recall exactly as by Rust's own tool (2582.705375ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ list_rooms answers like pinned Node: member rooms, unfinished rooms and no one-to-one channels (4916.939792ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ list_rooms lists fifty rooms at most, like pinned Node (4566.299583ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ list_rooms refuses in words when the person's other places are noted, which Rust does not read (4002.792125ms)
+✔ a missing or damaged search index answers 503 in words, never an empty list (1839.296959ms)
+✔ rows after an edit, a branch switch, a deleted bot and a later turn stay in step with the index (3151.257125ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 16
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 121537.383209
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/agents-tools.test.mjs:726:1
+✖ list_rooms answers like pinned Node: member rooms, unfinished rooms and no one-to-one channels (4916.939792ms)
+  AssertionError [ERR_ASSERTION]: tool
+  + actual - expected
+  
+    {
+      id: 2,
+      jsonrpc: '2.0',
+      result: {
+        content: [
+          {
+  +         text: 'The agents tool list_rooms has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.',
+  -         text: 'Rooms you can post into:\n' +
+  -           '- Unfinished but said [id: <id 1>] — members: asker\n' +
+  -           '- Pricing room [id: <id 2>] — members: asker, peer, memo\n' +
+  -           '\n' +
+  -           "Use post_to_room with one of these ids. A post adds one message to the room; it does not start anyone's turn, so nobody replies to it automatically.\n" +
+  -           '\n' +
+  -           'Rooms you are in but cannot post into (no id — there is nothing to retry; give the user the reason instead):\n' +
+  -           '- Unfinished: that room is still being set up — it cannot receive messages yet',
+            type: 'text'
+          }
+        ],
+  +     isError: true
+  -     isError: false
+      }
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/agents-tools.test.mjs:735:47)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { jsonrpc: '2.0', id: 2, result: { content: [Array], isError: true } },
+    expected: { jsonrpc: '2.0', id: 2, result: { content: [Array], isError: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/agents-tools.test.mjs:738:1
+✖ list_rooms lists fifty rooms at most, like pinned Node (4566.299583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      tool: {
+        id: 2,
+        jsonrpc: '2.0',
+        result: {
+          content: [
+            {
+  +           text: 'The agents tool list_rooms has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.',
+  -           text: 'You are not in any room you can post into on this place. Tell the user what you wanted to share and let them decide where it goes.\n' +
+  -             '\n' +
+  -             'Rooms you are in but cannot post into (no id — there is nothing to retry; give the user the reason instead):\n' +
+  -             '- Room 54: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 53: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 52: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 51: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 50: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 49: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 48: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 47: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 46: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 45: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 44: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 43: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 42: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 41: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 40: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 39: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 38: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 37: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 36: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 35: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 34: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 33: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 32: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 31: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 30: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 29: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 28: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 27: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 26: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 25: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 24: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 23: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 22: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 21: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 20: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 19: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 18: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 17: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 16: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 15: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 14: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 13: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 12: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 11: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 10: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 9: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 8: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 7: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 6: that room is still being set up — it cannot receive messages yet\n' +
+  -             '- Room 5: that room is still being set up — it cannot receive messages yet',
+              type: 'text'
+            }
+          ],
+  +       isError: true
+  -       isError: false
+        }
+      }
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/agents-tools.test.mjs:744:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { tool: { jsonrpc: '2.0', id: 2, result: [Object] } },
+    expected: { tool: { jsonrpc: '2.0', id: 2, result: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/agents-tools.test.mjs:747:1
+✖ list_rooms refuses in words when the person's other places are noted, which Rust does not read (4002.792125ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /not ported to the Rust backend/. Input:
+  
+  'The agents tool list_rooms has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/agents-tools.test.mjs:754:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'The agents tool list_rooms has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.',
+    expected: /not ported to the Rust backend/,
+    operator: 'match',
+    diff: 'simple'
+  }
+done

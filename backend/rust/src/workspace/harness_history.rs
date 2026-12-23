@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::sync::Weak;
 
 use omb_backend::harness_mcp::{
-    HistorySource, Hit, Message, Range, Refusal, Room, Scope, peer_author, tidy_snippet,
+    HistorySource, Hit, Message, Range, Refusal, Room, RoomList, Scope, peer_author, tidy_snippet,
 };
 use rusqlite::{Connection, params_from_iter};
 use serde_json::Value;
@@ -11,6 +11,7 @@ use serde_json::Value;
 use super::Workspace;
 use super::history::open_reader;
 
+const PLACES_FILE: &str = "places-elsewhere.json";
 const SNIPPET_TOKENS: usize = 48;
 const PEER_NOTE_HEAD_CHARS: usize = 160;
 const RECENT_HEAD_CHARS: usize = 240;
@@ -106,8 +107,58 @@ fn window(range: Range, column: &str, values: &mut Vec<rusqlite::types::Value>) 
     sql
 }
 
+/// `roomSetupPending`: a marker was written, neither is set, and nothing has been said yet.
+fn setup_pending(group: &Value, db: Option<&Connection>) -> Result<bool, Refusal> {
+    let marked = group.get("setupCompletedAt").is_some() || group.get("setupSkippedAt").is_some();
+    let unset = |key: &str| group.get(key).is_none_or(Value::is_null);
+    if !marked || !unset("setupCompletedAt") || !unset("setupSkippedAt") {
+        return Ok(false);
+    }
+    let Some(db) = db else {
+        return Ok(true);
+    };
+    db.query_row(
+        "SELECT NOT EXISTS (SELECT 1 FROM messages WHERE thread_id = ?)",
+        [group["threadId"].as_str().unwrap_or_default()],
+        |row| row.get(0),
+    )
+    .map_err(|_| Refusal::Unavailable(UNREADABLE))
+}
+
 fn marks(count: usize) -> String {
     vec!["?"; count].join(", ")
+}
+
+/// `connectorThread`: the bot exists and the conversation is its own, a task of its own or a room it is in.
+fn sender<'a>(
+    bots: &'a [Value],
+    groups: &[Value],
+    bot_id: &str,
+    thread_id: &str,
+) -> Result<&'a Value, Refusal> {
+    let Some(from) = bots.iter().find(|bot| bot["id"] == bot_id) else {
+        return Err(Refusal::Forbidden("unknown sender"));
+    };
+    let tasks_of = |record: &Value| record["tasks"].as_array().cloned().unwrap_or_default();
+    let owns_thread = from["threadId"] == thread_id
+        || tasks_of(from)
+            .iter()
+            .any(|task| task["threadId"] == thread_id);
+    let in_member_room = groups.iter().any(|group| {
+        (group["threadId"] == thread_id
+            || tasks_of(group)
+                .iter()
+                .any(|task| task["threadId"] == thread_id))
+            && group["memberIds"]
+                .as_array()
+                .is_some_and(|members| members.iter().any(|member| member == bot_id))
+    });
+    if !owns_thread && !in_member_room {
+        return Err(Refusal::Forbidden(
+            "source conversation does not belong to sender",
+        ));
+    }
+    Ok(from)
 }
 
 impl HistorySource for WorkspaceHistory {
@@ -126,30 +177,14 @@ impl HistorySource for WorkspaceHistory {
                 .unwrap_or_default()
         };
         let (bots, groups) = (list("bots"), list("groups"));
-        let Some(from) = bots.iter().find(|bot| bot["id"] == bot_id) else {
-            return Err(Refusal::Forbidden("unknown sender"));
-        };
+        let from = sender(bots, groups, bot_id, thread_id)?;
         let tasks_of = |record: &Value| record["tasks"].as_array().cloned().unwrap_or_default();
-        let owns_thread = from["threadId"] == thread_id
-            || tasks_of(from)
-                .iter()
-                .any(|task| task["threadId"] == thread_id);
         let room_of_thread = groups.iter().find(|group| {
             group["threadId"] == thread_id
                 || tasks_of(group)
                     .iter()
                     .any(|task| task["threadId"] == thread_id)
         });
-        let in_member_room = room_of_thread.is_some_and(|group| {
-            group["memberIds"]
-                .as_array()
-                .is_some_and(|members| members.iter().any(|member| member == bot_id))
-        });
-        if !owns_thread && !in_member_room {
-            return Err(Refusal::Forbidden(
-                "source conversation does not belong to sender",
-            ));
-        }
         let mut rooms = BTreeMap::new();
         for group in groups {
             let members: Vec<&Value> = group["memberIds"]
@@ -223,6 +258,61 @@ impl HistorySource for WorkspaceHistory {
                 .filter_map(|task| Some((task["threadId"].as_str()?.to_owned(), title(task)?)))
                 .collect(),
         })
+    }
+
+    fn rooms(&self, bot_id: &str, thread_id: &str) -> Result<RoomList, Refusal> {
+        let workspace = self
+            .workspace
+            .upgrade()
+            .ok_or(Refusal::Unavailable(UNREADABLE))?;
+        let state = workspace.state.lock().expect("workspace lock");
+        let list = |key: &str| {
+            state
+                .snapshot
+                .get(key)
+                .and_then(Value::as_array)
+                .map(Vec::as_slice)
+                .unwrap_or_default()
+        };
+        let (bots, groups) = (list("bots"), list("groups"));
+        sender(bots, groups, bot_id, thread_id)?;
+        match std::fs::symlink_metadata(self.directory.join(PLACES_FILE)) {
+            Ok(_) => {
+                return Err(Refusal::Unsupported(
+                    "the note of the person's other places that a room list carries".into(),
+                ));
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => return Err(Refusal::Unavailable(UNREADABLE)),
+        }
+        let db = self.reader()?;
+        let mut out = RoomList::default();
+        for group in groups {
+            let member = group["memberIds"]
+                .as_array()
+                .is_some_and(|members| members.iter().any(|member| member == bot_id));
+            if group["dm"] == true || !member {
+                continue;
+            }
+            let name = group["name"].as_str().unwrap_or_default().to_owned();
+            if setup_pending(group, db.as_ref())? {
+                out.unpostable.push((
+                    name,
+                    "that room is still being set up — it cannot receive messages yet".into(),
+                ));
+                continue;
+            }
+            let members = group["memberIds"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|id| bots.iter().find(|bot| bot["id"] == *id))
+                .map(|bot| bot["name"].as_str().unwrap_or_default().to_owned())
+                .collect();
+            let id = group["id"].as_str().unwrap_or_default().to_owned();
+            out.rooms.push((id, name, members));
+        }
+        Ok(out)
     }
 
     fn recall(

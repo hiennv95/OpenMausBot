@@ -57,6 +57,16 @@
    "refused": true
   },
   {
+   "method": "GET",
+   "path": "/api/internal/session-read",
+   "refused": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/internal/rooms",
+   "refused": true
+  },
+  {
    "method": "POST",
    "path": "/api/internal/agents",
    "refused": true
@@ -112,6 +122,16 @@
    "refused": true
   },
   {
+   "method": "POST",
+   "path": "/api/internal/session-read",
+   "refused": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/internal/rooms",
+   "refused": true
+  },
+  {
    "method": "PUT",
    "path": "/api/internal/agents",
    "refused": true
@@ -167,6 +187,16 @@
    "refused": true
   },
   {
+   "method": "PUT",
+   "path": "/api/internal/session-read",
+   "refused": true
+  },
+  {
+   "method": "PUT",
+   "path": "/api/internal/rooms",
+   "refused": true
+  },
+  {
    "method": "PATCH",
    "path": "/api/internal/agents",
    "refused": true
@@ -222,6 +252,16 @@
    "refused": true
   },
   {
+   "method": "PATCH",
+   "path": "/api/internal/session-read",
+   "refused": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/internal/rooms",
+   "refused": true
+  },
+  {
    "method": "DELETE",
    "path": "/api/internal/agents",
    "refused": true
@@ -277,6 +317,16 @@
    "refused": true
   },
   {
+   "method": "DELETE",
+   "path": "/api/internal/session-read",
+   "refused": true
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/internal/rooms",
+   "refused": true
+  },
+  {
    "method": "HEAD",
    "path": "/api/internal/agents",
    "refused": true
@@ -332,6 +382,16 @@
    "refused": true
   },
   {
+   "method": "HEAD",
+   "path": "/api/internal/session-read",
+   "refused": true
+  },
+  {
+   "method": "HEAD",
+   "path": "/api/internal/rooms",
+   "refused": true
+  },
+  {
    "method": "OPTIONS",
    "path": "/api/internal/agents",
    "refused": true
@@ -384,6 +444,16 @@
   {
    "method": "OPTIONS",
    "path": "/api/internal/session-search",
+   "refused": true
+  },
+  {
+   "method": "OPTIONS",
+   "path": "/api/internal/session-read",
+   "refused": true
+  },
+  {
+   "method": "OPTIONS",
+   "path": "/api/internal/rooms",
    "refused": true
   }
  ]
