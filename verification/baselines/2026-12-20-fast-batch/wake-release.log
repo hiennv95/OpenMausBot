@@ -4,7 +4,7 @@ Lockfile is up to date, resolution step is skipped
 Progress: resolved 1, reused 0, downloaded 0, added 0
 .                                        | +606 ++++++++++++++++++++++++++++++++
 Packages are cloned from the content-addressable store to the virtual store.
-  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Content-addressable store is at: /Users/user/Library/pnpm/store/v11
   Virtual store is at:             node_modules/.pnpm
 Progress: resolved 606, reused 606, downloaded 0, added 60
 Progress: resolved 606, reused 606, downloaded 0, added 157

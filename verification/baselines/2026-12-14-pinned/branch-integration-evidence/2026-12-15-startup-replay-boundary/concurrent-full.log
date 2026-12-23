@@ -4,7 +4,7 @@ Lockfile is up to date, resolution step is skipped
 Progress: resolved 1, reused 0, downloaded 0, added 0
 .                                        | +606 ++++++++++++++++++++++++++++++++
 Packages are cloned from the content-addressable store to the virtual store.
-  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Content-addressable store is at: /Users/user/Library/pnpm/store/v11
   Virtual store is at:             node_modules/.pnpm
 Progress: resolved 606, reused 606, downloaded 0, added 238
 Progress: resolved 606, reused 606, downloaded 0, added 606, done
@@ -246,8 +246,8 @@ test at verification/mobile-standalone-baseline.test.mjs:329:13
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
     generatedMessage: true,
     code: 'ERR_ASSERTION',
-    actual: { environment: { capabilities: [Object], environmentId: 'environment-id', label: 'Mac-9.local', platform: 'darwin', version: '0.1.204' }, session: { createdAt: 0, deviceKind: 'phone', expiresAt: 0, id: 'session-id', label: 'Fixture Android', lastSeenAt: 0, scopes: [Array] }, token: 'session-token' },
-    expected: { token: 'session-token', session: { id: 'session-id', label: 'Fixture Android', scopes: [Array], createdAt: 0, lastSeenAt: 0, expiresAt: 0, deviceKind: 'phone' }, environment: { environmentId: 'environment-id', label: 'Mac-9.local', platform: 'darwin', version: '0.1.204', capabilities: [Object] } },
+    actual: { environment: { capabilities: [Object], environmentId: 'environment-id', label: 'fixture-host.local', platform: 'darwin', version: '0.1.204' }, session: { createdAt: 0, deviceKind: 'phone', expiresAt: 0, id: 'session-id', label: 'Fixture Android', lastSeenAt: 0, scopes: [Array] }, token: 'session-token' },
+    expected: { token: 'session-token', session: { id: 'session-id', label: 'Fixture Android', scopes: [Array], createdAt: 0, lastSeenAt: 0, expiresAt: 0, deviceKind: 'phone' }, environment: { environmentId: 'environment-id', label: 'fixture-host.local', platform: 'darwin', version: '0.1.204', capabilities: [Object] } },
     operator: 'deepStrictEqual',
     diff: 'simple'
   }
