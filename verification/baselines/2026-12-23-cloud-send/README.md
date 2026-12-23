@@ -1,7 +1,7 @@
 # `move` (Node's cloud-send): inventory before any code
 
 Source: pinned Node v0.1.213 (7e949472), `server/routes/cloud-send.ts` and the modules it names. Scope here is a
-desktop-managed server with one owner (`cloudHome` false, `deps.refusal` unset). Today Rust has none of it: no
+desktop-managed server with one owner (`cloudHome` false, `deps.refusal` unset). Today Rust has none of it (nothing in this file has been run yet): no
 `/api/cloud-send/*`, no `/api/move/freeze`, and it does not advertise `move`.
 
 Every `/api/cloud-send/*` route is admin scope (request-auth's default). The route table's outer gate runs in this
@@ -41,11 +41,41 @@ Writes that need a Cloud owner (`owner(auth)`): `POST /chats`, `POST /chats/sett
 - Has: conversation store and history export (`workspace/history`), attachments (`workspace/attachments.rs`) with
   contained, streamed reads, the move file selection (`bot_move_files.rs`), backup reader, rooms (groups), bot registry,
   provider settings and `config.json` reader.
-- Lacks, and no Rust code reads or writes the store at all: logins/vault/secrets and 1Password grants, skill store and
-  SKILL.md text, memory store and journal, learned/forgotten and team memory, connections, calls, the canonical JSON
-  and `partHash` of shared/package-format, routines and webhooks as runnable things (see 2026-12-23-bot-move-rest).
-  A comparison, manifest or changes answer that leaves any of these out would be a wrong answer, so those routes can
-  be served only when the store they depend on is provably empty, and otherwise refuse in words.
+- What Rust code touches of memory, skills and credentials (read in full where it matters):
+  - `engine/prompt/memory.rs` (+ `engine/prompt.rs`): reads a bot's `MEMORY.md` and `memory/*.md` to build a turn's
+    prompt: expired lines dropped, cut at 200 lines / 24000 bytes, a topic index. Display-shaped and lossy, so it cannot
+    give the memory files, hashes, lines or journal a manifest needs.
+  - `engine/claude_invocation.rs`: passes `user_skills_dir` and `disabled_native_skills` to the Claude CLI. It lists no
+    skills and reads no SKILL.md.
+  - `workspace/task_writes/template_files.rs` and `botmrr/*`: install and export bot packages. They write
+    `workspaces/<bot>/skills/<name>/SKILL.md` and a `skills.json` manifest under the state folder, and write the
+    routines file. So the on-disk shape of a skill is known and a reader for it is feasible, but nothing lists a bot's
+    skills with name, sha256 and enabled the way Node's `listBotSkills` does (library and org skills, symlinks, the
+    disabled list are not covered).
+  - `workspace_backup/*`: exports a workspace and refuses webhook credentials (`secretHash`, `sealedSecret`); it says in
+    words that saved credentials and connections are not transferred. It is a file reader and a refusal list, a model
+    for "no secret-class file is served", not a vault reader.
+  - `workspace/history/move_mcp.rs` (mine): Node's `parseStoredMcpServer` rules, reusable by `/changes`.
+- Still missing with no Rust reader: logins/vault/secrets, 1Password grants, learned/forgotten and team memory, memory
+  journal, connections, calls, `canonicalJson`/`partHash`, routines and webhooks as runnable things, the engine
+  `addressHere`/`runsHere` rules, the personal-secrets list (`PERSONAL_SECRETS`), `canUseMcpServer` tool scopes.
+
+## Corrections after reading the rest of the source
+- Manifest also carries `automations` (key and on/off of each routine, call, webhook, app event), `runs` (finished
+  routine runs), `rooms`, `learned`, `forgotten`, `teams`, `connections`, `journal`, memory files with line identities,
+  attachment names and bot files. A manifest is therefore far more than the comparison: it needs the automation stores
+  too. Not servable until each of them is.
+- `/changes` needs: MCP parsing (have), tool scope, `runsHere`/`addressHere` and Ollama/LM Studio detection (missing),
+  `PERSONAL_SECRETS` (missing), skill texts of enabled skills (reader feasible, see above), and teammates (bot tasks'
+  `openedBy`, `@mentions` in the soul, chiefs and their departments: all in the roster, so feasible).
+- `/copied` GET is a read: `{ v: 1, bots: copiedBots(dataDir) }`, reachable by any admin caller; POST needs the owner.
+- `/home` (`POST`) is reachable on a one-owner desktop server (the outer branch is `!deps.cloudHome`) and writes: it
+  deletes the moved-from record and appends a notice line to each affected bot. A write slice.
+- `/lease` and `/arrived` need `home`, which is `cloudHome` or `ownHome(auth)`. `ownHome(auth)` is true for a session
+  of a server with one person's own, so these may be reachable by the owner's session on a one-owner server; I have not
+  measured it. Treat them as write slices to check, not as out of scope. `/automations-off` needs `cloudHome`: out of
+  scope.
+- `/scope` (POST) only stores a bot list in memory and returns a token; any admin caller.
 
 ## Slices (reads before writes; nothing half-served is reachable)
 0. Gate: a route table for `/api/cloud-send/*` and `/api/move/freeze` that refuses every caller exactly as Node does
