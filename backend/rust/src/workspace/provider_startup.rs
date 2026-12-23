@@ -623,7 +623,7 @@ async fn refresh_instance(startup: &Startup<'_>, entry: ProviderInstance) -> boo
     else {
         return false;
     };
-    if !save_refresh(
+    save_refresh(
         lease,
         stopping,
         workspace_events,
@@ -635,10 +635,6 @@ async fn refresh_instance(startup: &Startup<'_>, entry: ProviderInstance) -> boo
         build,
     )
     .await
-    {
-        return false;
-    }
-    true
 }
 
 /// Announces a startup refresh that ran, saving its list when it has one; false once the workspace or its settings changed.
