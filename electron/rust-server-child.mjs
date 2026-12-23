@@ -34,12 +34,12 @@ function unsupported(type) {
 }
 
 export function desktopServerBackend(env = process.env) {
-  return env.OMB_DESKTOP_BACKEND === "node" ? "node" : "rust";
+  return env.OMB_DESKTOP_BACKEND === "rust" ? "rust" : "node";
 }
 
-export function rustServerBinary({ resourcesPath, env = process.env, exists = fs.existsSync }) {
+export function rustServerBinary({ resourcesPath, env = process.env, platform = process.platform, exists = fs.existsSync }) {
   if (env.OMB_RUST_BIN) return env.OMB_RUST_BIN;
-  const bundled = path.join(resourcesPath, "omb-backend");
+  const bundled = path.join(resourcesPath, platform === "win32" ? "omb-backend.exe" : "omb-backend");
   return exists(bundled) ? bundled : null;
 }
 

@@ -9,16 +9,30 @@ import { createLoginHandoffClient } from "./cloud-logins.mjs";
 import { createManagedDesktopRelay } from "./managed-desktop.mjs";
 import { RUST_BRIDGE_UNSUPPORTED, RUST_MISSING_BRIDGES, desktopServerBackend, ensureEnvironmentId, rustServerBinary, spawnRustServer, startServerChild } from "./rust-server-child.mjs";
 
-test("the Rust backend is the default and OMB_DESKTOP_BACKEND=node rolls back", () => {
-  assert.equal(desktopServerBackend({}), "rust");
-  assert.equal(desktopServerBackend({ OMB_DESKTOP_BACKEND: "rust" }), "rust");
+test("the Node server is the default and only OMB_DESKTOP_BACKEND=rust starts omb-backend", () => {
+  assert.equal(desktopServerBackend({}), "node");
   assert.equal(desktopServerBackend({ OMB_DESKTOP_BACKEND: "node" }), "node");
+  assert.equal(desktopServerBackend({ OMB_DESKTOP_BACKEND: "Rust" }), "node");
+  assert.equal(desktopServerBackend({ OMB_DESKTOP_BACKEND: "rust" }), "rust");
 });
 
 test("the binary comes from OMB_RUST_BIN, else the bundled resource, else nothing", () => {
   assert.equal(rustServerBinary({ resourcesPath: "/r", env: { OMB_RUST_BIN: "/x/omb-backend" }, exists: () => false }), "/x/omb-backend");
   assert.equal(rustServerBinary({ resourcesPath: "/r", env: {}, exists: (p) => p === path.join("/r", "omb-backend") }), path.join("/r", "omb-backend"));
   assert.equal(rustServerBinary({ resourcesPath: "/r", env: {}, exists: () => false }), null);
+  assert.equal(rustServerBinary({ resourcesPath: "/r", env: {}, platform: "win32", exists: (p) => p === path.join("/r", "omb-backend.exe") }), path.join("/r", "omb-backend.exe"));
+  assert.equal(rustServerBinary({ resourcesPath: "/r", env: {}, platform: "win32", exists: (p) => p === path.join("/r", "omb-backend") }), null);
+});
+
+test("a bundled binary does not start unless the Rust backend is asked for", () => {
+  const base = { resourcesPath: "/r", env: {}, dataDir: "/d", log: () => {}, forkNode: () => "node-child", binaryFor: () => "/r/omb-backend", spawnRust: () => assert.fail("Rust started by default") };
+  const saved = process.env.OMB_DESKTOP_BACKEND;
+  delete process.env.OMB_DESKTOP_BACKEND;
+  try {
+    assert.equal(startServerChild(base), "node-child");
+  } finally {
+    if (saved !== undefined) process.env.OMB_DESKTOP_BACKEND = saved;
+  }
 });
 
 test("a fresh data directory gets an environment identity the Rust binary accepts", () => {
