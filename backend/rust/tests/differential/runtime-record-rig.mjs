@@ -52,7 +52,7 @@ export async function playNode(dir, ops, known = {}, setup = {}) {
   let level = "ask";
   const aliasOf = (id) => Object.entries(aliases).find(([, value]) => value === id)?.[0];
   const host = {
-    validate: (node) => blocked.get(node.botId), busy: (node) => node.status === "resume",
+    validate: (node) => blocked.get(node.botId), busy: (node) => !setup.wakes && node.status === "resume",
     run(node, resumed, signal) {
       const result = scripts.get(aliasOf(node.id)) ?? { ok: true, text: "done" };
       if (!result.hold) return Promise.resolve({ ok: result.ok, text: result.text, ...(result.stalled ? { stalled: true } : {}) });

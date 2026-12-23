@@ -396,6 +396,16 @@ impl Store {
         Ok(())
     }
 
+    pub fn mark_delivered(&self, ids: &[String], at: u64) -> io::Result<()> {
+        for id in ids {
+            sql(self.db.execute(
+                "UPDATE inbox SET delivered_at = ? WHERE id = ? AND delivered_at IS NULL",
+                params![at, id],
+            ))?;
+        }
+        Ok(())
+    }
+
     pub fn inbox(&self, owner: &Owner, undelivered_only: bool) -> io::Result<Vec<InboxRow>> {
         let mut clauses: Vec<&str> = Vec::new();
         let mut args: Vec<Sql> = Vec::new();

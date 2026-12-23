@@ -108,6 +108,7 @@ impl std::fmt::Display for ShutdownCut {
 impl std::error::Error for ShutdownCut {}
 
 /// How a turn ended, for what waits on it.
+#[derive(Clone)]
 pub(super) struct Ended {
     pub(super) thread: String,
     /// It answered.
@@ -121,7 +122,7 @@ pub(super) type EndedHook = Arc<dyn Fn(Ended) + Send + Sync>;
 
 #[derive(Clone)]
 pub(super) struct Dispatch {
-    ended: Arc<OnceLock<EndedHook>>,
+    ended: Arc<Mutex<Vec<EndedHook>>>,
     active: Arc<control::ActiveTurns>,
     /// Each thread's last request dispatched by this process, which an idle Stop cancels.
     latest: Arc<Mutex<HashMap<String, String>>>,
@@ -157,8 +158,8 @@ impl Dispatch {
     }
 
     /// Told of every turn that ends, once it is written down.
-    pub(super) fn on_ended(&self, hook: EndedHook) -> bool {
-        self.ended.set(hook).is_ok()
+    pub(super) fn on_ended(&self, hook: EndedHook) {
+        self.ended.lock().expect("ended hooks").push(hook);
     }
 
     /// Something is working in this conversation now.
@@ -500,10 +501,11 @@ impl Dispatch {
                 )
                 .await;
             drop(settling);
-            if let Some(hook) = self.ended.get() {
+            let hooks = self.ended.lock().expect("ended hooks").clone();
+            for hook in hooks {
                 hook(Ended {
                     thread: turn.target.thread.clone(),
-                    ..ended
+                    ..ended.clone()
                 });
             }
             let next = (

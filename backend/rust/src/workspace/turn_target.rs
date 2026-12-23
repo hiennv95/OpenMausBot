@@ -44,6 +44,12 @@ pub(super) fn receipt_router(
             .workspace
             .runs
             .bind_turns(state.conversations.clone(), dispatch.clone());
+        state
+            .conversations
+            .app
+            .workspace
+            .coordinator
+            .bind_turns(state.conversations.clone(), dispatch.clone());
     }
     let routes = Router::new()
         .route(

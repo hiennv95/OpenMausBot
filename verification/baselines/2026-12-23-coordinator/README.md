@@ -53,3 +53,46 @@ Also run, clean: `cargo fmt --check`; clippy `--all-targets -- -D warnings` with
 ## Merged on a27a26b6 (macOS, Rust 1.100.1)
 
 `runtime-*`, `handoff-run*` and `bot-link*`: 363 tests, 363 pass. Clippy clean on the default, `--all-features` and `--no-default-features` sets; the `runtime_record` unit tests under pinned Node: 9 pass. Not run: Linux.
+
+# Commit 1: the wake turn (`coordinate_bots` is still refused)
+
+A row `resume` is taken: its asker's turn starts in the asker's own conversation, what it was told is marked delivered,
+and the row is settled when the turn ends. Nothing creates such a row yet through the tool, so the tool stays refused.
+
+## What is compared
+
+- `runtime-wake.test.mjs`, at the record: 13 named scenarios (woken; woken once all teammates are back; the wake turn
+  fails; held, then ends; the asker hands out more while woken; the person stops the conversation during the wake; the
+  route closes before the wake; result withheld when the teammate's route closed; outside request within and over its
+  turn budget; a notice, a poll and a consult; a teammate hands on and the middle bot is woken), a generated run
+  (120 sequences, seed 20261223, `OMB_SEED` and `OMB_SEQUENCES`, at least one wake taken: 16 in the committed seed),
+  and the words of `composeReport`, `composeResume` and `escapeNotes` against pinned Node (about 100 cases, the Rust
+  `envelope` example). Rows, events, inbox and results are equal.
+- The same file, at the server, on data formats 2 and 3: runtime.db seeded by Node's own `RuntimeCoordinator` (an asker
+  that handed work to a teammate that has answered, never woken), then pinned Node and the Rust server each started
+  on it with the fake engine. Compared: the `runtime.db` rows after the wake, the messages of the asker's thread, the
+  SSE frames, and the prompt the engine received (`prompts.jsonl`).
+- `wake-red.log`: the record scenarios against the writer before the change: 13 of 15 fail (the two passing are the
+  notice and the poll, which wake nothing). The server test was written after the code, so it has no red run;
+  `wake-defect.log` is the proof it can fail.
+- `wake-defect.log`: the line "Resumed with {who} results, reviewing" was changed to "Resumed by"; both server tests
+  fail with that line in the diff. Reverted.
+- `wake-all.log`: runtime-record, runtime-coordinator, handoff-run, -edges, -files, -stop and runtime-wake: 141 pass.
+  `cargo test --lib` with pinned Node: 284 pass (one old unit test asserted that Rust never takes a turn; it now holds
+  the row with `tick_for` and says so).
+
+## Differences from Node (the test lists each one and asserts it is exactly this)
+
+- Rust stores what the woken turn was told as a user message in the asker's thread (its dispatcher needs a stored
+  request row); Node keeps it out of the conversation. The message text equals the text after the clock in Node's prompt.
+- Node patches the reply as `turnTerminal` once, then again with `turnSucceeded`; Rust patches once. The activity line
+  "Resumed with … results, reviewing" is in both conversations, but Rust's frame for it is not compared in order.
+- The engine prompt: Rust's system reminder says the bot may choose a computer with `select_computer` where Node says
+  no computer is mounted; Node has a "mentions" part naming the teammate; in a format 3 place Node adds the
+  phone-harness skill. Those three are replaced by a marker on each side before comparing; the rest is equal, clock
+  included once the minute is masked.
+- Not done: the push notification "delegation-settled" and `reviewAnswerThreads`; the wake line is English only;
+  `composeResume` words for questions, faults, usage limits and answers (Rust never writes those rows).
+- The person stopping the wake turn ends the row `failed` "Coordinated work was stopped"; Node's wording and the
+  other stop edges are commit 3.
+- Not done yet (commit 3): a row left `running` by a kill is not ended at start; `resume` rows are woken, never ended.

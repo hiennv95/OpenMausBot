@@ -4,6 +4,8 @@ mod bot_link_file;
 mod bot_link_local;
 mod bot_link_run;
 pub(super) use bot_link_run::Runs;
+mod coordinator_wake;
+pub(super) use coordinator_wake::Coordinator;
 mod bot_link_sync;
 pub(crate) use bot_link_local::guard;
 mod branch;
@@ -2047,6 +2049,7 @@ pub(super) fn router(
         link: Arc::default(),
     };
     reads.app.workspace.runs.bind_reads(reads.clone());
+    reads.app.workspace.coordinator.bind_reads(&reads);
     bot_link_dial::resume(&reads);
     Router::new()
         .route("/api/bots/{id}", get(bot))
