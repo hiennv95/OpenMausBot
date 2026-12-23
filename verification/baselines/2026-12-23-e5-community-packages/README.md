@@ -65,6 +65,17 @@ Gaps:
 - Notes are not added to the memory search index at install.
 - `fuzz/smoke.sh` was not run: it needs a nightly toolchain, which this machine does not have.
 
+## After the merge with the base branch
+
+`merge-2026-12-24.log`: E5 with `codex/rust-backend-replay-baseline` at `1ecf7dc3b` passes 655 Rust tests (15 ignored) and 106 of 106 comparisons with pinned Node, macOS arm64.
+
+## Decisions
+
+Decided by the project owner in the E5 session. The project-wide decisions of 24 December 2026 are in `tasks/rust-migration-master-plan.md`.
+
+- 23 December 2026: a bot installed from a package keeps `ask`: it may use tools, and asks the person first. Not chosen: `full` as on Node, and a bot that can only chat. It does not change bots made any other way.
+- 24 December 2026: merge the base branch into E5 and test again before starting E9 (Data workspace). E9 has not been started.
+
 ## Rows for `verification/deviation-registry.md`, to add at the merge
 
 | Item | Type | Issue or link | Pinning test | Note | Reviewed by |
