@@ -21,7 +21,7 @@ export const CLOUD = { id: "my-cloud", name: "My Cloud" };
 export const LAPTOP = { id: "computer-laptop", name: "Laptop" };
 export const ACME = { id: "team-acme", name: "Acme" };
 const run = promisify(execFile);
-const AUTOMATION_FILES = ["bot-arrivals.json", "routines.json", "routines-events.json", "webhooks.json", "webhooks-events.json", "app-triggers.json", "app-triggers-events.json", "waits.json", "waits-events.json"];
+const AUTOMATION_FILES = ["bot-arrivals.json", "routines.json", "routines-events.json", "webhooks.json", "webhooks-events.json", "app-triggers.json", "app-triggers-events.json", "waits.json", "waits-events.json", "moved.json"];
 
 const TIME_KEYS = new Set(["at", "lapseAt", "hold"]);
 export const timeless = (value) => {
@@ -70,7 +70,7 @@ function seedFixture(root, format, names, arrange) {
 }
 
 /** Pinned Node and Rust on two copies of one seeded folder, with the helpers a comparison needs. */
-export async function fixture(t, format, { names, arrange = "", config = () => ({}), files = () => ({}), nodeFiles = true }) {
+export async function fixture(t, format, { names, arrange = "", config = () => ({}), files = () => ({}), nodeFiles = true, companionToken }) {
   const root = await mkdtemp(join(tmpdir(), "omb-bot-move-rest-"));
   const owner = randomBytes(32).toString("base64url");
   const live = { node: null, rust: null, streams: [] };
@@ -94,7 +94,7 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
   const ownerHeaders = (origin) => ({ origin, [ownerHeader]: owner });
   const startRust = async (dir) => {
     const child = spawn(binary, [], { stdio: ["pipe", "pipe", "inherit"], env: { OMB_DATA_DIR: dir, OMB_DESKTOP_PARENT: "1" } });
-    child.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
+    child.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner, companionToken }) + "\n");
     const lines = createInterface({ input: child.stdout });
     const [line] = await once(lines, "line", { signal: AbortSignal.timeout(15_000) });
     assert.match(line, /^openmausbot server on http:\/\/127\.0\.0\.1:[1-9]\d*$/);
@@ -102,7 +102,7 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
   };
   const members = [seeded.starter, ...Object.values(ids)];
   const startNode = async (source) => {
-    const node = await launchVerificationServer({ OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0" },
+    const node = await launchVerificationServer({ OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", ...(companionToken ? { OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken } : {}) },
       undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (nodeConfig, copy) => {
         Object.assign(nodeConfig, settings);
         copyVerificationWorkspace(source, copy);
@@ -194,5 +194,5 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
     await watch();
   };
   const environment = () => readFile(join(root, "environment-id"), "utf8").then((id) => createHash("sha256").update(id.trim()).digest("hex").slice(0, 8));
-  return { members, ids, seeded, live, owner, root, ownerHeaders, both, move, state, record, read, kept, agree, reboot, cross, watch, environment, request };
+  return { members, ids, seeded, live, owner, root, ownerHeaders, startRust, both, move, state, record, read, kept, agree, reboot, cross, watch, environment, request };
 }

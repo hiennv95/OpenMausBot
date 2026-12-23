@@ -103,6 +103,7 @@ pub(super) async fn serve(
     method: Method,
     headers: axum::http::HeaderMap,
     companion: Option<Extension<CompanionRead>>,
+    freeze: Option<Extension<std::sync::Arc<super::Freeze>>>,
     body: Body,
 ) -> Response {
     let path = uri.path();
@@ -114,13 +115,16 @@ pub(super) async fn serve(
         Err(refusal) => return no_store(*refusal),
     };
     if path == "/api/move/freeze" {
-        return match (caller.phone, &method) {
-            (true, _) => say(
+        return match (caller.phone, &method, freeze) {
+            (true, _, _) => say(
                 StatusCode::FORBIDDEN,
                 "Only OpenMausBot on this computer can do this.",
             ),
-            (false, &Method::GET | &Method::POST | &Method::DELETE) => unserved(),
-            (false, _) => not_allowed(),
+            (false, &Method::GET | &Method::POST | &Method::DELETE, Some(Extension(freeze))) => {
+                freeze_route(&reads, &freeze, &method, body).await
+            }
+            (false, &Method::GET | &Method::POST | &Method::DELETE, None) => unserved(),
+            (false, ..) => not_allowed(),
         };
     }
     if query(&uri, "scope").is_some() {
@@ -538,5 +542,94 @@ async fn files_route(reads: &Reads, uri: &Uri) -> Response {
             StatusCode::SERVICE_UNAVAILABLE,
             "Could not read this computer's files.",
         ),
+    }
+}
+
+const FREEZE_POST_SHAPE: &str = "send { cloud, place? }: the home's address, and its name when it is a server of the person's own";
+const FREEZE_DELETE_SHAPE: &str =
+    "send {}, or { automations: \"off\" } to lift it with every automation off";
+const AUTOMATIONS_UNSERVED: &str = "This server keeps no routines, calls, webhooks, app events or waits to switch off, so it does not lift a freeze with every automation off yet. Nothing was changed.";
+
+fn freeze_input(body: &Value) -> Option<(Option<String>, Option<String>)> {
+    let object = body.as_object()?;
+    let cloud = match object.get("cloud") {
+        None => None,
+        Some(Value::String(text)) => {
+            let cloud: String = js_data::trim(text)
+                .chars()
+                .filter(|c| !matches!(c, '\t' | '\n' | '\r'))
+                .collect();
+            if cloud.chars().count() > 300 || url::Url::parse(js_data::trim(text)).is_err() {
+                return None;
+            }
+            Some(cloud)
+        }
+        Some(_) => return None,
+    };
+    let place = match object.get("place") {
+        None => None,
+        Some(Value::String(text)) => {
+            let place = js_data::trim(text);
+            if !(1..=120).contains(&place.chars().count()) {
+                return None;
+            }
+            Some(place.to_owned())
+        }
+        Some(_) => return None,
+    };
+    Some((cloud, place))
+}
+
+async fn freeze_route(
+    reads: &Reads,
+    freeze: &std::sync::Arc<super::Freeze>,
+    method: &Method,
+    body: Body,
+) -> Response {
+    let sent = if *method == Method::GET {
+        Value::Null
+    } else {
+        match read_body(body, 4096).await {
+            Ok(sent) => sent,
+            Err(refusal) => return refusal,
+        }
+    };
+    let freeze = freeze.clone();
+    let reads = reads.clone();
+    let method = method.clone();
+    let done = tokio::task::spawn_blocking(move || match method {
+        Method::GET => Ok(answer(
+            StatusCode::OK,
+            freeze.describe(super::move_freeze::busy(&reads)),
+        )),
+        Method::POST => match freeze_input(&sent) {
+            None => Ok(say(StatusCode::BAD_REQUEST, FREEZE_POST_SHAPE)),
+            Some((cloud, place)) => freeze
+                .freeze(cloud, place, || super::move_freeze::busy(&reads))
+                .map(|froze| match froze {
+                    super::move_freeze::Froze::Done => {
+                        answer(StatusCode::OK, json!({"frozen": true}))
+                    }
+                    super::move_freeze::Froze::Busy(who) => super::move_freeze::conflict(&who),
+                }),
+        },
+        _ => match sent.as_object().map(|object| object.get("automations")) {
+            Some(None) => freeze
+                .thaw()
+                .map(|()| answer(StatusCode::OK, json!({"frozen": false}))),
+            Some(Some(Value::String(word))) if word == "off" => {
+                Ok(say(StatusCode::NOT_IMPLEMENTED, AUTOMATIONS_UNSERVED))
+            }
+            _ => Ok(say(StatusCode::BAD_REQUEST, FREEZE_DELETE_SHAPE)),
+        },
+    })
+    .await;
+    match done {
+        Ok(Ok(response)) => no_store(response),
+        Ok(Err(cause)) => {
+            eprintln!("move freeze: {cause}");
+            super::move_freeze::unavailable()
+        }
+        Err(_) => super::move_freeze::unavailable(),
     }
 }

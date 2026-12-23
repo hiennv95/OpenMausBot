@@ -27,6 +27,8 @@ pub(crate) mod history;
 #[cfg(unix)]
 pub(crate) use history::guard as link_guard;
 #[cfg(unix)]
+pub(crate) use history::{Freeze, Gate, gate as frozen_gate};
+#[cfg(unix)]
 mod inbox;
 #[cfg(unix)]
 mod limit_resets;

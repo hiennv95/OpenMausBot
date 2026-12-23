@@ -5,6 +5,7 @@ import { SERVERS, callers, dirless } from "./cloud-send-callers.mjs";
 const SERVED = [
   ["GET", "/api/cloud-send/chats"], ["GET", "/api/cloud-send/chats/ids?thread=x"], ["GET", "/api/cloud-send/chats/rows?thread=x"],
   ["GET", "/api/cloud-send/chats/attachment/x"], ["GET", "/api/cloud-send/files"], ["GET", "/api/cloud-send/files?path=x&offset=0&length=1"], ["POST", "/api/cloud-send/chats/verify", "{}"], ["POST", "/api/cloud-send/chats/attachments", "{}"],
+  ["GET", "/api/move/freeze"], ["POST", "/api/move/freeze", '{"cloud":"no"}'], ["DELETE", "/api/move/freeze", "{}"],
 ];
 const NOT_SERVED = [
   ["GET", "/api/cloud-send"], ["GET", "/api/cloud-send?item=bot:x"], ["GET", "/api/cloud-send/changes?bots=x"], ["GET", "/api/cloud-send/manifest"],
@@ -13,7 +14,7 @@ const NOT_SERVED = [
   ["DELETE", "/api/cloud-send/kind?key=x"], ["GET", "/api/cloud-send/memory"], ["POST", "/api/cloud-send/memory", "{}"], ["GET", "/api/cloud-send/copied"],
   ["POST", "/api/cloud-send/copied", "{}"], ["POST", "/api/cloud-send/scope", "{}"], ["POST", "/api/cloud-send/home", "{}"], ["POST", "/api/cloud-send/lease", "{}"],
   ["POST", "/api/cloud-send/arrived", "{}"], ["POST", "/api/cloud-send/automations-off", "{}"], ["POST", "/api/cloud-send/verify-secrets", "{}"],
-  ["GET", "/api/cloud-send/nothing"], ["GET", "/api/cloud-send/chats?scope=gone"], ["GET", "/api/move/freeze"], ["POST", "/api/move/freeze", '{"cloud":"no"}'], ["DELETE", "/api/move/freeze", "{}"], ["PUT", "/api/move/freeze", "{}"], ["PATCH", "/api/move/freeze", "{}"],
+  ["GET", "/api/cloud-send/nothing"], ["GET", "/api/cloud-send/chats?scope=gone"], ["PUT", "/api/move/freeze", "{}"], ["PATCH", "/api/move/freeze", "{}"],
 ];
 const refusal = ({ status, body }) => [401, 403, 405, 409].includes(status)
   || (status === 404 && typeof body?.error === "string" && (body.error === "not found" || body.error.startsWith("no route")));

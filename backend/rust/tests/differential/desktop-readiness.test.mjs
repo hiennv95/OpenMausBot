@@ -1057,7 +1057,7 @@ test("the default backend accepts only its allowlisted write routes", {
     const [method, path] = route.split(" ");
     const response = await fetch(rust.url + path.replaceAll(/\{[^}]+\}/g, "route-probe"), {
       method, headers: { "sec-fetch-site": "same-origin", [ownerHeader]: owner, "content-type": "application/json" },
-      body: "{}", signal: AbortSignal.timeout(3_000),
+      body: path === "/api/move/freeze" ? '{"cloud":"no"}' : "{}", signal: AbortSignal.timeout(3_000),
     });
     const body = await response.text();
     if (path === "/api/internal/{*rest}") {

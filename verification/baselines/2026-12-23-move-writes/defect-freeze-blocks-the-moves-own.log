@@ -1,0 +1,364 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 152
+Progress: resolved 613, reused 613, downloaded 0, added 287
+Progress: resolved 613, reused 613, downloaded 0, added 450
+Progress: resolved 613, reused 613, downloaded 0, added 534
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 5.3s using pnpm v10.33.0
+▶ the move's freeze matches pinned Node on format 2
+  ✔ a server that was never moved says so, and lifting changes nothing (5.407834ms)
+  ✔ each body is taken or refused as Node does, a refusal changes nothing, and a freeze writes the same marker (431.520583ms)
+  ✔ a freeze is private, whole, and asked again changes nothing (40.859084ms)
+pairing refused from 127.0.0.1: exchange refused
+  ✖ a frozen server refuses every change a route here makes, and still takes the move's own (416.293375ms)
+  ✔ a server frozen is frozen after a restart, and one lifted is not (6920.656083ms)
+  ✔ a crash after the freeze keeps it, and one before leaves a server that is not frozen (201.892375ms)
+  ✔ a marker that is not readable still freezes and names nothing (13050.448083ms)
+✖ the move's freeze matches pinned Node on format 2 (27359.401542ms)
+▶ the move's freeze matches pinned Node on format 3
+  ✔ a server that was never moved says so, and lifting changes nothing (10.855334ms)
+  ✔ each body is taken or refused as Node does, a refusal changes nothing, and a freeze writes the same marker (479.5665ms)
+  ✔ a freeze is private, whole, and asked again changes nothing (42.4845ms)
+pairing refused from 127.0.0.1: exchange refused
+  ✖ a frozen server refuses every change a route here makes, and still takes the move's own (403.066ms)
+  ✔ a server frozen is frozen after a restart, and one lifted is not (7697.585208ms)
+  ✔ a crash after the freeze keeps it, and one before leaves a server that is not frozen (158.62425ms)
+  ✔ a marker that is not readable still freezes and names nothing (12385.667125ms)
+✖ the move's freeze matches pinned Node on format 3 (26901.313791ms)
+✔ each opens the folder the other froze, on format 2 (6848.0935ms)
+✔ each opens the folder the other froze, on format 3 (6235.004083ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✖ a frozen server answers every caller as Node does, format 2, one owner (5123.9755ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✖ a frozen server answers every caller as Node does, format 2, two admins (5331.635125ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✖ a frozen server answers every caller as Node does, format 2, a member (4380.900375ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✖ a frozen server answers every caller as Node does, format 3, one owner (3935.522167ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✖ a frozen server answers every caller as Node does, format 3, two admins (3846.634709ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✖ a frozen server answers every caller as Node does, format 3, a member (3786.173667ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 14
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 94409.16175
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:92:13
+✖ a frozen server refuses every change a route here makes, and still takes the move's own (416.293375ms)
+  AssertionError [ERR_ASSERTION]: POST /api/cloud-send/
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:109:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:92:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'moved',
+    expected: 'moved',
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:92:13
+✖ a frozen server refuses every change a route here makes, and still takes the move's own (403.066ms)
+  AssertionError [ERR_ASSERTION]: POST /api/cloud-send/
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:109:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:92:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'moved',
+    expected: 'moved',
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:182:3
+✖ a frozen server answers every caller as Node does, format 2, one owner (5123.9755ms)
+  AssertionError [ERR_ASSERTION]: frozen
+  + actual - expected
+  
+  + [
+  +   'owner POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'owner without origin POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'companion POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'browser page with owner token POST /api/cloud-send/chats/verify: Node 400 , here 409 moved'
+  + ]
+  - []
+  
+      at sweep (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:217:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'owner POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'owner without origin POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'companion POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'browser page with owner token POST /api/cloud-send/chats/verify: Node 400 , here 409 moved' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:182:3
+✖ a frozen server answers every caller as Node does, format 2, two admins (5331.635125ms)
+  AssertionError [ERR_ASSERTION]: frozen
+  + actual - expected
+  
+  + [
+  +   'owner POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'owner without origin POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'companion POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'browser page with owner token POST /api/cloud-send/chats/verify: Node 400 , here 409 moved'
+  + ]
+  - []
+  
+      at sweep (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:217:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'owner POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'owner without origin POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'companion POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'browser page with owner token POST /api/cloud-send/chats/verify: Node 400 , here 409 moved' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:182:3
+✖ a frozen server answers every caller as Node does, format 2, a member (4380.900375ms)
+  AssertionError [ERR_ASSERTION]: frozen
+  + actual - expected
+  
+  + [
+  +   'owner POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'owner without origin POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'companion POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'browser page with owner token POST /api/cloud-send/chats/verify: Node 400 , here 409 moved'
+  + ]
+  - []
+  
+      at sweep (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:217:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'owner POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'owner without origin POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'companion POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'browser page with owner token POST /api/cloud-send/chats/verify: Node 400 , here 409 moved' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:182:3
+✖ a frozen server answers every caller as Node does, format 3, one owner (3935.522167ms)
+  AssertionError [ERR_ASSERTION]: frozen
+  + actual - expected
+  
+  + [
+  +   'owner POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'owner without origin POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'companion POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'browser page with owner token POST /api/cloud-send/chats/verify: Node 400 , here 409 moved'
+  + ]
+  - []
+  
+      at sweep (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:217:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'owner POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'owner without origin POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'companion POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'browser page with owner token POST /api/cloud-send/chats/verify: Node 400 , here 409 moved' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:182:3
+✖ a frozen server answers every caller as Node does, format 3, two admins (3846.634709ms)
+  AssertionError [ERR_ASSERTION]: frozen
+  + actual - expected
+  
+  + [
+  +   'owner POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'owner without origin POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'companion POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'browser page with owner token POST /api/cloud-send/chats/verify: Node 400 , here 409 moved'
+  + ]
+  - []
+  
+      at sweep (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:217:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'owner POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'owner without origin POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'companion POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'browser page with owner token POST /api/cloud-send/chats/verify: Node 400 , here 409 moved' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:182:3
+✖ a frozen server answers every caller as Node does, format 3, a member (3786.173667ms)
+  AssertionError [ERR_ASSERTION]: frozen
+  + actual - expected
+  
+  + [
+  +   'owner POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'owner without origin POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'companion POST /api/cloud-send/chats/verify: Node 400 , here 409 moved',
+  +   'browser page with owner token POST /api/cloud-send/chats/verify: Node 400 , here 409 moved'
+  + ]
+  - []
+  
+      at sweep (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:217:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'owner POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'owner without origin POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'companion POST /api/cloud-send/chats/verify: Node 400 , here 409 moved', 'browser page with owner token POST /api/cloud-send/chats/verify: Node 400 , here 409 moved' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
