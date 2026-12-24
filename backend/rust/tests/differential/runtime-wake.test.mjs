@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -197,7 +197,6 @@ for (const format of [2, 3]) {
     const [node, rust] = await Promise.all([startPlace("node", format, options), startPlace("rust", format, options)]);
     t.after(() => Promise.all([node.close(), rust.close()]));
     const [expected, actual] = [await afterWake(node), await afterWake(rust)];
-    await writeFile(`/private/tmp/claude-501/s/629590618553/scratchpad/b3-coord/dump-${format}.json`, JSON.stringify({ node: expected, rust: actual }, null, 1));
     assert.deepEqual(actual.runtime, expected.runtime);
 
     // What a teammate said never stands in the conversation as the person's message, on either server and through every reader.
