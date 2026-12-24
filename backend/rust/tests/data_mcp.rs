@@ -101,6 +101,13 @@ async fn data_reads_and_refusals_match_pinned_node() {
     for case in golden["outcomes"].as_array().unwrap() {
         let (status, body) = post(&app, &token, &case["body"]).await;
         assert_eq!(status, 200, "{}: {body}", case["label"]);
+        if case["label"] == "denied-external" {
+            // Node looks for the file; here a statement opens only files in the conversation's folders.
+            let refused = &body["result"];
+            assert_eq!(refused["isError"], true, "{refused}");
+            assert_eq!(refused["structuredContent"]["code"], "source_unsupported");
+            continue;
+        }
         // Serialized, so key order counts too, as it does in the text the engine hands the model.
         assert_eq!(
             serde_json::to_string(&normalized(&body["result"])).unwrap(),

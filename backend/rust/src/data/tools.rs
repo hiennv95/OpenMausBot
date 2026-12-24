@@ -1,13 +1,14 @@
 //! Pinned Node's `server/data/rpc.ts` and the tool bodies of `tools.ts` that the Rust backend runs.
 
-use std::collections::HashMap;
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::sync::Arc;
+use std::time::Instant;
 
 use serde_json::{Map, Value, json};
 
-use super::engine::{self, BotDb, Interrupted, Watch, js_len, js_slice};
+use super::engine::{self, BotDb, Watch, js_len, js_slice};
+use super::load::{LoadScope, load_data};
+pub use super::service::DataService;
+use super::service::{Bot, Lane, supervised};
 use super::sheet::Sheet;
 use super::sql::{SqlClass, gate_sql, query_relation, table_identifier_parts};
 use super::{DataError, limits, ok_result};
@@ -20,52 +21,7 @@ pub enum RpcRefusal {
     Unavailable(String),
 }
 
-/// Each bot's database stays open across its calls, one call at a time.
-/// A bot folder's DuckDB instance settings.
-type Settings = Box<dyn Fn(&Path) -> Vec<(String, String)> + Send + Sync>;
-
-pub struct DataService {
-    data_dir: PathBuf,
-    settings: Settings,
-    bots: Mutex<HashMap<String, Arc<Mutex<BotDb>>>>,
-}
-
 impl DataService {
-    pub fn new(
-        data_dir: PathBuf,
-        env: impl Fn(&str) -> Option<String> + Send + Sync + 'static,
-    ) -> Self {
-        let cpus = std::thread::available_parallelism().map_or(1, usize::from);
-        let memory = std::sync::OnceLock::new();
-        let root = data_dir.clone();
-        Self {
-            data_dir,
-            settings: Box::new(move |folder| {
-                let bytes = *memory.get_or_init(engine::box_memory_bytes);
-                engine::instance_settings(folder, &root, &env, cpus, bytes)
-            }),
-            bots: Mutex::default(),
-        }
-    }
-
-    fn folder(&self, bot_id: &str) -> PathBuf {
-        engine::folder_for(&self.data_dir, bot_id)
-    }
-
-    fn database(&self, bot_id: &str) -> Result<Arc<Mutex<BotDb>>, DataError> {
-        let mut bots = self
-            .bots
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if let Some(open) = bots.get(bot_id) {
-            return Ok(open.clone());
-        }
-        let folder = self.folder(bot_id);
-        let open = Arc::new(Mutex::new(BotDb::open(&folder, &(self.settings)(&folder))?));
-        bots.insert(bot_id.to_owned(), open.clone());
-        Ok(open)
-    }
-
     /// `dataRpc` behind `POST /api/internal/data/mcp` for a `tools/call`: opens the bot's database first, as Node's route
     /// does, checks the turn before and after, and interrupts DuckDB on timeout, revocation or a dropped request.
     pub async fn call(
@@ -74,9 +30,19 @@ impl DataService {
         request: &Value,
         is_active: Arc<dyn Fn() -> bool + Send + Sync>,
     ) -> Result<Value, RpcRefusal> {
-        let database = self
-            .database(bot_id)
-            .map_err(|error| RpcRefusal::Unavailable(error.message))?;
+        let scope = self.scope(bot_id);
+        let roots = scope
+            .as_ref()
+            .map(LoadScope::real_roots)
+            .unwrap_or_default();
+        let bot = self.bot(bot_id);
+        {
+            let (bot, roots) = (bot.clone(), roots.clone());
+            tokio::task::spawn_blocking(move || bot.ensure_open(&roots))
+                .await
+                .map_err(|error| RpcRefusal::Unavailable(error.to_string()))?
+                .map_err(|error| RpcRefusal::Unavailable(error.message))?;
+        }
         if !is_active() {
             return Err(RpcRefusal::TurnEnded);
         }
@@ -100,55 +66,18 @@ impl DataService {
             return Err(RpcRefusal::TurnEnded);
         }
         let name = name.as_str().unwrap_or_default().to_owned();
-        let folder = self.folder(bot_id);
-        let bot = bot_id.to_owned();
-        let watch = Arc::new(Watch::default());
-        let interrupt = database
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .interrupt_handle();
-        let stop = StopOnDrop {
-            watch: watch.clone(),
-            interrupt: interrupt.clone(),
-            done: Arc::default(),
-        };
-        let work = {
-            let watch = watch.clone();
-            let done = stop.done.clone();
-            tokio::task::spawn_blocking(move || {
-                let database = database
-                    .lock()
-                    .unwrap_or_else(|poisoned| poisoned.into_inner());
-                let result = run_tool(&database, &folder, &bot, &name, &args, &watch);
-                done.store(true, std::sync::atomic::Ordering::SeqCst);
-                result
-            })
-        };
-        let watcher = {
-            let watch = watch.clone();
-            let is_active = is_active.clone();
-            let done = stop.done.clone();
-            async move {
-                loop {
-                    tokio::time::sleep(Duration::from_millis(10)).await;
-                    if done.load(std::sync::atomic::Ordering::SeqCst) {
-                        return;
-                    }
-                    if !is_active() {
-                        watch.stop(Interrupted::Cancelled);
-                    } else if watch.running_ms() >= limits::SQL_TIMEOUT_MS {
-                        watch.stop(Interrupted::Timeout);
-                    }
-                    if watch.cause().is_some() {
-                        // DuckDB honours an interrupt only once its statement is dispatched, so it is delivered again until it settles.
-                        interrupt.interrupt();
-                    }
-                }
+        let result = supervised(is_active.clone(), move |call| {
+            let sql = args.get("sql").and_then(Value::as_str);
+            let outcome = bot.with_db(Lane::Bot, &roots, call, |database| {
+                run_tool(database, &bot, scope.as_ref(), &name, &args, &call.watch)
+            });
+            match outcome {
+                Ok(structured) => ok_result(structured),
+                Err(error) => to_data_error(error, sql).tool_result(),
             }
-        };
-        let (result, ()) = tokio::join!(work, watcher);
-        drop(stop);
-        let result = result.map_err(|error| RpcRefusal::Unavailable(error.to_string()))?;
+        })
+        .await
+        .map_err(RpcRefusal::Unavailable)?;
         if !is_active() {
             return Err(RpcRefusal::TurnEnded);
         }
@@ -156,34 +85,17 @@ impl DataService {
     }
 }
 
-/// The request went away (the engine's proxy timed out or closed): the statement is cancelled, as Node aborts it.
-struct StopOnDrop {
-    watch: Arc<Watch>,
-    interrupt: Arc<duckdb::InterruptHandle>,
-    done: Arc<std::sync::atomic::AtomicBool>,
-}
-
-impl Drop for StopOnDrop {
-    fn drop(&mut self) {
-        if !self.done.load(std::sync::atomic::Ordering::SeqCst) {
-            self.watch.stop(Interrupted::Cancelled);
-            self.interrupt.interrupt();
-        }
-    }
-}
-
 const NOT_PORTED: &str = "This Data tool has not been ported to the Rust backend, so nothing was loaded, shown or written. data_describe and data_sql work here.";
 
 fn run_tool(
     database: &BotDb,
-    folder: &Path,
-    bot_id: &str,
+    bot: &Bot,
+    scope: Option<&LoadScope>,
     name: &str,
     args: &Value,
     watch: &Watch,
-) -> Value {
-    let sql = args.get("sql").and_then(Value::as_str);
-    let outcome = match name {
+) -> Result<Value, DataError> {
+    match name {
         "data_describe" => {
             let target = args
                 .get("target")
@@ -201,23 +113,21 @@ fn run_tool(
             } else if let Some(target) = target {
                 describe_target(database, target, watch)
             } else {
-                describe_saved_result(database, folder, bot_id, id)
+                describe_saved_result(database, bot, id)
             }
         }
-        "data_sql" => run_sql(database, folder, bot_id, args, watch),
-        "data_load" | "data_show" | "data_export" => {
-            Err(DataError::new("engine_unavailable", NOT_PORTED))
-        }
+        "data_sql" => run_sql(database, bot, args, watch),
+        "data_load" => match scope {
+            Some(scope) => load_data(database, bot, scope, args, watch),
+            None => Err(DataError::new("engine_unavailable", NOT_PORTED)),
+        },
+        "data_show" | "data_export" => Err(DataError::new("engine_unavailable", NOT_PORTED)),
         _ => Err(DataError::new("invalid_input", "Unknown Data tool.")),
-    };
-    match outcome {
-        Ok(structured) => ok_result(structured),
-        Err(error) => to_data_error(error, sql).tool_result(),
     }
 }
 
 /// `toDataError` for a `DataFailure`: its own fields, and the call's SQL when it names none.
-fn to_data_error(error: DataError, sql: Option<&str>) -> DataError {
+pub(super) fn to_data_error(error: DataError, sql: Option<&str>) -> DataError {
     match sql {
         Some(sql) if !sql.is_empty() && !error.has("sql") => error.with_sql(sql),
         _ => error,
@@ -395,12 +305,11 @@ pub fn bound_rows(
 
 fn describe_saved_result(
     database: &BotDb,
-    folder: &Path,
-    bot_id: &str,
+    bot: &Bot,
     id: Option<&str>,
 ) -> Result<Value, DataError> {
-    let sheet = Sheet::load(folder, bot_id);
-    let mut cards: Vec<Value> = sheet.cards().iter().rev().cloned().collect();
+    let mut cards: Vec<Value> =
+        bot.with_sheet(|sheet| sheet.cards().iter().rev().cloned().collect());
     cards.sort_by(|left, right| {
         let at = |card: &Value| {
             card.get("updatedAt")
@@ -528,7 +437,7 @@ pub fn table_name_from(stem: &str) -> String {
     name
 }
 
-fn columns_value(columns: &[engine::Column]) -> Value {
+pub(super) fn columns_value(columns: &[engine::Column]) -> Value {
     Value::Array(
         columns
             .iter()
@@ -537,13 +446,7 @@ fn columns_value(columns: &[engine::Column]) -> Value {
     )
 }
 
-fn run_sql(
-    database: &BotDb,
-    folder: &Path,
-    bot_id: &str,
-    args: &Value,
-    watch: &Watch,
-) -> Result<Value, DataError> {
+fn run_sql(database: &BotDb, bot: &Bot, args: &Value, watch: &Watch) -> Result<Value, DataError> {
     let started = Instant::now();
     let sql = args.get("sql").and_then(Value::as_str).unwrap_or_default();
     let limit = args
@@ -586,20 +489,21 @@ fn run_sql(
         SqlClass::Read {
             materialisable: true,
         } => {
-            let mut sheet = Sheet::load(folder, bot_id);
             let name = match args.get("name").and_then(Value::as_str) {
                 Some(name) => table_name_from(name),
-                None => sheet
-                    .next_result_name()
+                None => bot
+                    .with_sheet(Sheet::next_result_name)
                     .map_err(|error| DataError::new("engine_unavailable", &error.to_string()))?,
             };
             if args.get("name").is_some_and(Value::is_string)
-                && sheet.cards().iter().any(|card| {
-                    let result = card.get("result").and_then(Value::as_str);
-                    result == Some(name.as_str())
-                        || (result.is_none()
-                            && card.get("status").and_then(Value::as_str) == Some("running")
-                            && card.get("id").and_then(Value::as_str) == Some(name.as_str()))
+                && bot.with_sheet(|sheet| {
+                    sheet.cards().iter().any(|card| {
+                        let result = card.get("result").and_then(Value::as_str);
+                        result == Some(name.as_str())
+                            || (result.is_none()
+                                && card.get("status").and_then(Value::as_str) == Some("running")
+                                && card.get("id").and_then(Value::as_str) == Some(name.as_str()))
+                    })
                 })
             {
                 return Err(DataError::new(

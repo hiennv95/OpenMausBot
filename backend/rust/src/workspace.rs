@@ -45,6 +45,8 @@ mod provider_settings;
 #[cfg(unix)]
 pub(super) mod provider_startup;
 #[cfg(unix)]
+mod share;
+#[cfg(unix)]
 pub(super) async fn drain_turns() {
     claude_dispatch::drain().await;
 }
@@ -1224,7 +1226,8 @@ pub(super) async fn owned_reads(
                     None,
                     logins,
                 ))
-                .merge(audit::decision_router(desktop, audit)),
+                .merge(audit::decision_router(desktop.clone(), audit))
+                .merge(share::preview_router(desktop)),
             None,
         ));
     }
@@ -1316,6 +1319,7 @@ pub(super) async fn owned_reads(
                 pending.clone(),
             ));
         }
+        let share_pending = pending.clone();
         let writable = Arc::new(writable::WritableWorkspace::new(
             rows,
             messages,
@@ -1334,6 +1338,12 @@ pub(super) async fn owned_reads(
         );
         let _ = workspace.writes.set(conversations.cloud());
         routes = routes
+            .merge(share::router(
+                conversations.app.clone(),
+                conversations.writable.lease.clone(),
+                share_pending,
+                Some(conversations.clone()),
+            ))
             .merge(bot_profile::router(conversations.clone()))
             .merge(writable::task_create::router(conversations.clone()))
             .merge(writable::task_fork::router(conversations.clone()));
@@ -1350,6 +1360,8 @@ pub(super) async fn owned_reads(
                 .merge(writable::thread_router(conversations.clone()))
                 .merge(bot_lifecycle::router(conversations, None))
         };
+    } else {
+        routes = routes.merge(share::preview_router(app.desktop.clone()));
     }
     Ok((routes, Some(workspace)))
 }

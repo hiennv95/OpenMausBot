@@ -1,0 +1,3111 @@
+{
+ "reference": "verification/upstream.lock",
+ "seed": [
+  "CREATE TABLE orders AS SELECT * FROM (VALUES (1, 'north', 9.5::DOUBLE, DATE '2026-01-02', TIMESTAMP '2026-01-02 03:04:05'), (2, 'south', 3.25, DATE '2026-02-10', TIMESTAMP '2026-02-10 00:00:00'), (3, 'north', 7, DATE '2026-03-31', NULL), (4, NULL, NULL, NULL, TIMESTAMP '2026-04-01 12:00:00')) t(id, region, total, day, seen)",
+  "CREATE TABLE \"Order Items\" AS SELECT range AS \"select\", 'a%b_' || range AS \"my name\", [range] AS list, {'k': range} AS pair, range::DECIMAL(10,2) AS price, range % 2 = 0 AS even FROM range(6)",
+  "CREATE TABLE odd AS SELECT * FROM (VALUES ('NaN'::DOUBLE, 5), ('Infinity', 5), (1e-7, 5), (1234567.891, 5)) t(x, same)",
+  "CREATE TABLE empty_one (a INTEGER, b VARCHAR)",
+  "CREATE VIEW northern AS SELECT id, region FROM orders WHERE region = 'north'"
+ ],
+ "outcomes": [
+  {
+   "label": "sheet",
+   "method": "GET",
+   "path": "",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "sheet": {
+     "version": 1,
+     "botId": "fixture-bot",
+     "cards": [],
+     "sources": [],
+     "updatedAt": "2026-12-24T02:03:09.902Z"
+    },
+    "tables": [
+     {
+      "name": "Order Items",
+      "sqlName": "\"Order Items\"",
+      "rowCount": 6,
+      "columns": [
+       {
+        "name": "select",
+        "type": "BIGINT"
+       },
+       {
+        "name": "my name",
+        "type": "VARCHAR"
+       },
+       {
+        "name": "list",
+        "type": "BIGINT[]"
+       },
+       {
+        "name": "pair",
+        "type": "STRUCT(k BIGINT)"
+       },
+       {
+        "name": "price",
+        "type": "DECIMAL(10,2)"
+       },
+       {
+        "name": "even",
+        "type": "BOOLEAN"
+       }
+      ]
+     },
+     {
+      "name": "empty_one",
+      "sqlName": "empty_one",
+      "rowCount": 0,
+      "columns": [
+       {
+        "name": "a",
+        "type": "INTEGER"
+       },
+       {
+        "name": "b",
+        "type": "VARCHAR"
+       }
+      ]
+     },
+     {
+      "name": "northern",
+      "sqlName": "northern",
+      "rowCount": 2,
+      "columns": [
+       {
+        "name": "id",
+        "type": "INTEGER"
+       },
+       {
+        "name": "region",
+        "type": "VARCHAR"
+       }
+      ]
+     },
+     {
+      "name": "odd",
+      "sqlName": "odd",
+      "rowCount": 4,
+      "columns": [
+       {
+        "name": "x",
+        "type": "DOUBLE"
+       },
+       {
+        "name": "same",
+        "type": "INTEGER"
+       }
+      ]
+     },
+     {
+      "name": "orders",
+      "sqlName": "orders",
+      "rowCount": 4,
+      "columns": [
+       {
+        "name": "id",
+        "type": "INTEGER"
+       },
+       {
+        "name": "region",
+        "type": "VARCHAR"
+       },
+       {
+        "name": "total",
+        "type": "DOUBLE"
+       },
+       {
+        "name": "day",
+        "type": "DATE"
+       },
+       {
+        "name": "seen",
+        "type": "TIMESTAMP"
+       }
+      ]
+     }
+    ]
+   },
+   "frames": 0
+  },
+  {
+   "label": "page",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"table\":\"orders\"}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "columns": [
+     {
+      "name": "id",
+      "type": "INTEGER"
+     },
+     {
+      "name": "region",
+      "type": "VARCHAR"
+     },
+     {
+      "name": "total",
+      "type": "DOUBLE"
+     },
+     {
+      "name": "day",
+      "type": "DATE"
+     },
+     {
+      "name": "seen",
+      "type": "TIMESTAMP"
+     }
+    ],
+    "rows": [
+     [
+      1,
+      "north",
+      9.5,
+      "2026-01-02",
+      "2026-01-02 03:04:05"
+     ],
+     [
+      2,
+      "south",
+      3.25,
+      "2026-02-10",
+      "2026-02-10 00:00:00"
+     ],
+     [
+      3,
+      "north",
+      7,
+      "2026-03-31",
+      null
+     ],
+     [
+      4,
+      null,
+      null,
+      null,
+      "2026-04-01 12:00:00"
+     ]
+    ],
+    "rowCount": 4,
+    "offset": 0
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: folded name, sorted down",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"table\":\"ORDERS\",\"sort\":{\"column\":\"TOTAL\",\"direction\":\"desc\"}}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "columns": [
+     {
+      "name": "id",
+      "type": "INTEGER"
+     },
+     {
+      "name": "region",
+      "type": "VARCHAR"
+     },
+     {
+      "name": "total",
+      "type": "DOUBLE"
+     },
+     {
+      "name": "day",
+      "type": "DATE"
+     },
+     {
+      "name": "seen",
+      "type": "TIMESTAMP"
+     }
+    ],
+    "rows": [
+     [
+      1,
+      "north",
+      9.5,
+      "2026-01-02",
+      "2026-01-02 03:04:05"
+     ],
+     [
+      3,
+      "north",
+      7,
+      "2026-03-31",
+      null
+     ],
+     [
+      2,
+      "south",
+      3.25,
+      "2026-02-10",
+      "2026-02-10 00:00:00"
+     ],
+     [
+      4,
+      null,
+      null,
+      null,
+      "2026-04-01 12:00:00"
+     ]
+    ],
+    "rowCount": 4,
+    "offset": 0
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: sorted up, nulls last",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"table\":\"main.orders\",\"sort\":{\"column\":\"region\",\"direction\":\"asc\"}}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "columns": [
+     {
+      "name": "id",
+      "type": "INTEGER"
+     },
+     {
+      "name": "region",
+      "type": "VARCHAR"
+     },
+     {
+      "name": "total",
+      "type": "DOUBLE"
+     },
+     {
+      "name": "day",
+      "type": "DATE"
+     },
+     {
+      "name": "seen",
+      "type": "TIMESTAMP"
+     }
+    ],
+    "rows": [
+     [
+      1,
+      "north",
+      9.5,
+      "2026-01-02",
+      "2026-01-02 03:04:05"
+     ],
+     [
+      3,
+      "north",
+      7,
+      "2026-03-31",
+      null
+     ],
+     [
+      2,
+      "south",
+      3.25,
+      "2026-02-10",
+      "2026-02-10 00:00:00"
+     ],
+     [
+      4,
+      null,
+      null,
+      null,
+      "2026-04-01 12:00:00"
+     ]
+    ],
+    "rowCount": 4,
+    "offset": 0
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: offset and limit",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":1,\"limit\":2,\"table\":\"orders\"}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "columns": [
+     {
+      "name": "id",
+      "type": "INTEGER"
+     },
+     {
+      "name": "region",
+      "type": "VARCHAR"
+     },
+     {
+      "name": "total",
+      "type": "DOUBLE"
+     },
+     {
+      "name": "day",
+      "type": "DATE"
+     },
+     {
+      "name": "seen",
+      "type": "TIMESTAMP"
+     }
+    ],
+    "rows": [
+     [
+      2,
+      "south",
+      3.25,
+      "2026-02-10",
+      "2026-02-10 00:00:00"
+     ],
+     [
+      3,
+      "north",
+      7,
+      "2026-03-31",
+      null
+     ]
+    ],
+    "rowCount": 4,
+    "offset": 1
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: past the end",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":50,\"limit\":10,\"table\":\"orders\"}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "columns": [
+     {
+      "name": "id",
+      "type": "INTEGER"
+     },
+     {
+      "name": "region",
+      "type": "VARCHAR"
+     },
+     {
+      "name": "total",
+      "type": "DOUBLE"
+     },
+     {
+      "name": "day",
+      "type": "DATE"
+     },
+     {
+      "name": "seen",
+      "type": "TIMESTAMP"
+     }
+    ],
+    "rows": [],
+    "rowCount": 4,
+    "offset": 50
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: filter",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"table\":\"orders\",\"filter\":\" NORTH \"}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "columns": [
+     {
+      "name": "id",
+      "type": "INTEGER"
+     },
+     {
+      "name": "region",
+      "type": "VARCHAR"
+     },
+     {
+      "name": "total",
+      "type": "DOUBLE"
+     },
+     {
+      "name": "day",
+      "type": "DATE"
+     },
+     {
+      "name": "seen",
+      "type": "TIMESTAMP"
+     }
+    ],
+    "rows": [
+     [
+      1,
+      "north",
+      9.5,
+      "2026-01-02",
+      "2026-01-02 03:04:05"
+     ],
+     [
+      3,
+      "north",
+      7,
+      "2026-03-31",
+      null
+     ]
+    ],
+    "rowCount": 2,
+    "offset": 0
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: filter with LIKE characters",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"table\":\"Order Items\",\"filter\":\"%b_3\"}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "columns": [
+     {
+      "name": "select",
+      "type": "BIGINT"
+     },
+     {
+      "name": "my name",
+      "type": "VARCHAR"
+     },
+     {
+      "name": "list",
+      "type": "BIGINT[]"
+     },
+     {
+      "name": "pair",
+      "type": "STRUCT(k BIGINT)"
+     },
+     {
+      "name": "price",
+      "type": "DECIMAL(10,2)"
+     },
+     {
+      "name": "even",
+      "type": "BOOLEAN"
+     }
+    ],
+    "rows": [
+     [
+      "3",
+      "a%b_3",
+      "[\"3\"]",
+      "{\"k\":\"3\"}",
+      "3.00",
+      false
+     ]
+    ],
+    "rowCount": 1,
+    "offset": 0
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: filter by column",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"table\":\"\\\"Order Items\\\"\",\"filter\":\"1\",\"filterColumn\":\"price\"}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "columns": [
+     {
+      "name": "select",
+      "type": "BIGINT"
+     },
+     {
+      "name": "my name",
+      "type": "VARCHAR"
+     },
+     {
+      "name": "list",
+      "type": "BIGINT[]"
+     },
+     {
+      "name": "pair",
+      "type": "STRUCT(k BIGINT)"
+     },
+     {
+      "name": "price",
+      "type": "DECIMAL(10,2)"
+     },
+     {
+      "name": "even",
+      "type": "BOOLEAN"
+     }
+    ],
+    "rows": [
+     [
+      "1",
+      "a%b_1",
+      "[\"1\"]",
+      "{\"k\":\"1\"}",
+      "1.00",
+      false
+     ]
+    ],
+    "rowCount": 1,
+    "offset": 0
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: filter by a missing column",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"table\":\"orders\",\"filterColumn\":\"regon\"}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "Cannot filter by \"regon\": not a column of orders.",
+     "candidates": [
+      "region"
+     ]
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: sort by a missing column",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"table\":\"orders\",\"sort\":{\"column\":\"totl\",\"direction\":\"asc\"}}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "Cannot sort by \"totl\": not a column of orders.",
+     "candidates": [
+      "total"
+     ]
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: quote in the filter",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"table\":\"orders\",\"filter\":\"' OR 1=1 --\"}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "columns": [
+     {
+      "name": "id",
+      "type": "INTEGER"
+     },
+     {
+      "name": "region",
+      "type": "VARCHAR"
+     },
+     {
+      "name": "total",
+      "type": "DOUBLE"
+     },
+     {
+      "name": "day",
+      "type": "DATE"
+     },
+     {
+      "name": "seen",
+      "type": "TIMESTAMP"
+     }
+    ],
+    "rows": [],
+    "rowCount": 0,
+    "offset": 0
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: view",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"table\":\"northern\",\"sort\":{\"column\":\"id\",\"direction\":\"asc\"}}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "columns": [
+     {
+      "name": "id",
+      "type": "INTEGER"
+     },
+     {
+      "name": "region",
+      "type": "VARCHAR"
+     }
+    ],
+    "rows": [
+     [
+      1,
+      "north"
+     ],
+     [
+      3,
+      "north"
+     ]
+    ],
+    "rowCount": 2,
+    "offset": 0
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: empty table",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"table\":\"empty_one\"}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "columns": [
+     {
+      "name": "a",
+      "type": "INTEGER"
+     },
+     {
+      "name": "b",
+      "type": "VARCHAR"
+     }
+    ],
+    "rows": [],
+    "rowCount": 0,
+    "offset": 0
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: missing table",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"table\":\"ordres\"}",
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "table_not_found",
+     "message": "Table ordres does not exist.",
+     "candidates": [
+      "orders"
+     ]
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: SQL for a name",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"table\":\"(SELECT 1)\"}",
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "table_not_found",
+     "message": "Table (SELECT 1) does not exist.",
+     "candidates": []
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: neither",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "Give exactly one of table or cardId."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: both",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"table\":\"orders\",\"cardId\":\"c_1\"}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "Give exactly one of table or cardId."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: missing card",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"cardId\":\"c_9\"}",
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "card_not_found",
+     "message": "No card c_9 on the sheet."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: wrong types",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"table\":5,\"cardId\":\"x\",\"offset\":-1,\"limit\":5000,\"sort\":{\"column\":1,\"direction\":\"up\",\"more\":1},\"filter\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"filterColumn\":\"\",\"a\":1,\"b\":2}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "table: Invalid input: expected string, received number; cardId: Invalid string: must match pattern /^c_\\d+$/; offset: Too small: expected number to be >=0; limit: Too big: expected number to be <=1024; sort.column: Invalid input: expected string, received number; sort.direction: Invalid option: expected one of \"asc\"|\"desc\"; sort: Unrecognized key: \"more\"; filter: Too big: expected string to have <=200 characters; filterColumn: Too small: expected string to have >=1 characters; body: Unrecognized keys: \"a\", \"b\""
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: nothing given",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "offset: Invalid input: expected number, received undefined; limit: Invalid input: expected number, received undefined"
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: fractions and nulls",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"table\":\"\",\"offset\":1.5,\"limit\":0,\"sort\":null,\"filter\":null}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "table: Too small: expected string to have >=1 characters; offset: Invalid input: expected int, received number; limit: Too small: expected number to be >=1; sort: Invalid input: expected object, received null; filter: Invalid input: expected string, received null"
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: long names",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"table\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"offset\":100000000000000000000,\"limit\":1,\"sort\":[],\"extra\":true}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "table: Too big: expected string to have <=300 characters; offset: Too big: expected int to be <=9007199254740991; sort: Invalid input: expected object, received array; body: Unrecognized key: \"extra\""
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: unsafe numbers",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"table\":\"orders\",\"offset\":-100000000000000000000,\"limit\":100000000000000000000}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "offset: Too small: expected int to be >=-9007199254740991; offset: Too small: expected number to be >=0; limit: Too big: expected int to be <=9007199254740991; limit: Too big: expected number to be <=1024"
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: an array",
+   "method": "POST",
+   "path": "/page",
+   "sent": "[]",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "body: Invalid input: expected object, received array"
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: a string",
+   "method": "POST",
+   "path": "/page",
+   "sent": "\"text\"",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "body: Invalid input: expected object, received string"
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: null",
+   "method": "POST",
+   "path": "/page",
+   "sent": "null",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "body: Invalid input: expected object, received null"
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: broken JSON",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "invalid JSON body"
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: no body",
+   "method": "POST",
+   "path": "/page",
+   "sent": "",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "offset: Invalid input: expected number, received undefined; limit: Invalid input: expected number, received undefined"
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: too large",
+   "method": "POST",
+   "path": "/page",
+   "sent": {
+    "around": [
+     "{\"table\":\"",
+     "\"}"
+    ],
+    "repeat": 256000
+   },
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "body too large"
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "run",
+   "method": "POST",
+   "path": "/run",
+   "sent": "{\"sql\":\"SELECT region, count(*) AS n FROM orders GROUP BY ALL ORDER BY ALL;\",\"title\":\"By region\"}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "card": {
+     "kind": "table",
+     "title": "By region",
+     "sql": "SELECT region, count(*) AS n FROM orders GROUP BY ALL ORDER BY ALL;",
+     "by": "person",
+     "id": "c_1",
+     "status": "ready",
+     "createdAt": "2026-12-24T02:03:09.959Z",
+     "updatedAt": "2026-12-24T02:03:09.965Z",
+     "result": "c_1",
+     "columns": [
+      {
+       "name": "region",
+       "type": "VARCHAR"
+      },
+      {
+       "name": "n",
+       "type": "BIGINT"
+      }
+     ],
+     "rowCount": 3,
+     "truncated": false,
+     "elapsedMs": 6
+    },
+    "result": {
+     "id": "c_1",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "By region",
+       "kind": "table"
+      }
+     ],
+     "rowCount": 3,
+     "warnings": [],
+     "elapsedMs": 9
+    }
+   },
+   "frames": 2
+  },
+  {
+   "label": "run: no title",
+   "method": "POST",
+   "path": "/run",
+   "sent": "{\"sql\":\"SELECT 7 AS n\"}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "card": {
+     "kind": "table",
+     "title": "Query",
+     "sql": "SELECT 7 AS n",
+     "by": "person",
+     "id": "c_2",
+     "status": "ready",
+     "createdAt": "2026-12-24T02:03:09.969Z",
+     "updatedAt": "2026-12-24T02:03:09.973Z",
+     "result": "c_2",
+     "columns": [
+      {
+       "name": "n",
+       "type": "INTEGER"
+      }
+     ],
+     "rowCount": 1,
+     "truncated": false,
+     "elapsedMs": 4
+    },
+    "result": {
+     "id": "c_2",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "By region",
+       "kind": "table"
+      },
+      {
+       "id": "c_2",
+       "title": "Query",
+       "kind": "table"
+      }
+     ],
+     "rowCount": 1,
+     "warnings": [],
+     "elapsedMs": 7
+    }
+   },
+   "frames": 2
+  },
+  {
+   "label": "page: card",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"cardId\":\"c_1\",\"sort\":{\"column\":\"n\",\"direction\":\"desc\"}}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "columns": [
+     {
+      "name": "region",
+      "type": "VARCHAR"
+     },
+     {
+      "name": "n",
+      "type": "BIGINT"
+     }
+    ],
+    "rows": [
+     [
+      "north",
+      "2"
+     ],
+     [
+      "south",
+      "1"
+     ],
+     [
+      null,
+      "1"
+     ]
+    ],
+    "rowCount": 3,
+    "offset": 0
+   },
+   "frames": 0
+  },
+  {
+   "label": "run: edit",
+   "method": "POST",
+   "path": "/run",
+   "sent": "{\"cardId\":\"c_1\",\"sql\":\"SELECT 9 AS n\"}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "card": {
+     "kind": "table",
+     "title": "By region",
+     "sql": "SELECT 9 AS n",
+     "by": "person",
+     "id": "c_1",
+     "status": "ready",
+     "createdAt": "2026-12-24T02:03:09.959Z",
+     "updatedAt": "2026-12-24T02:03:09.983Z",
+     "result": "c_1_d39b2e5a37e84f8db2a4f7edcd7fe0a8",
+     "columns": [
+      {
+       "name": "n",
+       "type": "INTEGER"
+      }
+     ],
+     "rowCount": 1,
+     "truncated": false,
+     "elapsedMs": 5
+    },
+    "result": {
+     "id": "c_1",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "By region",
+       "kind": "table"
+      },
+      {
+       "id": "c_2",
+       "title": "Query",
+       "kind": "table"
+      }
+     ],
+     "rowCount": 1,
+     "warnings": [],
+     "elapsedMs": 8
+    }
+   },
+   "frames": 2
+  },
+  {
+   "label": "page: edited card",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"cardId\":\"c_1\"}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "columns": [
+     {
+      "name": "n",
+      "type": "INTEGER"
+     }
+    ],
+    "rows": [
+     [
+      9
+     ]
+    ],
+    "rowCount": 1,
+    "offset": 0
+   },
+   "frames": 0
+  },
+  {
+   "label": "run: live edit",
+   "method": "POST",
+   "path": "/run",
+   "sent": "{\"cardId\":\"c_1\",\"sql\":\"SELECT 10 AS n\",\"live\":true,\"title\":\"Ten\"}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "card": {
+     "kind": "table",
+     "title": "Ten",
+     "sql": "SELECT 10 AS n",
+     "by": "person",
+     "id": "c_1",
+     "status": "ready",
+     "createdAt": "2026-12-24T02:03:09.959Z",
+     "updatedAt": "2026-12-24T02:03:09.989Z",
+     "result": "c_1_2529552180f54015ba2910b2c006ec8d",
+     "columns": [
+      {
+       "name": "n",
+       "type": "INTEGER"
+      }
+     ],
+     "rowCount": 1,
+     "truncated": false,
+     "elapsedMs": 1
+    },
+    "result": {
+     "id": "c_1",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Ten",
+       "kind": "table"
+      },
+      {
+       "id": "c_2",
+       "title": "Query",
+       "kind": "table"
+      }
+     ],
+     "rowCount": 1,
+     "warnings": [],
+     "elapsedMs": 4
+    }
+   },
+   "frames": 1
+  },
+  {
+   "label": "run: failed live edit",
+   "method": "POST",
+   "path": "/run",
+   "sent": "{\"cardId\":\"c_1\",\"sql\":\"SELECT nope FROM orders\",\"live\":true}",
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "sql_error",
+     "message": "Binder Error: Referenced column \"nope\" not found in FROM clause!\nCandidate bindings: \"seen\"\n\nLINE 1: ....c_1_fed41ba144af4402a54505de9fc9a375 AS SELECT * FROM (SELECT nope FROM orders\n                                                                          ^",
+     "sql": "SELECT * FROM (SELECT nope FROM orders\n) LIMIT 1000001",
+     "line": 1
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "page: card after a failed live edit",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"cardId\":\"c_1\"}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "columns": [
+     {
+      "name": "n",
+      "type": "INTEGER"
+     }
+    ],
+    "rows": [
+     [
+      10
+     ]
+    ],
+    "rowCount": 1,
+    "offset": 0
+   },
+   "frames": 0
+  },
+  {
+   "label": "run: failed edit",
+   "method": "POST",
+   "path": "/run",
+   "sent": "{\"cardId\":\"c_2\",\"sql\":\"SELECT nope FROM orders\"}",
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "sql_error",
+     "message": "Binder Error: Referenced column \"nope\" not found in FROM clause!\nCandidate bindings: \"seen\"\n\nLINE 1: ....c_2_1590fe8f5f76424493439e8f5c30d2ef AS SELECT * FROM (SELECT nope FROM orders\n                                                                          ^",
+     "sql": "SELECT * FROM (SELECT nope FROM orders\n) LIMIT 1000001",
+     "line": 1
+    }
+   },
+   "frames": 2
+  },
+  {
+   "label": "run: failed new",
+   "method": "POST",
+   "path": "/run",
+   "sent": "{\"sql\":\"SELECT * FROM ordrs\"}",
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "table_not_found",
+     "message": "Catalog Error: Table with name ordrs does not exist!\nDid you mean \"orders\"?\n\nLINE 1: ... REPLACE TABLE omb_results.c_3 AS SELECT * FROM (SELECT * FROM ordrs\n                                                                          ^",
+     "sql": "SELECT * FROM (SELECT * FROM ordrs\n) LIMIT 1000001",
+     "line": 1,
+     "candidates": [
+      "orders"
+     ]
+    }
+   },
+   "frames": 2
+  },
+  {
+   "label": "page: failed card",
+   "method": "POST",
+   "path": "/page",
+   "sent": "{\"offset\":0,\"limit\":10,\"cardId\":\"c_3\"}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "c_3 has no result to page: Catalog Error: Table with name ordrs does not exist!\nDid you mean \"orders\"?\n\nLINE 1: ... REPLACE TABLE omb_results.c_3 AS SELECT * FROM (SELECT * FROM ordrs\n                                                                          ^"
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "run: write",
+   "method": "POST",
+   "path": "/run",
+   "sent": "{\"sql\":\"DELETE FROM orders\"}",
+   "status": 409,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "write_refused",
+     "message": "DELETE is not allowed here.",
+     "sql": "DELETE FROM orders",
+     "hint": "Only SELECT-like statements run here."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "run: write over a card",
+   "method": "POST",
+   "path": "/run",
+   "sent": "{\"cardId\":\"c_1\",\"sql\":\"DROP TABLE orders\"}",
+   "status": 409,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "write_refused",
+     "message": "DROP is not allowed here.",
+     "sql": "DROP TABLE orders",
+     "hint": "Only SELECT-like statements run here."
+    }
+   },
+   "frames": 1
+  },
+  {
+   "label": "run: create",
+   "method": "POST",
+   "path": "/run",
+   "sent": "{\"sql\":\"CREATE TABLE x AS SELECT 1\"}",
+   "status": 409,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "write_refused",
+     "message": "CREATE is not allowed here.",
+     "sql": "CREATE TABLE x AS SELECT 1",
+     "hint": "Run CREATE TABLE … AS with data_sql, then show or export the table."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "run: not a result",
+   "method": "POST",
+   "path": "/run",
+   "sent": "{\"sql\":\"SHOW TABLES\"}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "A card shows a SELECT's result.",
+     "sql": "SHOW TABLES"
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "run: two statements",
+   "method": "POST",
+   "path": "/run",
+   "sent": "{\"sql\":\"SELECT 1; SELECT 2\"}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "One statement per call.",
+     "hint": "Send each statement in its own data_sql call.",
+     "sql": "SELECT 1; SELECT 2"
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "run: empty",
+   "method": "POST",
+   "path": "/run",
+   "sent": "{\"sql\":\"\"}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "Give exactly one of sql or table."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "run: live without a card",
+   "method": "POST",
+   "path": "/run",
+   "sent": "{\"sql\":\"SELECT 1\",\"live\":true}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "A live edit needs an existing card.",
+     "sql": "SELECT 1"
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "run: missing card",
+   "method": "POST",
+   "path": "/run",
+   "sent": "{\"cardId\":\"c_77\",\"sql\":\"SELECT 1\"}",
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "card_not_found",
+     "message": "No card c_77 on the sheet."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "run: wrong types",
+   "method": "POST",
+   "path": "/run",
+   "sent": "{\"sql\":1,\"cardId\":2,\"title\":\"ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"chart\":{\"type\":\"donut\",\"x\":1,\"limit\":0,\"z\":1},\"vegaLite\":[],\"live\":\"yes\",\"path\":\"/tmp/x\"}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "sql: Invalid input: expected string, received number; cardId: Invalid input: expected string, received number; title: Too big: expected string to have <=200 characters; chart.type: Invalid option: expected one of \"bar\"|\"line\"|\"area\"|\"scatter\"|\"histogram\"|\"pie\"|\"heatmap\"; chart.x: Invalid input: expected string, received number; chart.limit: Too small: expected number to be >=1; chart: Unrecognized key: \"z\"; vegaLite: Invalid input: expected record, received array; live: Invalid input: expected boolean, received string; body: Unrecognized key: \"path\""
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "run: long SQL",
+   "method": "POST",
+   "path": "/run",
+   "sent": {
+    "around": [
+     "{\"sql\":\"",
+     "\"}"
+    ],
+    "repeat": 100001
+   },
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "sql: Too big: expected string to have <=100000 characters"
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "run: more rows than a card keeps",
+   "method": "POST",
+   "path": "/run",
+   "sent": "{\"sql\":\"SELECT * FROM range(1000001)\",\"title\":\"Many\"}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "card": {
+     "kind": "table",
+     "title": "Many",
+     "sql": "SELECT * FROM range(1000001)",
+     "by": "person",
+     "id": "c_4",
+     "status": "ready",
+     "createdAt": "2026-12-24T02:03:10.016Z",
+     "updatedAt": "2026-12-24T02:03:10.060Z",
+     "result": "c_4",
+     "columns": [
+      {
+       "name": "range",
+       "type": "BIGINT"
+      }
+     ],
+     "rowCount": 1000000,
+     "truncated": true,
+     "elapsedMs": 44
+    },
+    "result": {
+     "id": "c_4",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Ten",
+       "kind": "table"
+      },
+      {
+       "id": "c_2",
+       "title": "Query",
+       "kind": "table"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table"
+      },
+      {
+       "id": "c_4",
+       "title": "Many",
+       "kind": "table"
+      }
+     ],
+     "rowCount": 1000000,
+     "truncated": true,
+     "warnings": [
+      "The card keeps the first 1,000,000 rows."
+     ],
+     "elapsedMs": 47
+    }
+   },
+   "frames": 2
+  },
+  {
+   "label": "patch",
+   "method": "PATCH",
+   "path": "/cards/c_1",
+   "sent": "{\"title\":\"Renamed\",\"pinned\":true}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "card": {
+     "kind": "table",
+     "title": "Renamed",
+     "sql": "SELECT 10 AS n",
+     "by": "person",
+     "id": "c_1",
+     "status": "failed",
+     "createdAt": "2026-12-24T02:03:09.959Z",
+     "updatedAt": "2026-12-24T02:03:10.064Z",
+     "result": "c_1_2529552180f54015ba2910b2c006ec8d",
+     "columns": [
+      {
+       "name": "n",
+       "type": "INTEGER"
+      }
+     ],
+     "rowCount": 1,
+     "truncated": false,
+     "error": {
+      "code": "write_refused",
+      "message": "DROP is not allowed here.",
+      "sql": "DROP TABLE orders",
+      "hint": "Only SELECT-like statements run here."
+     },
+     "elapsedMs": 0,
+     "pinned": true
+    }
+   },
+   "frames": 1
+  },
+  {
+   "label": "patch: nothing",
+   "method": "PATCH",
+   "path": "/cards/c_1",
+   "sent": "{}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "card": {
+     "kind": "table",
+     "title": "Renamed",
+     "sql": "SELECT 10 AS n",
+     "by": "person",
+     "id": "c_1",
+     "status": "failed",
+     "createdAt": "2026-12-24T02:03:09.959Z",
+     "updatedAt": "2026-12-24T02:03:10.067Z",
+     "result": "c_1_2529552180f54015ba2910b2c006ec8d",
+     "columns": [
+      {
+       "name": "n",
+       "type": "INTEGER"
+      }
+     ],
+     "rowCount": 1,
+     "truncated": false,
+     "error": {
+      "code": "write_refused",
+      "message": "DROP is not allowed here.",
+      "sql": "DROP TABLE orders",
+      "hint": "Only SELECT-like statements run here."
+     },
+     "elapsedMs": 0,
+     "pinned": true
+    }
+   },
+   "frames": 1
+  },
+  {
+   "label": "patch: not allowed",
+   "method": "PATCH",
+   "path": "/cards/c_1",
+   "sent": "{\"sql\":\"SELECT 1\",\"title\":\"\",\"pinned\":1}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "title: Too small: expected string to have >=1 characters; pinned: Invalid input: expected boolean, received number; body: Unrecognized key: \"sql\""
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "patch: missing card",
+   "method": "PATCH",
+   "path": "/cards/c_77",
+   "sent": "{}",
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "card_not_found",
+     "message": "No card c_77 on the sheet."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "cancel: ready card",
+   "method": "POST",
+   "path": "/cancel",
+   "sent": "{\"cardId\":\"c_1\"}",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "card": {
+     "kind": "table",
+     "title": "Renamed",
+     "sql": "SELECT 10 AS n",
+     "by": "person",
+     "id": "c_1",
+     "status": "failed",
+     "createdAt": "2026-12-24T02:03:09.959Z",
+     "updatedAt": "2026-12-24T02:03:10.067Z",
+     "result": "c_1_2529552180f54015ba2910b2c006ec8d",
+     "columns": [
+      {
+       "name": "n",
+       "type": "INTEGER"
+      }
+     ],
+     "rowCount": 1,
+     "truncated": false,
+     "error": {
+      "code": "write_refused",
+      "message": "DROP is not allowed here.",
+      "sql": "DROP TABLE orders",
+      "hint": "Only SELECT-like statements run here."
+     },
+     "elapsedMs": 0,
+     "pinned": true
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "cancel: missing card",
+   "method": "POST",
+   "path": "/cancel",
+   "sent": "{\"cardId\":\"c_77\"}",
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "card_not_found",
+     "message": "No card c_77 on the sheet."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "cancel: no card",
+   "method": "POST",
+   "path": "/cancel",
+   "sent": "{}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "cardId: Invalid input: expected string, received undefined"
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "stats",
+   "method": "GET",
+   "path": "/tables/ORDERS/stats",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "table": "orders",
+    "rowCount": 4,
+    "columns": [
+     {
+      "name": "id",
+      "type": "INTEGER",
+      "nullPct": 0,
+      "approxUnique": 4,
+      "min": "1",
+      "max": "4"
+     },
+     {
+      "name": "region",
+      "type": "VARCHAR",
+      "nullPct": 25,
+      "approxUnique": 2,
+      "min": "north",
+      "max": "south"
+     },
+     {
+      "name": "total",
+      "type": "DOUBLE",
+      "nullPct": 25,
+      "approxUnique": 3,
+      "min": "3.25",
+      "max": "9.5"
+     },
+     {
+      "name": "day",
+      "type": "DATE",
+      "nullPct": 25,
+      "approxUnique": 3,
+      "min": "2026-01-02",
+      "max": "2026-03-31"
+     },
+     {
+      "name": "seen",
+      "type": "TIMESTAMP",
+      "nullPct": 25,
+      "approxUnique": 3,
+      "min": "2026-01-02 03:04:05",
+      "max": "2026-04-01 12:00:00"
+     }
+    ]
+   },
+   "frames": 0
+  },
+  {
+   "label": "stats: quoted name",
+   "method": "GET",
+   "path": "/tables/Order%20Items/stats",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "table": "Order Items",
+    "rowCount": 6,
+    "columns": [
+     {
+      "name": "select",
+      "type": "BIGINT",
+      "nullPct": 0,
+      "approxUnique": 6,
+      "min": "0",
+      "max": "5"
+     },
+     {
+      "name": "my name",
+      "type": "VARCHAR",
+      "nullPct": 0,
+      "approxUnique": 6,
+      "min": "a%b_0",
+      "max": "a%b_5"
+     },
+     {
+      "name": "list",
+      "type": "BIGINT[]",
+      "nullPct": 0,
+      "approxUnique": 6
+     },
+     {
+      "name": "pair",
+      "type": "STRUCT(k BIGINT)",
+      "nullPct": 0,
+      "approxUnique": 6
+     },
+     {
+      "name": "price",
+      "type": "DECIMAL(10,2)",
+      "nullPct": 0,
+      "approxUnique": 6,
+      "min": "0.00",
+      "max": "5.00"
+     },
+     {
+      "name": "even",
+      "type": "BOOLEAN",
+      "nullPct": 0,
+      "approxUnique": 2,
+      "min": "false",
+      "max": "true"
+     }
+    ]
+   },
+   "frames": 0
+  },
+  {
+   "label": "stats: view",
+   "method": "GET",
+   "path": "/tables/northern/stats",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "table": "northern",
+    "rowCount": 2,
+    "columns": [
+     {
+      "name": "id",
+      "type": "INTEGER",
+      "nullPct": 0,
+      "approxUnique": 2,
+      "min": "1",
+      "max": "3"
+     },
+     {
+      "name": "region",
+      "type": "VARCHAR",
+      "nullPct": 0,
+      "approxUnique": 1,
+      "min": "north",
+      "max": "north"
+     }
+    ]
+   },
+   "frames": 0
+  },
+  {
+   "label": "stats: empty table",
+   "method": "GET",
+   "path": "/tables/empty_one/stats",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "table": "empty_one",
+    "rowCount": 0,
+    "columns": [
+     {
+      "name": "a",
+      "type": "INTEGER",
+      "nullPct": 0,
+      "approxUnique": 0,
+      "min": null,
+      "max": null
+     },
+     {
+      "name": "b",
+      "type": "VARCHAR",
+      "nullPct": 0,
+      "approxUnique": 0,
+      "min": null,
+      "max": null
+     }
+    ]
+   },
+   "frames": 0
+  },
+  {
+   "label": "stats: missing table",
+   "method": "GET",
+   "path": "/tables/nope/stats",
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "table_not_found",
+     "message": "Table nope does not exist.",
+     "candidates": []
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "stats: bad encoding",
+   "method": "GET",
+   "path": "/tables/%/stats",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "That table name is not valid percent-encoding."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "stats: bad UTF-8",
+   "method": "GET",
+   "path": "/tables/%ff/stats",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "That table name is not valid percent-encoding."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "histogram: number",
+   "method": "GET",
+   "path": "/tables/orders/histogram?column=total&bins=4",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "table": "orders",
+    "column": "total",
+    "bins": [
+     {
+      "label": "3.25 – 4.8125",
+      "count": 1
+     },
+     {
+      "label": "4.8125 – 6.375",
+      "count": 0
+     },
+     {
+      "label": "6.375 – 7.9375",
+      "count": 1
+     },
+     {
+      "label": "7.9375 – 9.5",
+      "count": 1
+     }
+    ]
+   },
+   "frames": 0
+  },
+  {
+   "label": "histogram: default bins",
+   "method": "GET",
+   "path": "/tables/orders/histogram?column=ID",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "table": "orders",
+    "column": "id",
+    "bins": [
+     {
+      "label": "1 – 1.15",
+      "count": 1
+     },
+     {
+      "label": "1.15 – 1.3",
+      "count": 0
+     },
+     {
+      "label": "1.3 – 1.45",
+      "count": 0
+     },
+     {
+      "label": "1.45 – 1.6",
+      "count": 0
+     },
+     {
+      "label": "1.6 – 1.75",
+      "count": 0
+     },
+     {
+      "label": "1.75 – 1.9",
+      "count": 0
+     },
+     {
+      "label": "1.9 – 2.05",
+      "count": 1
+     },
+     {
+      "label": "2.05 – 2.2",
+      "count": 0
+     },
+     {
+      "label": "2.2 – 2.35",
+      "count": 0
+     },
+     {
+      "label": "2.35 – 2.5",
+      "count": 0
+     },
+     {
+      "label": "2.5 – 2.65",
+      "count": 0
+     },
+     {
+      "label": "2.65 – 2.8",
+      "count": 0
+     },
+     {
+      "label": "2.8 – 2.95",
+      "count": 0
+     },
+     {
+      "label": "2.95 – 3.1",
+      "count": 1
+     },
+     {
+      "label": "3.1 – 3.25",
+      "count": 0
+     },
+     {
+      "label": "3.25 – 3.4",
+      "count": 0
+     },
+     {
+      "label": "3.4 – 3.55",
+      "count": 0
+     },
+     {
+      "label": "3.55 – 3.7",
+      "count": 0
+     },
+     {
+      "label": "3.7 – 3.85",
+      "count": 0
+     },
+     {
+      "label": "3.85 – 4",
+      "count": 1
+     }
+    ]
+   },
+   "frames": 0
+  },
+  {
+   "label": "histogram: date",
+   "method": "GET",
+   "path": "/tables/orders/histogram?column=day&bins=3",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "table": "orders",
+    "column": "day",
+    "bins": [
+     {
+      "label": "2026-01-02",
+      "count": 1
+     },
+     {
+      "label": "2026-01-31",
+      "count": 1
+     },
+     {
+      "label": "2026-03-01",
+      "count": 1
+     }
+    ]
+   },
+   "frames": 0
+  },
+  {
+   "label": "histogram: timestamp",
+   "method": "GET",
+   "path": "/tables/orders/histogram?column=seen&bins=2",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "table": "orders",
+    "column": "seen",
+    "bins": [
+     {
+      "label": "2026-01-02 03:04",
+      "count": 2
+     },
+     {
+      "label": "2026-02-15 19:32",
+      "count": 1
+     }
+    ]
+   },
+   "frames": 0
+  },
+  {
+   "label": "histogram: text",
+   "method": "GET",
+   "path": "/tables/orders/histogram?column=region",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "table": "orders",
+    "column": "region",
+    "bins": [
+     {
+      "label": "north",
+      "count": 2
+     },
+     {
+      "label": "south",
+      "count": 1
+     }
+    ]
+   },
+   "frames": 0
+  },
+  {
+   "label": "histogram: list",
+   "method": "GET",
+   "path": "/tables/Order%20Items/histogram?column=list",
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "sql_error",
+     "message": "Conversion Error: Unimplemented type for cast (BIGINT[] -> DOUBLE) when casting from source column list\n\nLINE 1: ...)) AS hi FROM main.\"Order Items\" AS omb_source WHERE isfinite(CAST(omb_source.\"list\" AS DOUBLE)))\n                                                                         ^",
+     "sql": "WITH omb_range AS (SELECT min(CAST(omb_source.\"list\" AS DOUBLE)) AS lo, max(CAST(omb_source.\"list\" AS DOUBLE)) AS hi FROM main.\"Order Items\" AS omb_source WHERE isfinite(CAST(omb_source.\"list\" AS DOUBLE)))\nSELECT LEAST(coalesce(floor((CAST(omb_source.\"list\" AS DOUBLE) - omb_range.lo) / nullif(omb_range.hi - omb_range.lo, 0) * 20), 0), 19)::INTEGER AS bin, count(*) AS n, min(omb_range.lo), min(omb_range.hi)\nFROM main.\"Order Items\" AS omb_source, omb_range WHERE isfinite(CAST(omb_source.\"list\" AS DOUBLE)) GROUP BY 1 ORDER BY bin",
+     "line": 1
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "histogram: column with a space",
+   "method": "GET",
+   "path": "/tables/Order%20Items/histogram?column=my+name&bins=2",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "table": "Order Items",
+    "column": "my name",
+    "bins": [
+     {
+      "label": "a%b_0",
+      "count": 1
+     },
+     {
+      "label": "a%b_1",
+      "count": 1
+     }
+    ]
+   },
+   "frames": 0
+  },
+  {
+   "label": "histogram: decimal",
+   "method": "GET",
+   "path": "/tables/Order%20Items/histogram?column=price&bins=500",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "table": "Order Items",
+    "column": "price",
+    "bins": [
+     {
+      "label": "0 – 0.25",
+      "count": 1
+     },
+     {
+      "label": "0.25 – 0.5",
+      "count": 0
+     },
+     {
+      "label": "0.5 – 0.75",
+      "count": 0
+     },
+     {
+      "label": "0.75 – 1",
+      "count": 0
+     },
+     {
+      "label": "1 – 1.25",
+      "count": 1
+     },
+     {
+      "label": "1.25 – 1.5",
+      "count": 0
+     },
+     {
+      "label": "1.5 – 1.75",
+      "count": 0
+     },
+     {
+      "label": "1.75 – 2",
+      "count": 0
+     },
+     {
+      "label": "2 – 2.25",
+      "count": 1
+     },
+     {
+      "label": "2.25 – 2.5",
+      "count": 0
+     },
+     {
+      "label": "2.5 – 2.75",
+      "count": 0
+     },
+     {
+      "label": "2.75 – 3",
+      "count": 0
+     },
+     {
+      "label": "3 – 3.25",
+      "count": 1
+     },
+     {
+      "label": "3.25 – 3.5",
+      "count": 0
+     },
+     {
+      "label": "3.5 – 3.75",
+      "count": 0
+     },
+     {
+      "label": "3.75 – 4",
+      "count": 0
+     },
+     {
+      "label": "4 – 4.25",
+      "count": 1
+     },
+     {
+      "label": "4.25 – 4.5",
+      "count": 0
+     },
+     {
+      "label": "4.5 – 4.75",
+      "count": 0
+     },
+     {
+      "label": "4.75 – 5",
+      "count": 1
+     }
+    ]
+   },
+   "frames": 0
+  },
+  {
+   "label": "histogram: not finite",
+   "method": "GET",
+   "path": "/tables/odd/histogram?column=x&bins=3",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "table": "odd",
+    "column": "x",
+    "bins": [
+     {
+      "label": "1e-7 – 411523",
+      "count": 1
+     },
+     {
+      "label": "411523 – 823045",
+      "count": 0
+     },
+     {
+      "label": "823045 – 1234570",
+      "count": 1
+     }
+    ]
+   },
+   "frames": 0
+  },
+  {
+   "label": "histogram: one value",
+   "method": "GET",
+   "path": "/tables/odd/histogram?column=same",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "table": "odd",
+    "column": "same",
+    "bins": [
+     {
+      "label": "5",
+      "count": 4
+     }
+    ]
+   },
+   "frames": 0
+  },
+  {
+   "label": "histogram: empty table",
+   "method": "GET",
+   "path": "/tables/empty_one/histogram?column=a",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "table": "empty_one",
+    "column": "a",
+    "bins": []
+   },
+   "frames": 0
+  },
+  {
+   "label": "histogram: missing column",
+   "method": "GET",
+   "path": "/tables/orders/histogram?column=regin",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "Column \"regin\" is not in orders.",
+     "candidates": [
+      "region"
+     ]
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "histogram: no column",
+   "method": "GET",
+   "path": "/tables/orders/histogram",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "column is required."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "image: table card",
+   "method": "GET",
+   "path": "/cards/c_1/image",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "c_1 is not a rendered chart card.",
+     "hint": "png and svg export a chart card; export data as csv, parquet or xlsx."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "image: missing card",
+   "method": "GET",
+   "path": "/cards/c_77/image",
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "card_not_found",
+     "message": "No card c_77 on the sheet."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "export: wrong types",
+   "method": "POST",
+   "path": "/export",
+   "sent": "{\"cardId\":\"c_1\",\"format\":\"pdf\",\"path\":\"/tmp/x\"}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "format: Invalid option: expected one of \"csv\"|\"parquet\"|\"xlsx\"|\"png\"|\"svg\"; body: Unrecognized key: \"path\""
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "no route",
+   "method": "GET",
+   "path": "/nothing",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "No GET /api/bots/fixture-bot/data/nothing route."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "no route: method",
+   "method": "PUT",
+   "path": "/page",
+   "sent": "{}",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "No PUT /api/bots/fixture-bot/data/page route."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "no route: card id",
+   "method": "DELETE",
+   "path": "/cards/x",
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "No DELETE /api/bots/fixture-bot/data/cards/x route."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "no route: deeper",
+   "method": "GET",
+   "path": "/tables/orders/stats/more",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "table": "orders",
+    "rowCount": 4,
+    "columns": [
+     {
+      "name": "id",
+      "type": "INTEGER",
+      "nullPct": 0,
+      "approxUnique": 4,
+      "min": "1",
+      "max": "4"
+     },
+     {
+      "name": "region",
+      "type": "VARCHAR",
+      "nullPct": 25,
+      "approxUnique": 2,
+      "min": "north",
+      "max": "south"
+     },
+     {
+      "name": "total",
+      "type": "DOUBLE",
+      "nullPct": 25,
+      "approxUnique": 3,
+      "min": "3.25",
+      "max": "9.5"
+     },
+     {
+      "name": "day",
+      "type": "DATE",
+      "nullPct": 25,
+      "approxUnique": 3,
+      "min": "2026-01-02",
+      "max": "2026-03-31"
+     },
+     {
+      "name": "seen",
+      "type": "TIMESTAMP",
+      "nullPct": 25,
+      "approxUnique": 3,
+      "min": "2026-01-02 03:04:05",
+      "max": "2026-04-01 12:00:00"
+     }
+    ]
+   },
+   "frames": 0
+  },
+  {
+   "label": "delete",
+   "method": "DELETE",
+   "path": "/cards/c_1",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "ok": true
+   },
+   "frames": 1
+  },
+  {
+   "label": "delete: again",
+   "method": "DELETE",
+   "path": "/cards/c_1",
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "error": {
+     "code": "card_not_found",
+     "message": "No card c_1 on the sheet."
+    }
+   },
+   "frames": 0
+  },
+  {
+   "label": "sheet: at the end",
+   "method": "GET",
+   "path": "",
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+   },
+   "answer": {
+    "sheet": {
+     "version": 1,
+     "botId": "fixture-bot",
+     "cards": [
+      {
+       "kind": "table",
+       "title": "Query",
+       "sql": "SELECT 7 AS n",
+       "by": "person",
+       "id": "c_2",
+       "status": "failed",
+       "createdAt": "2026-12-24T02:03:09.969Z",
+       "updatedAt": "2026-12-24T02:03:10.000Z",
+       "result": "c_2",
+       "columns": [
+        {
+         "name": "n",
+         "type": "INTEGER"
+        }
+       ],
+       "rowCount": 1,
+       "truncated": false,
+       "error": {
+        "code": "sql_error",
+        "message": "Binder Error: Referenced column \"nope\" not found in FROM clause!\nCandidate bindings: \"seen\"\n\nLINE 1: ....c_2_1590fe8f5f76424493439e8f5c30d2ef AS SELECT * FROM (SELECT nope FROM orders\n                                                                          ^",
+        "sql": "SELECT * FROM (SELECT nope FROM orders\n) LIMIT 1000001",
+        "line": 1
+       },
+       "elapsedMs": 5
+      },
+      {
+       "kind": "table",
+       "title": "Query",
+       "sql": "SELECT * FROM ordrs",
+       "by": "person",
+       "id": "c_3",
+       "status": "failed",
+       "createdAt": "2026-12-24T02:03:10.002Z",
+       "updatedAt": "2026-12-24T02:03:10.005Z",
+       "error": {
+        "code": "table_not_found",
+        "message": "Catalog Error: Table with name ordrs does not exist!\nDid you mean \"orders\"?\n\nLINE 1: ... REPLACE TABLE omb_results.c_3 AS SELECT * FROM (SELECT * FROM ordrs\n                                                                          ^",
+        "sql": "SELECT * FROM (SELECT * FROM ordrs\n) LIMIT 1000001",
+        "line": 1,
+        "candidates": [
+         "orders"
+        ]
+       },
+       "elapsedMs": 3
+      },
+      {
+       "kind": "table",
+       "title": "Many",
+       "sql": "SELECT * FROM range(1000001)",
+       "by": "person",
+       "id": "c_4",
+       "status": "ready",
+       "createdAt": "2026-12-24T02:03:10.016Z",
+       "updatedAt": "2026-12-24T02:03:10.060Z",
+       "result": "c_4",
+       "columns": [
+        {
+         "name": "range",
+         "type": "BIGINT"
+        }
+       ],
+       "rowCount": 1000000,
+       "truncated": true,
+       "elapsedMs": 44
+      }
+     ],
+     "sources": [],
+     "updatedAt": "2026-12-24T02:03:10.107Z"
+    },
+    "tables": [
+     {
+      "name": "Order Items",
+      "sqlName": "\"Order Items\"",
+      "rowCount": 6,
+      "columns": [
+       {
+        "name": "select",
+        "type": "BIGINT"
+       },
+       {
+        "name": "my name",
+        "type": "VARCHAR"
+       },
+       {
+        "name": "list",
+        "type": "BIGINT[]"
+       },
+       {
+        "name": "pair",
+        "type": "STRUCT(k BIGINT)"
+       },
+       {
+        "name": "price",
+        "type": "DECIMAL(10,2)"
+       },
+       {
+        "name": "even",
+        "type": "BOOLEAN"
+       }
+      ]
+     },
+     {
+      "name": "empty_one",
+      "sqlName": "empty_one",
+      "rowCount": 0,
+      "columns": [
+       {
+        "name": "a",
+        "type": "INTEGER"
+       },
+       {
+        "name": "b",
+        "type": "VARCHAR"
+       }
+      ]
+     },
+     {
+      "name": "northern",
+      "sqlName": "northern",
+      "rowCount": 2,
+      "columns": [
+       {
+        "name": "id",
+        "type": "INTEGER"
+       },
+       {
+        "name": "region",
+        "type": "VARCHAR"
+       }
+      ]
+     },
+     {
+      "name": "odd",
+      "sqlName": "odd",
+      "rowCount": 4,
+      "columns": [
+       {
+        "name": "x",
+        "type": "DOUBLE"
+       },
+       {
+        "name": "same",
+        "type": "INTEGER"
+       }
+      ]
+     },
+     {
+      "name": "orders",
+      "sqlName": "orders",
+      "rowCount": 4,
+      "columns": [
+       {
+        "name": "id",
+        "type": "INTEGER"
+       },
+       {
+        "name": "region",
+        "type": "VARCHAR"
+       },
+       {
+        "name": "total",
+        "type": "DOUBLE"
+       },
+       {
+        "name": "day",
+        "type": "DATE"
+       },
+       {
+        "name": "seen",
+        "type": "TIMESTAMP"
+       }
+      ]
+     }
+    ]
+   },
+   "frames": 0
+  }
+ ],
+ "resultTables": 2,
+ "stored": {
+  "version": 1,
+  "botId": "fixture-bot",
+  "cards": [
+   {
+    "kind": "table",
+    "title": "Query",
+    "sql": "SELECT 7 AS n",
+    "by": "person",
+    "id": "c_2",
+    "status": "failed",
+    "createdAt": "2026-12-24T02:03:09.969Z",
+    "updatedAt": "2026-12-24T02:03:10.000Z",
+    "result": "c_2",
+    "columns": [
+     {
+      "name": "n",
+      "type": "INTEGER"
+     }
+    ],
+    "rowCount": 1,
+    "truncated": false,
+    "error": {
+     "code": "sql_error",
+     "message": "Binder Error: Referenced column \"nope\" not found in FROM clause!\nCandidate bindings: \"seen\"\n\nLINE 1: ....c_2_1590fe8f5f76424493439e8f5c30d2ef AS SELECT * FROM (SELECT nope FROM orders\n                                                                          ^",
+     "sql": "SELECT * FROM (SELECT nope FROM orders\n) LIMIT 1000001",
+     "line": 1
+    },
+    "elapsedMs": 5
+   },
+   {
+    "kind": "table",
+    "title": "Query",
+    "sql": "SELECT * FROM ordrs",
+    "by": "person",
+    "id": "c_3",
+    "status": "failed",
+    "createdAt": "2026-12-24T02:03:10.002Z",
+    "updatedAt": "2026-12-24T02:03:10.005Z",
+    "error": {
+     "code": "table_not_found",
+     "message": "Catalog Error: Table with name ordrs does not exist!\nDid you mean \"orders\"?\n\nLINE 1: ... REPLACE TABLE omb_results.c_3 AS SELECT * FROM (SELECT * FROM ordrs\n                                                                          ^",
+     "sql": "SELECT * FROM (SELECT * FROM ordrs\n) LIMIT 1000001",
+     "line": 1,
+     "candidates": [
+      "orders"
+     ]
+    },
+    "elapsedMs": 3
+   },
+   {
+    "kind": "table",
+    "title": "Many",
+    "sql": "SELECT * FROM range(1000001)",
+    "by": "person",
+    "id": "c_4",
+    "status": "ready",
+    "createdAt": "2026-12-24T02:03:10.016Z",
+    "updatedAt": "2026-12-24T02:03:10.060Z",
+    "result": "c_4",
+    "columns": [
+     {
+      "name": "range",
+      "type": "BIGINT"
+     }
+    ],
+    "rowCount": 1000000,
+    "truncated": true,
+    "elapsedMs": 44
+   }
+  ],
+  "sources": [],
+  "updatedAt": "2026-12-24T02:03:10.107Z",
+  "seq": 4
+ }
+}

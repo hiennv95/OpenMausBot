@@ -1,15 +1,12 @@
 #[cfg(feature = "contract-fixture")]
 use omb_backend::registry::department_names;
 use omb_backend::registry::{Part, read_leased_part, validate_task_workspace};
-#[cfg(feature = "contract-fixture")]
 use omb_backend::thread_link::ThreadLink;
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde::Deserialize;
-#[cfg(feature = "contract-fixture")]
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
-#[cfg(feature = "contract-fixture")]
 use std::collections::HashSet;
 use std::io;
 
@@ -28,7 +25,6 @@ mod startup;
 pub(super) use js::{js_trim, truthy};
 pub(super) use startup::{StoredBots, same_model, wire_bot, wired_new_task};
 
-#[cfg(feature = "contract-fixture")]
 const BOT_FIELDS: &[&str] = &[
     "id",
     "threadId",
@@ -53,7 +49,6 @@ const BOT_FIELDS: &[&str] = &[
     "chiefOfStaff",
     "hidden",
 ];
-#[cfg(feature = "contract-fixture")]
 const TASK_FIELDS: &[&str] = &[
     "threadId",
     "title",
@@ -254,7 +249,6 @@ fn project_roster(
     })
 }
 
-#[cfg(feature = "contract-fixture")]
 pub(super) fn project_empty_bot(bot: Value) -> io::Result<Value> {
     project_bot(bot, |_| {
         Ok(Page {
@@ -280,7 +274,6 @@ pub(super) fn counts_as_unread(task: &Value) -> bool {
     js::truthy(task.get("unread")) && !js::truthy(task.get("routineRunId")) && is_open(task)
 }
 
-#[cfg(feature = "contract-fixture")]
 fn main_thread(
     record: &mut Map<String, Value>,
     tasks: &[Value],
@@ -420,7 +413,6 @@ impl MainProjection {
     }
 }
 
-#[cfg(feature = "contract-fixture")]
 fn project_bot(bot: Value, read_page: impl FnOnce(&str) -> io::Result<Page>) -> io::Result<Value> {
     let active = fixture_id(&bot["threadId"])?.to_owned();
     let model = serde_json::to_value(Model::deserialize(bot["modelSelection"].clone())?)?;
@@ -591,7 +583,6 @@ pub(super) fn mirror_active_task(bot: &mut Value) {
     }
 }
 
-#[cfg(feature = "contract-fixture")]
 pub(super) fn project_group(group: Value, bots: &[Value]) -> io::Result<Value> {
     let id = fixture_id(&group["id"])?;
     let active = fixture_id(&group["threadId"])?;
@@ -704,7 +695,6 @@ pub(super) fn project_group(group: Value, bots: &[Value]) -> io::Result<Value> {
     Ok(Value::Object(record))
 }
 
-#[cfg(feature = "contract-fixture")]
 fn validate_room_read_fields(fields: &Map<String, Value>) -> io::Result<()> {
     if fields
         .get("unread")
@@ -753,7 +743,6 @@ pub(super) fn owned_task<'a>(bots: &'a [Value], owner: &str, thread: &str) -> Op
         .find(|task| task["threadId"] == thread)
 }
 
-#[cfg(feature = "contract-fixture")]
 fn fields(record: &mut Map<String, Value>, public: &[&str], private: &[&str]) -> io::Result<()> {
     for field in private {
         record.remove(*field);
@@ -784,7 +773,6 @@ fn fixture_id(value: &Value) -> io::Result<&str> {
         .ok_or_else(outside_scope)
 }
 
-#[cfg(feature = "contract-fixture")]
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Model {
@@ -792,7 +780,6 @@ struct Model {
     model: String,
 }
 
-#[cfg(feature = "contract-fixture")]
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct PackageWire {
@@ -814,7 +801,6 @@ struct PackageWire {
     _suggested_approval: Option<omb_backend::registry::ApprovalSuggestion>,
 }
 
-#[cfg(feature = "contract-fixture")]
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum PackageSource {

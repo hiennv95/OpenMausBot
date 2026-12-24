@@ -19,6 +19,8 @@
 /api/bots/{id}/bot-api
 /api/bots/{id}/bot-api/{action}
 /api/bots/{id}/context
+/api/bots/{id}/data
+/api/bots/{id}/data/{*rest}
 /api/bots/{id}/interrupt
 /api/bots/{id}/messages
 /api/bots/{id}/messages/{message}/edit

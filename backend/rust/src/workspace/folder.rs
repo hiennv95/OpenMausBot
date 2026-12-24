@@ -1,8 +1,6 @@
-#[cfg(any(test, feature = "contract-fixture"))]
 use rustix::fs::open;
 use rustix::fs::{AtFlags, Mode, OFlags, fchmod, fsync, mkdirat, openat, renameat, unlinkat};
 use rustix::io::Errno;
-#[cfg(any(test, feature = "contract-fixture"))]
 use std::path::{Component, Path, PathBuf};
 use std::{
     fs::File,
@@ -14,7 +12,6 @@ pub(in crate::workspace) const DIR: OFlags = OFlags::RDONLY
     .union(OFlags::NOFOLLOW)
     .union(OFlags::CLOEXEC);
 
-#[cfg(any(test, feature = "contract-fixture"))]
 pub(in crate::workspace) enum SelectionError {
     Relative,
     Missing,
@@ -22,7 +19,6 @@ pub(in crate::workspace) enum SelectionError {
     Unavailable,
 }
 
-#[cfg(any(test, feature = "contract-fixture"))]
 pub(in crate::workspace) fn selected_dir(
     selected: &Path,
 ) -> Result<(File, PathBuf), SelectionError> {

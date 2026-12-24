@@ -124,6 +124,8 @@ async fn main() -> io::Result<()> {
         }
         None => serde_json::json!({"restored": false}),
     };
+    #[cfg(unix)]
+    let workspace_installs = workspace_installs || workspace_lease.is_some();
     let router = protocol::router(
         desktop.clone(),
         std::env::var_os("OMB_STATIC_DIR").map(Into::into),

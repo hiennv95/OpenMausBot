@@ -1,0 +1,1513 @@
+{
+  "reference": "verification/upstream.lock",
+  "files": {
+    "2024 Sales-Report.csv": "region,amount\nnorth,10\nsouth,20\nnorth,\n",
+    "tabs.tsv": "a\tb\n1\tx\n2\ty\n",
+    "events.jsonl": "{\"id\":1,\"at\":\"2026-01-02\"}\n{\"id\":2,\"at\":\"2026-01-03\"}\n",
+    "notes.txt": "a;b\n1;2\n",
+    "plain.csv": "1|x\n2|y\n",
+    "broken.csv": "id,n\n1,2\n2,3,4\n3,4\n",
+    "table.unknown": "x",
+    "noextension": "x",
+    "mixed/one.csv": "id,name\n1,a\n",
+    "mixed/deep/TWO.CSV": "id,name\n2,b\n",
+    "mixed/three.json": "[{\"k\":\"v\"}]",
+    "mixed/skip.md": "# no\n",
+    "named/a.csv": "id,filename\n1,kept-a\n",
+    "named/b.csv": "id,filename\n2,kept-b\n",
+    "empty/readme.md": "nothing to load\n"
+  },
+  "gzipped": [
+    [
+      "packed.csv.gz",
+      "H4sIAAAAAAAAE8tM4TLnsuACAI6Tts0HAAAA"
+    ]
+  ],
+  "outcomes": [
+    {
+      "label": "csv",
+      "args": {
+        "source": "2024 Sales-Report.csv"
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"tables\":[{\"name\":\"t_2024_sales_report\",\"rowCount\":3,\"columns\":[{\"name\":\"region\",\"type\":\"VARCHAR\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"north\",\"max\":\"south\",\"sample\":[\"north\",\"south\"]},{\"name\":\"amount\",\"type\":\"BIGINT\",\"nullPct\":33.3,\"approxUnique\":2,\"min\":\"10\",\"max\":\"20\",\"sample\":[\"10\",\"20\"]}],\"source\":\"<work>/2024 Sales-Report.csv\"}],\"warnings\":[],\"elapsedMs\":25}"
+          }
+        ],
+        "structuredContent": {
+          "tables": [
+            {
+              "name": "t_2024_sales_report",
+              "rowCount": 3,
+              "columns": [
+                {
+                  "name": "region",
+                  "type": "VARCHAR",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "north",
+                  "max": "south",
+                  "sample": [
+                    "north",
+                    "south"
+                  ]
+                },
+                {
+                  "name": "amount",
+                  "type": "BIGINT",
+                  "nullPct": 33.3,
+                  "approxUnique": 2,
+                  "min": "10",
+                  "max": "20",
+                  "sample": [
+                    "10",
+                    "20"
+                  ]
+                }
+              ],
+              "source": "<work>/2024 Sales-Report.csv"
+            }
+          ],
+          "warnings": [],
+          "elapsedMs": 25
+        }
+      },
+      "rows": {
+        "t_2024_sales_report": [
+          [
+            "north",
+            "10"
+          ],
+          [
+            "north",
+            null
+          ],
+          [
+            "south",
+            "20"
+          ]
+        ]
+      }
+    },
+    {
+      "label": "tsv",
+      "args": {
+        "source": "tabs.tsv",
+        "name": "tabbed"
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"tables\":[{\"name\":\"tabbed\",\"rowCount\":2,\"columns\":[{\"name\":\"a\",\"type\":\"BIGINT\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"1\",\"max\":\"2\",\"sample\":[\"2\",\"1\"]},{\"name\":\"b\",\"type\":\"VARCHAR\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"x\",\"max\":\"y\",\"sample\":[\"x\",\"y\"]}],\"source\":\"<work>/tabs.tsv\"}],\"warnings\":[],\"elapsedMs\":10}"
+          }
+        ],
+        "structuredContent": {
+          "tables": [
+            {
+              "name": "tabbed",
+              "rowCount": 2,
+              "columns": [
+                {
+                  "name": "a",
+                  "type": "BIGINT",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "1",
+                  "max": "2",
+                  "sample": [
+                    "2",
+                    "1"
+                  ]
+                },
+                {
+                  "name": "b",
+                  "type": "VARCHAR",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "x",
+                  "max": "y",
+                  "sample": [
+                    "x",
+                    "y"
+                  ]
+                }
+              ],
+              "source": "<work>/tabs.tsv"
+            }
+          ],
+          "warnings": [],
+          "elapsedMs": 10
+        }
+      },
+      "rows": {
+        "tabbed": [
+          [
+            "1",
+            "x"
+          ],
+          [
+            "2",
+            "y"
+          ]
+        ]
+      }
+    },
+    {
+      "label": "jsonl",
+      "args": {
+        "source": "events.jsonl"
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"tables\":[{\"name\":\"events\",\"rowCount\":2,\"columns\":[{\"name\":\"id\",\"type\":\"BIGINT\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"1\",\"max\":\"2\",\"sample\":[\"1\",\"2\"]},{\"name\":\"at\",\"type\":\"DATE\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"2026-01-02\",\"max\":\"2026-01-03\",\"sample\":[\"2026-01-03\",\"2026-01-02\"]}],\"source\":\"<work>/events.jsonl\"}],\"warnings\":[],\"elapsedMs\":6}"
+          }
+        ],
+        "structuredContent": {
+          "tables": [
+            {
+              "name": "events",
+              "rowCount": 2,
+              "columns": [
+                {
+                  "name": "id",
+                  "type": "BIGINT",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "1",
+                  "max": "2",
+                  "sample": [
+                    "1",
+                    "2"
+                  ]
+                },
+                {
+                  "name": "at",
+                  "type": "DATE",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "2026-01-02",
+                  "max": "2026-01-03",
+                  "sample": [
+                    "2026-01-03",
+                    "2026-01-02"
+                  ]
+                }
+              ],
+              "source": "<work>/events.jsonl"
+            }
+          ],
+          "warnings": [],
+          "elapsedMs": 6
+        }
+      },
+      "rows": {
+        "events": [
+          [
+            "1",
+            "2026-01-02"
+          ],
+          [
+            "2",
+            "2026-01-03"
+          ]
+        ]
+      }
+    },
+    {
+      "label": "txt",
+      "args": {
+        "source": "notes.txt",
+        "options": {
+          "delimiter": ";"
+        }
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"tables\":[{\"name\":\"notes\",\"rowCount\":1,\"columns\":[{\"name\":\"a\",\"type\":\"BIGINT\",\"nullPct\":0,\"approxUnique\":1,\"min\":\"1\",\"max\":\"1\",\"sample\":[\"1\"]},{\"name\":\"b\",\"type\":\"BIGINT\",\"nullPct\":0,\"approxUnique\":1,\"min\":\"2\",\"max\":\"2\",\"sample\":[\"2\"]}],\"source\":\"<work>/notes.txt\"}],\"warnings\":[\"Read as CSV; pass options.delimiter if the columns did not split.\"],\"elapsedMs\":5}"
+          }
+        ],
+        "structuredContent": {
+          "tables": [
+            {
+              "name": "notes",
+              "rowCount": 1,
+              "columns": [
+                {
+                  "name": "a",
+                  "type": "BIGINT",
+                  "nullPct": 0,
+                  "approxUnique": 1,
+                  "min": "1",
+                  "max": "1",
+                  "sample": [
+                    "1"
+                  ]
+                },
+                {
+                  "name": "b",
+                  "type": "BIGINT",
+                  "nullPct": 0,
+                  "approxUnique": 1,
+                  "min": "2",
+                  "max": "2",
+                  "sample": [
+                    "2"
+                  ]
+                }
+              ],
+              "source": "<work>/notes.txt"
+            }
+          ],
+          "warnings": [
+            "Read as CSV; pass options.delimiter if the columns did not split."
+          ],
+          "elapsedMs": 5
+        }
+      },
+      "rows": {
+        "notes": [
+          [
+            "1",
+            "2"
+          ]
+        ]
+      }
+    },
+    {
+      "label": "gzip",
+      "args": {
+        "source": "./packed.csv.gz"
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"tables\":[{\"name\":\"packed\",\"rowCount\":2,\"columns\":[{\"name\":\"id\",\"type\":\"BIGINT\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"7\",\"max\":\"8\",\"sample\":[\"8\",\"7\"]}],\"source\":\"<work>/packed.csv.gz\"}],\"warnings\":[],\"elapsedMs\":6}"
+          }
+        ],
+        "structuredContent": {
+          "tables": [
+            {
+              "name": "packed",
+              "rowCount": 2,
+              "columns": [
+                {
+                  "name": "id",
+                  "type": "BIGINT",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "7",
+                  "max": "8",
+                  "sample": [
+                    "8",
+                    "7"
+                  ]
+                }
+              ],
+              "source": "<work>/packed.csv.gz"
+            }
+          ],
+          "warnings": [],
+          "elapsedMs": 6
+        }
+      },
+      "rows": {
+        "packed": [
+          [
+            "7"
+          ],
+          [
+            "8"
+          ]
+        ]
+      }
+    },
+    {
+      "label": "options",
+      "args": {
+        "source": "plain.csv",
+        "options": {
+          "header": false,
+          "delimiter": "|",
+          "all_varchar": true,
+          "sample_size": 10
+        }
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"tables\":[{\"name\":\"plain\",\"rowCount\":2,\"columns\":[{\"name\":\"column0\",\"type\":\"VARCHAR\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"1\",\"max\":\"2\",\"sample\":[\"2\",\"1\"]},{\"name\":\"column1\",\"type\":\"VARCHAR\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"x\",\"max\":\"y\",\"sample\":[\"y\",\"x\"]}],\"source\":\"<work>/plain.csv\"}],\"warnings\":[],\"elapsedMs\":6}"
+          }
+        ],
+        "structuredContent": {
+          "tables": [
+            {
+              "name": "plain",
+              "rowCount": 2,
+              "columns": [
+                {
+                  "name": "column0",
+                  "type": "VARCHAR",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "1",
+                  "max": "2",
+                  "sample": [
+                    "2",
+                    "1"
+                  ]
+                },
+                {
+                  "name": "column1",
+                  "type": "VARCHAR",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "x",
+                  "max": "y",
+                  "sample": [
+                    "y",
+                    "x"
+                  ]
+                }
+              ],
+              "source": "<work>/plain.csv"
+            }
+          ],
+          "warnings": [],
+          "elapsedMs": 6
+        }
+      },
+      "rows": {
+        "plain": [
+          [
+            "1",
+            "x"
+          ],
+          [
+            "2",
+            "y"
+          ]
+        ]
+      }
+    },
+    {
+      "label": "kind",
+      "args": {
+        "source": "table.unknown",
+        "kind": "csv"
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"tables\":[{\"name\":\"table\",\"rowCount\":0,\"columns\":[{\"name\":\"x\",\"type\":\"VARCHAR\",\"nullPct\":0,\"approxUnique\":0,\"min\":null,\"max\":null,\"sample\":[]}],\"source\":\"<work>/table.unknown\"}],\"warnings\":[],\"elapsedMs\":7}"
+          }
+        ],
+        "structuredContent": {
+          "tables": [
+            {
+              "name": "table",
+              "rowCount": 0,
+              "columns": [
+                {
+                  "name": "x",
+                  "type": "VARCHAR",
+                  "nullPct": 0,
+                  "approxUnique": 0,
+                  "min": null,
+                  "max": null,
+                  "sample": []
+                }
+              ],
+              "source": "<work>/table.unknown"
+            }
+          ],
+          "warnings": [],
+          "elapsedMs": 7
+        }
+      },
+      "rows": {
+        "table": []
+      }
+    },
+    {
+      "label": "replaced",
+      "args": {
+        "source": "tabs.tsv",
+        "name": "tabbed"
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"tables\":[{\"name\":\"tabbed\",\"rowCount\":2,\"columns\":[{\"name\":\"a\",\"type\":\"BIGINT\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"1\",\"max\":\"2\",\"sample\":[\"2\",\"1\"]},{\"name\":\"b\",\"type\":\"VARCHAR\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"x\",\"max\":\"y\",\"sample\":[\"x\",\"y\"]}],\"source\":\"<work>/tabs.tsv\"}],\"warnings\":[],\"elapsedMs\":8}"
+          }
+        ],
+        "structuredContent": {
+          "tables": [
+            {
+              "name": "tabbed",
+              "rowCount": 2,
+              "columns": [
+                {
+                  "name": "a",
+                  "type": "BIGINT",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "1",
+                  "max": "2",
+                  "sample": [
+                    "2",
+                    "1"
+                  ]
+                },
+                {
+                  "name": "b",
+                  "type": "VARCHAR",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "x",
+                  "max": "y",
+                  "sample": [
+                    "x",
+                    "y"
+                  ]
+                }
+              ],
+              "source": "<work>/tabs.tsv"
+            }
+          ],
+          "warnings": [],
+          "elapsedMs": 8
+        }
+      },
+      "rows": {
+        "tabbed": [
+          [
+            "1",
+            "x"
+          ],
+          [
+            "2",
+            "y"
+          ]
+        ]
+      }
+    },
+    {
+      "label": "kept beside",
+      "args": {
+        "source": "tabs.tsv",
+        "name": "tabbed",
+        "replace": false
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"tables\":[{\"name\":\"tabbed_2\",\"rowCount\":2,\"columns\":[{\"name\":\"a\",\"type\":\"BIGINT\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"1\",\"max\":\"2\",\"sample\":[\"1\",\"2\"]},{\"name\":\"b\",\"type\":\"VARCHAR\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"x\",\"max\":\"y\",\"sample\":[\"y\",\"x\"]}],\"source\":\"<work>/tabs.tsv\"}],\"warnings\":[],\"elapsedMs\":8}"
+          }
+        ],
+        "structuredContent": {
+          "tables": [
+            {
+              "name": "tabbed_2",
+              "rowCount": 2,
+              "columns": [
+                {
+                  "name": "a",
+                  "type": "BIGINT",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "1",
+                  "max": "2",
+                  "sample": [
+                    "1",
+                    "2"
+                  ]
+                },
+                {
+                  "name": "b",
+                  "type": "VARCHAR",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "x",
+                  "max": "y",
+                  "sample": [
+                    "y",
+                    "x"
+                  ]
+                }
+              ],
+              "source": "<work>/tabs.tsv"
+            }
+          ],
+          "warnings": [],
+          "elapsedMs": 8
+        }
+      },
+      "rows": {
+        "tabbed_2": [
+          [
+            "1",
+            "x"
+          ],
+          [
+            "2",
+            "y"
+          ]
+        ]
+      }
+    },
+    {
+      "label": "ignored rows",
+      "args": {
+        "source": "broken.csv",
+        "options": {
+          "ignore_errors": true
+        }
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"tables\":[{\"name\":\"broken\",\"rowCount\":2,\"columns\":[{\"name\":\"id\",\"type\":\"BIGINT\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"1\",\"max\":\"3\",\"sample\":[\"1\",\"3\"]},{\"name\":\"n\",\"type\":\"BIGINT\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"2\",\"max\":\"4\",\"sample\":[\"4\",\"2\"]}],\"source\":\"<work>/broken.csv\"}],\"warnings\":[],\"elapsedMs\":11}"
+          }
+        ],
+        "structuredContent": {
+          "tables": [
+            {
+              "name": "broken",
+              "rowCount": 2,
+              "columns": [
+                {
+                  "name": "id",
+                  "type": "BIGINT",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "1",
+                  "max": "3",
+                  "sample": [
+                    "1",
+                    "3"
+                  ]
+                },
+                {
+                  "name": "n",
+                  "type": "BIGINT",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "2",
+                  "max": "4",
+                  "sample": [
+                    "4",
+                    "2"
+                  ]
+                }
+              ],
+              "source": "<work>/broken.csv"
+            }
+          ],
+          "warnings": [],
+          "elapsedMs": 11
+        }
+      },
+      "rows": {
+        "broken": [
+          [
+            "1",
+            "2"
+          ],
+          [
+            "3",
+            "4"
+          ]
+        ]
+      }
+    },
+    {
+      "label": "folder",
+      "args": {
+        "source": "mixed"
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"tables\":[{\"name\":\"mixed_csv\",\"rowCount\":2,\"columns\":[{\"name\":\"id\",\"type\":\"BIGINT\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"1\",\"max\":\"2\",\"sample\":[\"1\",\"2\"]},{\"name\":\"name\",\"type\":\"VARCHAR\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"a\",\"max\":\"b\",\"sample\":[\"a\",\"b\"]},{\"name\":\"filename\",\"type\":\"VARCHAR\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"<work>/mixed/deep/TWO.CSV\",\"max\":\"<work>/mixed/one.csv\",\"sample\":[\"<path>\",\"<path>\"]}],\"source\":\"<work>/mixed\"},{\"name\":\"mixed_json\",\"rowCount\":1,\"columns\":[{\"name\":\"k\",\"type\":\"VARCHAR\",\"nullPct\":0,\"approxUnique\":1,\"min\":\"v\",\"max\":\"v\",\"sample\":[\"v\"]},{\"name\":\"filename\",\"type\":\"VARCHAR\",\"nullPct\":0,\"approxUnique\":1,\"min\":\"<work>/mixed/three.json\",\"max\":\"<work>/mixed/three.json\",\"sample\":[\"<path>\"]}],\"source\":\"<work>/mixed\"}],\"warnings\":[],\"elapsedMs\":27}"
+          }
+        ],
+        "structuredContent": {
+          "tables": [
+            {
+              "name": "mixed_csv",
+              "rowCount": 2,
+              "columns": [
+                {
+                  "name": "id",
+                  "type": "BIGINT",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "1",
+                  "max": "2",
+                  "sample": [
+                    "1",
+                    "2"
+                  ]
+                },
+                {
+                  "name": "name",
+                  "type": "VARCHAR",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "a",
+                  "max": "b",
+                  "sample": [
+                    "a",
+                    "b"
+                  ]
+                },
+                {
+                  "name": "filename",
+                  "type": "VARCHAR",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "<work>/mixed/deep/TWO.CSV",
+                  "max": "<work>/mixed/one.csv",
+                  "sample": [
+                    "<path>",
+                    "<path>"
+                  ]
+                }
+              ],
+              "source": "<work>/mixed"
+            },
+            {
+              "name": "mixed_json",
+              "rowCount": 1,
+              "columns": [
+                {
+                  "name": "k",
+                  "type": "VARCHAR",
+                  "nullPct": 0,
+                  "approxUnique": 1,
+                  "min": "v",
+                  "max": "v",
+                  "sample": [
+                    "v"
+                  ]
+                },
+                {
+                  "name": "filename",
+                  "type": "VARCHAR",
+                  "nullPct": 0,
+                  "approxUnique": 1,
+                  "min": "<work>/mixed/three.json",
+                  "max": "<work>/mixed/three.json",
+                  "sample": [
+                    "<path>"
+                  ]
+                }
+              ],
+              "source": "<work>/mixed"
+            }
+          ],
+          "warnings": [],
+          "elapsedMs": 27
+        }
+      },
+      "rows": {
+        "mixed_csv": [
+          [
+            "1",
+            "a",
+            "<work>/mixed/one.csv"
+          ],
+          [
+            "2",
+            "b",
+            "<work>/mixed/deep/TWO.CSV"
+          ]
+        ],
+        "mixed_json": [
+          [
+            "v",
+            "<work>/mixed/three.json"
+          ]
+        ]
+      }
+    },
+    {
+      "label": "glob",
+      "args": {
+        "source": "mixed/*.csv",
+        "name": "globbed"
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"tables\":[{\"name\":\"globbed\",\"rowCount\":1,\"columns\":[{\"name\":\"id\",\"type\":\"BIGINT\",\"nullPct\":0,\"approxUnique\":1,\"min\":\"1\",\"max\":\"1\",\"sample\":[\"1\"]},{\"name\":\"name\",\"type\":\"VARCHAR\",\"nullPct\":0,\"approxUnique\":1,\"min\":\"a\",\"max\":\"a\",\"sample\":[\"a\"]},{\"name\":\"filename\",\"type\":\"VARCHAR\",\"nullPct\":0,\"approxUnique\":1,\"min\":\"<work>/mixed/one.csv\",\"max\":\"<work>/mixed/one.csv\",\"sample\":[\"<path>\"]}],\"source\":\"<work>/mixed/*.csv\"}],\"warnings\":[],\"elapsedMs\":24}"
+          }
+        ],
+        "structuredContent": {
+          "tables": [
+            {
+              "name": "globbed",
+              "rowCount": 1,
+              "columns": [
+                {
+                  "name": "id",
+                  "type": "BIGINT",
+                  "nullPct": 0,
+                  "approxUnique": 1,
+                  "min": "1",
+                  "max": "1",
+                  "sample": [
+                    "1"
+                  ]
+                },
+                {
+                  "name": "name",
+                  "type": "VARCHAR",
+                  "nullPct": 0,
+                  "approxUnique": 1,
+                  "min": "a",
+                  "max": "a",
+                  "sample": [
+                    "a"
+                  ]
+                },
+                {
+                  "name": "filename",
+                  "type": "VARCHAR",
+                  "nullPct": 0,
+                  "approxUnique": 1,
+                  "min": "<work>/mixed/one.csv",
+                  "max": "<work>/mixed/one.csv",
+                  "sample": [
+                    "<path>"
+                  ]
+                }
+              ],
+              "source": "<work>/mixed/*.csv"
+            }
+          ],
+          "warnings": [],
+          "elapsedMs": 24
+        }
+      },
+      "rows": {
+        "globbed": [
+          [
+            "1",
+            "a",
+            "<work>/mixed/one.csv"
+          ]
+        ]
+      }
+    },
+    {
+      "label": "own filename column",
+      "args": {
+        "source": "named"
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"tables\":[{\"name\":\"named\",\"rowCount\":2,\"columns\":[{\"name\":\"id\",\"type\":\"BIGINT\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"1\",\"max\":\"2\",\"sample\":[\"2\",\"1\"]},{\"name\":\"filename\",\"type\":\"VARCHAR\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"kept-a\",\"max\":\"kept-b\",\"sample\":[\"kept-a\",\"kept-b\"]},{\"name\":\"source_filename\",\"type\":\"VARCHAR\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"<work>/named/a.csv\",\"max\":\"<work>/named/b.csv\",\"sample\":[\"<path>\",\"<path>\"]}],\"source\":\"<work>/named\"}],\"warnings\":[\"Source file paths are in \\\"source_filename\\\"; the files' own \\\"filename\\\" column is unchanged.\"],\"elapsedMs\":10}"
+          }
+        ],
+        "structuredContent": {
+          "tables": [
+            {
+              "name": "named",
+              "rowCount": 2,
+              "columns": [
+                {
+                  "name": "id",
+                  "type": "BIGINT",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "1",
+                  "max": "2",
+                  "sample": [
+                    "2",
+                    "1"
+                  ]
+                },
+                {
+                  "name": "filename",
+                  "type": "VARCHAR",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "kept-a",
+                  "max": "kept-b",
+                  "sample": [
+                    "kept-a",
+                    "kept-b"
+                  ]
+                },
+                {
+                  "name": "source_filename",
+                  "type": "VARCHAR",
+                  "nullPct": 0,
+                  "approxUnique": 2,
+                  "min": "<work>/named/a.csv",
+                  "max": "<work>/named/b.csv",
+                  "sample": [
+                    "<path>",
+                    "<path>"
+                  ]
+                }
+              ],
+              "source": "<work>/named"
+            }
+          ],
+          "warnings": [
+            "Source file paths are in \"source_filename\"; the files' own \"filename\" column is unchanged."
+          ],
+          "elapsedMs": 10
+        }
+      },
+      "rows": {
+        "named": [
+          [
+            "1",
+            "kept-a",
+            "<work>/named/a.csv"
+          ],
+          [
+            "2",
+            "kept-b",
+            "<work>/named/b.csv"
+          ]
+        ]
+      }
+    },
+    {
+      "label": "missing",
+      "args": {
+        "source": "nowhere.csv"
+      },
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "source_not_found: <work>/nowhere.csv does not exist."
+          }
+        ],
+        "structuredContent": {
+          "code": "source_not_found",
+          "message": "<work>/nowhere.csv does not exist."
+        }
+      },
+      "rows": {}
+    },
+    {
+      "label": "no reader",
+      "args": {
+        "source": "table.unknown",
+        "name": "x"
+      },
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "source_unsupported: No reader for .unknown. Hint: Pass kind: csv, tsv, json, parquet, xlsx or sqlite."
+          }
+        ],
+        "structuredContent": {
+          "code": "source_unsupported",
+          "message": "No reader for .unknown.",
+          "hint": "Pass kind: csv, tsv, json, parquet, xlsx or sqlite."
+        }
+      },
+      "rows": {}
+    },
+    {
+      "label": "no extension",
+      "args": {
+        "source": "noextension"
+      },
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "source_unsupported: No reader for a file without an extension. Hint: Pass kind: csv, tsv, json, parquet, xlsx or sqlite."
+          }
+        ],
+        "structuredContent": {
+          "code": "source_unsupported",
+          "message": "No reader for a file without an extension.",
+          "hint": "Pass kind: csv, tsv, json, parquet, xlsx or sqlite."
+        }
+      },
+      "rows": {}
+    },
+    {
+      "label": "empty folder",
+      "args": {
+        "source": "empty"
+      },
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "source_unsupported: <work>/empty holds no csv, tsv, json or parquet files."
+          }
+        ],
+        "structuredContent": {
+          "code": "source_unsupported",
+          "message": "<work>/empty holds no csv, tsv, json or parquet files."
+        }
+      },
+      "rows": {}
+    },
+    {
+      "label": "glob without a type",
+      "args": {
+        "source": "mixed/*"
+      },
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "source_unsupported: A glob needs a file extension DuckDB reads many of: *.csv, *.parquet, *.json. Hint: Pass kind: csv, json or parquet with the glob."
+          }
+        ],
+        "structuredContent": {
+          "code": "source_unsupported",
+          "message": "A glob needs a file extension DuckDB reads many of: *.csv, *.parquet, *.json.",
+          "hint": "Pass kind: csv, json or parquet with the glob."
+        }
+      },
+      "rows": {}
+    },
+    {
+      "label": "glob without a match",
+      "args": {
+        "source": "mixed/*.parquet"
+      },
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "sql_error: IO Error: No files found that match the pattern \"<work>/mixed/*.parquet\"\n\nLINE 1: CREATE OR REPLACE TABLE \"mixed\" AS SELECT * FROM read_parquet('<path>\n                                                         ^ (line 1)"
+          }
+        ],
+        "structuredContent": {
+          "code": "sql_error",
+          "message": "IO Error: No files found that match the pattern \"<work>/mixed/*.parquet\"\n\nLINE 1: CREATE OR REPLACE TABLE \"mixed\" AS SELECT * FROM read_parquet('<path>\n                                                         ^",
+          "sql": "CREATE OR REPLACE TABLE \"mixed\" AS SELECT * FROM read_parquet('<work>/mixed/*.parquet', union_by_name=true, filename=true)",
+          "line": 1
+        }
+      },
+      "rows": {}
+    },
+    {
+      "label": "bad arguments",
+      "args": {
+        "source": "tabs.tsv",
+        "name": "not a name"
+      },
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "invalid_input: Tool arguments do not match the advertised input schema: name: must match pattern \"^[A-Za-z_][A-Za-z0-9_]{0,62}$\"."
+          }
+        ],
+        "structuredContent": {
+          "code": "invalid_input",
+          "message": "Tool arguments do not match the advertised input schema: name: must match pattern \"^[A-Za-z_][A-Za-z0-9_]{0,62}$\"."
+        }
+      },
+      "rows": {}
+    }
+  ],
+  "sources": [
+    {
+      "name": "t_2024_sales_report",
+      "sqlName": "\"t_2024_sales_report\"",
+      "kind": "csv",
+      "source": "<work>/2024 Sales-Report.csv",
+      "options": {},
+      "rowCount": 3,
+      "columns": [
+        {
+          "name": "region",
+          "type": "VARCHAR",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "north",
+          "max": "south",
+          "sample": [
+            "north",
+            "south"
+          ]
+        },
+        {
+          "name": "amount",
+          "type": "BIGINT",
+          "nullPct": 33.3,
+          "approxUnique": 2,
+          "min": "10",
+          "max": "20",
+          "sample": [
+            "10",
+            "20"
+          ]
+        }
+      ],
+      "loadedAt": "2026-12-23T23:21:16.928Z"
+    },
+    {
+      "name": "tabbed",
+      "sqlName": "\"tabbed\"",
+      "kind": "csv",
+      "source": "<work>/tabs.tsv",
+      "options": {},
+      "rowCount": 2,
+      "columns": [
+        {
+          "name": "a",
+          "type": "BIGINT",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "1",
+          "max": "2",
+          "sample": [
+            "2",
+            "1"
+          ]
+        },
+        {
+          "name": "b",
+          "type": "VARCHAR",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "x",
+          "max": "y",
+          "sample": [
+            "x",
+            "y"
+          ]
+        }
+      ],
+      "loadedAt": "2026-12-23T23:21:16.980Z"
+    },
+    {
+      "name": "events",
+      "sqlName": "\"events\"",
+      "kind": "json",
+      "source": "<work>/events.jsonl",
+      "options": {},
+      "rowCount": 2,
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "1",
+          "max": "2",
+          "sample": [
+            "1",
+            "2"
+          ]
+        },
+        {
+          "name": "at",
+          "type": "DATE",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "2026-01-02",
+          "max": "2026-01-03",
+          "sample": [
+            "2026-01-03",
+            "2026-01-02"
+          ]
+        }
+      ],
+      "loadedAt": "2026-12-23T23:21:16.948Z"
+    },
+    {
+      "name": "notes",
+      "sqlName": "\"notes\"",
+      "kind": "csv",
+      "source": "<work>/notes.txt",
+      "options": {
+        "delimiter": ";"
+      },
+      "rowCount": 1,
+      "columns": [
+        {
+          "name": "a",
+          "type": "BIGINT",
+          "nullPct": 0,
+          "approxUnique": 1,
+          "min": "1",
+          "max": "1",
+          "sample": [
+            "1"
+          ]
+        },
+        {
+          "name": "b",
+          "type": "BIGINT",
+          "nullPct": 0,
+          "approxUnique": 1,
+          "min": "2",
+          "max": "2",
+          "sample": [
+            "2"
+          ]
+        }
+      ],
+      "loadedAt": "2026-12-23T23:21:16.953Z"
+    },
+    {
+      "name": "packed",
+      "sqlName": "\"packed\"",
+      "kind": "csv",
+      "source": "<work>/packed.csv.gz",
+      "options": {},
+      "rowCount": 2,
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "7",
+          "max": "8",
+          "sample": [
+            "8",
+            "7"
+          ]
+        }
+      ],
+      "loadedAt": "2026-12-23T23:21:16.959Z"
+    },
+    {
+      "name": "plain",
+      "sqlName": "\"plain\"",
+      "kind": "csv",
+      "source": "<work>/plain.csv",
+      "options": {
+        "header": false,
+        "delimiter": "|",
+        "all_varchar": true,
+        "sample_size": 10
+      },
+      "rowCount": 2,
+      "columns": [
+        {
+          "name": "column0",
+          "type": "VARCHAR",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "1",
+          "max": "2",
+          "sample": [
+            "2",
+            "1"
+          ]
+        },
+        {
+          "name": "column1",
+          "type": "VARCHAR",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "x",
+          "max": "y",
+          "sample": [
+            "y",
+            "x"
+          ]
+        }
+      ],
+      "loadedAt": "2026-12-23T23:21:16.966Z"
+    },
+    {
+      "name": "table",
+      "sqlName": "\"table\"",
+      "kind": "csv",
+      "source": "<work>/table.unknown",
+      "options": {},
+      "rowCount": 0,
+      "columns": [
+        {
+          "name": "x",
+          "type": "VARCHAR",
+          "nullPct": 0,
+          "approxUnique": 0,
+          "min": null,
+          "max": null,
+          "sample": []
+        }
+      ],
+      "loadedAt": "2026-12-23T23:21:16.971Z"
+    },
+    {
+      "name": "tabbed_2",
+      "sqlName": "\"tabbed_2\"",
+      "kind": "csv",
+      "source": "<work>/tabs.tsv",
+      "options": {},
+      "rowCount": 2,
+      "columns": [
+        {
+          "name": "a",
+          "type": "BIGINT",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "1",
+          "max": "2",
+          "sample": [
+            "1",
+            "2"
+          ]
+        },
+        {
+          "name": "b",
+          "type": "VARCHAR",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "x",
+          "max": "y",
+          "sample": [
+            "y",
+            "x"
+          ]
+        }
+      ],
+      "loadedAt": "2026-12-23T23:21:16.988Z"
+    },
+    {
+      "name": "broken",
+      "sqlName": "\"broken\"",
+      "kind": "csv",
+      "source": "<work>/broken.csv",
+      "options": {
+        "ignore_errors": true
+      },
+      "rowCount": 2,
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "1",
+          "max": "3",
+          "sample": [
+            "1",
+            "3"
+          ]
+        },
+        {
+          "name": "n",
+          "type": "BIGINT",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "2",
+          "max": "4",
+          "sample": [
+            "4",
+            "2"
+          ]
+        }
+      ],
+      "loadedAt": "2026-12-23T23:21:16.999Z"
+    },
+    {
+      "name": "mixed_csv",
+      "sqlName": "\"mixed_csv\"",
+      "kind": "folder",
+      "source": "<work>/mixed",
+      "options": {},
+      "rowCount": 2,
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "1",
+          "max": "2",
+          "sample": [
+            "1",
+            "2"
+          ]
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "a",
+          "max": "b",
+          "sample": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "name": "filename",
+          "type": "VARCHAR",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "<work>/mixed/deep/TWO.CSV",
+          "max": "<work>/mixed/one.csv",
+          "sample": [
+            "<path>",
+            "<path>"
+          ]
+        }
+      ],
+      "loadedAt": "2026-12-23T23:21:17.020Z"
+    },
+    {
+      "name": "mixed_json",
+      "sqlName": "\"mixed_json\"",
+      "kind": "folder",
+      "source": "<work>/mixed",
+      "options": {},
+      "rowCount": 1,
+      "columns": [
+        {
+          "name": "k",
+          "type": "VARCHAR",
+          "nullPct": 0,
+          "approxUnique": 1,
+          "min": "v",
+          "max": "v",
+          "sample": [
+            "v"
+          ]
+        },
+        {
+          "name": "filename",
+          "type": "VARCHAR",
+          "nullPct": 0,
+          "approxUnique": 1,
+          "min": "<work>/mixed/three.json",
+          "max": "<work>/mixed/three.json",
+          "sample": [
+            "<path>"
+          ]
+        }
+      ],
+      "loadedAt": "2026-12-23T23:21:17.026Z"
+    },
+    {
+      "name": "globbed",
+      "sqlName": "\"globbed\"",
+      "kind": "folder",
+      "source": "<work>/mixed/*.csv",
+      "options": {},
+      "rowCount": 1,
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "nullPct": 0,
+          "approxUnique": 1,
+          "min": "1",
+          "max": "1",
+          "sample": [
+            "1"
+          ]
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR",
+          "nullPct": 0,
+          "approxUnique": 1,
+          "min": "a",
+          "max": "a",
+          "sample": [
+            "a"
+          ]
+        },
+        {
+          "name": "filename",
+          "type": "VARCHAR",
+          "nullPct": 0,
+          "approxUnique": 1,
+          "min": "<work>/mixed/one.csv",
+          "max": "<work>/mixed/one.csv",
+          "sample": [
+            "<path>"
+          ]
+        }
+      ],
+      "loadedAt": "2026-12-23T23:21:17.049Z"
+    },
+    {
+      "name": "named",
+      "sqlName": "\"named\"",
+      "kind": "folder",
+      "source": "<work>/named",
+      "options": {},
+      "rowCount": 2,
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "1",
+          "max": "2",
+          "sample": [
+            "2",
+            "1"
+          ]
+        },
+        {
+          "name": "filename",
+          "type": "VARCHAR",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "kept-a",
+          "max": "kept-b",
+          "sample": [
+            "kept-a",
+            "kept-b"
+          ]
+        },
+        {
+          "name": "source_filename",
+          "type": "VARCHAR",
+          "nullPct": 0,
+          "approxUnique": 2,
+          "min": "<work>/named/a.csv",
+          "max": "<work>/named/b.csv",
+          "sample": [
+            "<path>",
+            "<path>"
+          ]
+        }
+      ],
+      "loadedAt": "2026-12-23T23:21:17.060Z"
+    }
+  ]
+}

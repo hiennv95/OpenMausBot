@@ -1,7 +1,8 @@
+use super::bot_files::{install_skill, write_seed};
 use crate::botmrr::install::{InstallSkip, PackageRoutine, PackageSkill};
 use serde_json::{Map, Value, json};
-use sha2::{Digest, Sha256};
 use std::{
+    collections::BTreeMap,
     fs, io,
     os::unix::fs::PermissionsExt,
     path::{Path, PathBuf},
@@ -11,6 +12,11 @@ use uuid::Uuid;
 pub(super) struct SkillTarget<'a> {
     pub bot_id: &'a str,
     pub skill: &'a PackageSkill,
+}
+
+pub(super) struct SeedTarget<'a> {
+    pub bot_id: &'a str,
+    pub memory: &'a BTreeMap<String, String>,
 }
 
 pub(super) struct RoutineTarget<'a> {
@@ -31,59 +37,6 @@ pub(super) fn read_routines_file(dir: &Path) -> io::Result<Option<Vec<u8>>> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error),
     }
-}
-
-fn install_skill(
-    dir: &Path,
-    package_id: &str,
-    imported_at: &str,
-    target: &SkillTarget<'_>,
-) -> io::Result<PathBuf> {
-    let skill = target.skill;
-    let root = dir.join("workspaces").join(target.bot_id).join("skills");
-    fs::create_dir_all(root.join(&skill.name))?;
-    set_mode(&root, 0o700)?;
-    set_mode(&root.join(&skill.name), 0o700)?;
-    let document = root.join(&skill.name).join("SKILL.md");
-    fs::write(&document, skill.instructions.as_bytes())?;
-    set_mode(&document, 0o600)?;
-    let state_dir = dir.join("skill-state").join(target.bot_id);
-    fs::create_dir_all(&state_dir)?;
-    set_mode(&state_dir, 0o700)?;
-    let manifest = state_dir.join("skills.json");
-    let mut entries: Map<String, Value> = match fs::read(&manifest) {
-        Ok(bytes) => serde_json::from_slice(&bytes).map_err(io::Error::other)?,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Map::new(),
-        Err(error) => return Err(error),
-    };
-    let mut entry = Map::from_iter([
-        ("description".to_owned(), json!(skill.description)),
-        ("enabled".to_owned(), json!(false)),
-        ("source".to_owned(), json!(format!("package:{package_id}"))),
-        (
-            "sha256".to_owned(),
-            json!(format!(
-                "{:x}",
-                Sha256::digest(skill.instructions.as_bytes())
-            )),
-        ),
-        ("importedAt".to_owned(), json!(imported_at)),
-        ("warnings".to_owned(), json!([])),
-        ("skippedFiles".to_owned(), json!([])),
-    ]);
-    if let Some(license) = &skill.license {
-        entry.insert("license".to_owned(), json!(license));
-    }
-    if let Some(compatibility) = &skill.compatibility {
-        entry.insert("compatibility".to_owned(), json!(compatibility));
-    }
-    entries.insert(skill.name.clone(), Value::Object(entry));
-    fs::write(
-        &manifest,
-        serde_json::to_string(&entries).map_err(io::Error::other)?,
-    )?;
-    set_mode(&manifest, 0o600)?;
-    Ok(manifest)
 }
 
 fn set_mode(path: &Path, mode: u32) -> io::Result<()> {
@@ -139,20 +92,27 @@ pub(super) fn write_package_files(
     now_ms: u64,
     imported_at: &str,
     package_id: &str,
-    skills: &[SkillTarget<'_>],
+    (skills, seeds): (&[SkillTarget<'_>], &[SeedTarget<'_>]),
     routines: &[RoutineTarget<'_>],
     written: &mut Vec<PathBuf>,
 ) -> io::Result<Vec<Value>> {
-    for skill in skills {
-        let manifest = install_skill(dir, package_id, imported_at, skill)?;
-        written.push(
-            dir.join("workspaces")
-                .join(skill.bot_id)
-                .join("skills")
-                .join(&skill.skill.name)
-                .join("SKILL.md"),
-        );
-        written.push(manifest);
+    let owners = skills
+        .iter()
+        .map(|skill| skill.bot_id)
+        .chain(seeds.iter().map(|seed| seed.bot_id));
+    for bot in owners {
+        for parent in ["workspaces", "skill-state"] {
+            let folder = dir.join(parent).join(bot);
+            if !written.contains(&folder) {
+                written.push(folder);
+            }
+        }
+    }
+    for target in skills {
+        install_skill(dir, target.bot_id, package_id, imported_at, target.skill)?;
+    }
+    for seed in seeds {
+        write_seed(dir, seed.bot_id, seed.memory)?;
     }
     let mut rows = Vec::with_capacity(routines.len());
     if !routines.is_empty() {
@@ -178,14 +138,14 @@ pub(super) fn write_package_files(
             serde_json::to_string(&document).map_err(io::Error::other)?,
         )?;
         set_mode(&path, 0o600)?;
-        written.push(path);
     }
     Ok(rows)
 }
 
-pub(super) fn remove_package_files(dir: &Path, written: &[PathBuf], backup: &Option<Vec<u8>>) {
-    for path in written {
-        fs::remove_file(path).ok();
+/// Removes the folders of bots that were never added, and puts the routines back.
+pub(super) fn remove_package_files(dir: &Path, folders: &[PathBuf], backup: &Option<Vec<u8>>) {
+    for folder in folders {
+        fs::remove_dir_all(folder).ok();
     }
     let path = dir.join("routines.json");
     match backup {

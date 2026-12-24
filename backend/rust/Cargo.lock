@@ -1566,7 +1566,6 @@ dependencies = [
  "aes",
  "axum",
  "base64 0.22.1",
- "crc32fast",
  "ctr",
  "duckdb",
  "futures-util",

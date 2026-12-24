@@ -1,4 +1,4 @@
-use super::{TaskWrites, error, template::read_config};
+use super::{ShareWrites, error, template::read_config};
 use crate::{
     botmrr::export::{Bot, Draft},
     protocol,
@@ -53,6 +53,25 @@ struct Profile {
     name: Option<String>,
 }
 
+fn has_routine(root: &FsPath, bot_id: &str) -> bool {
+    let path = root.join("routines.json");
+    match path.symlink_metadata() {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return false,
+        Ok(details) if details.is_file() => {}
+        _ => return true,
+    }
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return true;
+    };
+    let Ok(file) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return true;
+    };
+    let Some(routines) = file.get("routines").and_then(serde_json::Value::as_array) else {
+        return true;
+    };
+    routines.iter().any(|routine| routine["botId"] == bot_id)
+}
+
 fn absent(root: &FsPath, name: &str) -> bool {
     root.join(name)
         .symlink_metadata()
@@ -75,7 +94,7 @@ fn account_name() -> Option<&'static str> {
     .as_deref()
 }
 
-pub(super) async fn create(State(writes): State<TaskWrites>, request: Request) -> Response {
+pub(super) async fn create(State(writes): State<ShareWrites>, request: Request) -> Response {
     if let Err(refusal) = writes
         .app
         .desktop
@@ -125,7 +144,7 @@ pub(super) async fn create(State(writes): State<TaskWrites>, request: Request) -
             );
         };
         let root = lease.directory();
-        if !absent(root, "routines.json")
+        if has_routine(root, &bot_id)
             || !absent(root, &format!("skill-state/{bot_id}"))
             || !absent(root, &format!("workspaces/{bot_id}/skills"))
         {
@@ -193,7 +212,7 @@ pub(super) async fn create(State(writes): State<TaskWrites>, request: Request) -
 }
 
 async fn draft(
-    writes: &TaskWrites,
+    writes: &ShareWrites,
     id: &str,
     headers: &HeaderMap,
 ) -> Result<(Draft, SemaphorePermit<'static>), StatusCode> {
@@ -228,7 +247,7 @@ async fn draft(
 }
 
 pub(super) async fn details(
-    State(writes): State<TaskWrites>,
+    State(writes): State<ShareWrites>,
     Path(id): Path<String>,
     headers: HeaderMap,
 ) -> Response {
@@ -252,7 +271,7 @@ pub(super) async fn details(
 }
 
 pub(super) async fn download(
-    State(writes): State<TaskWrites>,
+    State(writes): State<ShareWrites>,
     Path(id): Path<String>,
     headers: HeaderMap,
 ) -> Response {
@@ -281,7 +300,7 @@ struct SaveTarget {
 }
 
 pub(super) async fn save(
-    State(writes): State<TaskWrites>,
+    State(writes): State<ShareWrites>,
     Path(id): Path<String>,
     request: Request,
 ) -> Response {
