@@ -32,6 +32,19 @@ impl DataService {
         request: &Value,
         is_active: Arc<dyn Fn() -> bool + Send + Sync>,
     ) -> Result<Value, RpcRefusal> {
+        self.call_showing(bot_id, request, is_active)
+            .await
+            .map(|(result, _)| result)
+    }
+
+    /// [`Self::call`] and, when the call showed a card that is still the card's current result, that card: what Node's
+    /// `onShow` receives.
+    pub async fn call_showing(
+        &self,
+        bot_id: &str,
+        request: &Value,
+        is_active: Arc<dyn Fn() -> bool + Send + Sync>,
+    ) -> Result<(Value, Option<Value>), RpcRefusal> {
         let scope = self.scope(bot_id);
         let roots = scope
             .as_ref()
@@ -62,13 +75,19 @@ impl DataService {
             Some(args) => args.clone(),
         };
         if let Some(problem) = call_problem(&name, &args) {
-            return Ok(DataError::new("invalid_input", &problem).tool_result());
+            return Ok((
+                DataError::new("invalid_input", &problem).tool_result(),
+                None,
+            ));
         }
         if !is_active() {
             return Err(RpcRefusal::TurnEnded);
         }
         let name = name.as_str().unwrap_or_default().to_owned();
         let export_roots = self.export_roots(bot_id);
+        let shown = Arc::new(std::sync::Mutex::new(None));
+        let shown_here = shown.clone();
+        let current = bot.clone();
         let result = supervised(is_active.clone(), move |call| {
             let sql = args.get("sql").and_then(Value::as_str);
             let text = |key: &str| args.get(key).and_then(Value::as_str).map(str::to_owned);
@@ -87,7 +106,11 @@ impl DataService {
                         by: "bot",
                         lane: Lane::Bot,
                     };
-                    show_card(&bot, &roots, call, input).map(|shown| shown["result"].clone())
+                    show_card(&bot, &roots, call, input).map(|made| {
+                        *shown_here.lock().unwrap_or_else(|held| held.into_inner()) =
+                            Some(made["card"].clone());
+                        made["result"].clone()
+                    })
                 }
                 "data_export" => {
                     let input = ExportInput {
@@ -113,7 +136,20 @@ impl DataService {
         if !is_active() {
             return Err(RpcRefusal::TurnEnded);
         }
-        Ok(result)
+        let card = shown
+            .lock()
+            .unwrap_or_else(|held| held.into_inner())
+            .take()
+            .filter(|_| result["isError"] != true)
+            .filter(|card| {
+                let current = card["id"]
+                    .as_str()
+                    .and_then(|id| current.with_sheet(|sheet| sheet.card(id).cloned()));
+                current.is_some_and(|current| {
+                    current["status"] == "ready" && current["result"] == card["result"]
+                })
+            });
+        Ok((result, card))
     }
 }
 

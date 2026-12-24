@@ -437,7 +437,26 @@ impl StoredBots {
         for key in ["messages", "hasMore", "activeLeafId"] {
             wire.insert(key.into(), shown[key].take());
         }
+        keep_live(&mut wire, shown);
         *shown = Value::Object(wire);
+    }
+}
+
+/// What a running turn shows of itself, which no stored record holds.
+fn keep_live(wire: &mut Record, shown: &Value) {
+    fn carry(to: &mut Record, from: &Value) {
+        for key in ["busy", "activity", "turnStartedAt"] {
+            if let Some(value) = from.get(key) {
+                to.insert(key.into(), value.clone());
+            }
+        }
+    }
+    carry(wire, shown);
+    let running = shown["tasks"].as_array().into_iter().flatten();
+    for from in running {
+        if let Some(to) = tasks_mut(wire).find(|task| task["threadId"] == from["threadId"]) {
+            carry(to, from);
+        }
     }
 }
 
@@ -1567,6 +1586,31 @@ mod tests {
         ]);
         record.extend(extra.as_object().unwrap().clone());
         record
+    }
+
+    #[test]
+    fn a_running_turn_stays_shown_as_running_when_its_bot_is_rebuilt() {
+        let idle = json!([
+            { "threadId": "selected", "busy": false, "activity": "idle" },
+            { "threadId": "new", "busy": false, "activity": "idle" },
+        ]);
+        let mut wire = bot(idle, json!({ "busy": false, "activity": "idle" }));
+        let shown = json!({ "busy": true, "activity": "working", "tasks": [
+            { "threadId": "selected", "busy": true, "activity": "working", "turnStartedAt": 5, "title": "old" },
+            { "threadId": "gone", "busy": true, "activity": "working" },
+        ]});
+        keep_live(&mut wire, &shown);
+        assert_eq!(
+            (&wire["busy"], &wire["activity"]),
+            (&json!(true), &json!("working"))
+        );
+        assert_eq!(
+            wire["tasks"],
+            json!([
+                { "threadId": "selected", "busy": true, "activity": "working", "turnStartedAt": 5 },
+                { "threadId": "new", "busy": false, "activity": "idle" },
+            ])
+        );
     }
 
     #[test]

@@ -484,12 +484,16 @@ impl MemoryJournal {
             .remove(bot_id);
     }
 
+    /// Held over every change of a journal file.
+    pub(super) fn turn(&self) -> std::sync::MutexGuard<'_, ()> {
+        self.appending
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// A journal write never fails the change it records.
     fn append(&self, bot_id: &str, entry: &Value) {
-        let _turn = self
-            .appending
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        let _turn = self.turn();
         let appended = (|| -> io::Result<()> {
             #[cfg(unix)]
             {

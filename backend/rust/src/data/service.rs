@@ -132,6 +132,15 @@ impl DataService {
         }
     }
 
+    /// `release`: every open database closed with its write-ahead log written into the file, to open again on its next
+    /// statement. A statement still running is interrupted first.
+    pub fn release(&self) {
+        let bots: Vec<Arc<Bot>> = held(&self.bots).values().cloned().collect();
+        for bot in bots {
+            bot.shut(true);
+        }
+    }
+
     /// Closes each database no statement has used for `idle_for`; answers the bots whose database it closed.
     pub fn close_idle(&self, idle_for: Duration) -> Vec<String> {
         let bots: Vec<Arc<Bot>> = held(&self.bots).values().cloned().collect();

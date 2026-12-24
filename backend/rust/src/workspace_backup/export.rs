@@ -686,6 +686,27 @@ fn example_paths(paths: &[String]) -> String {
     )
 }
 
+/// A bot folder's `.claude`, `.agents` or `.grok` skills entry that points into that bot's own `skills` folder: the app
+/// recreates it when a skill is switched on, so a backup leaves it out (any other link still stops the backup).
+fn managed_skill_link(root: &Path, path: &str, from: &Path) -> bool {
+    let parts: Vec<&str> = path.split('/').collect();
+    let [workspaces, bot, hidden, skills, _name] = parts[..] else {
+        return false;
+    };
+    if workspaces != "workspaces"
+        || skills != "skills"
+        || ![".claude", ".agents", ".grok"].contains(&hidden)
+    {
+        return false;
+    }
+    let (Ok(target), Ok(root)) = (fs::canonicalize(from), fs::canonicalize(root)) else {
+        return false;
+    };
+    target
+        .strip_prefix(root.join("workspaces").join(bot).join("skills"))
+        .is_ok_and(|rest| rest.components().count() >= 1)
+}
+
 struct Walk<'a> {
     root: &'a Path,
     snapshot: &'a Path,
@@ -694,6 +715,7 @@ struct Walk<'a> {
     bytes: u64,
     data_bytes: u64,
     skipped_dependencies: usize,
+    skipped_links: usize,
     left_profiles: Vec<String>,
     cancel: &'a AtomicBool,
 }
@@ -749,6 +771,10 @@ impl Walk<'_> {
                 && fs::symlink_metadata(from.join("Local State")).is_ok_and(|m| m.is_file())
             {
                 self.left_profiles.push(path);
+                continue;
+            }
+            if kind.is_symlink() && managed_skill_link(self.root, &path, &from) {
+                self.skipped_links += 1;
                 continue;
             }
             if kind.is_symlink() {
@@ -962,11 +988,18 @@ pub fn create_cancellable(
             bytes: 0,
             data_bytes: 0,
             skipped_dependencies: 0,
+            skipped_links: 0,
             left_profiles: Vec::new(),
             cancel,
         };
         walk.directory(&root, "")?;
         let mut warnings: Vec<String> = WARNINGS.iter().map(|s| (*s).to_owned()).collect();
+        if walk.skipped_links > 0 {
+            warnings.push(format!(
+                "{} managed skill discovery link(s) were omitted and are recreated by the app.",
+                walk.skipped_links
+            ));
+        }
         if walk.skipped_dependencies > 0 {
             warnings.push(format!("{} installed dependency folder(s) (node_modules or Python virtual environments) were omitted; reinstall them in the project after restoring.", walk.skipped_dependencies));
         }

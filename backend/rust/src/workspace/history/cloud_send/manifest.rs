@@ -45,13 +45,13 @@ fn picture_hash(folder: &Path, url: &str) -> String {
 }
 
 /// The settings a summary reads, as `config.json` holds them. `None` where the file is not one this server reads as Node does.
-struct Settings {
+pub(super) struct Settings {
     profile: Option<Value>,
     language: Option<Value>,
     claude_user_skills: bool,
 }
 
-fn settings_of(root: &File) -> io::Result<Option<Settings>> {
+pub(super) fn settings_of(root: &File) -> io::Result<Option<Settings>> {
     let Some(read) = moves::read_file(root, "config.json")? else {
         return Ok(Some(Settings {
             profile: None,
@@ -102,6 +102,49 @@ fn settings_of(root: &File) -> io::Result<Option<Settings>> {
 fn utf16_sorted(mut list: Vec<String>) -> Vec<String> {
     list.sort_by(|left, right| left.encode_utf16().cmp(right.encode_utf16()));
     list
+}
+
+type MemoryLists = (Vec<Value>, Vec<Value>, Vec<String>, Vec<String>);
+
+/// Each memory file of the bots a move carries with its pieces' identities, each bot's newest journal rows by id, and what
+/// bots learned about the person and what the person removed of it, by identity.
+fn memory_lists(dir: &Path, sent: &[String]) -> io::Result<MemoryLists> {
+    let files = std::sync::Arc::new(omb_backend::memory::MemoryFiles::new(dir.to_owned()));
+    let journal = omb_backend::memory::MemoryJournal::new(files.clone());
+    let mut kept = Vec::new();
+    for bot in sent {
+        for (path, text) in memory::memory_files(&files, bot)? {
+            kept.push(json!({
+                "bot": bot, "path": path,
+                "hash": omb_backend::memory::store::hash_text(&text), "lines": memory::memory_lines(&text),
+            }));
+        }
+    }
+    let journals = sent
+        .iter()
+        .map(|bot| {
+            let ids: Vec<Value> = super::memory_route::journal_rows(&journal, bot)
+                .iter()
+                .map(|row| row["id"].clone())
+                .collect();
+            json!({"bot": bot, "ids": ids})
+        })
+        .filter(|entry| entry["ids"].as_array().is_some_and(|ids| !ids.is_empty()))
+        .collect();
+    let (facts, removed) = omb_backend::memory::adopt::learned_state(dir);
+    let mut learned: Vec<String> = facts
+        .iter()
+        .map(|fact| {
+            omb_backend::memory::update::fact_identity(fact["text"].as_str().unwrap_or_default())
+        })
+        .filter(|identity| !identity.is_empty())
+        .collect();
+    learned.sort_by(|left, right| left.encode_utf16().cmp(right.encode_utf16()));
+    learned.dedup();
+    let mut forgotten = removed;
+    forgotten.sort_by(|left, right| left.encode_utf16().cmp(right.encode_utf16()));
+    forgotten.dedup();
+    Ok((kept, journals, learned, forgotten))
 }
 
 /// What a read of a move needs of this server, or `None` where a store Rust does not run holds something of it.
@@ -360,17 +403,23 @@ fn build(
     manifest.insert("v".into(), json!(1));
     manifest.insert("appVersion".into(), summary["appVersion"].clone());
     manifest.insert("items".into(), Value::Array(items));
-    let memory_kept = only.is_none()
-        && (memory::learned_kept(&root)
-            || stores::teams_held(&root)?
-            || sent.iter().any(|bot| memory::bot_kept(&root, bot)));
-    let connections_held = only.is_none() && stores::connections_held(&root)?;
-    if memory_kept || connections_held {
+    let held = only.is_none() && (stores::teams_held(&root)? || stores::connections_held(&root)?);
+    if held {
         return Ok(Err(unserved()));
     }
-    for empty in ["memory", "journal", "learned", "forgotten", "teams"] {
-        manifest.insert(empty.into(), json!([]));
-    }
+    let (kept, journals, learned, forgotten) = match (only, memory_lists(Path::new(&dir), &sent)) {
+        (None, Ok(lists)) => lists,
+        (None, Err(cause)) if cause.kind() == io::ErrorKind::InvalidData => {
+            return Ok(Err(unserved()));
+        }
+        (None, Err(cause)) => return Err(cause),
+        (Some(_), _) => Default::default(),
+    };
+    manifest.insert("memory".into(), Value::Array(kept));
+    manifest.insert("journal".into(), Value::Array(journals));
+    manifest.insert("learned".into(), json!(learned));
+    manifest.insert("forgotten".into(), json!(forgotten));
+    manifest.insert("teams".into(), json!([]));
     manifest.insert(
         "rooms".into(),
         Value::Array(

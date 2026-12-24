@@ -149,6 +149,15 @@ struct Inner {
     previews: HashMap<String, Value>,
 }
 
+/// Closes the bots' Data databases so the copy holds each one whole, as pinned Node's `releaseDataForBackup` does.
+#[cfg(feature = "data")]
+static RELEASE_DATA: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>> = std::sync::OnceLock::new();
+
+#[cfg(feature = "data")]
+pub(crate) fn release_data_before_backup(release: impl Fn() + Send + Sync + 'static) {
+    let _ = RELEASE_DATA.set(Box::new(release));
+}
+
 pub(super) struct Backups {
     desktop: Arc<Desktop>,
     maintenance: Arc<Maintenance>,
@@ -716,6 +725,10 @@ async fn run_export(
         }
         let (dir, version, cancel) = (b.dir.clone(), b.app_version.clone(), cancel.clone());
         let made = tokio::task::spawn_blocking(move || {
+            #[cfg(feature = "data")]
+            if let Some(release) = RELEASE_DATA.get() {
+                release();
+            }
             exclusive.lease().ensure_current()?;
             create_cancellable(
                 &dir,

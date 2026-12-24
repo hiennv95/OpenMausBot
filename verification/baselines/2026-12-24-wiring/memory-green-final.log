@@ -1,0 +1,22 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 4.2s using pnpm v10.33.0
+✔ memory routes, format 2: every caller is answered as pinned Node answers it (6206.532541ms)
+✔ memory routes, format 3: every caller is answered as pinned Node answers it (4471.62025ms)
+✔ memory writes, format 2: the same files, and each server opens the folder the other wrote (7548.412542ms)
+✔ memory writes, format 3: the same files, and each server opens the folder the other wrote (7542.573583ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ session_search scope memory finds what pinned Node finds, with the index in messages.db (7598.36ms)
+✔ a memory write cut off by kill -9 leaves a whole file and a whole journal, and both servers open it (5583.502708ms)
+✔ workspace backup, format 2: the memory files and their journal are in it, as on pinned Node (4714.477125ms)
+✔ workspace backup, format 3: the memory files and their journal are in it, as on pinned Node (4293.206333ms)
+✔ memory, format 2: a frozen folder refuses its writes, and deleting the bot takes its memory (4833.505083ms)
+✔ memory, format 3: a frozen folder refuses its writes, and deleting the bot takes its memory (3510.37775ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 56876.952625
