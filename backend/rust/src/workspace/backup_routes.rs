@@ -1,5 +1,4 @@
 //! `/api/workspace-backup/*` of pinned Node (server/workspace-backup-http.ts), for the desktop owner and admin sessions.
-//! Node's background jobs (`export-jobs`, `preview-jobs`) and uploads in parts (`uploads/<id>`) answer 501.
 
 use super::maintenance::{Maintenance, Refused};
 use crate::desktop::Desktop;
@@ -23,6 +22,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::io::AsyncReadExt;
 
+mod jobs;
+
 const PREFIX: &str = "/api/workspace-backup/";
 const MAX_UPLOAD_BYTES: u64 = 50 * 1024 * 1024 * 1024 + 256 * 1024 * 1024;
 const MAX_CLIENT_STATE_BYTES: usize = 2 * 1024 * 1024;
@@ -35,7 +36,6 @@ const DISK_TEXT: &str = "The server could not read or write the backup's files. 
 const BUSY_TEXT: &str = "Another backup operation is in progress. Wait for it to finish.";
 const GONE_TEXT: &str =
     "This backup has expired or belongs to another session. Select the file again.";
-const NOT_JOBS: &str = "This server runs a backup in one request: use POST /api/workspace-backup/export, and POST /api/workspace-backup/upload for a file. Background jobs and uploads in parts are not available here.";
 const CLIENT_KEYS: [&str; 16] = [
     "omb-drafts",
     "omb-draft-attachments",
@@ -91,6 +91,14 @@ impl From<std::io::Error> for Failure {
 
 type R<T> = Result<T, Failure>;
 
+/// Who asked, kept so a job can ask again whether they still may.
+#[derive(Clone)]
+struct Who {
+    method: Method,
+    headers: HeaderMap,
+    owner: String,
+}
+
 #[derive(Clone, Copy, PartialEq)]
 enum Kind {
     Download,
@@ -106,11 +114,39 @@ struct Artifact {
     summary: Option<Value>,
     expires: Instant,
     opening: bool,
+    /// A job's file stays for its whole time, whatever its owner makes next.
+    keep: bool,
+    part: Option<jobs::Part>,
+    /// Tells this artifact from a later one under the same id.
+    token: uuid::Uuid,
+}
+
+impl Artifact {
+    fn new(owner: &str, kind: Kind, path: Option<PathBuf>, summary: Option<Value>) -> Self {
+        Self {
+            owner: owner.to_owned(),
+            kind,
+            path,
+            summary,
+            expires: Instant::now() + EXPIRES,
+            opening: false,
+            keep: false,
+            part: None,
+            token: uuid::Uuid::new_v4(),
+        }
+    }
+
+    /// Its file is being written or read, so whoever does that removes it.
+    fn in_use(&self) -> bool {
+        self.opening || self.part.as_ref().is_some_and(|part| part.writing)
+    }
 }
 
 struct Inner {
     artifacts: HashMap<String, Artifact>,
     operating: bool,
+    exports: HashMap<String, jobs::Export>,
+    previews: HashMap<String, Value>,
 }
 
 pub(super) struct Backups {
@@ -142,6 +178,8 @@ pub(crate) fn router(
         inner: Mutex::new(Inner {
             artifacts: HashMap::new(),
             operating: false,
+            exports: HashMap::new(),
+            previews: HashMap::new(),
         }),
     });
     backups.reclaim();
@@ -286,9 +324,9 @@ impl Backups {
         Ok(("local-owner".to_owned(), None))
     }
 
-    fn check(&self, headers: &HeaderMap, method: &Method, owner: &str) -> R<()> {
-        match self.authorize(headers, method) {
-            Ok((current, _)) if current == owner => Ok(()),
+    fn check(&self, who: &Who) -> R<()> {
+        match self.authorize(&who.headers, &who.method) {
+            Ok((current, _)) if current == who.owner => Ok(()),
             _ => Err(changed_failure()),
         }
     }
@@ -300,7 +338,7 @@ impl Backups {
             let ids: Vec<String> = inner
                 .artifacts
                 .iter()
-                .filter(|(_, a)| a.expires <= now && !a.opening)
+                .filter(|(_, a)| a.expires <= now && !a.in_use())
                 .map(|(id, _)| id.clone())
                 .collect();
             ids.into_iter()
@@ -312,12 +350,55 @@ impl Backups {
         }
     }
 
+    /// Removes what an artifact no longer held left on the disk.
     fn discard(&self, id: &str, artifact: &Artifact) {
+        if artifact.in_use() {
+            if let Some(part) = &artifact.part {
+                part.stop.notify_one();
+            }
+            return;
+        }
         if let Some(path) = &artifact.path {
-            let _ = std::fs::remove_file(path);
+            self.unlink(path);
         }
         if !matches!(artifact.kind, Kind::Upload | Kind::Uploading) {
             let _ = remove_job(&self.dir, id);
+        }
+    }
+
+    /// Lets go of one artifact and its file; false when it already went.
+    fn forget(&self, id: &str, token: uuid::Uuid) -> bool {
+        let gone = {
+            let mut inner = self.lock();
+            let held = inner.artifacts.get(id).is_some_and(|a| a.token == token);
+            held.then(|| inner.artifacts.remove(id)).flatten()
+        };
+        gone.inspect(|artifact| self.discard(id, artifact))
+            .is_some()
+    }
+
+    /// Unless an upload begun since under the same id holds the file now.
+    fn unlink(&self, path: &Path) {
+        let held = |artifact: &Artifact| artifact.path.as_deref() == Some(path);
+        if !self.lock().artifacts.values().any(held) {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+
+    /// The writing or reading of an upload's file has ended: the file goes now if its artifact went meanwhile.
+    fn settle(&self, id: &str, token: uuid::Uuid, path: &Path) {
+        let kept = {
+            let mut inner = self.lock();
+            let held = inner.artifacts.get_mut(id).filter(|a| a.token == token);
+            held.map(|artifact| {
+                artifact.opening = false;
+                if let Some(part) = &mut artifact.part {
+                    part.writing = false;
+                }
+            })
+        };
+        if kept.is_none() {
+            self.unlink(path);
         }
     }
 
@@ -383,7 +464,7 @@ impl Backups {
             let ids: Vec<String> = inner
                 .artifacts
                 .iter()
-                .filter(|(_, a)| a.owner == owner && kinds.contains(&a.kind) && !a.opening)
+                .filter(|(_, a)| a.owner == owner && kinds.contains(&a.kind) && !a.keep)
                 .map(|(id, _)| id.clone())
                 .collect();
             ids.into_iter()
@@ -411,7 +492,7 @@ impl Backups {
             if inner
                 .artifacts
                 .values()
-                .any(|a| a.owner == owner && a.opening)
+                .any(|a| a.owner == owner && (a.in_use() || a.under_way()))
             {
                 return Err(fail(
                     409,
@@ -477,7 +558,12 @@ async fn serve(
         Ok(who) => who,
         Err(refusal) => return *refusal,
     };
-    let mut response = match route(&backups, &method, uri.path(), &headers, &owner, body).await {
+    let who = Who {
+        method,
+        headers,
+        owner,
+    };
+    let mut response = match route(&backups, &uri, who, body).await {
         Ok(response) => response,
         Err(Failure(status, body)) => json_response(status, &body),
     };
@@ -493,17 +579,11 @@ async fn serve(
     response
 }
 
-async fn route(
-    b: &Arc<Backups>,
-    method: &Method,
-    path: &str,
-    headers: &HeaderMap,
-    owner: &str,
-    body: Body,
-) -> R<Response> {
-    let rest = path.strip_prefix(PREFIX).unwrap_or("");
+async fn route(b: &Arc<Backups>, uri: &Uri, who: Who, body: Body) -> R<Response> {
+    let rest = uri.path().strip_prefix(PREFIX).unwrap_or("");
     let ok = |value: Value| Ok(json_response(StatusCode::OK, &value));
-    match (method, rest) {
+    let method = who.method.clone();
+    match (&method, rest) {
         (&Method::GET, "status") => {
             let restored = b.restored["restored"] == true;
             ok(json!({
@@ -517,7 +597,7 @@ async fn route(
         (&Method::POST, "client-state") => {
             let value = read_body(body, 1_000_000).await?;
             let id = uuid_field(object(&value)?, "restoreId")?;
-            b.check(headers, method, owner)?;
+            b.check(&who)?;
             if b.restored["restored"] != true || b.restored["id"] != id.as_str() {
                 return Err(fail(
                     409,
@@ -528,13 +608,14 @@ async fn route(
                 json!({ "clientState": b.restored.get("clientState").cloned().unwrap_or_else(|| json!({})) }),
             )
         }
-        (&Method::POST, "export") => export(b, method, headers, owner, body).await,
-        (&Method::POST, "upload") => upload(b, method, headers, owner, body).await,
+        (&Method::POST, "export") => export(b, &who, body).await,
+        (&Method::POST, "upload") => upload(b, &who, body).await,
         (&Method::POST, "preview") => {
-            let value = read_body(body, 1_000_000).await?;
-            let map = object(&value)?;
-            let (id, password) = (uuid_field(map, "id")?, password(map)?);
-            preview(b, method, headers, owner, id, password).await
+            let (id, password) = read_preview(body).await?;
+            b.get(&id, &who.owner, Kind::Upload)?;
+            let operation = b.operate()?;
+            let staged = stage_preview(b, &who, id, password, operation).await?;
+            Ok(json_response(StatusCode::OK, &staged))
         }
         (&Method::POST, "restore") => {
             let value = read_body(body, 1_000_000).await?;
@@ -544,28 +625,30 @@ async fn route(
                 id?;
                 return Err(fail(400, "Invalid input: expected \"REPLACE\""));
             }
-            restore(b, method, headers, owner, id?).await
+            restore(b, &who, id?).await
         }
         (&Method::GET, _) if rest.starts_with("download/") => {
-            download(b, headers, owner, &rest["download/".len()..]).await
+            download(b, &who.headers, &who.owner, &rest["download/".len()..]).await
         }
-        _ if rest.starts_with("export-jobs/")
-            || rest.starts_with("preview-jobs/")
-            || rest.starts_with("uploads/") =>
-        {
-            Err(fail(501, NOT_JOBS))
+        (&Method::GET | &Method::POST, _) if rest.starts_with("export-jobs/") => {
+            jobs::export(b, who, &rest["export-jobs/".len()..], body).await
+        }
+        (&Method::GET | &Method::POST, _) if rest.starts_with("preview-jobs/") => {
+            jobs::preview(b, who, &rest["preview-jobs/".len()..], body).await
+        }
+        (&Method::GET | &Method::PUT | &Method::DELETE, _) if rest.starts_with("uploads/") => {
+            jobs::upload(b, who, &rest["uploads/".len()..], uri, body).await
         }
         _ => Err(fail(404, "Unknown backup operation.")),
     }
 }
 
-async fn export(
-    b: &Arc<Backups>,
-    method: &Method,
-    headers: &HeaderMap,
-    owner: &str,
-    body: Body,
-) -> R<Response> {
+struct ExportInput {
+    password: String,
+    client_state: Map<String, Value>,
+}
+
+async fn read_export(body: Body) -> R<ExportInput> {
     let value = read_body(body, MAX_CLIENT_STATE_BYTES + 8 * 1024).await?;
     let map = object(&value)?;
     let password = password(map)?;
@@ -589,9 +672,29 @@ async fn export(
         .into_iter()
         .filter(|(k, _)| CLIENT_KEYS.contains(&k.as_str()))
         .collect();
+    Ok(ExportInput {
+        password,
+        client_state,
+    })
+}
+
+async fn export(b: &Arc<Backups>, who: &Who, body: Body) -> R<Response> {
+    let input = read_export(body).await?;
     let cancel = Arc::new(AtomicBool::new(false));
     let _hang_up = HangUp(cancel.clone());
-    let _operation = b.operate()?;
+    let operation = b.operate()?;
+    let made = run_export(b, who, input, operation, false, cancel).await?;
+    Ok(json_response(StatusCode::OK, &made))
+}
+
+async fn run_export(
+    b: &Arc<Backups>,
+    who: &Who,
+    input: ExportInput,
+    _operation: Operation,
+    keep: bool,
+    cancel: Arc<AtomicBool>,
+) -> R<Value> {
     let limit = cancel.clone();
     let stopper = tokio::spawn(async move {
         tokio::time::sleep(EXPORT_MAX).await;
@@ -599,8 +702,12 @@ async fn export(
     });
     let made = {
         let exclusive = b.maintenance.take().await?;
-        b.check(headers, method, owner)?;
-        b.replace_previous(owner, &[Kind::Download]);
+        b.check(who)?;
+        if keep {
+            b.expire();
+        } else {
+            b.replace_previous(&who.owner, &[Kind::Download]);
+        }
         if b.lock().artifacts.len() >= 4 {
             return Err(fail(
                 409,
@@ -613,9 +720,9 @@ async fn export(
             create_cancellable(
                 &dir,
                 &ExportOptions {
-                    password: &password,
+                    password: &input.password,
                     app_version: &version,
-                    client_state,
+                    client_state: input.client_state,
                 },
                 &cancel,
             )
@@ -630,7 +737,7 @@ async fn export(
         })??
     };
     let finish = (|| -> R<Value> {
-        b.check(headers, method, owner)?;
+        b.check(who)?;
         let bytes = std::fs::metadata(&made.path)?.len();
         let created = made.summary["createdAt"]
             .as_str()
@@ -640,26 +747,20 @@ async fn export(
             "OpenMausBot-{}.ombbackup",
             &created[..created.len().min(10)]
         );
-        b.lock().artifacts.insert(
-            made.id.clone(),
-            Artifact {
-                owner: owner.to_owned(),
-                kind: Kind::Download,
-                path: Some(made.path.clone()),
-                summary: Some(made.summary.clone()),
-                expires: Instant::now() + EXPIRES,
-                opening: false,
-            },
+        let mut artifact = Artifact::new(
+            &who.owner,
+            Kind::Download,
+            Some(made.path.clone()),
+            Some(made.summary.clone()),
         );
+        artifact.keep = keep;
+        b.lock().artifacts.insert(made.id.clone(), artifact);
         Ok(json!({ "id": made.id, "filename": filename, "bytes": bytes, "summary": made.summary }))
     })();
-    match finish {
-        Ok(answer) => Ok(json_response(StatusCode::OK, &answer)),
-        Err(failure) => {
-            let _ = remove_job(&b.dir, &made.id);
-            Err(failure)
-        }
+    if finish.is_err() {
+        let _ = remove_job(&b.dir, &made.id);
     }
+    finish
 }
 
 fn etag(meta: &std::fs::Metadata) -> String {
@@ -799,15 +900,18 @@ async fn download(b: &Arc<Backups>, headers: &HeaderMap, owner: &str, id: &str) 
         .expect("response"))
 }
 
-async fn upload(
-    b: &Arc<Backups>,
-    method: &Method,
-    headers: &HeaderMap,
-    owner: &str,
-    body: Body,
-) -> R<Response> {
+/// Refuses an upload the disk has no room to keep and open, before a byte of it is kept.
+fn room_for(directory: &Path, total: u64) -> R<()> {
+    if free_bytes(directory).is_some_and(|free| free < total.saturating_mul(UPLOAD_ROOM_FACTOR)) {
+        return Err(fail(413, NO_ROOM_TEXT));
+    }
+    Ok(())
+}
+
+async fn upload(b: &Arc<Backups>, who: &Who, body: Body) -> R<Response> {
     let _operation = b.operate()?;
-    let length = headers
+    let length = who
+        .headers
         .get(header::CONTENT_LENGTH)
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.parse::<u64>().ok())
@@ -818,11 +922,9 @@ async fn upload(
                 "Select a backup containing no more than 50 GB of workspace data.",
             )
         })?;
-    b.begin_upload(owner)?;
+    b.begin_upload(&who.owner)?;
     let directory = b.uploads_folder()?;
-    if free_bytes(&directory).is_some_and(|free| free < length.saturating_mul(UPLOAD_ROOM_FACTOR)) {
-        return Err(fail(413, NO_ROOM_TEXT));
-    }
+    room_for(&directory, length)?;
     let id = uuid::Uuid::new_v4().to_string();
     let file = directory.join(format!("{id}.ombbackup"));
     let mut out = tokio::fs::File::from_std(
@@ -851,71 +953,65 @@ async fn upload(
                 "The upload was incomplete. Select the file again.",
             ));
         }
-        b.check(headers, method, owner)?;
-        Ok(())
+        b.check(who)
     }
     .await;
     if let Err(failure) = written {
         let _ = std::fs::remove_file(&file);
         return Err(failure);
     }
-    b.lock().artifacts.insert(
-        id.clone(),
-        Artifact {
-            owner: owner.to_owned(),
-            kind: Kind::Upload,
-            path: Some(file),
-            summary: None,
-            expires: Instant::now() + EXPIRES,
-            opening: false,
-        },
-    );
+    let artifact = Artifact::new(&who.owner, Kind::Upload, Some(file), None);
+    b.lock().artifacts.insert(id.clone(), artifact);
     Ok(json_response(StatusCode::OK, &json!({ "id": id })))
 }
 
-async fn preview(
+async fn read_preview(body: Body) -> R<(String, String)> {
+    let value = read_body(body, 1_000_000).await?;
+    let map = object(&value)?;
+    Ok((uuid_field(map, "id")?, password(map)?))
+}
+
+/// An uploaded backup, opened and checked.
+async fn stage_preview(
     b: &Arc<Backups>,
-    method: &Method,
-    headers: &HeaderMap,
-    owner: &str,
+    who: &Who,
     id: String,
     password: String,
-) -> R<Response> {
-    b.get(&id, owner, Kind::Upload)?;
-    let path = {
+    operation: Operation,
+) -> R<Value> {
+    let (path, token) = {
         let mut inner = b.lock();
-        let artifact = inner
-            .artifacts
-            .get_mut(&id)
-            .ok_or_else(|| fail(404, GONE_TEXT))?;
-        if artifact.opening {
-            return Err(fail(409, BUSY_TEXT));
-        }
-        artifact.path.clone().unwrap_or_default()
+        let held = inner.artifacts.get_mut(&id);
+        let artifact = held.ok_or_else(|| fail(404, GONE_TEXT))?;
+        artifact.opening = true;
+        (artifact.path.clone().unwrap_or_default(), artifact.token)
     };
-    let operation = b.operate()?;
-    if let Some(a) = b.lock().artifacts.get_mut(&id) {
-        a.opening = true;
-    }
-    let (dir, version) = (b.dir.clone(), b.app_version.clone());
-    let staged =
-        tokio::task::spawn_blocking(move || stage(&dir, &path, &password, Some(&version))).await;
-    drop(operation);
-    if let Some(a) = b.lock().artifacts.get_mut(&id) {
-        a.opening = false;
-    }
+    let (backups, upload) = (b.clone(), id.clone());
+    let staged = tokio::task::spawn_blocking(move || {
+        let staged = stage(&backups.dir, &path, &password, Some(&backups.app_version));
+        drop(operation);
+        backups.settle(&upload, token, &path);
+        staged
+    })
+    .await
+    .map_err(|_| {
+        fail(
+            400,
+            "The backup worker stopped before completing. Try again.",
+        )
+    })?;
     let staged = match staged {
-        Ok(Ok(staged)) => staged,
-        Ok(Err(error)) => return Err(error.into()),
-        Err(_) => {
-            return Err(fail(
-                400,
-                "The backup worker stopped before completing. Try again.",
-            ));
+        Ok(staged) => staged,
+        Err(error) => {
+            let failure = Failure::from(error);
+            if failure.1["error"] == NO_ROOM_TEXT {
+                b.forget(&id, token);
+            }
+            return Err(failure);
         }
     };
-    let still = b.check(headers, method, owner).and_then(|()| {
-        if b.lock().artifacts.contains_key(&id) {
+    let still = b.check(who).and_then(|()| {
+        if b.forget(&id, token) {
             Ok(())
         } else {
             Err(fail(404, GONE_TEXT))
@@ -925,38 +1021,17 @@ async fn preview(
         let _ = remove_job(&b.dir, &staged.id);
         return Err(failure);
     }
-    let old = b.lock().artifacts.remove(&id);
-    if let Some(path) = old.and_then(|a| a.path) {
-        let _ = std::fs::remove_file(path);
-    }
-    b.lock().artifacts.insert(
-        staged.id.clone(),
-        Artifact {
-            owner: owner.to_owned(),
-            kind: Kind::Staged,
-            path: None,
-            summary: Some(staged.summary.clone()),
-            expires: Instant::now() + EXPIRES,
-            opening: false,
-        },
-    );
-    Ok(json_response(
-        StatusCode::OK,
-        &json!({ "id": staged.id, "summary": staged.summary }),
-    ))
+    let summary = Some(staged.summary.clone());
+    let artifact = Artifact::new(&who.owner, Kind::Staged, None, summary);
+    b.lock().artifacts.insert(staged.id.clone(), artifact);
+    Ok(json!({ "id": staged.id, "summary": staged.summary }))
 }
 
-async fn restore(
-    b: &Arc<Backups>,
-    method: &Method,
-    headers: &HeaderMap,
-    owner: &str,
-    id: String,
-) -> R<Response> {
-    b.get(&id, owner, Kind::Staged)?;
+async fn restore(b: &Arc<Backups>, who: &Who, id: String) -> R<Response> {
+    b.get(&id, &who.owner, Kind::Staged)?;
     let operation = b.operate()?;
     let exclusive = b.maintenance.take().await?;
-    b.check(headers, method, owner)?;
+    b.check(who)?;
     let (backups, restoring) = (b.clone(), id.clone());
     // On a thread of its own: a client that hangs up must not open the workspace again once the restore is prepared.
     let mut result = tokio::task::spawn_blocking(move || {
