@@ -87,14 +87,14 @@ const PROVIDER_CREDENTIAL_ENV: [&str; 21] = [
 const CONTROL_PLANE_ENV_PREFIX: &str = "OMB_CLOUD_";
 
 /// Deletes every spelling of each name: a copied Windows environment keeps a variable's own casing.
-fn strip_names(env: &mut Env, names: &[&str]) {
+pub fn strip_names(env: &mut Env, names: &[&str]) {
     env.retain(|key| {
         let upper = key.to_uppercase();
         !names.contains(&upper.as_str())
     });
 }
 
-fn strip_workspace_credentials(env: &mut Env) {
+pub fn strip_workspace_credentials(env: &mut Env) {
     strip_names(env, &WORKSPACE_CREDENTIAL_ENV);
     env.retain(|key| !key.to_uppercase().starts_with(CONTROL_PLANE_ENV_PREFIX));
 }

@@ -3,6 +3,8 @@ pub mod bot_link;
 pub mod bot_move_files;
 pub mod brand;
 pub mod cloud_send;
+#[cfg(unix)]
+pub mod codex;
 pub mod companion;
 pub mod data;
 #[cfg(unix)]

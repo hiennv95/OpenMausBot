@@ -1,6 +1,6 @@
 // Plays one scenario through pinned Node's Codex driver and prints what it emitted; codex-driver-rust.mjs's twin
 // is examples/codex_driver.rs. Run through verification/with-upstream.mjs, with the fake app-server's variables in the environment.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -32,14 +32,26 @@ adapter.onEvent((event) => {
     } else if (reaction.do === "interrupt") {
       void adapter.interruptTurn(scenario.turn.threadId);
     } else if (reaction.do === "steer") {
-      adapter.steer(scenario.turn.threadId, reaction.text).then((outcome) => responses.push({ steer: outcome }));
+      adapter.steer(scenario.turn.threadId, reaction.text).then((outcome) => {
+        responses.push({ steer: outcome });
+        if (reaction.release) writeFileSync(scenario.gate, "");
+      });
     }
   }
   if (event.type === "turn.completed") finished();
 });
 
-const sent = await adapter.sendTurn({ ...scenario.turn, ...(scenario.turn.noEngineImages ? { noEngineImages: true } : {}) });
+let sent;
+try {
+  sent = await adapter.sendTurn({ ...scenario.turn, ...(scenario.turn.noEngineImages ? { noEngineImages: true } : {}) });
+} catch (error) {
+  process.stdout.write(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }));
+  process.exit(0);
+}
+// The server's own sockets keep its event loop alive; the retry timer here is unref'd, so hold it open.
+const hold = setInterval(() => {}, 1 << 30);
 await completed;
+clearInterval(hold);
 const pid = adapter.enginePid?.(scenario.turn.threadId);
 await adapter.stopAll();
 await instance.dispose();

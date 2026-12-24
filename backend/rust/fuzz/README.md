@@ -21,6 +21,7 @@ libFuzzer targets for the parsers that read input from outside the backend. None
 | `registry_roster` | `bots.json` and `groups.json` beside a row-backed `registry.db` |
 | `manifest_frontmatter` | YAML front matter of a bot manifest (the binary's `botmrr/frontmatter.rs`) |
 | `hermes_config` | Hermes' `config.yaml` read for its default model and provider, and its command line split into words |
+| `codex_messages` | The lines a Codex app-server prints (replies, notifications, permission and question requests), the turn the server hands the driver, and the Codex settings |
 | `droid_models` | The text of `droid exec --help`, then the text of Droid's `settings.json` merged over what it listed |
 
 ```sh

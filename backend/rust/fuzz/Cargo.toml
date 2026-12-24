@@ -156,3 +156,10 @@ path = "fuzz_targets/move_bodies.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "codex_messages"
+path = "fuzz_targets/codex_messages.rs"
+test = false
+doc = false
+bench = false

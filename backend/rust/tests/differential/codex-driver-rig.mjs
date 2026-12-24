@@ -47,10 +47,11 @@ export async function play(engine, scenario) {
       FAKE_CODEX_CALL_LOG: calls,
       FAKE_CODEX_STATE: state,
       FAKE_CODEX_THREAD_IDS: "distinct",
+      ...(scenario.gated ? { FAKE_CODEX_COMMAND_GATE: join(root, "gate") } : {}),
       ...scenario.hostEnv,
       ...scenario.fake,
     };
-    const input = { instanceId: "codex-test", fullAuto: false, ...scenario, cli: fakeCli(), turn: { cwd: join(root, "work"), ...scenario.turn } };
+    const input = { instanceId: "codex-test", fullAuto: false, gate: join(root, "gate"), ...scenario, cli: fakeCli(), turn: { cwd: join(root, "work"), ...scenario.turn } };
     const file = join(root, "scenario.json");
     writeFileSync(file, JSON.stringify(input));
     const started = Date.now();
