@@ -1047,6 +1047,8 @@ where
                             context_tokens,
                             usage: usage.map(TurnUsage::from),
                             cost: total_cost_usd,
+                            context_window: None,
+                            previewed: false,
                         });
                         reply_result = if !unacknowledged.is_empty() || queued_turn_count.unwrap_or(0) > 0 {
                             ReplyResult::Held { result, start_by: Some(Instant::now() + STEER_START_GRACE) }
@@ -1085,6 +1087,8 @@ where
                                 context_tokens,
                                 usage: usage.map(TurnUsage::from).or(last_assistant_usage),
                                 cost: total_cost_usd,
+                                context_window: None,
+                                previewed: false,
                             },
                             stop_reason: terminal_reason
                                 .or_else(|| subtype.filter(|subtype| subtype != "success"))

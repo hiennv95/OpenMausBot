@@ -205,7 +205,7 @@ export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, data
   // Hindsight at a stand-in on this machine (server/hindsight/hindsight.ts accepts only https or loopback http).
   if (parentEnv.OMB_HINDSIGHT_API_URL) childEnv.OMB_HINDSIGHT_API_URL = parentEnv.OMB_HINDSIGHT_API_URL;
   // Warm summaries' minutes as seconds (server/warm-summary.ts), and the switch that turns them off.
-  for (const key of ["OMB_WARM_SUMMARY_TIME_SCALE", "OMB_WARM_SUMMARY"]) if (parentEnv[key]) childEnv[key] = parentEnv[key];
+  for (const key of ["OMB_WARM_SUMMARY_TIME_SCALE", "OMB_WARM_SUMMARY", "OMB_CODEX_SESSION_KEEP"]) if (parentEnv[key]) childEnv[key] = parentEnv[key];
   // A headless server's usage caps (server/usage-caps.ts).
   for (const key of ["OMB_USAGE_CAP_DAILY_USD", "OMB_USAGE_CAP_MONTHLY_USD", "OMB_USAGE_CAP_DAILY_TOKENS", "OMB_USAGE_CAP_MONTHLY_TOKENS", "OMB_USAGE_CAP_STOPS"]) if (parentEnv[key]) childEnv[key] = parentEnv[key];
   // The bots' sandbox required where it cannot start (server/bot-box/box.ts): a test sees a bot's turn refused, not run.

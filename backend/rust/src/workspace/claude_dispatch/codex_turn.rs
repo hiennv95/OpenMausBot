@@ -1,0 +1,797 @@
+//! A conversation's turn on a Codex instance: its prompt and cursor, and the driver's events written as the rows and
+//! frames a Claude turn leaves.
+use super::{Began, BeganHook, RunningTurn, reply};
+use crate::workspace::{
+    claude_turn::{ClaudeResultFailure, EngineEnd},
+    history::{Completion, TurnUsage},
+};
+use omb_backend::{
+    codex::{self, Driver},
+    engine::{
+        claude_invocation::{
+            AGENTS_TOKEN_PLACEHOLDER, BotRecord, DATA_TOKEN_PLACEHOLDER, Entries, Host,
+            PHONE_TOKEN_PLACEHOLDER, StdioMount, ThreadRecord, model_selection, resume_cursor,
+        },
+        prompt::{PromptWorkspace, TurnInput, build_for_claude, recovery_text},
+    },
+    harness_mcp::Kind,
+    registry::confirm_bot_turn_cursor,
+    template_privacy::redact_credentials,
+    thread_link::{ThreadLink, last_change_request},
+    workspace_lease::WorkspaceLease,
+};
+use serde_json::{Value, json};
+use std::{
+    io,
+    path::PathBuf,
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
+use tokio::sync::mpsc;
+
+pub(super) struct Inputs<'a> {
+    pub lease: &'a WorkspaceLease,
+    pub host: &'a Host,
+    pub config: &'a Value,
+    pub workspace: &'a PromptWorkspace,
+    pub input: &'a TurnInput<'a>,
+    pub bot: &'a BotRecord,
+    pub thread: &'a ThreadRecord,
+    pub instance_id: String,
+    pub transcript: Vec<omb_backend::engine::prompt::TranscriptLine>,
+    pub private_folder: &'a str,
+    pub mounts: Vec<(&'static str, StdioMount)>,
+}
+
+pub(super) struct Built {
+    pub turn: Value,
+    pub host: codex::Host,
+    pub config: codex::Config,
+    pub instance_id: String,
+    pub rewound: bool,
+}
+
+pub(super) fn prepare(inputs: Inputs<'_>) -> io::Result<Built> {
+    let Inputs {
+        lease,
+        host,
+        config,
+        workspace,
+        input,
+        bot,
+        thread,
+        instance_id,
+        transcript,
+        private_folder,
+        mounts,
+    } = inputs;
+    let prompt =
+        build_for_claude(workspace, input, thread, &instance_id, true).map_err(io::Error::other)?;
+    let selection = model_selection(bot, thread).map_err(io::Error::other)?;
+    let (fresh, external) =
+        thread.replay_reasons(&instance_id, input.history.has_prior_user_message());
+    let cursor = (prompt.allow_resume && !thread.rewound && !fresh && !external)
+        .then(|| resume_cursor(thread, &instance_id))
+        .flatten();
+    let recovery = cursor.and_then(|_| recovery_text(input, &transcript));
+    let cwd = input
+        .cwd
+        .and_then(|path| path.to_str())
+        .unwrap_or(private_folder);
+    let layout: Vec<_> = prompt
+        .layout
+        .iter()
+        .map(|(id, length, label)| json!([id, length, label]))
+        .collect();
+    let model = selection
+        .as_ref()
+        .map(|selection| selection.model.clone())
+        .filter(|model| !model.is_empty());
+    let effort = selection
+        .as_ref()
+        .and_then(|selection| selection.effort.clone())
+        .filter(|effort| !effort.is_empty());
+    let mut turn = json!({
+        "threadId": thread.thread_id, "text": prompt.text, "cwd": cwd, "approvalMode": "ask",
+        "system": prompt.stable, "systemStable": prompt.stable, "systemVolatile": prompt.volatile,
+        "systemRoster": prompt.roster, "systemStableLayout": layout, "mentionTurn": false,
+    });
+    for (key, value) in [
+        ("model", model),
+        ("effort", effort),
+        ("resumeCursor", cursor.map(str::to_owned)),
+        ("recoveryText", recovery),
+    ] {
+        if let Some(value) = value {
+            turn[key] = json!(value);
+        }
+    }
+    turn["integrations"] = Value::Object(
+        mounts
+            .into_iter()
+            .map(|(name, mount)| {
+                let mut env =
+                    serde_json::Map::from_iter([("ELECTRON_RUN_AS_NODE".to_owned(), json!("1"))]);
+                env.extend(
+                    mount
+                        .env
+                        .iter()
+                        .map(|(key, value)| (key.to_owned(), json!(value))),
+                );
+                (
+                    name.to_owned(),
+                    json!({"command": mount.command, "args": mount.args, "env": env}),
+                )
+            })
+            .collect(),
+    );
+    let entry = &config["instances"][instance_id.as_str()];
+    let settings = if entry["config"].is_object() {
+        entry["config"].to_string()
+    } else {
+        "{}".to_owned()
+    };
+    let instance_env: Entries<String> = entry["environment"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(key, value)| Some((key.clone(), value.as_str()?.to_owned())))
+        .collect();
+    let version =
+        crate::environment::version_for(host.env.get("OMB_APP_VERSION").map(String::as_str));
+    Ok(Built {
+        turn,
+        host: codex::Host {
+            instance_id: instance_id.clone(),
+            data_dir: lease.configured_directory().to_owned(),
+            home: PathBuf::from(&host.home),
+            env: host.env.clone(),
+            instance_env,
+            augmented_path: host.augmented_path.clone(),
+            engine_tag: host.engine_tag.clone(),
+            version,
+            notice_plan: true,
+            team_cloud: false,
+            timing: codex::Timing::default(),
+        },
+        config: codex::Config::parse(&settings).map_err(io::Error::other)?,
+        instance_id,
+        rewound: thread.rewound,
+    })
+}
+
+/// The turn with a capability minted for each of OpenMausBot's servers it mounts; the tokens go in the process environment only.
+fn mount_tokens(
+    harness: &crate::workspace::HarnessLink,
+    began: &Began,
+    turn: &Value,
+) -> io::Result<codex::Turn> {
+    let mut text = turn.to_string();
+    for (placeholder, kind) in [
+        (AGENTS_TOKEN_PLACEHOLDER, Kind::Agents),
+        (PHONE_TOKEN_PLACEHOLDER, Kind::Phone),
+        (DATA_TOKEN_PLACEHOLDER, Kind::Data),
+    ] {
+        if text.contains(placeholder) {
+            let token = harness
+                .capabilities
+                .mint(&began.bot, &began.thread, &began.generation, kind)
+                .map_err(|_| io::Error::other("could not issue a Codex MCP capability"))?;
+            text = text.replace(placeholder, &token);
+        }
+    }
+    codex::Turn::parse(&text).map_err(io::Error::other)
+}
+
+/// What a turn on Codex came to, for the settlement the Claude turn's end shares.
+pub(super) struct Finished {
+    pub end: io::Result<EngineEnd>,
+    pub ran: bool,
+    pub link: Option<ThreadLink>,
+}
+
+/// Node's `narrateTool`: what the voice says while a tool runs.
+fn narrate(title: &str) -> Option<String> {
+    let name = title.trim();
+    let name = match name.strip_prefix("mcp__") {
+        Some(rest) => rest.split_once("__").map_or(name, |(_, tool)| tool).trim(),
+        None => name,
+    };
+    if name.is_empty() {
+        return None;
+    }
+    let lower = name.to_lowercase();
+    if lower.starts_with("auto-approved:") || lower.starts_with("error:") {
+        return None;
+    }
+    let verbs: [(&[&str], &str); 15] = [
+        (
+            &[
+                "bash",
+                "shell",
+                "terminal",
+                "run_command",
+                "execute",
+                "computer_exec",
+            ],
+            "running a command",
+        ),
+        (&["read", "read_file", "view"], "reading a file"),
+        (&["write", "create_file"], "writing a file"),
+        (
+            &["edit", "apply_patch", "str_replace", "multiedit"],
+            "editing a file",
+        ),
+        (&["grep", "search", "glob", "find"], "searching"),
+        (&["web_search", "websearch"], "searching the web"),
+        (&["web_fetch", "webfetch", "fetch"], "reading a page"),
+        (&["screenshot"], "looking at the screen"),
+        (
+            &[
+                "click",
+                "type_text",
+                "press_key",
+                "scroll",
+                "computer_batch",
+            ],
+            "using the computer",
+        ),
+        (&["open_url"], "opening a page"),
+        (&["list_bots"], "checking who's around"),
+        (&["trigger"], "working on an automation"),
+        (&["trigger_info"], "checking automations"),
+        (&["delete_trigger"], "deleting an automation"),
+        (&["ask_bot"], "asking a teammate"),
+    ];
+    if let Some((_, phrase)) = verbs
+        .iter()
+        .find(|(names, _)| names.contains(&lower.as_str()))
+    {
+        return Some((*phrase).to_owned());
+    }
+    let short: String = shorten_paths(name).chars().take(40).collect();
+    short
+        .chars()
+        .all(|c| {
+            c.is_alphanumeric() && c.is_ascii() || matches!(c, '_' | ' ' | '.' | ':' | '/' | '-')
+        })
+        .then(|| format!("running {short}"))
+}
+
+/// `shortenPaths`: a path with folders before a file name with an extension reads as the file name.
+fn shorten_paths(text: &str) -> String {
+    let word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '@' | '-');
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::new();
+    let mut at = 0;
+    while at < chars.len() {
+        let mut end = at;
+        let mut last_slash = None;
+        while end < chars.len() && (word(chars[end]) || chars[end] == '/') {
+            if chars[end] == '/' {
+                last_slash = Some(end);
+            }
+            end += 1;
+        }
+        match last_slash {
+            Some(slash) if end > at => {
+                let file: String = chars[slash + 1..end].iter().collect();
+                let extension = file.rsplit_once('.').map(|(_, extension)| extension);
+                if extension.is_some_and(|e| {
+                    (1..=6).contains(&e.len())
+                        && e.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+                }) && chars[at..slash].iter().any(|c| *c != '/')
+                {
+                    out.push_str(&file);
+                } else {
+                    out.extend(&chars[at..end]);
+                }
+                at = end;
+            }
+            _ if end > at => {
+                out.extend(&chars[at..end]);
+                at = end;
+            }
+            _ => {
+                out.push(chars[at]);
+                at += 1;
+            }
+        }
+    }
+    out
+}
+
+const PROGRESS_FRAME: Duration = Duration::from_millis(400);
+
+/// Node's `ProgressGate`: a status-line report reads once per change and at most one per frame; a waiting one is dropped
+/// when the thread says anything newer.
+#[derive(Default)]
+struct Gate {
+    shown: String,
+    sent_at: Option<Instant>,
+    pending: Option<Value>,
+    timer: bool,
+}
+
+fn progress_key(event: &Value) -> String {
+    [
+        "turnId", "itemId", "activity", "tool", "file", "target", "detail",
+    ]
+    .iter()
+    .map(|key| event[*key].as_str().unwrap_or_default())
+    .collect::<Vec<_>>()
+    .join("|")
+}
+
+fn offer(turn: &Arc<RunningTurn>, provider: &str, gate: &Arc<Mutex<Gate>>, event: Value) {
+    let mut held = gate.lock().expect("progress gate");
+    if progress_key(&event) == held.shown {
+        held.pending = None;
+        return;
+    }
+    let wait = held.sent_at.map_or(Duration::ZERO, |at| {
+        (at + PROGRESS_FRAME).saturating_duration_since(Instant::now())
+    });
+    if wait.is_zero() {
+        held.pending = None;
+        held.shown = progress_key(&event);
+        held.sent_at = Some(Instant::now());
+        drop(held);
+        turn.runtime(provider, &turn.created_at, event);
+        return;
+    }
+    held.pending = Some(event);
+    if held.timer {
+        return;
+    }
+    held.timer = true;
+    let (turn, provider, gate) = (turn.clone(), provider.to_owned(), gate.clone());
+    tokio::spawn(async move {
+        tokio::time::sleep(wait).await;
+        let mut held = gate.lock().expect("progress gate");
+        held.timer = false;
+        if let Some(event) = held.pending.take() {
+            held.shown = progress_key(&event);
+            held.sent_at = Some(Instant::now());
+            drop(held);
+            turn.runtime(&provider, &turn.created_at, event);
+        }
+    });
+}
+
+fn supersede(gate: &Arc<Mutex<Gate>>) {
+    let mut held = gate.lock().expect("progress gate");
+    held.pending = None;
+    held.shown.clear();
+}
+
+struct Seen {
+    gate: Arc<Mutex<Gate>>,
+    usage: Option<TurnUsage>,
+    context: (Option<u64>, Option<u64>),
+    completed: Option<Value>,
+}
+
+pub(super) async fn run(
+    turn: &Arc<RunningTurn>,
+    prepared: super::prepare::PreparedCodex,
+    (harness, began_hooks, brief): (
+        &crate::workspace::HarnessLink,
+        &Arc<std::sync::Mutex<Vec<BeganHook>>>,
+        String,
+    ),
+    stop: &mut (impl std::future::Future<Output = ()> + Unpin),
+) -> Finished {
+    let _ = turn.driver.set("codex");
+    let generation = harness.capabilities.begin_turn(&turn.target.thread);
+    let ended = EndTurn(
+        harness.capabilities.clone(),
+        turn.target.thread.clone(),
+        generation.clone(),
+    );
+    let began = Began {
+        bot: turn.target.bot_id.clone(),
+        thread: turn.target.thread.clone(),
+        generation,
+        turn: turn.turn_id.clone(),
+        brief,
+    };
+    let hooks = began_hooks.lock().expect("began hooks").clone();
+    for hook in hooks {
+        hook(began.clone()).await;
+    }
+    let env = prepared
+        .host
+        .env
+        .iter()
+        .map(|(key, value)| (key.to_owned(), value.clone()))
+        .collect();
+    let mut reply_stream = reply::Stream::new(&env);
+    let held: Vec<String> = reply_stream
+        .held_credentials()
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    *turn.credentials.lock().expect("turn credentials lock") = held.clone();
+
+    let (owner, check, lease) = (
+        turn.clone(),
+        prepared.check.clone(),
+        turn.conversations.writable.lease.clone(),
+    );
+    let checked = tokio::task::spawn_blocking(move || {
+        let held = lease.blocking_lock();
+        owner.ensure_pending(&held)?;
+        check.run(&held)
+    })
+    .await
+    .unwrap_or_else(|cause| Err(io::Error::other(cause)));
+    if let Err(cause) = checked {
+        drop(ended);
+        return Finished {
+            end: Err(cause),
+            ran: false,
+            link: None,
+        };
+    }
+    let started = mount_tokens(harness, &began, &prepared.turn);
+    let codex_turn = match started {
+        Ok(turn) => turn,
+        Err(cause) => {
+            drop(ended);
+            return Finished {
+                end: Err(cause),
+                ran: false,
+                link: None,
+            };
+        }
+    };
+    let (tx, mut events) = mpsc::unbounded_channel::<Value>();
+    let driver = Driver::new(prepared.host, prepared.config);
+    let sink: codex::Sink = Arc::new(move |event| {
+        let _ = tx.send(event);
+    });
+    let handle = match driver.send_turn(codex_turn, sink).await {
+        Ok(handle) => handle,
+        Err(cause) => {
+            drop(ended);
+            return Finished {
+                end: Err(io::Error::other(cause)),
+                ran: false,
+                link: None,
+            };
+        }
+    };
+    let mut seen = Seen {
+        gate: Arc::default(),
+        usage: None,
+        context: (None, None),
+        completed: None,
+    };
+    let mut ran = false;
+    let mut link = None;
+    let mut interrupt = None;
+    let mut failure: Option<io::Error> = None;
+    loop {
+        let event = tokio::select! {
+            biased;
+            () = &mut *stop, if interrupt.is_none() => {
+                interrupt = Some(tokio::spawn(handle.interrupt()));
+                continue;
+            }
+            event = events.recv() => event,
+        };
+        let Some(event) = event else { break };
+        ran = true;
+        let kind = event["type"].as_str().unwrap_or_default().to_owned();
+        let outcome = observe(
+            turn,
+            &prepared.instance_id,
+            prepared.rewound,
+            &mut (&mut reply_stream, &mut seen, &mut link),
+            event,
+            &held,
+        )
+        .await;
+        if let Err(cause) = outcome {
+            failure = Some(cause);
+            break;
+        }
+        if kind == "turn.completed" {
+            break;
+        }
+    }
+    if failure.is_some() && interrupt.is_none() {
+        interrupt = Some(tokio::spawn(handle.interrupt()));
+    }
+    if let Some(interrupt) = interrupt {
+        let _ = interrupt.await;
+    }
+    handle.join().await;
+    drop(ended);
+    let stopped = interrupt_requested(&seen);
+    let end = match (failure, seen.completed.take()) {
+        (Some(cause), _) => Err(cause),
+        (None, Some(done)) => {
+            let completion = Completion {
+                usage: seen.usage.take(),
+                cost: done["cost"].as_f64(),
+                context_tokens: seen.context.0,
+                context_window: seen.context.1,
+                previewed: true,
+            };
+            if done["ok"] == true {
+                Ok(EngineEnd::Completed(completion))
+            } else if stopped {
+                Ok(EngineEnd::Stopped(completion.cost))
+            } else {
+                Err(io::Error::other(ClaudeResultFailure {
+                    completion,
+                    stop_reason: done["stopReason"].as_str().map(str::to_owned),
+                }))
+            }
+        }
+        (None, None) => Err(io::Error::other("Codex ended without a result")),
+    };
+    Finished { end, ran, link }
+}
+
+fn interrupt_requested(seen: &Seen) -> bool {
+    seen.completed
+        .as_ref()
+        .is_some_and(|done| done["stopReason"] == "interrupted")
+}
+
+/// Ends the turn's capabilities when the turn is over, as dropping a Claude launch does.
+struct EndTurn(Arc<omb_backend::harness_mcp::Capabilities>, String, String);
+
+impl Drop for EndTurn {
+    fn drop(&mut self) {
+        self.0.end_turn(&self.1, &self.2);
+    }
+}
+
+async fn observe(
+    turn: &Arc<RunningTurn>,
+    provider: &str,
+    rewound: bool,
+    (stream, seen, link): &mut (&mut reply::Stream, &mut Seen, &mut Option<ThreadLink>),
+    event: Value,
+    held: &[String],
+) -> io::Result<()> {
+    let kind = event["type"].as_str().unwrap_or_default().to_owned();
+    let kind = kind.as_str();
+    if matches!(
+        kind,
+        "turn.started"
+            | "content.delta"
+            | "item.started"
+            | "item.completed"
+            | "request.opened"
+            | "turn.completed"
+    ) {
+        supersede(&seen.gate);
+    }
+    let scope = format!("{}:", turn.turn_id);
+    let mut event = event;
+    let text_item = (kind == "content.delta" && event["streamKind"] == "assistant_text")
+        || (kind == "item.completed" && event["itemType"] == "assistant_text");
+    if text_item {
+        if let Some(item) = event["itemId"]
+            .as_str()
+            .filter(|item| !item.starts_with(&scope))
+        {
+            event["itemId"] = json!(format!("{scope}{item}"));
+        }
+    }
+    match kind {
+        "turn.progress" => offer(turn, provider, &seen.gate, event),
+        "turn.retrying" => {
+            let name = format!(
+                "retrying — attempt {}/{RETRY_MAX_ATTEMPTS} in {}s — {}",
+                event["attempt"].as_u64().unwrap_or(0) + 1,
+                (event["delayMs"].as_f64().unwrap_or(0.0) / 1000.0).round(),
+                event["reason"].as_str().unwrap_or_default(),
+            );
+            turn.runtime(provider, &turn.created_at, event);
+            activity_row(turn, json!({"name": name, "ok": true})).await?;
+        }
+        "runtime.error" => {
+            if let Some(message) = event["message"].as_str() {
+                let safe = redact_credentials(
+                    message,
+                    &held.iter().map(String::as_str).collect::<Vec<_>>(),
+                );
+                let facts: serde_json::Map<String, Value> = ["setup", "terminal", "limitResetsAt"]
+                    .iter()
+                    .filter(|key| !event[**key].is_null())
+                    .map(|key| ((*key).to_owned(), event[*key].clone()))
+                    .collect();
+                let _ = turn.reason.set((safe, Value::Object(facts)));
+            }
+            turn.runtime(provider, &turn.created_at, event);
+        }
+        "session.started" => {
+            if let Some(session) = event["sessionId"].as_str() {
+                let owner = turn.clone();
+                let (provider, session) = (provider.to_owned(), session.to_owned());
+                tokio::task::spawn_blocking(move || {
+                    let held = owner.conversations.writable.lease.blocking_lock();
+                    confirm_bot_turn_cursor(
+                        &held,
+                        &owner.target.bot_id,
+                        &owner.target.thread,
+                        &provider,
+                        &session,
+                        rewound,
+                    )
+                })
+                .await
+                .map_err(io::Error::other)??;
+            }
+            turn.runtime(provider, &turn.created_at, event);
+        }
+        "item.started" if event["itemType"] == "tool" => {
+            tool_started(turn, &seen.gate, provider, event, held).await?;
+        }
+        "item.completed" if event["itemType"] == "tool" => {
+            tool_completed(turn, provider, event, held).await?;
+        }
+        "content.delta" if event["streamKind"] == "assistant_text" => {
+            let delta = stream.delta(event["delta"].as_str().unwrap_or_default().to_owned());
+            if !delta.is_empty() {
+                let mut event = event;
+                event["delta"] = json!(delta);
+                turn.runtime(provider, &turn.created_at, event);
+            }
+        }
+        "item.completed" if event["itemType"] == "assistant_text" => {
+            stream.finish_item();
+            let credentials: Vec<_> = stream.held_credentials();
+            let text = reply::finished(event["text"].as_str().unwrap_or_default(), &credentials);
+            if let Some(found) = last_change_request(&text) {
+                **link = ThreadLink::parse(found);
+            }
+            let item = event["itemId"].as_str().unwrap_or_default().to_owned();
+            let (owner, provider) = (turn.clone(), provider.to_owned());
+            tokio::task::spawn_blocking(move || owner.commit_reply(&provider, &text, &item))
+                .await
+                .map_err(io::Error::other)??;
+        }
+        "thread.token-usage.updated" => {
+            seen.context = (
+                event["contextTokens"].as_u64(),
+                event["contextWindow"].as_u64(),
+            );
+            turn.runtime(provider, &turn.created_at, event);
+        }
+        "turn.completed" => {
+            if let Some(usage) = event.get("usage").filter(|usage| usage.is_object()) {
+                seen.usage = Some(TurnUsage {
+                    input: usage["input"].as_u64().unwrap_or(0),
+                    output: usage["output"].as_u64().unwrap_or(0),
+                    cached_input: usage["cachedInput"].as_u64(),
+                });
+            }
+            seen.completed = Some(event);
+        }
+        _ => turn.runtime(provider, &turn.created_at, event),
+    }
+    Ok(())
+}
+
+const RETRY_MAX_ATTEMPTS: u64 = 3;
+
+async fn activity_row(turn: &Arc<RunningTurn>, tool: Value) -> io::Result<()> {
+    let owner = turn.clone();
+    tokio::task::spawn_blocking(move || {
+        let held = owner.conversations.writable.lease.blocking_lock();
+        let row = owner.conversations.writable.messages.append_turn_row(
+            &held,
+            &owner.target,
+            &owner.turn_id,
+            &owner.request_id,
+            json!({"kind": "activity", "tool": tool}),
+        )?;
+        let mut state = owner
+            .conversations
+            .app
+            .workspace
+            .state
+            .lock()
+            .expect("workspace lock");
+        owner.message(&mut state, "message", &row, &row);
+        Ok(())
+    })
+    .await
+    .map_err(io::Error::other)?
+}
+
+async fn tool_started(
+    turn: &Arc<RunningTurn>,
+    gate: &Arc<Mutex<Gate>>,
+    provider: &str,
+    event: Value,
+    held: &[String],
+) -> io::Result<()> {
+    let mut event = event;
+    let name = event["title"].as_str().unwrap_or("tool").to_owned();
+    let step =
+        super::live_step::tool_step(&name, event["summary"].as_str(), event["input"].as_str());
+    if let Some(step) = &step {
+        event["step"] = step.clone();
+    }
+    let mut tool = serde_json::Map::new();
+    tool.insert("name".into(), json!(name));
+    if let Some(spoken) = narrate(&name) {
+        tool.insert("spoken".into(), json!(spoken));
+    }
+    if let Some(step) = &step {
+        tool.insert("step".into(), step.clone());
+    }
+    if let Some(summary) = event["summary"].as_str() {
+        tool.insert("summary".into(), json!(summary));
+    }
+    if let Some(input) = event["input"].as_str() {
+        tool.insert("input".into(), json!(input));
+    }
+    let item = event["itemId"]
+        .as_str()
+        .or_else(|| event["eventId"].as_str())
+        .unwrap_or_default();
+    tool.insert("itemId".into(), json!(item));
+    let tool: Value = serde_json::from_str(&redact_credentials(
+        &Value::Object(tool).to_string(),
+        &held.iter().map(String::as_str).collect::<Vec<_>>(),
+    ))?;
+    let progress = event["itemId"].clone();
+    turn.runtime(provider, &turn.created_at, event);
+    activity_row(turn, tool).await?;
+    if let Some(step) = step {
+        let mut shown = json!({"type": "turn.progress", "itemId": progress});
+        for key in ["activity", "target", "detail"] {
+            if !step[key].is_null() {
+                shown[key] = step[key].clone();
+            }
+        }
+        offer(turn, provider, gate, shown);
+    }
+    Ok(())
+}
+
+async fn tool_completed(
+    turn: &Arc<RunningTurn>,
+    provider: &str,
+    event: Value,
+    held: &[String],
+) -> io::Result<()> {
+    let item = event["itemId"].as_str().unwrap_or_default().to_owned();
+    let ok = event["ok"] != false;
+    let output = event["output"].as_str().map(|output| {
+        redact_credentials(output, &held.iter().map(String::as_str).collect::<Vec<_>>())
+    });
+    turn.runtime(provider, &turn.created_at, event);
+    let owner = turn.clone();
+    tokio::task::spawn_blocking(move || {
+        let held = owner.conversations.writable.lease.blocking_lock();
+        let row = owner.conversations.writable.messages.complete_tool(
+            &held,
+            &owner.target.thread,
+            &item,
+            (ok, output.as_deref()),
+        )?;
+        if let Some(row) = row {
+            let mut state = owner
+                .conversations
+                .app
+                .workspace
+                .state
+                .lock()
+                .expect("workspace lock");
+            owner.message(&mut state, "message.patch", &row, &row);
+        }
+        Ok::<_, io::Error>(())
+    })
+    .await
+    .map_err(io::Error::other)?
+}

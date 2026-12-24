@@ -253,7 +253,7 @@ impl MessageWriter {
             let mut row = json!({
                 "id": id, "at": now_ms()?, "parentId": user_id, "role": "bot",
                 "kind": "activity",
-                "tool": failure_tool(public_cause),
+                "tool": failure_tool(public_cause, &Value::Null),
             });
             if setup {
                 row["requestMessageId"] = json!(user_id);
@@ -273,8 +273,9 @@ impl MessageWriter {
         target: &super::turn_target::TurnTarget,
         turn: &str,
         user_id: &str,
-        public_cause: &'static str,
+        public_cause: &str,
         completion: Option<&Completion>,
+        facts: &Value,
     ) -> io::Result<(Option<Value>, Value, Value)> {
         held.ensure_current()?;
         self.write(held, |tx| {
@@ -296,7 +297,7 @@ impl MessageWriter {
             let activity = json!({
                 "id": id, "at": at, "parentId": parent, "role": "bot", "kind": "activity",
                 "requestMessageId": user_id,
-                "tool": failure_tool(public_cause),
+                "tool": failure_tool(public_cause, facts),
             });
             insert_live_summary(tx, thread, &activity)?;
             let digest = append_plain_turn_digest(
@@ -474,6 +475,35 @@ impl MessageWriter {
             let mut row: Value = serde_json::from_str(&raw)?;
             row["tool"]["ok"] = json!(false);
             row["tool"]["output"] = json!(output);
+            update_message(tx, thread, &row)?;
+            Ok(Some(row))
+        })
+    }
+
+    /// Records how a tool row ended: `ok`, and what the tool answered when it did.
+    pub(super) fn complete_tool(
+        &self,
+        held: &WorkspaceLease,
+        thread: &str,
+        item: &str,
+        done: (bool, Option<&str>),
+    ) -> io::Result<Option<Value>> {
+        self.write(held, |tx| {
+            let Some(raw) = sql(tx
+                .query_row(
+                    "SELECT json FROM messages WHERE thread_id = ?1 AND json_extract(json, '$.tool.itemId') = ?2",
+                    params![thread, item],
+                    |row| row.get::<_, String>(0),
+                )
+                .optional())?
+            else {
+                return Ok(None);
+            };
+            let mut row: Value = serde_json::from_str(&raw)?;
+            row["tool"]["ok"] = json!(done.0);
+            if let Some(output) = done.1 {
+                row["tool"]["output"] = json!(output);
+            }
             update_message(tx, thread, &row)?;
             Ok(Some(row))
         })
@@ -1541,6 +1571,9 @@ pub(super) struct Completion {
     pub usage: Option<TurnUsage>,
     pub cost: Option<f64>,
     pub context_tokens: Option<u64>,
+    pub context_window: Option<u64>,
+    /// The digest lists the tools the turn's rows show, as Node does for an engine that gives only previews.
+    pub previewed: bool,
 }
 
 /// Only a request a person wrote is marked cancelled; the line a hand-off or a wake writes as its request is not.
@@ -1822,6 +1855,89 @@ pub(super) fn settle_turn(
     })
 }
 
+struct Previews {
+    tools: Vec<Value>,
+    calls: u64,
+    dropped: usize,
+}
+
+impl Previews {
+    fn is_empty(&self) -> bool {
+        self.tools.is_empty()
+    }
+
+    fn rendered(&self) -> String {
+        let tools = self
+            .tools
+            .iter()
+            .map(|tool| match tool["failed"].as_u64().unwrap_or(0) {
+                0 => format!(
+                    "{} ×{}",
+                    tool["name"].as_str().unwrap_or_default(),
+                    tool["count"]
+                ),
+                failed => format!(
+                    "{} ×{} ({failed} failed)",
+                    tool["name"].as_str().unwrap_or_default(),
+                    tool["count"]
+                ),
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        match self.dropped {
+            0 => tools,
+            dropped => format!("{tools} +{dropped} more"),
+        }
+    }
+}
+
+/// `buildTurnDigest`'s tool list: the turn's tool rows grouped by identity, the commonest first.
+fn previewed_tools(tx: &Connection, thread: &str, turn: &str) -> io::Result<Previews> {
+    let mut query = sql(tx.prepare(
+        "SELECT json FROM messages WHERE thread_id = ?1 AND json_extract(json, '$.kind') = 'activity'
+         AND json_extract(json, '$.turnId') = ?2 AND json_extract(json, '$.tool.itemId') IS NOT NULL ORDER BY rowid",
+    ))?;
+    let rows = sql(query.query_map((thread, turn), |row| row.get::<_, String>(0)))?;
+    let mut tools: Vec<Value> = Vec::new();
+    for raw in rows {
+        let row: Value = serde_json::from_str(&sql(raw)?)?;
+        let name = row["tool"]["name"].as_str().unwrap_or_default();
+        let identity = if name.contains(char::is_whitespace) || name.contains('/') {
+            "shell"
+        } else {
+            name
+        };
+        let position = match tools.iter().position(|tool| tool["name"] == identity) {
+            Some(position) => position,
+            None => {
+                tools.push(json!({"name": identity, "count": 0, "failed": 0}));
+                tools.len() - 1
+            }
+        };
+        let tool = &mut tools[position];
+        tool["count"] = json!(tool["count"].as_u64().unwrap_or(0) + 1);
+        if row["tool"]["ok"] == false {
+            tool["failed"] = json!(tool["failed"].as_u64().unwrap_or(0) + 1);
+        }
+        if tool.get("sample").is_none()
+            && let Some(summary) = row["tool"]["summary"]
+                .as_str()
+                .filter(|summary| !summary.is_empty())
+        {
+            tool["sample"] = json!(summary.split_whitespace().collect::<Vec<_>>().join(" "));
+        }
+    }
+    tools.sort_by(|a, b| b["count"].as_u64().cmp(&a["count"].as_u64()));
+    let calls = tools.iter().filter_map(|tool| tool["count"].as_u64()).sum();
+    let dropped = tools.len().saturating_sub(8);
+    tools.truncate(8);
+    Ok(Previews {
+        tools,
+        calls,
+        dropped,
+    })
+}
+
 struct PlainTurnDigest<'a> {
     at: u64,
     succeeded: bool,
@@ -1829,8 +1945,23 @@ struct PlainTurnDigest<'a> {
     completion: Option<&'a Completion>,
 }
 
-fn failure_tool(public_cause: &str) -> Value {
-    let mut tool = json!({ "name": format!("error: {public_cause}"), "ok": false });
+/// Node's `failedTurnTool`: `facts` is what the engine's error event said about itself.
+fn failure_tool(public_cause: &str, facts: &Value) -> Value {
+    let cause = if public_cause.encode_utf16().count() > 600 {
+        let kept: Vec<u16> = public_cause.encode_utf16().take(599).collect();
+        format!("{}…", String::from_utf16_lossy(&kept))
+    } else {
+        public_cause.to_owned()
+    };
+    let mut tool = json!({ "name": format!("error: {cause}"), "ok": false });
+    for flag in ["setup", "terminal"] {
+        if facts[flag] == true {
+            tool[flag] = json!(true);
+        }
+    }
+    if let Some(at) = facts["limitResetsAt"].as_u64().filter(|at| *at > 0) {
+        tool["limitResetsAt"] = json!(at);
+    }
     if public_cause == RESTART_INTERRUPTED {
         tool["nameCode"] = json!("chat.notice.restartInterrupted");
     }
@@ -1852,12 +1983,27 @@ fn append_plain_turn_digest(
         completion,
     } = data;
     let reply = reply_excerpt(terminal.and_then(|row| row["text"].as_str()).unwrap_or(""));
+    let previews = if completion.is_some_and(|completion| completion.previewed) {
+        previewed_tools(tx, thread, turn)?
+    } else {
+        Previews {
+            tools: Vec::new(),
+            calls: 0,
+            dropped: 0,
+        }
+    };
     let mut text = "[digest]".to_owned();
     if let Some(error) = error {
         text.push_str(" · turn failed: ");
         text.push_str(error);
     }
-    text.push_str(" · no tool activity observed in this turn");
+    if previews.is_empty() {
+        text.push_str(" · no tool activity observed in this turn");
+    } else {
+        text.push_str(" · tools: ");
+        text.push_str(&previews.rendered());
+        text.push_str(" (from tool previews)");
+    }
     if !reply.is_empty() {
         text.push_str(" · reply: ");
         text.push_str(&reply);
@@ -1872,6 +2018,14 @@ fn append_plain_turn_digest(
             "tools": [], "toolCalls": 0, "memory": [], "reply": reply, "hookCoverage": "none",
         },
     });
+    if !previews.is_empty() {
+        digest["digest"]["tools"] = json!(previews.tools);
+        digest["digest"]["toolCalls"] = json!(previews.calls);
+        if previews.dropped > 0 {
+            digest["digest"]["toolsDropped"] = json!(previews.dropped);
+        }
+        digest["digest"]["hookCoverage"] = json!("preview");
+    }
     if terminal.is_some() {
         digest["requestMessageId"] = user["id"].clone();
     }
@@ -3298,6 +3452,8 @@ mod tests {
             context_tokens: None,
             usage: None,
             cost: None,
+            context_window: None,
+            previewed: false,
         });
 
         let result =
@@ -3490,6 +3646,8 @@ mod tests {
             context_tokens: None,
             usage: None,
             cost: None,
+            context_window: None,
+            previewed: false,
         });
         let committed = writer.commit_bot_reply(
             &lease,
@@ -3636,6 +3794,7 @@ mod tests {
                 request_id,
                 "Engine exited.",
                 None,
+                &Value::Null,
             )
         };
         sql(fault.execute_batch(

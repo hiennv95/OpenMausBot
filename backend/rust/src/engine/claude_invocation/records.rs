@@ -114,7 +114,7 @@ impl ThreadRecord {
         })
     }
 
-    pub(crate) fn replay_reasons(&self, instance: &str, has_prior_user: bool) -> (bool, bool) {
+    pub fn replay_reasons(&self, instance: &str, has_prior_user: bool) -> (bool, bool) {
         let previous = self.last_instance_id.as_deref();
         let external = previous.is_some_and(|id| id.starts_with("__openmaus_external_context__:"));
         let matching_provider = match previous {
@@ -165,6 +165,26 @@ pub(super) fn turn_approval(
     thread: &ThreadRecord,
     default: ApprovalMode,
 ) -> ApprovalMode {
+    let mode = unmapped_approval(bot, thread, default).0;
+    if mode == ApprovalMode::Custom {
+        ApprovalMode::Ask
+    } else {
+        mode
+    }
+}
+
+/// Whether the turn's level is Ask by the person's own setting: `turn_approval` also answers Ask for a custom level and for
+/// a standing grant, which a caller that must not run without a person's answer cannot take for Ask.
+pub fn asks_for_everything(bot: &BotRecord, thread: &ThreadRecord, default: ApprovalMode) -> bool {
+    let (mode, granted) = unmapped_approval(bot, thread, default);
+    mode == ApprovalMode::Ask && !granted
+}
+
+fn unmapped_approval(
+    bot: &BotRecord,
+    thread: &ThreadRecord,
+    default: ApprovalMode,
+) -> (ApprovalMode, bool) {
     let grant = bot.approval_grant.as_ref().filter(|grant| {
         let thread_only = grant.get("threadOnly").is_some_and(js::truthy);
         !(thread_only && grant.get("threadId") != Some(&Value::String(thread.thread_id.clone())))
@@ -183,18 +203,17 @@ pub(super) fn turn_approval(
     } else {
         &thread.auto_approve
     };
-    let mode = approval_mode_for(
-        &approval_mode,
-        auto_approve,
-        grant,
-        &thread.thread_id,
-        default,
-    );
-    if mode == ApprovalMode::Custom {
-        ApprovalMode::Ask
-    } else {
-        mode
-    }
+    let granted = grant.is_some_and(js::truthy);
+    (
+        approval_mode_for(
+            &approval_mode,
+            auto_approve,
+            grant,
+            &thread.thread_id,
+            default,
+        ),
+        granted,
+    )
 }
 
 fn approval_mode_for(
@@ -228,7 +247,7 @@ fn approval_mode_for(
 }
 
 /// The thread's model selection, else the bot's, as `projectBotForTask` takes it; `None` when neither is set.
-pub(super) fn model_selection(
+pub fn model_selection(
     bot: &BotRecord,
     thread: &ThreadRecord,
 ) -> Result<Option<ModelSelection>, &'static str> {
@@ -262,7 +281,7 @@ pub(super) fn model_selection(
 }
 
 /// The thread's resume cursor for this instance; an empty one starts a new session, as the driver's truthiness check does.
-pub(super) fn resume_cursor<'a>(thread: &'a ThreadRecord, instance_id: &str) -> Option<&'a str> {
+pub fn resume_cursor<'a>(thread: &'a ThreadRecord, instance_id: &str) -> Option<&'a str> {
     thread
         .resume_cursors
         .get(instance_id)

@@ -24,8 +24,11 @@ mod tools;
 pub use environment::{strip_credentials, strip_names, strip_workspace_credentials};
 pub use ordered::Entries;
 #[cfg(unix)]
-pub use provider::{ClaudeCliUnavailable, resolve_claude_instance, resolve_cli};
-pub use records::{ApprovalMode, BotRecord, ModelSelection, ThreadRecord, TurnFolder};
+pub use provider::{ClaudeCliUnavailable, resolve_claude_instance, resolve_cli, selected_instance};
+pub use records::{
+    ApprovalMode, BotRecord, ModelSelection, ThreadRecord, TurnFolder, asks_for_everything,
+    model_selection, resume_cursor,
+};
 pub use tools::DenyEntry;
 
 /// Whether pinned Node would try to run engines inside the Bot Box, which this backend cannot.

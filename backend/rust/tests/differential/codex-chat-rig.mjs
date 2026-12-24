@@ -33,6 +33,9 @@ async function fakeCodex(root, fake) {
 }
 
 /** A Node or Rust place with one Codex bot `chat` (and the starter). `level` is the bot's approval level. */
+/** A zone with one name for Node's ICU and for Rust's tz database, so a limit's reset time reads alike on both. */
+const ZONE = "Europe/Berlin";
+
 export async function startCodexPlace(kind, format, { fake = {}, level = "ask", names = ["chat"], patches = {}, config = {}, prepare, env = {} } = {}) {
   const root = await mkdtemp(join(tmpdir(), "omb-codex-chat-"));
   const owner = randomBytes(32).toString("base64url");
@@ -45,7 +48,7 @@ export async function startCodexPlace(kind, format, { fake = {}, level = "ask", 
   await prepare?.(root, seeded);
   const place = { kind, root, owner, format, seeded, bot: (name = "chat") => seeded.bots[name], thread: (name = "chat") => seeded.threads[name] };
   if (kind === "node") {
-    const node = await launchVerificationServer({ OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", ...env },
+    const node = await launchVerificationServer({ OMB_CODEX_SESSION_KEEP: "0", TZ: ZONE, OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", ...env },
       undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (settings, copy) => {
         Object.assign(settings, config);
         settings.instances = { ...settings.instances, ...instances };
@@ -57,7 +60,7 @@ export async function startCodexPlace(kind, format, { fake = {}, level = "ask", 
   } else {
     await writeFile(join(root, "config.json"), JSON.stringify({ ...config, instances }));
     await mkdir(join(root, "tmp"), { recursive: true });
-    const rust = await startRust(root, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH, ...env });
+    const rust = await startRust(root, owner, { OMB_CLAUDE_DISPATCH: "1", OMB_APP_VERSION: "0.1.213", TZ: ZONE, HOME: root, PATH: process.env.PATH, ...env });
     Object.assign(place, { rust, url: rust.url, dir: root });
   }
   place.desk = { origin: place.url, [ownerHeader]: owner };

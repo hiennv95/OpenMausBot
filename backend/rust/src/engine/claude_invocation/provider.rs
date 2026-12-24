@@ -71,6 +71,24 @@ pub fn resolve_claude_instance(
     })
 }
 
+/// The instance a turn selects and its driver, when the instance is enabled; `None` when it is not in the fleet.
+pub fn selected_instance(
+    config: &[u8],
+    bot: &BotRecord,
+    thread: &ThreadRecord,
+    default_instance_id: &str,
+) -> io::Result<Option<(String, String)>> {
+    let selection = model_selection(bot, thread).map_err(invalid)?;
+    let id = selection.as_ref().map_or(default_instance_id, |selection| {
+        selection.instance_id.as_str()
+    });
+    Ok(provider_fleet(config)?
+        .instances
+        .into_iter()
+        .find(|instance| instance.id == id && instance.enabled)
+        .map(|instance| (instance.id, instance.driver)))
+}
+
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
 }
