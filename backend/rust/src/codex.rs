@@ -24,7 +24,7 @@ mod text;
 
 pub use self::core::{Decision, Respond, SteerOutcome};
 pub use self::images::Image;
-pub use self::mcp::Stdio;
+pub use self::mcp::{Harness, Stdio};
 pub use self::skills::Denied;
 use crate::engine::claude_invocation::Entries;
 use serde_json::Value;
@@ -144,6 +144,8 @@ pub struct Turn {
     pub no_engine_images: bool,
     /// The person's own stdio MCP servers, mounted for this turn.
     pub custom_mcp: Vec<(String, Stdio)>,
+    /// OpenMausBot's own servers (agents, data, phone), mounted on the app-server's command line.
+    pub harness_mcp: Vec<Harness>,
     pub images: Vec<Image>,
     pub denied_skills: Denied,
     pub recovery_text: Option<String>,
@@ -193,6 +195,7 @@ impl Turn {
             effort: string("effort")?,
             no_engine_images: flag("noEngineImages")?,
             custom_mcp: custom_mcp(map.get("integrations"))?,
+            harness_mcp: harness_mcp(map.get("integrations"))?,
             images: images(map.get("images"))?,
             denied_skills: denied_skills(map.get("deniedNativeSkills"))?,
             recovery_text: string("recoveryText")?,
@@ -341,23 +344,95 @@ pub fn replay_output(lines: &str, own_route: bool) -> (Vec<Value>, Vec<Value>) {
     (events, writes)
 }
 
-fn custom_mcp(integrations: Option<&Value>) -> Result<Vec<(String, Stdio)>, String> {
+const HARNESS: [&str; 3] = ["agents", "data", "phone"];
+
+fn integrations_of(
+    integrations: Option<&Value>,
+) -> Result<Option<&serde_json::Map<String, Value>>, String> {
     let Some(integrations) = integrations.filter(|value| !value.is_null()) else {
-        return Ok(Vec::new());
+        return Ok(None);
     };
     let Some(integrations) = integrations.as_object() else {
         return Err("The turn field \"integrations\" must be an object.".into());
     };
     if let Some(key) = integrations
         .iter()
-        .find(|(key, value)| *key != "custom" && !value.is_null())
+        .find(|(key, value)| {
+            *key != "custom" && !HARNESS.contains(&key.as_str()) && !value.is_null()
+        })
         .map(|(key, _)| key)
     {
         return Err(format!(
             "The turn integration {key:?} is not supported by this driver yet."
         ));
     }
-    let Some(custom) = integrations.get("custom").filter(|value| !value.is_null()) else {
+    Ok(Some(integrations))
+}
+
+fn stdio(name: &str, server: &Value) -> Result<Stdio, String> {
+    let bad = || format!("The MCP server {name:?} must have a command, args and env.");
+    let strings = |value: &Value| -> Option<Vec<String>> {
+        value
+            .as_array()?
+            .iter()
+            .map(|item| item.as_str().map(str::to_owned))
+            .collect()
+    };
+    let command = server["command"].as_str().ok_or_else(bad)?.to_owned();
+    let args = strings(&server["args"]).ok_or_else(bad)?;
+    let env = server["env"]
+        .as_object()
+        .ok_or_else(bad)?
+        .iter()
+        .map(|(key, value)| Some((key.clone(), value.as_str()?.to_owned())))
+        .collect::<Option<Vec<_>>>()
+        .ok_or_else(bad)?;
+    Ok(Stdio { command, args, env })
+}
+
+/// Node mounts these on the command line, in this order: agents, data, then the phone last.
+fn harness_mcp(integrations: Option<&Value>) -> Result<Vec<Harness>, String> {
+    let Some(integrations) = integrations_of(integrations)? else {
+        return Ok(Vec::new());
+    };
+    HARNESS
+        .iter()
+        .filter_map(|key| {
+            Some((
+                *key,
+                integrations.get(*key).filter(|value| !value.is_null())?,
+            ))
+        })
+        .map(|(key, server)| {
+            Ok(match key {
+                "agents" => Harness {
+                    name: "agents",
+                    approval: "approve",
+                    timeout: Some(960),
+                    server: stdio(key, server)?,
+                },
+                "data" => Harness {
+                    name: "data",
+                    approval: "auto",
+                    timeout: None,
+                    server: stdio(key, server)?,
+                },
+                _ => Harness {
+                    name: "openmausbot_phone",
+                    approval: "auto",
+                    timeout: None,
+                    server: stdio(key, server)?,
+                },
+            })
+        })
+        .collect()
+}
+
+fn custom_mcp(integrations: Option<&Value>) -> Result<Vec<(String, Stdio)>, String> {
+    let Some(custom) = integrations_of(integrations)?
+        .and_then(|integrations| integrations.get("custom"))
+        .filter(|value| !value.is_null())
+    else {
         return Ok(Vec::new());
     };
     let Some(custom) = custom.as_object() else {
@@ -366,30 +441,13 @@ fn custom_mcp(integrations: Option<&Value>) -> Result<Vec<(String, Stdio)>, Stri
     custom
         .iter()
         .map(|(name, server)| {
-            let bad = || format!("The MCP server {name:?} must have a command, args and env.");
             if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') || name.bytes().all(|b| b.is_ascii_digit()) {
                 return Err(format!("The MCP server name {name:?} is not supported by this driver yet."));
             }
             if server.get("url").is_some() {
                 return Err(format!("The MCP server {name:?} is a URL server, which needs OpenMausBot's remote proxy; this driver does not mount those yet."));
             }
-            let strings = |value: &Value| -> Option<Vec<String>> {
-                value
-                    .as_array()?
-                    .iter()
-                    .map(|item| item.as_str().map(str::to_owned))
-                    .collect()
-            };
-            let command = server["command"].as_str().ok_or_else(bad)?.to_owned();
-            let args = strings(&server["args"]).ok_or_else(bad)?;
-            let env = server["env"]
-                .as_object()
-                .ok_or_else(bad)?
-                .iter()
-                .map(|(key, value)| Some((key.clone(), value.as_str()?.to_owned())))
-                .collect::<Option<Vec<_>>>()
-                .ok_or_else(bad)?;
-            Ok((name.clone(), Stdio { command, args, env }))
+            Ok((name.clone(), stdio(name, server)?))
         })
         .collect()
 }

@@ -851,7 +851,11 @@ impl Runner {
             env.set("OMB_ENGINE_TAG", tag.clone());
         }
         let base = env.clone();
-        let mounted = mcp::mount(&mut env, &base, &self.turn.custom_mcp);
+        let mounted = mcp::mount(
+            &mut env,
+            &base,
+            (&self.turn.harness_mcp, &self.turn.custom_mcp),
+        );
         let mut app_server = vec!["app-server".to_owned()];
         app_server.extend(self.provider_args.clone());
         app_server.extend(args::tool_surface_args());
@@ -863,6 +867,7 @@ impl Runner {
                 &self.shared.host.home,
             ),
         ));
+        app_server.extend(mounted.args.clone());
         if !mounted.private_env.is_empty() {
             app_server.extend(["-c".to_owned(), "features.shell_snapshot=false".to_owned()]);
         }

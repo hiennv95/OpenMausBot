@@ -175,7 +175,16 @@ const loginScenarios = {
 
 const notes = { command: "fake-notes-server", args: ["--stdio", "--quiet"], env: { NOTES_KEY: "fake words, not a key", NPM_CONFIG_LOGLEVEL: "error", LC_ALL: "C", HOME: "/nowhere" } };
 const mounted = (custom, extra = {}) => ({ fake: { FAKE_CODEX_MCP_READY_MS: "150", ...extra }, turn: { integrations: { custom } } });
+const own = (name, token) => ({ command: "fake-backend", args: ["mcp", name], env: { ELECTRON_RUN_AS_NODE: "1", OMB_HARNESS_URL: "http://127.0.0.1:1", [`OMB_${name.toUpperCase()}_TOKEN`]: token, OMB_BOT_ID: "bot-1" } });
+const harness = (...names) => Object.fromEntries(names.map((name) => [name, own(name, `fake ${name} words`)]));
 const mcpScenarios = {
+  "own servers: agents, data and phone": { fake: { FAKE_CODEX_MCP_READY_MS: "100" }, turn: { integrations: harness("agents", "data", "phone") } },
+  "own servers: agents only": { turn: { integrations: harness("agents") } },
+  "own servers: phone and agents, listed phone first": { turn: { integrations: { phone: own("phone", "fake phone words"), agents: own("agents", "fake agents words") } } },
+  "own servers and a person's own": { fake: { FAKE_CODEX_MCP_READY_MS: "100" }, turn: { integrations: { ...harness("agents", "phone"), custom: { notes } } } },
+  "own servers, resume": { fake: { FAKE_CODEX_MODE: "resume", FAKE_CODEX_MCP_READY_MS: "100" }, turn: { integrations: harness("agents", "data"), resumeCursor: "codex-thread-resume" } },
+  "own servers, one failed to start": { fake: { FAKE_CODEX_MCP_FAILED: "agents" }, turn: { integrations: harness("agents", "data") } },
+  "own servers, a shell exclusion list": { fake: { FAKE_CODEX_SHELL_ENVIRONMENT_POLICY: JSON.stringify({ exclude: ["SECRET_*"] }) }, turn: { integrations: harness("agents") } },
   "mcp mount": mounted({ notes }),
   "mcp mount, two servers": mounted({ notes, "second-one": { command: "other", args: [], env: { OTHER_KEY: "more fake words", ELECTRON_RUN_AS_NODE: "1" } } }, { FAKE_CODEX_MCP_STAGGER: "1" }),
   "mcp mount, no variables": mounted({ plain: { command: "plain", args: ["a b", "c\"d"], env: {} } }),
