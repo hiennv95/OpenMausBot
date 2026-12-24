@@ -115,7 +115,7 @@ try {
   const send = async ([label, method, path, body], headers = {}) => {
     const before = frames.length;
     const sent = body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body);
-    const response = await fetch(`http://127.0.0.1:${server.address().port}${path}`, { method, body: sent, headers });
+    const response = await fetch(`http://127.0.0.1:${server.address().port}${path}`, { method, headers, ...(sent === undefined ? {} : { body: sent }) });
     return { label, method, path, ...(sent === undefined ? {} : { sent }), status: response.status, answer: await response.json(), frames: frames.slice(before) };
   };
   const outcomes = [];
