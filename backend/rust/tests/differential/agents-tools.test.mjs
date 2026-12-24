@@ -479,7 +479,7 @@ test("a bot whose memory is off searches no memory and no team notes, like pinne
     team: await rigged.tools("session_search", { query: "pricing", scope: "team" }),
   }));
   assert.equal(node.team.result.isError, false, JSON.stringify(node.team));
-  assert.match(node.team.result.content[0].text, /teamMemoryDisabled/);
+  assert.match(node.team.result.content[0].text, /Memory is off for this bot/);
   for (const key of Object.keys(node)) assert.deepEqual(rust[key], node[key], key);
 });
 
