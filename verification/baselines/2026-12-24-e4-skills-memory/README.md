@@ -95,9 +95,11 @@ Commits on `rust/team2-e4-skills`, oldest first:
 | `fa2be2b2c` | `skills_list` (item 3a) |
 | `8b6c943a0` | `skill_manage` (item 3b) |
 | `aaa22245c` | Skill Burger runs, history, routes, `run_workflow`, SIGKILL recovery (item 4) |
+| `d4aa598d5` | Items 2 to 4 in this report |
+| `b006c3092` | Merge of `codex/rust-backend-replay-baseline` at `23d92f653` (E10, E1, E8) |
 
-Every check below ran on `aaa22245c` (the commit after it adds only this file), on macOS arm64, `CARGO_BUILD_JOBS=4`,
-one build at a time:
+Every check below ran on the merge `b006c3092` (the commit after it adds only these lines to this file), on macOS arm64,
+`CARGO_BUILD_JOBS=4`, one build at a time:
 
 | Check | Result |
 | ----- | ------ |
@@ -106,13 +108,13 @@ one build at a time:
 | same with `--features data` | exit 0 |
 | same with `--features contract-fixture` | exit 0 |
 | same with `--all-features` | exit 0 |
-| `./test-without-node.sh` | exit 0, 697 passed, 0 failed, 15 ignored |
-| `./test-without-node.sh --features data` | exit 0, 732 passed, 0 failed, 15 ignored |
+| `./test-without-node.sh` | exit 0, 700 passed, 0 failed, 15 ignored |
+| `./test-without-node.sh --features data` | exit 0, 735 passed, 0 failed, 15 ignored |
 | `cargo build --locked --release --bins --examples` (before the Node comparisons) | exit 0 |
 | `tests/differential/agents-tools.test.mjs` against pinned Node | 20 tests, 20 pass, 0 fail |
 | `tests/differential/move-freeze.test.mjs` against pinned Node | 24 tests, 24 pass, 0 fail |
 
-The same checks passed on `ebea7f5d6` for the memory slice.
+The same checks passed before the merge on `aaa22245c` (697 and 732 passed) and on `ebea7f5d6` for the memory slice.
 
 `tests/memory_routes.rs`, `tests/memory_update.rs` and `tests/memory_search.rs` replay the Node recordings in this folder
 and run inside `test-without-node.sh`. Mutants each test caught: `canRevert` always true, a changed refusal text, the
