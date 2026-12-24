@@ -21,6 +21,7 @@ pub mod template_privacy;
 pub mod themes;
 #[cfg(unix)]
 pub mod thread_link;
+pub mod usage;
 #[cfg(unix)]
 pub mod workspace_backup;
 #[cfg(unix)]
