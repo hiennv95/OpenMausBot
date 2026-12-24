@@ -158,6 +158,7 @@ pub(super) fn gather(
                     .is_some_and(|members| members.iter().any(|member| member == id))
         })
     };
+    let failure: std::cell::RefCell<Option<io::Error>> = std::cell::RefCell::new(None);
     let greeting = |thread: &str, name: &str| {
         with_rows(reads, |db| {
             let mut query = db
@@ -180,7 +181,10 @@ pub(super) fn gather(
                 _ => false,
             })
         })
-        .unwrap_or(false)
+        .unwrap_or_else(|cause| {
+            failure.borrow_mut().get_or_insert(cause);
+            false
+        })
     };
     let version = std::env::var("OMB_APP_VERSION")
         .ok()
@@ -207,6 +211,9 @@ pub(super) fn gather(
             keep: asked.keep.clone(),
         },
     );
+    if let Some(cause) = failure.into_inner() {
+        return Err(failed(&cause));
+    }
     Ok(Gathered {
         summary,
         bots: bots.to_vec(),

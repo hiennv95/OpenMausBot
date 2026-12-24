@@ -215,6 +215,23 @@ for (const format of [2, 3]) {
   });
 }
 
+const eventRoutine = (id, bot) => ({ id, name: "On event", prompt: "p", target: "bot", botId: bot, runOn: "maus", enabled: true, schedule: { type: "event" }, durationMinutes: 5, nextRunAt: null, createdAt: 1, updatedAt: 1 });
+
+for (const format of [2, 3]) {
+  test(`an event routine kept only in its own file is listed by Node and refuses Rust whole, format ${format}`, { timeout: 900_000 }, async (t) => {
+    const found = await start(t, format, () => ({}), { files: (ids) => ({
+      "routines-events.json": { version: 1, routines: [eventRoutine("routine-event", ids.one)], runs: [], routineRequestReceipts: [], webhookRunReceipts: [] },
+    }) });
+    for (const path of [MANIFEST, "/api/cloud-send?move=1"]) {
+      const [theirs, ours] = await fetchBoth(found, "owner", "GET", path);
+      assert.equal(theirs.status, 200, path);
+      const listed = JSON.parse(theirs.bytes.toString()).automations ?? [];
+      if (path === MANIFEST) assert.ok(listed.some((entry) => entry.key === "routine:routine-event"), `Node lists it: ${JSON.stringify(listed)}`);
+      assert.equal(ours.status, 501, path);
+    }
+  });
+}
+
 for (const format of [2, 3]) {
   test(`a connector or a language in the settings, format ${format}`, { timeout: 900_000 }, async (t) => {
     const settings = { language: "fr", profile: { name: "Ada", email: "ada@example.test", aboutMe: "I like tea" } };

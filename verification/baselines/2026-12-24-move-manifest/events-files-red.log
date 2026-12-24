@@ -1,0 +1,15 @@
+✖ an event routine kept only in its own file is listed by Node and refuses Rust whole, format 2 (2912.784875ms)
+✖ an event routine kept only in its own file is listed by Node and refuses Rust whole, format 3 (3094.91675ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6406.981167
+✖ failing tests:
+✖ an event routine kept only in its own file is listed by Node and refuses Rust whole, format 2 (2912.784875ms)
+  AssertionError [ERR_ASSERTION]: /api/cloud-send/manifest
+✖ an event routine kept only in its own file is listed by Node and refuses Rust whole, format 3 (3094.91675ms)
+  AssertionError [ERR_ASSERTION]: /api/cloud-send/manifest

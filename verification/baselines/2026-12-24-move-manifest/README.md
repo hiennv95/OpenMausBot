@@ -65,3 +65,15 @@ the three routes above (they read only).
 `move-chats-fresh.test.mjs` failed once with "database is locked" in the test's own reader (the fix is in a later commit of `rust/b3-move-routes`); it passed on re-run.
 fmt and clippy `-D warnings` (default, `--all-features`, `--no-default-features`) are clean. `oxlint --deny-warnings` on the differential folder reports one warning in
 `appearance-usage.test.mjs:38`, which this branch did not touch (the spread there copies a set that its callbacks edit).
+
+## Review fixes (after slices 1-3)
+
+- `stores::automations_held` now checks every file `kinds::store_files` names (it kept a second list that missed `routines-events.json`,
+  `webhooks-events.json` and `app-triggers-events.json`). Test: `an event routine kept only in its own file...` (formats 2 and 3, manifest and
+  `?move=1`); red `events-files-red.log` (Rust answered 200 while Node listed the routine), green `events-files-green.log` (38 of 38).
+- A failed read of a conversation in `gather()` is now returned as the error instead of read as "not greeting only".
+- Vault, 1Password and mailbox: Node holds them only in `logins.json.enc` and `member-secrets.json.enc` (server/vault-store.ts:19,23,202-203;
+  1Password's connection and the saved secrets are fields of the first) and `email.json.enc` (server/email/store.ts:12). Neither module reads an
+  environment variable or a `-previous` copy (grep of both files and `onepassword.ts`; the "previous release" lines are compatibility comments); a
+  `logins-key` file alone holds nothing. So the file checks of `stores::vault_held` and `connections_held` are complete. Connections differ: they also
+  come from environment variables, which `connections_held` already reads.

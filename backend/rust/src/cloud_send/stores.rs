@@ -1,18 +1,13 @@
 //! The stores a move reads that this server does not run (skills, routines, calls, webhooks, app events, the vault, connections).
 //! Each check says whether the files of such a store hold anything Node would list; where they do, a route refuses whole.
 
+use super::kinds::{Kind, store_files};
 use super::moves::read_file;
 use rustix::fs::{AtFlags, statat};
 use serde_json::Value;
 use std::fs::File;
 use std::io;
 
-const AUTOMATION_STORES: [&str; 4] = [
-    "routines.json",
-    "calendar-calls.json",
-    "webhooks.json",
-    "app-triggers.json",
-];
 const VAULT_FILES: [&str; 2] = ["logins.json.enc", "member-secrets.json.enc"];
 /// Where a managed connected-apps service is named to Node.
 const BROKER_VARIABLES: [&str; 2] = ["OMB_COMPOSIO_BROKER_URL", "OMB_COMPOSIO_BROKER_TOKEN"];
@@ -41,9 +36,11 @@ fn lists_nothing(root: &File, name: &str) -> io::Result<bool> {
 
 /// Whether a routine, call, webhook or app event is kept, or a finished run of a routine.
 pub fn automations_held(root: &File) -> io::Result<bool> {
-    for name in AUTOMATION_STORES {
-        if !lists_nothing(root, name)? {
-            return Ok(true);
+    for kind in [Kind::Routine, Kind::Call, Kind::Webhook, Kind::AppEvent] {
+        for name in store_files(kind) {
+            if !lists_nothing(root, name)? {
+                return Ok(true);
+            }
         }
     }
     Ok(false)
