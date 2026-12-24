@@ -1,0 +1,257 @@
+Preparing upstream OSS <blob> with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 2.4s using pnpm v10.33.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ attach_file answers every case in a person's turn like pinned Node (12514.884875ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12918.007875
+
+✖ failing tests:
+
+test at <blob>.test.mjs:56:1
+✖ attach_file answers every case in a person's turn like pinned Node (12514.884875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   [
+  +     'plain',
+  +     'Attached report.txt (19 bytes). It now appears in the chat with a preview.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'renamed',
+  +     'Attached Orders.txt (19 bytes). It now appears in the chat with a preview.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'absolute',
+  +     'Attached notes.md (8 bytes). It now appears in the chat with a preview.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'nested',
+  +     'Attached inner.txt (6 bytes). It now appears in the chat with a preview.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'dotted',
+  +     'Attached report.txt (19 bytes). It now appears in the chat with a preview.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'code',
+  +     'Attached code.rs (13 bytes). It now appears in the chat with a preview.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'image',
+  +     'Attached pic.png (70 bytes). It now appears in the chat with a preview.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'imageNamed',
+  +     'Attached photo (70 bytes). It now appears in the chat with a preview.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'binary',
+  +     'blob.bin is not a supported attachment type. Supported: images (png, jpg, gif, webp), video (mp4, webm, mov), audio (mp3, m4a, aac, wav, ogg, opus, flac), pdf, Word/Excel/PowerPoint and OpenDocument files, csv, tsv, txt, md, json, rtf, code and config files (ts, tsx, js, jsx, py, go, rs, java, c, cpp, css, sql, sh, yaml, toml and the like), and archives (zip, rar, 7z, tar, gz, tgz, bz2, xz).',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'empty',
+  +     'empty file',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'missing',
+  +     'No file was found at missing.txt. Save it under <dir>/task-workspaces/asker/asker:thread (your working folder) and pass its exact path.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'directory',
+  +     'the link points to a folder, not a file',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'parent',
+  +     'No file was found at ../outside/secret.txt. Save it under <dir>/task-workspaces/asker/asker:thread (your working folder) and pass its exact path.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'absoluteOutside',
+  +     "files in hidden folders or in the app's own data can't be attached",
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'etc',
+  +     "that file is outside your working folder and was not saved during this turn, so it can't be attached",
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'link',
+  +     "the linked file is outside this conversation's workspace",
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'linkDir',
+  +     "the linked file is outside this conversation's workspace",
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'insideLink',
+  +     'Attached report.txt (19 bytes). It now appears in the chat with a preview.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'secret',
+  +     'That file holds a secret the person gave for your own commands only: it cannot be opened from chat, attached, published, uploaded or read by a helper.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'huge',
+  +     'This file is 101 MB, over the 100 MB limit for opening files from chat. The file itself is still saved as huge.txt.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'hugeImage',
+  +     'image exceeds 10485760 bytes',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'blank',
+  +     'path is required',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'noPath',
+  +     'path is required',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'numberPath',
+  +     'path is required',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'nulPath',
+  +     'path must be a non-empty file link',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'longName',
+  +     'Attached <blob>.txt (19 bytes). It now appears in the chat with a preview.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'device',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'fifoLike',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'url',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'file',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'tilde',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'windows',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'unc',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'more0',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'more1',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'more2',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'more3',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'more4',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'more5',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'more6',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'more7',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'more8',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'overTheLimit',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ],
+  +   [
+  +     'noToken',
+  +     'unauthorized',
+  +     'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.'
+  +   ]
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file://<repo><blob>.test.mjs:61:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'plain', 'Attached report.txt (19 bytes). It now appears in the chat with a preview.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'renamed', 'Attached Orders.txt (19 bytes). It now appears in the chat with a preview.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'absolute', 'Attached notes.md (8 bytes). It now appears in the chat with a preview.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'nested', 'Attached inner.txt (6 bytes). It now appears in the chat with a preview.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'dotted', 'Attached report.txt (19 bytes). It now appears in the chat with a preview.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'code', 'Attached code.rs (13 bytes). It now appears in the chat with a preview.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'image', 'Attached pic.png (70 bytes). It now appears in the chat with a preview.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'imageNamed', 'Attached photo (70 bytes). It now appears in the chat with a preview.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'binary', 'blob.bin is not a supported attachment type. Supported: images (png, jpg, gif, webp), video (mp4, webm, mov), audio (mp3, m4a, aac, wav, ogg, opus, flac), pdf, Word/Excel/PowerPoint and OpenDocument files, csv, tsv, txt, md, json, rtf, code and config files (ts, tsx, js, jsx, py, go, rs, java, c, cpp, css, sql, sh, yaml, toml and the like), and archives (zip, rar, 7z, tar, gz, tgz, bz2, xz).', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'empty', 'empty file', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'missing', 'No file was found at missing.txt. Save it under <dir>/task-workspaces/asker/asker:thread (your working folder) and pass its exact path.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'directory', 'the link points to a folder, not a file', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'parent', 'No file was found at ../outside/secret.txt. Save it under <dir>/task-workspaces/asker/asker:thread (your working folder) and pass its exact path.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'absoluteOutside', "files in hidden folders or in the app's own data can't be attached", 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'etc', "that file is outside your working folder and was not saved during this turn, so it can't be attached", 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'link', "the linked file is outside this conversation's workspace", 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'linkDir', "the linked file is outside this conversation's workspace", 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'insideLink', 'Attached report.txt (19 bytes). It now appears in the chat with a preview.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'secret', 'That file holds a secret the person gave for your own commands only: it cannot be opened from chat, attached, published, uploaded or read by a helper.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'huge', 'This file is 101 MB, over the 100 MB limit for opening files from chat. The file itself is still saved as huge.txt.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'hugeImage', 'image exceeds 10485760 bytes', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'blank', 'path is required', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'noPath', 'path is required', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'numberPath', 'path is required', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'nulPath', 'path must be a non-empty file link', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'longName', 'Attached <blob>.txt (19 bytes). It now appears in the chat with a preview.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'device', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'fifoLike', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'url', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'file', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'tilde', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'windows', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'unc', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'more0', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'more1', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'more2', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'more3', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'more4', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'more5', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'more6', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'more7', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'more8', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'overTheLimit', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ], [ 'noToken', 'unauthorized', 'The agents tool attach_file has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.' ] ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
