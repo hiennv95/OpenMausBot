@@ -124,7 +124,7 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
   test(`only the owner sets settings and marks lines, as Node says, format ${format}, ${server}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
     const found = await unmarked(t, format, { names: NAMES, arrange, config });
     const by = await heads(found);
-    const agree = (ours, theirs, label, caller) => {
+    const agree = (ours, theirs, label) => {
       const [mine, node] = [view(found.sides[1], ours), view(found.sides[0], theirs)];
       assert.deepEqual(mine, node, label);
     };
@@ -133,9 +133,9 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
     for (const caller of found.who) {
       const settings = { v: 1, conversations: [{ threadId: by["main 0"].thread, settings: { snoozedUntil: 9 } }] };
       const [s0, s1] = await post(found, caller, "settings", settings);
-      agree(s1, s0, `${caller} settings`, caller);
+      agree(s1, s0, `${caller} settings`);
       const [o0, o1] = await post(found, caller, "owner", { v: 1, conversations: botLine });
-      agree(o1, o0, `${caller} owner, a bot's line`, caller);
+      agree(o1, o0, `${caller} owner, a bot's line`);
       if (o0.status === 200) owners++;
     }
     assert.ok(owners > 0, "someone is the owner");
