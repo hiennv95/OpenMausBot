@@ -364,6 +364,33 @@ impl MessageWriter {
         })
     }
 
+    /// Marks the tool row `item` of a thread as failed with what the tool answered; the row as it now stands, or none.
+    pub(super) fn fail_tool(
+        &self,
+        held: &WorkspaceLease,
+        thread: &str,
+        item: &str,
+        output: &str,
+    ) -> io::Result<Option<Value>> {
+        self.write(held, |tx| {
+            let Some(raw) = sql(tx
+                .query_row(
+                    "SELECT json FROM messages WHERE thread_id = ?1 AND json_extract(json, '$.tool.itemId') = ?2",
+                    params![thread, item],
+                    |row| row.get::<_, String>(0),
+                )
+                .optional())?
+            else {
+                return Ok(None);
+            };
+            let mut row: Value = serde_json::from_str(&raw)?;
+            row["tool"]["ok"] = json!(false);
+            row["tool"]["output"] = json!(output);
+            update_message(tx, thread, &row)?;
+            Ok(Some(row))
+        })
+    }
+
     pub(super) fn append_greeting(
         &self,
         held: &WorkspaceLease,

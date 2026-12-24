@@ -78,6 +78,8 @@ pub struct Enqueue {
     pub done_when: Option<String>,
     pub own_level: String,
     pub rework: bool,
+    /// One id for every hand-off of a call that names several teammates: they count as one request.
+    pub fan_out: Option<String>,
     /// The target is a new thread of the requester's own bot (`start_thread` with report back).
     pub own_thread: bool,
 }
@@ -595,7 +597,17 @@ impl Runtime {
             return Err(refuse(DEPTH.into()));
         }
         let mut root = root.clone();
-        if unattended(&root)
+        let same_call = match &req.fan_out {
+            Some(call) => self
+                .store
+                .children(text(parent, "id"))
+                .map_err(fail)?
+                .iter()
+                .any(|sibling| sibling.get("fanOut").and_then(Value::as_str) == Some(call)),
+            None => false,
+        };
+        if !same_call
+            && unattended(&root)
             && let Some(budget) = root.get("budgets")
             && budget["total"].as_u64().unwrap_or(0) >= self.limits.total_executions
         {
@@ -611,7 +623,8 @@ impl Runtime {
                 self.limits.total_executions
             )));
         }
-        if let Some(budget) = root.get("budgets")
+        if !same_call
+            && let Some(budget) = root.get("budgets")
             && budget["requests"].as_u64().unwrap_or(0) + 1 > self.limits.requests
         {
             let used = budget["requests"].as_u64().unwrap_or(0);
@@ -654,10 +667,13 @@ impl Runtime {
             ("lastActivityAt", json!(now)),
             ("result", json!("")),
             ("rework", json!(req.rework)),
-            ("version", json!(1)),
         ] {
             node.insert(key.into(), value);
         }
+        if let Some(call) = &req.fan_out {
+            node.insert("fanOut".into(), json!(call));
+        }
+        node.insert("version".into(), json!(1));
         if let Some(problem) = (self.validate)(&node, Some(parent)) {
             return Err(refuse(problem));
         }
@@ -665,7 +681,7 @@ impl Runtime {
             .transaction(|| {
                 self.store
                     .insert(&node, &self.event("enqueued", Some("queued".into())))?;
-                if let Some(budget) = budgets(&mut root) {
+                if !same_call && let Some(budget) = budgets(&mut root) {
                     bump(budget, "requests", 1);
                     self.store.update(&root, None)?;
                 }
@@ -1744,6 +1760,7 @@ mod tests {
                 done_when: None,
                 own_level: "ask".into(),
                 rework: false,
+                fan_out: None,
                 own_thread: false,
             })
             .ok()
@@ -1862,6 +1879,7 @@ mod tests {
             done_when: None,
             own_level: "ask".into(),
             rework: false,
+            fan_out: None,
             own_thread: false,
         })
     }

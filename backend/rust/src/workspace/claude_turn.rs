@@ -975,6 +975,11 @@ where
                             let _ = withdraw.send(());
                         }
                     }
+                    EngineFrame::User { is_replay: false, message: Some(message), .. } => {
+                        if let Some(asks) = asks {
+                            asks.tool_failed(&message).await?;
+                        }
+                    }
                     EngineFrame::Assistant {
                         message,
                         parent_tool_use_id: None,

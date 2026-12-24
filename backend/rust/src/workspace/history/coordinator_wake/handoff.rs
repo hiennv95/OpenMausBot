@@ -8,10 +8,11 @@ use crate::workspace::claude_dispatch::{Began, SendOrigin, publish_row};
 use crate::workspace::history::Reads;
 use crate::workspace::turn_target::TurnTarget;
 use crate::workspace::turn_text::TurnText;
-use crate::workspace::writable::task_create;
+use crate::workspace::writable::{publish_thread_activity_read_state, task_create};
 use omb_backend::bot_link::run;
 use omb_backend::harness_mcp::coordinate::{Call, result_message};
 use omb_backend::harness_mcp::{Calling, live_block};
+use omb_backend::registry::BotReadChange;
 use omb_backend::runtime_record::envelope::{
     EnvelopeNames, clip_line, compose_envelope, quote_in_note,
 };
@@ -249,6 +250,7 @@ impl Coordinator {
                 _ => return not_ported("from a turn this server did not begin"),
             }
         };
+        let fan_out = (targets.len() > 1).then(|| uuid::Uuid::new_v4().to_string());
         let mut receipts = Vec::new();
         let mut failures = Vec::new();
         for target in targets {
@@ -256,7 +258,7 @@ impl Coordinator {
                 reads,
                 turns,
                 lease,
-                (calling, call),
+                (calling, call, fan_out.as_deref()),
                 (&sender, &parent, &turn),
                 target,
             ) {
@@ -290,7 +292,7 @@ impl Coordinator {
         reads: &Reads,
         turns: &Turns,
         lease: &mut WorkspaceLease,
-        (calling, call): (&Calling, &Call),
+        (calling, call, fan_out): (&Calling, &Call, Option<&str>),
         (sender, parent, turn): (&Value, &str, &str),
         target: &str,
     ) -> Result<Value, String> {
@@ -371,6 +373,7 @@ impl Coordinator {
                     done_when: call.done_when.clone(),
                     own_level: "ask".to_owned(),
                     rework: call.rework,
+                    fan_out: fan_out.map(str::to_owned),
                     own_thread: false,
                 }))
             },
@@ -719,6 +722,18 @@ impl Coordinator {
                 &row,
             ),
             Err(cause) => eprintln!("coordinator: a result was not written: {cause}"),
+        }
+        if parent.get("parentId").is_none() && text(parent, "reply") != "poll" {
+            let mut state = reads.app.workspace.state.lock().expect("workspace lock");
+            publish_thread_activity_read_state(
+                &reads.app.workspace,
+                &mut state,
+                lease,
+                &target.bot_id,
+                in_thread,
+                BotReadChange::ReplyFinished,
+                Some(&turns.writes.writable),
+            );
         }
     }
 

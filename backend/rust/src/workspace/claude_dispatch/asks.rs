@@ -157,6 +157,52 @@ impl Asks {
         }).await
     }
 
+    /// A tool answered with an error: its row says so, with what it answered (Claude Code 2.1.x puts that in the
+    /// `tool_result` block of the next user frame).
+    pub(in crate::workspace) async fn tool_failed(&self, message: &Value) -> io::Result<()> {
+        let failed: Vec<(String, String)> = message["content"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|block| block["type"] == "tool_result" && block["is_error"] == true)
+            .filter_map(|block| {
+                let output = match &block["content"] {
+                    Value::String(text) => text.clone(),
+                    other => serde_json::to_string_pretty(other).ok()?,
+                };
+                Some((block["tool_use_id"].as_str()?.to_owned(), output))
+            })
+            .collect();
+        if failed.is_empty() {
+            return Ok(());
+        }
+        let credentials = self.held.clone();
+        self.blocking(move |turn, _, _, held| {
+            let credentials: Vec<_> = credentials.iter().map(String::as_str).collect();
+            for (item, output) in failed {
+                let output = redact_credentials(&output, &credentials);
+                let thread = &turn.target.thread;
+                if let Some(row) = turn
+                    .conversations
+                    .writable
+                    .messages
+                    .fail_tool(held, thread, &item, &output)?
+                {
+                    let mut state = turn
+                        .conversations
+                        .app
+                        .workspace
+                        .state
+                        .lock()
+                        .expect("workspace lock");
+                    turn.message(&mut state, "message.patch", &row, &row);
+                }
+            }
+            Ok(())
+        })
+        .await
+    }
+
     /// `shown` is notified once a card waits for the person.
     pub(in crate::workspace) async fn permission<S>(
         &self,

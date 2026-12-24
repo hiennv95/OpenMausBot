@@ -1200,7 +1200,11 @@ impl RunningTurn {
             held,
             &self.target.bot_id,
             &self.target.thread,
-            BotReadChange::TurnStarted,
+            if user["role"] == "bot" {
+                BotReadChange::ActivityEnded
+            } else {
+                BotReadChange::TurnStarted
+            },
             Some(&self.conversations.writable),
         );
         self.message(&mut state, "message", user, receipt);
@@ -1781,7 +1785,7 @@ impl RunningTurn {
             held,
             &self.target.bot_id,
             &self.target.thread,
-            if saved.user["roomRequest"]["phase"] == "request" {
+            if saved.user["role"] == "bot" {
                 BotReadChange::ActivityEnded
             } else {
                 BotReadChange::ReplyFinished

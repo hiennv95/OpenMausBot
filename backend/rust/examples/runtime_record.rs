@@ -133,6 +133,7 @@ fn main() {
                     done_when: step["doneWhen"].as_str().map(str::to_owned),
                     own_level: step["level"].as_str().unwrap_or("ask").to_owned(),
                     rework: step["rework"].as_bool().unwrap_or(false),
+                    fan_out: step["fanOut"].as_str().map(str::to_owned),
                     own_thread: step["ownThread"].as_bool().unwrap_or(false),
                 });
                 match made {
