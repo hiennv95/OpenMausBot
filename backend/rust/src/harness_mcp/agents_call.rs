@@ -46,6 +46,7 @@ pub fn call(
             | "skills_list"
             | "skill_manage"
             | "run_workflow"
+            | "workflow_edit"
             | "attach_file"
     ) {
         return None;
@@ -78,6 +79,7 @@ pub fn call(
             "skills_list" => skills_list(&arguments, env).await,
             "skill_manage" => skill_manage(&arguments, env).await,
             "run_workflow" => run_workflow(&arguments, env).await,
+            "workflow_edit" => workflow_edit(&arguments, env).await,
             "attach_file" => attach_file(&arguments, env).await,
             "list_rooms" => list_rooms(env).await.map(|text| (text, false)),
             _ => list_bots(env).await.map(|text| (text, false)),
@@ -1767,12 +1769,130 @@ async fn skill_manage(
     arguments: &Json,
     env: &dyn Fn(&str) -> Option<String>,
 ) -> Result<(String, bool), String> {
+    if arguments.get("action").and_then(Json::as_str) == Some("batch") {
+        let body = skill_batch_request(
+            &json_value(Some(arguments)).unwrap_or(json!({})),
+            skill_from(env),
+        );
+        let (status, answer) = api_raw(
+            env,
+            "POST",
+            "/api/internal/skills/stage",
+            Some(body.to_string()),
+        )
+        .await?;
+        return Ok(skill_batch_reply(status, &answer.unwrap_or(json!({}))));
+    }
     let body = match skill_manage_request(arguments, skill_from(env)) {
         Ok(body) => body,
         Err(answer) => return Ok(answer),
     };
     let answer = skill_stage(env, body).await?;
     Ok(skill_manage_reply(arguments, &answer))
+}
+
+/// The body skill_manage batch sends.
+fn skill_batch_request(arguments: &Value, from: serde_json::Map<String, Value>) -> Value {
+    let mut body = from;
+    body.insert("action".into(), json!("batch"));
+    if let Some(skills) = arguments.get("skills") {
+        body.insert("skills".into(), skills.clone());
+    }
+    if arguments.get("all_bots") == Some(&Value::Bool(true)) {
+        body.insert("all_bots".into(), json!(true));
+    }
+    if let Some(changes) = arguments.get("changes") {
+        body.insert("changes".into(), changes.clone());
+    }
+    Value::Object(body)
+}
+
+/// What skill_manage batch says once the route answered `status` with `body`.
+fn skill_batch_reply(status: u16, body: &Value) -> (String, bool) {
+    let ok = (200..300).contains(&status);
+    if !ok && body.get("state").and_then(Value::as_str) != Some("partial") {
+        let text = body
+            .get("error")
+            .filter(|error| !error.is_null())
+            .map_or_else(
+                || format!("skill_manage batch failed (HTTP {status})."),
+                |error| js_string(Some(error)),
+            );
+        return (text, true);
+    }
+    let lines = |rows: Option<&Value>| -> String {
+        rows.and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter(|row| row.is_object())
+            .map(|row| {
+                let name = row
+                    .get("name")
+                    .filter(|name| !name.is_null())
+                    .or_else(|| row.get("stagedId").filter(|id| !id.is_null()))
+                    .map_or_else(|| "skill".to_owned(), |name| js_string(Some(name)));
+                let status = row
+                    .get("status")
+                    .filter(|status| !status.is_null())
+                    .map_or_else(|| "pending".to_owned(), |status| js_string(Some(status)));
+                let error = row
+                    .get("error")
+                    .and_then(Value::as_str)
+                    .map(|error| format!(" — {error}"))
+                    .unwrap_or_default();
+                format!("- {name}: {status}{error}")
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let settlement = if body.get("settlementPending") == Some(&Value::Bool(true)) {
+        format!(
+            "\n{}",
+            body.get("message").and_then(Value::as_str).unwrap_or("Settlement is pending for at least one applied skill; verify it before reporting completion.")
+        )
+    } else {
+        String::new()
+    };
+    let state = body.get("state").and_then(Value::as_str);
+    if matches!(state, Some("applied" | "partial")) {
+        let partial = state == Some("partial");
+        let text = format!(
+            "{}.\n{}{settlement}\n\n{}",
+            if partial {
+                "Skill batch partially applied"
+            } else {
+                "Applied every skill in the batch"
+            },
+            lines(body.get("results")),
+            if partial {
+                "Do not repeat applied, rejected or failed items. Verify the applied skills and report the partial completion and each failure plainly."
+            } else {
+                "No additional confirmation is needed. Verify each skill is enabled and its installed SKILL.md matches the approved content, then continue the requested work."
+            }
+        );
+        return (text, partial);
+    }
+    let completed = lines(body.get("results"));
+    let waiting = body
+        .get("items")
+        .and_then(Value::as_array)
+        .map_or(0, Vec::len);
+    let text = format!(
+        "{}A confirmation card is now visible for {waiting} skill{}. Each skill can be approved or rejected individually; {}.\n{}{settlement}\n\nEnd this turn and wait for the decision. OpenMausBot resumes you with every item's outcome; then verify applied skills without repeating rejected or failed items.",
+        if completed.is_empty() {
+            String::new()
+        } else {
+            format!("Skill batch partially applied.\n{completed}\n\n")
+        },
+        if waiting == 1 { "" } else { "s" },
+        if completed.is_empty() {
+            "nothing is installed by submitting the proposal"
+        } else {
+            "the applied items above are already installed"
+        },
+        lines(body.get("items"))
+    );
+    (text, false)
 }
 
 /// The body `skill_manage` sends, or what it says without sending anything.
@@ -1793,12 +1913,6 @@ fn skill_manage_request(
             body.insert("changes".into(), changes);
         }
         return Ok(Value::Object(body));
-    }
-    if action == "batch" {
-        return Err((
-            "skill_manage batch is not ported to the Rust backend, so nothing was staged.".into(),
-            true,
-        ));
     }
     if matches!(action.as_str(), "enable" | "disable" | "delete") {
         if skill_name.is_empty() {
@@ -2195,6 +2309,62 @@ async fn run_workflow(
     Ok(run_workflow_reply(status, &answer.unwrap_or(json!({}))))
 }
 
+/// workflow_edit: the request it sends, as (path, body).
+fn workflow_edit_request(arguments: &Value) -> (&'static str, Value) {
+    if js_string(arguments.get("action").filter(|action| !action.is_null())) == "undo" {
+        let undo = arguments.get("undo").filter(|undo| !undo.is_null());
+        return (
+            "/api/internal/skill-burgers/undo",
+            json!({ "undo": undo.map_or_else(String::new, |undo| js_string(Some(undo))) }),
+        );
+    }
+    ("/api/internal/skill-burgers/edit", arguments.clone())
+}
+
+/// What workflow_edit says once the route answered `status` with `body`.
+fn workflow_edit_reply(arguments: &Value, status: u16, body: &Value) -> (String, bool) {
+    let ok = (200..300).contains(&status);
+    let error = |fallback: &str| {
+        body.get("error")
+            .filter(|error| !error.is_null())
+            .map_or_else(|| fallback.to_owned(), |error| js_string(Some(error)))
+    };
+    if js_string(arguments.get("action").filter(|action| !action.is_null())) == "undo" {
+        return if ok {
+            ("Put the Skill Burger back as it was.".into(), false)
+        } else {
+            (error("Couldn't undo that."), true)
+        };
+    }
+    if !ok {
+        return (error("Couldn't change that Skill Burger."), true);
+    }
+    let undo = body
+        .get("undo")
+        .map_or_else(|| "undefined".to_owned(), Value::to_string);
+    (
+        format!(
+            "Changed the Skill Burger {}. The card shows it with an Undo; to take it back yourself, call workflow_edit with action \"undo\" and undo {undo}.",
+            js_string(arguments.get("name"))
+        ),
+        false,
+    )
+}
+
+async fn workflow_edit(
+    arguments: &Json,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Result<(String, bool), String> {
+    let arguments = json_value(Some(arguments)).unwrap_or(json!({}));
+    let (path, body) = workflow_edit_request(&arguments);
+    let (status, answer) = api_raw(env, "POST", path, Some(body.to_string())).await?;
+    Ok(workflow_edit_reply(
+        &arguments,
+        status,
+        &answer.unwrap_or(json!({})),
+    ))
+}
+
 /// `attach_file` of pinned Node's `agents-call.ts`.
 async fn attach_file(
     arguments: &Json,
@@ -2297,5 +2467,99 @@ mod run_workflow_tests {
         for (case, answer) in cases[8..].iter().zip(&canned) {
             check(case, answer);
         }
+    }
+}
+
+#[cfg(test)]
+mod workflow_edit_tests {
+    use serde_json::{Value, json};
+
+    const GOLDEN: &str = include_str!(
+        "../../../../verification/baselines/2026-12-24-e4-skills-memory/skill-burger-edit-node.json"
+    );
+
+    #[test]
+    fn workflow_edit_says_what_pinned_node_says() {
+        let golden: Value = serde_json::from_str(GOLDEN).unwrap();
+        let mut checked = 0;
+        for step in golden["steps"].as_array().unwrap() {
+            let Some(said) = step.get("said") else {
+                continue;
+            };
+            let undoing = step["op"].get("undo").is_some();
+            let args = if undoing {
+                json!({ "action": "undo", "undo": step["body"]["undo"] })
+            } else {
+                step["op"].clone()
+            };
+            let (path, body) = super::workflow_edit_request(&args);
+            let expected_path = if undoing {
+                "/api/internal/skill-burgers/undo"
+            } else {
+                "/api/internal/skill-burgers/edit"
+            };
+            assert_eq!((path, &body), (expected_path, &step["body"]), "{args}");
+            let answer = &step["answer"];
+            let reply = super::workflow_edit_reply(
+                &args,
+                answer["status"].as_u64().unwrap() as u16,
+                &answer["body"],
+            );
+            assert_eq!(
+                reply,
+                (
+                    said["text"].as_str().unwrap().to_owned(),
+                    said["isError"] == true
+                ),
+                "{args}"
+            );
+            checked += 1;
+        }
+        assert_eq!(checked, 47);
+    }
+}
+
+#[cfg(test)]
+mod skill_batch_tests {
+    use serde_json::{Value, json};
+
+    const GOLDEN: &str = include_str!(
+        "../../../../verification/baselines/2026-12-24-e4-skills-memory/skill-batch-node.json"
+    );
+
+    #[test]
+    fn skill_manage_batch_says_what_pinned_node_says() {
+        let golden: Value = serde_json::from_str(GOLDEN).unwrap();
+        let mut checked = 0;
+        for step in golden["steps"].as_array().unwrap() {
+            let Some(said) = step.get("said") else {
+                continue;
+            };
+            let from = json!({ "fromBotId": "bot-a", "fromThreadId": step["thread"] });
+            let mut expected = from.clone();
+            expected["action"] = json!("batch");
+            expected["skills"] = step["body"]["skills"].clone();
+            if step["body"]["all_bots"] == true {
+                expected["all_bots"] = json!(true);
+            }
+            if let Some(changes) = step["body"].get("changes") {
+                expected["changes"] = changes.clone();
+            }
+            let body = super::skill_batch_request(&step["body"], from.as_object().unwrap().clone());
+            assert_eq!(body.to_string(), expected.to_string(), "{}", step["label"]);
+            let reply =
+                super::skill_batch_reply(step["status"].as_u64().unwrap() as u16, &step["answer"]);
+            assert_eq!(
+                reply,
+                (
+                    said["text"].as_str().unwrap().to_owned(),
+                    said["isError"] == true
+                ),
+                "{}",
+                step["label"]
+            );
+            checked += 1;
+        }
+        assert_eq!(checked, 20);
     }
 }

@@ -343,7 +343,10 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
         }
         (
             &Method::POST,
-            path @ (crate::skill_burger::runs::RUN_PATH | crate::skill_burger::runs::RESUME_PATH),
+            path @ (crate::skill_burger::runs::RUN_PATH
+            | crate::skill_burger::runs::RESUME_PATH
+            | crate::skill_burger::runs::EDIT_PATH
+            | crate::skill_burger::runs::UNDO_PATH),
         ) => burger_run(&harness, &capability, path, body).await,
         (&Method::POST, "/api/internal/hook") => {
             hook_event(&harness, &capability, authorization, body).await
@@ -429,6 +432,10 @@ async fn skills_list(
             .into_iter()
             .filter(|skill| skill.get("disableModelInvocation") != Some(&serde_json::Value::Bool(true)))
             .collect();
+        let listed = match source.cards() {
+            Some(cards) => crate::skills::manage::SkillManage { skills, cards }.harness_listing(&bot, listed),
+            None => listed,
+        };
         let mut body = serde_json::json!({ "skills": listed, "staged": skills.staged.listing(&bot, &skills.own) });
         if searched {
             body["offered"] = serde_json::json!([]);
@@ -513,7 +520,7 @@ async fn skill_stage(harness: &Arc<Harness>, capability: &Capability, body: Body
     }
 }
 
-/// `POST /api/internal/skill-burgers/run` and `/resume`: run_workflow from the bot's turn.
+/// `POST /api/internal/skill-burgers/run`, `/resume`, `/edit` and `/undo`: run_workflow and workflow_edit from the bot's turn.
 async fn burger_run(
     harness: &Arc<Harness>,
     capability: &Capability,
@@ -530,17 +537,16 @@ async fn burger_run(
         Ok(body) => serde_json::to_value(&body).unwrap_or_default(),
         Err((status, message)) => return error(status, message),
     };
-    let (capability, resume) = (
-        capability.clone(),
-        path == crate::skill_burger::runs::RESUME_PATH,
-    );
+    let (capability, path) = (capability.clone(), path.to_owned());
     let answered = tokio::task::spawn_blocking(move || {
         let turn = source.turn(&capability);
         let stop = crate::skill_burger::runner::Stop::default();
-        if resume {
-            source.runs().resume(turn.as_ref(), &body, stop)
-        } else {
-            source.runs().run(turn.as_ref(), &body, stop)
+        let runs = source.runs();
+        match path.as_str() {
+            crate::skill_burger::runs::RESUME_PATH => runs.resume(turn.as_ref(), &body, stop),
+            crate::skill_burger::runs::EDIT_PATH => runs.edit(turn.as_ref(), &body),
+            crate::skill_burger::runs::UNDO_PATH => runs.undo(turn.as_ref(), &body),
+            _ => runs.run(turn.as_ref(), &body, stop),
         }
     })
     .await;

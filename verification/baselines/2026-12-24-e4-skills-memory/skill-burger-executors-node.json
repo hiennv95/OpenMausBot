@@ -1,0 +1,2695 @@
+{
+ "upstream": "pinned",
+ "fixture": [
+  {
+   "path": "<DATA>/conversation",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/conversation/existing",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/conversation/existing/up",
+   "kind": "link",
+   "target": "../outside"
+  },
+  {
+   "path": "<DATA>/conversation/link-dir",
+   "kind": "link",
+   "target": "<DATA>/outside"
+  },
+  {
+   "path": "<DATA>/conversation/link-file.txt",
+   "kind": "link",
+   "target": "<DATA>/outside/secret.txt"
+  },
+  {
+   "path": "<DATA>/conversation/old.txt",
+   "kind": "file",
+   "text": "old text that is longer\n"
+  },
+  {
+   "path": "<DATA>/outside",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/outside/secret.txt",
+   "kind": "file",
+   "text": "outside\n"
+  }
+ ],
+ "steps": [
+  {
+   "op": "file",
+   "path": "report.txt",
+   "content": "a report\n",
+   "result": {
+    "ok": true,
+    "output": "report.txt"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "old text that is longer\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "sub/dir/notes.md",
+   "content": "nested\n",
+   "result": {
+    "ok": true,
+    "output": "sub/dir/notes.md"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "old text that is longer\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "old.txt",
+   "content": "new\n",
+   "result": {
+    "ok": true,
+    "output": "old.txt"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "sub/../flat.txt",
+   "content": "flat\n",
+   "result": {
+    "ok": true,
+    "output": "flat.txt"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "./dot.txt",
+   "content": "dot\n",
+   "result": {
+    "ok": true,
+    "output": "dot.txt"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "<DATA>/conversation/absolute-inside.txt",
+   "content": "absolute inside\n",
+   "result": {
+    "ok": true,
+    "output": "absolute-inside.txt"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "<GIVEN>/conversation/given-inside.txt",
+   "content": "given inside\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step writes files only inside this conversation's folder"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "<GIVEN>/outside/x.txt",
+   "content": "outside\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step writes files only inside this conversation's folder"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "../escape.txt",
+   "content": "escape\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step writes files only inside this conversation's folder"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "/tmp/omb-escape.txt",
+   "content": "escape\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step writes files only inside this conversation's folder"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "",
+   "content": "empty\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step writes files only inside this conversation's folder"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": ".",
+   "content": "dot\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step writes files only inside this conversation's folder"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "sub/..",
+   "content": "up\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step writes files only inside this conversation's folder"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "link-dir/x.txt",
+   "content": "through a link\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step writes files only inside this conversation's folder"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "link-dir/new/x.txt",
+   "content": "through a link, new folder\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step writes files only inside this conversation's folder"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "link-file.txt",
+   "content": "over a link\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step writes files only inside this conversation's folder"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "existing/up/x.txt",
+   "content": "through a relative link\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step writes files only inside this conversation's folder"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "NUL",
+   "content": "device\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step's file name must be one the folders store as an ordinary file"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "con.txt",
+   "content": "device\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step's file name must be one the folders store as an ordinary file"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "dir/COM1.log",
+   "content": "device\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step's file name must be one the folders store as an ordinary file"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "report.txt:notes",
+   "content": "stream\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step's file name must be one the folders store as an ordinary file"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "a<b.txt",
+   "content": "bad\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step's file name must be one the folders store as an ordinary file"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "trail.",
+   "content": "bad\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step's file name must be one the folders store as an ordinary file"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "trail /x.txt",
+   "content": "bad\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step's file name must be one the folders store as an ordinary file"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "tab\tname.txt",
+   "content": "bad\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step's file name must be one the folders store as an ordinary file"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt",
+   "content": "long\n",
+   "result": {
+    "ok": false,
+    "error": "a saved step's file name must be one the folders store as an ordinary file"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": "ünïcode/名前.txt",
+   "content": "unicode\n",
+   "result": {
+    "ok": true,
+    "output": "ünïcode/名前.txt"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/conversation/ünïcode",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/ünïcode/名前.txt",
+     "kind": "file",
+     "text": "unicode\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "file",
+   "path": ".hidden/file.txt",
+   "content": "hidden\n",
+   "result": {
+    "ok": true,
+    "output": ".hidden/file.txt"
+   },
+   "tree": [
+    {
+     "path": "<DATA>/conversation",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/.hidden",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/.hidden/file.txt",
+     "kind": "file",
+     "text": "hidden\n"
+    },
+    {
+     "path": "<DATA>/conversation/absolute-inside.txt",
+     "kind": "file",
+     "text": "absolute inside\n"
+    },
+    {
+     "path": "<DATA>/conversation/dot.txt",
+     "kind": "file",
+     "text": "dot\n"
+    },
+    {
+     "path": "<DATA>/conversation/existing",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/existing/up",
+     "kind": "link",
+     "target": "../outside"
+    },
+    {
+     "path": "<DATA>/conversation/flat.txt",
+     "kind": "file",
+     "text": "flat\n"
+    },
+    {
+     "path": "<DATA>/conversation/link-dir",
+     "kind": "link",
+     "target": "<DATA>/outside"
+    },
+    {
+     "path": "<DATA>/conversation/link-file.txt",
+     "kind": "link",
+     "target": "<DATA>/outside/secret.txt"
+    },
+    {
+     "path": "<DATA>/conversation/old.txt",
+     "kind": "file",
+     "text": "new\n"
+    },
+    {
+     "path": "<DATA>/conversation/report.txt",
+     "kind": "file",
+     "text": "a report\n"
+    },
+    {
+     "path": "<DATA>/conversation/sub",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/sub/dir/notes.md",
+     "kind": "file",
+     "text": "nested\n"
+    },
+    {
+     "path": "<DATA>/conversation/ünïcode",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/conversation/ünïcode/名前.txt",
+     "kind": "file",
+     "text": "unicode\n"
+    },
+    {
+     "path": "<DATA>/outside",
+     "kind": "dir"
+    },
+    {
+     "path": "<DATA>/outside/secret.txt",
+     "kind": "file",
+     "text": "outside\n"
+    }
+   ]
+  },
+  {
+   "op": "browser",
+   "where": "bot",
+   "answer": {
+    "ok": true,
+    "body": {
+     "jsonrpc": "2.0",
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "Opened"
+       },
+       {
+        "type": "image"
+       },
+       {
+        "type": "text",
+        "text": "Example"
+       }
+      ]
+     }
+    }
+   },
+   "calls": [
+    {
+     "kind": "browser",
+     "path": "/api/internal/browser/mcp",
+     "body": {
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+       "name": "agent_browser_open",
+       "arguments": {
+        "url": "https://example.com/page?q=1"
+       }
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "output": "Opened\nExample"
+   }
+  },
+  {
+   "op": "browser",
+   "where": "bot",
+   "answer": {
+    "ok": true,
+    "body": {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "blocked site"
+       }
+      ]
+     }
+    }
+   },
+   "calls": [
+    {
+     "kind": "browser",
+     "path": "/api/internal/browser/mcp",
+     "body": {
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+       "name": "agent_browser_open",
+       "arguments": {
+        "url": "https://example.com/page?q=1"
+       }
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "blocked site"
+   }
+  },
+  {
+   "op": "browser",
+   "where": "bot",
+   "answer": {
+    "ok": true,
+    "body": {
+     "result": {
+      "isError": true,
+      "content": []
+     }
+    }
+   },
+   "calls": [
+    {
+     "kind": "browser",
+     "path": "/api/internal/browser/mcp",
+     "body": {
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+       "name": "agent_browser_open",
+       "arguments": {
+        "url": "https://example.com/page?q=1"
+       }
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "the call failed"
+   }
+  },
+  {
+   "op": "browser",
+   "where": "bot",
+   "answer": {
+    "ok": true,
+    "body": {
+     "error": {
+      "message": "no browser session"
+     }
+    }
+   },
+   "calls": [
+    {
+     "kind": "browser",
+     "path": "/api/internal/browser/mcp",
+     "body": {
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+       "name": "agent_browser_open",
+       "arguments": {
+        "url": "https://example.com/page?q=1"
+       }
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "no browser session"
+   }
+  },
+  {
+   "op": "browser",
+   "where": "bot",
+   "answer": {
+    "ok": true,
+    "body": {
+     "error": {
+      "code": 1
+     }
+    }
+   },
+   "calls": [
+    {
+     "kind": "browser",
+     "path": "/api/internal/browser/mcp",
+     "body": {
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+       "name": "agent_browser_open",
+       "arguments": {
+        "url": "https://example.com/page?q=1"
+       }
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "output": ""
+   }
+  },
+  {
+   "op": "browser",
+   "where": "bot",
+   "answer": {
+    "ok": true,
+    "body": {}
+   },
+   "calls": [
+    {
+     "kind": "browser",
+     "path": "/api/internal/browser/mcp",
+     "body": {
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+       "name": "agent_browser_open",
+       "arguments": {
+        "url": "https://example.com/page?q=1"
+       }
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "output": ""
+   }
+  },
+  {
+   "op": "browser",
+   "where": "bot",
+   "answer": {
+    "ok": false,
+    "status": 403,
+    "body": {
+     "error": "browser is not enabled for this turn"
+    }
+   },
+   "calls": [
+    {
+     "kind": "browser",
+     "path": "/api/internal/browser/mcp",
+     "body": {
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+       "name": "agent_browser_open",
+       "arguments": {
+        "url": "https://example.com/page?q=1"
+       }
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "browser is not enabled for this turn"
+   }
+  },
+  {
+   "op": "browser",
+   "where": "bot",
+   "answer": {
+    "ok": false,
+    "status": 500,
+    "body": {}
+   },
+   "calls": [
+    {
+     "kind": "browser",
+     "path": "/api/internal/browser/mcp",
+     "body": {
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+       "name": "agent_browser_open",
+       "arguments": {
+        "url": "https://example.com/page?q=1"
+       }
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "the browser isn't available"
+   }
+  },
+  {
+   "op": "browser",
+   "where": "bot",
+   "answer": {
+    "ok": false,
+    "status": 500,
+    "body": {
+     "error": 7
+    }
+   },
+   "calls": [
+    {
+     "kind": "browser",
+     "path": "/api/internal/browser/mcp",
+     "body": {
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+       "name": "agent_browser_open",
+       "arguments": {
+        "url": "https://example.com/page?q=1"
+       }
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "7"
+   }
+  },
+  {
+   "op": "browser",
+   "where": "bot",
+   "answer": {
+    "ok": false,
+    "status": 500,
+    "body": {
+     "error": {
+      "nested": true
+     }
+    }
+   },
+   "calls": [
+    {
+     "kind": "browser",
+     "path": "/api/internal/browser/mcp",
+     "body": {
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+       "name": "agent_browser_open",
+       "arguments": {
+        "url": "https://example.com/page?q=1"
+       }
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "[object Object]"
+   }
+  },
+  {
+   "op": "browser",
+   "where": "vm",
+   "answer": {
+    "ok": true,
+    "body": {
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "opened on the cloud computer"
+       }
+      ]
+     }
+    }
+   },
+   "calls": [
+    {
+     "kind": "computer",
+     "path": "/api/internal/computer/mcp",
+     "body": {
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+       "name": "open_url",
+       "arguments": {
+        "url": "https://example.com/page?q=1"
+       }
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "output": "opened on the cloud computer"
+   }
+  },
+  {
+   "op": "browser",
+   "where": "vm",
+   "answer": {
+    "ok": false,
+    "status": 409,
+    "body": {}
+   },
+   "calls": [
+    {
+     "kind": "computer",
+     "path": "/api/internal/computer/mcp",
+     "body": {
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+       "name": "open_url",
+       "arguments": {
+        "url": "https://example.com/page?q=1"
+       }
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "the cloud computer isn't available"
+   }
+  },
+  {
+   "op": "browser",
+   "where": "vm",
+   "answer": {
+    "ok": false,
+    "status": 409,
+    "body": {
+     "error": "no cloud computer"
+    }
+   },
+   "calls": [
+    {
+     "kind": "computer",
+     "path": "/api/internal/computer/mcp",
+     "body": {
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+       "name": "open_url",
+       "arguments": {
+        "url": "https://example.com/page?q=1"
+       }
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "no cloud computer"
+   }
+  }
+ ]
+}

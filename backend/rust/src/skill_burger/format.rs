@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde_json::{Map, Value};
 
-use crate::data::js_len;
+use crate::data::{js_len, js_slice};
 
 pub const WORKFLOW_FILE: &str = "workflow.json";
 pub const WORKFLOW_TAG: &str = "workflow";
@@ -347,24 +347,36 @@ fn computer_action(value: &Value) -> Checked {
     Some(Value::Object(out))
 }
 
-/// `computerActionProblem`: whether an action can be found again in its place.
-fn computer_action_problem(action: &Map<String, Value>, on: &str) -> bool {
+/// `computerActionProblem`: why an action can't be found again in its place.
+pub(crate) fn computer_action_problem(action: &Map<String, Value>, on: &str) -> Option<String> {
     let tool = action["tool"].as_str().unwrap_or_default();
     let has = |key: &str| action.contains_key(key);
+    let truthy = |key: &str| {
+        action.get(key).is_some_and(|value| {
+            !value.is_null()
+                && value != &Value::Bool(false)
+                && value != &Value::String(String::new())
+        })
+    };
     let pointer = ["click", "double_click", "right_click", "scroll", "drag"].contains(&tool);
     if ["type_text", "set_value"].contains(&tool) && !has("text") {
-        return true;
+        return Some(format!("{tool} needs text"));
     }
-    if (tool == "press_key" && !has("key"))
-        || (tool == "hotkey" && !has("keys"))
-        || (tool == "drag" && (!has("point") || !has("to")))
-        || (tool == "scroll" && !has("direction"))
-    {
-        return true;
+    if tool == "press_key" && !truthy("key") {
+        return Some("press_key needs a key".into());
+    }
+    if tool == "hotkey" && !has("keys") {
+        return Some("hotkey needs keys".into());
+    }
+    if tool == "drag" && (!has("point") || !has("to")) {
+        return Some("drag needs a start and an end".into());
+    }
+    if tool == "scroll" && !has("direction") {
+        return Some("scroll needs a direction".into());
     }
     if on == "cloud" {
         if has("app") || has("window") || has("element") || has("menuPath") {
-            return true;
+            return Some("a cloud computer action has only a point on the screen".into());
         }
         if [
             "set_value",
@@ -375,19 +387,27 @@ fn computer_action_problem(action: &Map<String, Value>, on: &str) -> bool {
         ]
         .contains(&tool)
         {
-            return true;
+            return Some(format!("the cloud computer has no {tool}"));
         }
-        return pointer && (!has("point") || !has("screen"));
+        if pointer && (!has("point") || !has("screen")) {
+            return Some(format!("{tool} needs a point and the screen's size"));
+        }
+        return None;
     }
-    let app = &action.get("app");
-    if !app.is_some_and(|app| app.get("bundleId").is_some() || app.get("name").is_some()) {
-        return true;
+    let app = action.get("app");
+    let named = |key: &str| {
+        app.and_then(|app| app.get(key))
+            .and_then(Value::as_str)
+            .is_some_and(|text| !text.is_empty())
+    };
+    if !named("bundleId") && !named("name") {
+        return Some("the action does not name its app".into());
     }
     if tool == "invoke_menu" && (!has("menuPath") || !has("window")) {
-        return true;
+        return Some("invoke_menu needs its window and menu path".into());
     }
     if has("element") && !has("window") {
-        return true;
+        return Some("an element needs its window".into());
     }
     let sized = action.get("window").is_some_and(|window| {
         window
@@ -400,12 +420,15 @@ fn computer_action_problem(action: &Map<String, Value>, on: &str) -> bool {
                 .is_some_and(|h| h != 0.0)
     });
     if has("point") && !sized {
-        return true;
+        return Some("a point needs its window's size".into());
     }
     if pointer && !has("element") && !has("point") {
-        return true;
+        return Some(format!("{tool} needs an element or a point"));
     }
-    ["press_key", "hotkey"].contains(&tool) && !has("element") && !has("window")
+    if ["press_key", "hotkey"].contains(&tool) && !has("element") && !has("window") {
+        return Some("a key needs its window".into());
+    }
+    None
 }
 
 const WHERE: [&str; 5] = ["app", "browser", "bot", "vm", "yourComputer"];
@@ -611,16 +634,25 @@ pub fn case_of(step: &Value) -> Option<(String, String)> {
 
 /// `workflowSchema`: the workflow in pinned Node's key order, or None when it does not parse.
 pub fn parse_workflow(value: &Value) -> Checked {
+    check_workflow(value).ok()
+}
+
+/// The workflow's shape, before the checks across its steps.
+fn workflow_shape(value: &Value) -> Result<Map<String, Value>, String> {
+    let invalid = || "Invalid input".to_owned();
     let object = value
         .as_object()
-        .filter(|object| only(object, &["version", "summary", "args", "steps"]))?;
+        .filter(|object| only(object, &["version", "summary", "args", "steps"]))
+        .ok_or_else(invalid)?;
     let mut out = Map::new();
     need(&mut out, object, "version", |version| {
         (version.as_f64() == Some(1.0)).then(|| version.clone())
-    })?;
+    })
+    .ok_or_else(invalid)?;
     need(&mut out, object, "summary", |summary| {
         text_between(summary, 1, 160)
-    })?;
+    })
+    .ok_or_else(invalid)?;
     need(&mut out, object, "args", |args| {
         let args = args.as_object()?;
         let mut kept = Map::new();
@@ -637,23 +669,40 @@ pub fn parse_workflow(value: &Value) -> Checked {
             kept.insert(name.clone(), Value::Object(one));
         }
         Some(Value::Object(kept))
-    })?;
-    need(&mut out, object, "steps", |steps| {
-        let steps = steps
-            .as_array()
-            .filter(|steps| (1..=MAX_STEPS).contains(&steps.len()))?;
-        steps
-            .iter()
-            .map(step)
-            .collect::<Option<Vec<_>>>()
-            .map(Value::Array)
-    })?;
-    let steps = out["steps"].as_array()?.clone();
+    })
+    .ok_or_else(invalid)?;
+    let steps = object
+        .get("steps")
+        .and_then(Value::as_array)
+        .ok_or_else(invalid)?;
+    if steps.is_empty() {
+        return Err("Too small: expected array to have >=1 items".into());
+    }
+    if steps.len() > MAX_STEPS {
+        return Err(format!(
+            "Too big: expected array to have <={MAX_STEPS} items"
+        ));
+    }
+    let steps: Vec<Value> = steps
+        .iter()
+        .map(step)
+        .collect::<Option<Vec<_>>>()
+        .ok_or_else(invalid)?;
+    out.insert("steps".into(), Value::Array(steps));
+    Ok(out)
+}
+
+/// `workflowSchema.safeParse`: the workflow in pinned Node's key order, or its issues' messages joined, as the edit
+/// routes report them.
+pub fn check_workflow(value: &Value) -> Result<Value, String> {
+    let out = workflow_shape(value)?;
+    let steps = out["steps"].as_array().cloned().unwrap_or_default();
+    let mut issues: Vec<String> = Vec::new();
     let mut seen: Vec<&Value> = Vec::new();
     for step in &steps {
-        let id = step["id"].as_str()?;
+        let id = step["id"].as_str().unwrap_or_default();
         if seen.iter().any(|other| other["id"] == id) {
-            return None;
+            issues.push(format!("step id {id} is used twice"));
         }
         if step["kind"] == "decide"
             && step
@@ -662,33 +711,442 @@ pub fn parse_workflow(value: &Value) -> Checked {
                 .is_none_or(Vec::is_empty)
             && step.get("prompt").is_none()
         {
-            return None;
+            issues.push(format!("decide step {id} needs rules or a prompt"));
         }
         if step["kind"] == "computer" {
             let on = step["on"].as_str().unwrap_or_default();
-            if step["actions"].as_array()?.iter().any(|action| {
-                action
+            for action in step["actions"].as_array().into_iter().flatten() {
+                if let Some(problem) = action
                     .as_object()
-                    .is_none_or(|action| computer_action_problem(action, on))
-            }) {
-                return None;
+                    .and_then(|action| computer_action_problem(action, on))
+                {
+                    issues.push(format!("computer step {id}: {problem}"));
+                }
             }
         }
         if let Some((decide, case)) = case_of(step) {
-            let earlier = seen
+            match seen
                 .iter()
                 .rev()
-                .find(|other| other["id"] == decide.as_str())?;
-            if earlier["kind"] != "decide"
-                || !earlier["cases"]
-                    .as_array()?
-                    .iter()
-                    .any(|one| one == case.as_str())
+                .find(|other| other["id"] == decide.as_str())
             {
-                return None;
+                Some(earlier) if earlier["kind"] == "decide" => {
+                    if !earlier["cases"]
+                        .as_array()
+                        .is_some_and(|cases| cases.iter().any(|one| one == case.as_str()))
+                    {
+                        issues.push(format!(
+                            "step {id} follows case \"{case}\", which {decide} doesn't have"
+                        ));
+                    }
+                }
+                _ => issues.push(format!(
+                    "step {id} follows a case of {decide}, which is no earlier decide step"
+                )),
             }
         }
         seen.push(step);
     }
-    Some(Value::Object(out))
+    if issues.is_empty() {
+        Ok(Value::Object(out))
+    } else {
+        Err(issues.join("; "))
+    }
+}
+
+/// `workflowStepSchema.safeParse` for one step: the step in the schema's key order.
+pub fn parse_step(value: &Value) -> Checked {
+    step(value)
+}
+
+const PLACE_WORDS: [(&str, &str); 3] = [
+    ("vm", "on the cloud computer"),
+    ("yourComputer", "on the person's own computer"),
+    ("browser", "in the browser"),
+];
+
+fn computer_place(on: &str) -> &'static str {
+    match on {
+        "yourComputer" => "on the person's own computer",
+        "localVm" => "on the Local VM",
+        _ => "on the cloud computer",
+    }
+}
+
+/// `teammateNames`: "Kiwi (accessibility tester), Rio and Miso".
+pub fn teammate_names(tasks: &[Value], roles: bool) -> String {
+    let mut bots: Vec<&Value> = Vec::new();
+    for task in tasks {
+        let bot = &task["bot"];
+        match bots.iter().position(|seen| seen["name"] == bot["name"]) {
+            Some(at) => bots[at] = bot,
+            None => bots.push(bot),
+        }
+    }
+    let names: Vec<String> = bots
+        .iter()
+        .map(|bot| {
+            let name = bot["name"].as_str().unwrap_or_default();
+            match bot["role"]
+                .as_str()
+                .filter(|role| roles && !role.is_empty())
+            {
+                Some(role) => format!("{name} ({role})"),
+                None => name.to_owned(),
+            }
+        })
+        .collect();
+    match names.len() {
+        0 => String::new(),
+        1 => names[0].clone(),
+        n => format!("{} and {}", names[..n - 1].join(", "), names[n - 1]),
+    }
+}
+
+fn args_used(step: &Value, args: &Map<String, Value>) -> String {
+    let text = step.to_string();
+    let used: Vec<String> = args
+        .iter()
+        .filter(|(name, _)| text.contains(&format!("\"$arg\":\"{name}\"")))
+        .map(|(name, arg)| match arg.get("default") {
+            Some(default) => format!("{name}, default {default}"),
+            None => name.clone(),
+        })
+        .collect();
+    if used.is_empty() {
+        String::new()
+    } else {
+        format!(" ({})", used.join("; "))
+    }
+}
+
+/// `textLine`: a text's words with each gap named.
+pub fn text_line(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        Value::Array(parts) => parts
+            .iter()
+            .map(|part| match part {
+                Value::String(text) => text.clone(),
+                other => match other.get("$arg").and_then(Value::as_str) {
+                    Some(arg) => format!("{{{arg}}}"),
+                    None => format!("{{{}}}", other["$step"].as_str().unwrap_or_default()),
+                },
+            })
+            .collect(),
+        _ => String::new(),
+    }
+}
+
+fn spaced(text: &str) -> String {
+    let mut out = String::new();
+    let mut gap = false;
+    for c in text.chars() {
+        if crate::js_data::is_whitespace(c) {
+            gap = true;
+        } else {
+            if gap {
+                out.push(' ');
+                gap = false;
+            }
+            out.push(c);
+        }
+    }
+    if gap {
+        out.push(' ');
+    }
+    out
+}
+
+fn step_line(step: &Value, args: &Map<String, Value>) -> String {
+    let kind = step["kind"].as_str().unwrap_or_default();
+    let label = step["label"].as_str().unwrap_or_default();
+    let fork = case_of(step)
+        .map(|(decide, case)| format!("[only when {decide} is \"{case}\"] "))
+        .unwrap_or_default();
+    if kind == "delegate" {
+        let tasks = step["tasks"].as_array().cloned().unwrap_or_default();
+        let mut done: Vec<String> = Vec::new();
+        for task in &tasks {
+            if let Some(when) = task["doneWhen"].as_str().filter(|when| !when.is_empty())
+                && !done.iter().any(|seen| seen == when)
+            {
+                done.push(when.to_owned());
+            }
+        }
+        let mut lines = vec![format!(
+            "Teammates: {} each get their part at once (coordinate_bots); wait for every reply{}",
+            teammate_names(&tasks, true),
+            args_used(step, args)
+        )];
+        for task in &tasks {
+            lines.push(format!(
+                "   - {}: {}",
+                task["bot"]["name"].as_str().unwrap_or_default(),
+                js_slice(&spaced(&text_line(&task["message"])), 300)
+            ));
+        }
+        if !done.is_empty() {
+            lines.push(format!("   Done when: {}", done.join(" / ")));
+        }
+        if let Some(review) = step.get("review").filter(|review| review.is_object()) {
+            let rounds = review["rounds"].as_i64().unwrap_or(1);
+            let example = review["example"]
+                .as_str()
+                .filter(|example| !example.is_empty())
+                .map(|example| format!("; last time: {}", js_slice(&spaced(example), 200)))
+                .unwrap_or_default();
+            lines.push(format!(
+                "   A reply that falls short goes back, up to {rounds} more round{}{example}",
+                if rounds > 1 { "s" } else { "" }
+            ));
+        }
+        return lines.join("\n");
+    }
+    if kind == "decide" {
+        let cases = step["cases"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|one| format!("\"{}\"", one.as_str().unwrap_or_default()))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let judgement = if step
+            .get("prompt")
+            .is_some_and(|prompt| prompt.as_str().is_some_and(|prompt| !prompt.is_empty()))
+        {
+            " (your judgement)"
+        } else {
+            ""
+        };
+        return format!("Decide: {label} ({cases}){judgement}");
+    }
+    if kind == "computer" {
+        let on = step["on"].as_str().unwrap_or_default();
+        let mut lines = vec![format!(
+            "{fork}Computer {}: {label}{}",
+            computer_place(on),
+            args_used(step, args)
+        )];
+        for action in step["actions"].as_array().into_iter().flatten() {
+            lines.push(format!(
+                "   - {}",
+                crate::skill_burger::runner::action_line(action, on)
+            ));
+        }
+        lines.push("   Find each target again before acting (app, window by title, then the element by its role, label and path); if one isn't there, look at the screen and do the rest yourself.".into());
+        return lines.join("\n");
+    }
+    let place_name = match kind {
+        "app" => crate::skill_burger::runner::app_label(step["app"].as_str().unwrap_or_default()),
+        "ai" => "AI".into(),
+        "shell" => "Command".into(),
+        "file" => "File".into(),
+        _ => "Browser".into(),
+    };
+    let text = step.to_string();
+    let run = step["run"].as_str().unwrap_or_default();
+    let detail: Vec<String> = args
+        .iter()
+        .filter(|(name, _)| {
+            text.contains(&format!("\"$arg\":\"{name}\""))
+                || (kind == "shell" && run.contains(&format!("OMB_ARG_{}", name.to_uppercase())))
+        })
+        .map(|(name, arg)| {
+            let shown = arg["label"].as_str().unwrap_or(name);
+            match arg.get("default") {
+                Some(default) => format!("{shown}: {name}, default {default}"),
+                None => format!("{shown}: {name}"),
+            }
+        })
+        .collect();
+    let what = match kind {
+        "shell" => format!(
+            " `{}`",
+            js_slice(run.split('\n').next().unwrap_or_default(), 120)
+        ),
+        "app" => format!(" ({})", step["tool"].as_str().unwrap_or_default()),
+        _ => String::new(),
+    };
+    let place = step["where"]
+        .as_str()
+        .and_then(|place| PLACE_WORDS.iter().find(|(key, _)| *key == place))
+        .filter(|(key, _)| !(kind == "browser" && *key == "browser"))
+        .map(|(_, words)| format!(" {words}"))
+        .unwrap_or_default();
+    let done = step["check"]["says"]
+        .as_str()
+        .map(|says| format!(" (done when: {})", js_slice(&spaced(says), 200)))
+        .unwrap_or_default();
+    let detail = if detail.is_empty() {
+        String::new()
+    } else {
+        format!(" ({})", detail.join("; "))
+    };
+    let judgement = if kind == "ai" {
+        " (your judgement)"
+    } else {
+        ""
+    };
+    format!("{fork}{place_name}{place}: {label}{what}{detail}{judgement}{done}")
+}
+
+/// `renderWorkflowSkillMd`: SKILL.md for a saved burger, the steps in words.
+pub fn render_skill_md(name: &str, workflow: &Value) -> String {
+    let summary = workflow["summary"].as_str().unwrap_or_default();
+    let title = summary.trim_end_matches(['.', '!', '?']);
+    let args = workflow["args"].as_object().cloned().unwrap_or_default();
+    let scalar = Value::String(crate::js_data::trim(&spaced(summary)).to_owned()).to_string();
+    let mut lines = vec![
+        "---".to_owned(),
+        format!("name: {name}"),
+        format!("description: {scalar}"),
+        format!("tags: {WORKFLOW_TAG}"),
+        "---".to_owned(),
+        String::new(),
+        format!("# {title}"),
+        String::new(),
+        format!(
+            "A workflow saved from a run in chat. Run it with the run_workflow tool (name \"{name}\"), putting values from the request in its args. Where that tool isn't available, do these steps in order with the values in {WORKFLOW_FILE} beside this file; a step marked as your judgement is yours to do well, the rest repeat exactly."
+        ),
+        String::new(),
+    ];
+    for (index, step) in workflow["steps"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        lines.push(format!("{}. {}", index + 1, step_line(step, &args)));
+    }
+    lines.push(String::new());
+    lines.join("\n")
+}
+
+const STEP_KINDS: &str = "Invalid discriminator value. Expected 'shell' | 'app' | 'browser' | 'file' | 'ai' | 'delegate' | 'computer' | 'decide'";
+
+/// The zod type name of a value, as its messages say it.
+pub fn zod_type(value: Option<&Value>) -> &'static str {
+    match value {
+        None => "undefined",
+        Some(Value::Null) => "null",
+        Some(Value::Bool(_)) => "boolean",
+        Some(Value::Number(_)) => "number",
+        Some(Value::String(_)) => "string",
+        Some(Value::Array(_)) => "array",
+        Some(Value::Object(_)) => "object",
+    }
+}
+
+/// zod's message for a string field that is missing, of another type, or of the wrong length.
+pub fn zod_string_issue(value: Option<&Value>, min: usize, max: usize) -> Option<String> {
+    match value {
+        Some(Value::String(text)) => {
+            let length = js_len(text);
+            if length < min {
+                Some(format!(
+                    "Too small: expected string to have >={min} characters"
+                ))
+            } else if length > max {
+                Some(format!(
+                    "Too big: expected string to have <={max} characters"
+                ))
+            } else {
+                None
+            }
+        }
+        other => Some(format!(
+            "Invalid input: expected string, received {}",
+            zod_type(other)
+        )),
+    }
+}
+
+/// zod's message for keys an object does not take.
+pub fn zod_unknown_keys(object: &Map<String, Value>, known: &[&str]) -> Option<String> {
+    let unknown: Vec<String> = object
+        .keys()
+        .filter(|key| !known.contains(&key.as_str()))
+        .map(|key| Value::String(key.clone()).to_string())
+        .collect();
+    match unknown.len() {
+        0 => None,
+        1 => Some(format!("Unrecognized key: {}", unknown[0])),
+        _ => Some(format!("Unrecognized keys: {}", unknown.join(", "))),
+    }
+}
+
+/// The message of the first issue `workflowStepSchema` finds in `value`, for one it refuses.
+pub fn step_issue(value: &Value) -> String {
+    let Some(object) = value.as_object() else {
+        return STEP_KINDS.into();
+    };
+    let kind = object
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let (required, own): (&[(&str, &str)], &[&str]) = match kind {
+        "shell" => (&[("run", "string")], &["run", "cwd", "stdin"]),
+        "app" => (
+            &[("app", "string"), ("tool", "string"), ("args", "object")],
+            &["app", "tool", "args", "account"],
+        ),
+        "browser" => (&[("action", "open"), ("url", "union")], &["action", "url"]),
+        "file" => (
+            &[("path", "string"), ("content", "union")],
+            &["path", "content"],
+        ),
+        "ai" => (
+            &[("deterministic", "false"), ("prompt", "string")],
+            &["deterministic", "prompt", "input", "example"],
+        ),
+        "delegate" => (&[("tasks", "array")], &["tasks", "consult", "review"]),
+        "computer" => (&[("on", "on"), ("actions", "array")], &["on", "actions"]),
+        "decide" => (
+            &[("cases", "array")],
+            &["cases", "rules", "otherwise", "prompt", "input"],
+        ),
+        _ => return STEP_KINDS.into(),
+    };
+    if let Some(issue) = zod_string_issue(object.get("label"), 1, 120) {
+        return issue;
+    }
+    for (key, expected) in required {
+        let value = object.get(*key);
+        let issue = match *expected {
+            "string" => zod_string_issue(value, 1, usize::MAX).filter(|_| {
+                !value.is_some_and(Value::is_string)
+                    || value.and_then(Value::as_str).is_some_and(str::is_empty)
+            }),
+            "object" => (!value.is_some_and(Value::is_object)).then(|| {
+                format!(
+                    "Invalid input: expected record, received {}",
+                    zod_type(value)
+                )
+            }),
+            "array" => (!value.is_some_and(Value::is_array)).then(|| {
+                format!(
+                    "Invalid input: expected array, received {}",
+                    zod_type(value)
+                )
+            }),
+            "open" => (value.and_then(Value::as_str) != Some("open"))
+                .then(|| "Invalid input: expected \"open\"".to_owned()),
+            "false" => (value != Some(&Value::Bool(false)))
+                .then(|| "Invalid input: expected false".to_owned()),
+            "on" => (!value
+                .and_then(Value::as_str)
+                .is_some_and(|on| ["yourComputer", "localVm", "cloud"].contains(&on)))
+            .then(|| {
+                "Invalid option: expected one of \"yourComputer\"|\"localVm\"|\"cloud\"".to_owned()
+            }),
+            _ => value.is_none().then(|| "Invalid input".to_owned()),
+        };
+        if let Some(issue) = issue {
+            return issue;
+        }
+    }
+    let mut known = vec!["id", "label", "when", "timeoutMs", "check", "where", "kind"];
+    known.extend_from_slice(own);
+    zod_unknown_keys(object, &known).unwrap_or_else(|| "Invalid input".into())
 }

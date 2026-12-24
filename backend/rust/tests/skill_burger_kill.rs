@@ -62,6 +62,10 @@ impl BurgerTurn for Turn {
     fn publish(&self, event: Value) {
         self.1.lock().unwrap().push(event);
     }
+
+    fn may_edit_burgers(&self) -> bool {
+        true
+    }
 }
 
 fn now() -> i64 {
