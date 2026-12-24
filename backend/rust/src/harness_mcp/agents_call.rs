@@ -42,6 +42,7 @@ pub fn call(
             | "coordinate_bots"
             | "assignment_status"
             | "memory_log"
+            | "memory_update"
     ) {
         return None;
     }
@@ -69,6 +70,7 @@ pub fn call(
             "coordinate_bots" => coordinate(&arguments, env).await,
             "assignment_status" => status(&arguments, env).await,
             "memory_log" => memory_log(&arguments, env).await,
+            "memory_update" => memory_update(&arguments, env).await,
             "list_rooms" => list_rooms(env).await.map(|text| (text, false)),
             _ => list_bots(env).await.map(|text| (text, false)),
         };
@@ -738,6 +740,221 @@ async fn bounded(text: &str, env: &dyn Fn(&str) -> Option<String>) -> String {
             "{shown}\n\n[Large tool result: showing the first {units} characters. The remaining output could not be saved. The original operation was not retried. Do not repeat an action just to retrieve its output.]"
         ),
     }
+}
+
+fn to_value(json: &Json) -> Value {
+    serde_json::to_value(json).unwrap_or(Value::Null)
+}
+
+fn strings(value: Option<&Value>) -> Vec<String> {
+    value
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+const MOVED_ENTRIES_SHOWN: usize = 5;
+const FORGOTTEN_SHOWN: usize = 8;
+
+fn first_few(lines: &[String]) -> String {
+    let shown: Vec<&str> = lines
+        .iter()
+        .take(MOVED_ENTRIES_SHOWN)
+        .map(|text| text.split('\n').next().unwrap_or_default())
+        .collect();
+    let more = if lines.len() > shown.len() {
+        format!("\n…and {} more", lines.len() - shown.len())
+    } else {
+        String::new()
+    };
+    format!("{}{more}", shown.join("\n"))
+}
+
+/// `memorySavedText` and `memoryMovedText`.
+fn memory_saved_text(answer: &Value) -> String {
+    let thread = answer.get("scope").and_then(Value::as_str) == Some("thread");
+    let entry = answer
+        .get("entry")
+        .and_then(Value::as_str)
+        .filter(|entry| !entry.is_empty())
+        .map_or_else(String::new, |entry| format!(" Entry: {entry}"));
+    let truncated = answer
+        .get("truncated")
+        .is_some_and(|value| value.as_bool() == Some(true));
+    let full = match (truncated, thread) {
+        (false, _) => "",
+        (true, true) => {
+            "\nSaved, but this conversation's notes are longer than what loads each turn, so the newest do not load. Remove notes it no longer needs with memory_update remove."
+        }
+        (true, false) => {
+            "\nSaved, but the lines that never move out of MEMORY.md (hand-written ones, health and safety facts) fill what loads each session, so the newest entries do not load. Tell the person their saved notes are full, and that they can remove ones they no longer need under What it remembers in your panel."
+        }
+    };
+    let lead = if thread {
+        "Saved to this conversation's notes, which load only here."
+    } else {
+        "Memory updated."
+    };
+    let moved = strings(answer.get("moved"));
+    let undated = strings(answer.get("undated"));
+    let moved_note = if moved.is_empty() {
+        String::new()
+    } else {
+        let count = if moved.len() == 1 {
+            "1 older entry".to_owned()
+        } else {
+            format!("{} older entries", moved.len())
+        };
+        format!(
+            "\nTo stay within what loads each session, moved {count} to your archive (session_search finds them):\n{}",
+            first_few(&moved)
+        )
+    };
+    let undated_note = if undated.is_empty() {
+        String::new()
+    } else {
+        let (have, them) = if undated.len() == 1 {
+            ("1 line has".to_owned(), "it")
+        } else {
+            (format!("{} lines have", undated.len()), "them")
+        };
+        format!(
+            "\n{have} no date, so the size rule never moves {them} and dated entries go first, even new ones:\n{}\nTo let one move like the rest, remove it and append it again (that dates it), or just remove it if it no longer holds.",
+            first_few(&undated)
+        )
+    };
+    let unstruck = answer.get("unstruck").and_then(Value::as_str).map_or_else(String::new, |line| {
+        format!("\nThe new value is saved, but the old entry in memory/archive.md changed before it could be struck through, so it still reads as current:\n{line}\nSupersede it again with its current text.")
+    });
+    format!("{lead}{entry}{full}{moved_note}{undated_note}{unstruck}")
+}
+
+/// `forgetText`.
+fn forget_text(passage: &str, answer: &Value) -> String {
+    let notes = strings(answer.get("forgotten"));
+    let about_me = strings(answer.get("aboutMe"));
+    let quoted = serde_json::to_string(passage).unwrap_or_default();
+    if notes.is_empty() && about_me.is_empty() {
+        return format!(
+            "Nothing saved mentions {quoted}: not in your notes, not in About me. Try other words for it once; if nothing matches, tell the person it was not saved. Team memory is not in your notes: remove a team entry with propose_team_memory action=forget."
+        );
+    }
+    let mut facts: Vec<String> = Vec::new();
+    for fact in notes.into_iter().chain(about_me.iter().cloned()) {
+        if !facts.contains(&fact) {
+            facts.push(fact);
+        }
+    }
+    let shown: Vec<String> = facts
+        .iter()
+        .take(FORGOTTEN_SHOWN)
+        .map(|fact| serde_json::to_string(fact).unwrap_or_default())
+        .collect();
+    let more = if facts.len() > FORGOTTEN_SHOWN {
+        format!(" and {} more", facts.len() - FORGOTTEN_SHOWN)
+    } else {
+        String::new()
+    };
+    let about = if about_me.is_empty() {
+        ""
+    } else {
+        ", About me included, which all their bots read"
+    };
+    format!(
+        "Forgotten everywhere it was saved{about}: {}{more}. Confirm to the person in one plain line what you forgot.",
+        shown.join(", ")
+    )
+}
+
+/// `memory_update`: one fact saved, changed, struck through or forgotten.
+async fn memory_update(
+    arguments: &Json,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Result<(String, bool), String> {
+    let args = to_value(arguments);
+    let action = args.get("action").and_then(Value::as_str).unwrap_or("");
+    let filled = |key: &str| {
+        args.get(key)
+            .and_then(Value::as_str)
+            .is_some_and(|text| !trim(text).is_empty())
+    };
+    let passage_only = action == "remove" || action == "forget";
+    if ![
+        "append",
+        "replace",
+        "remove",
+        "supersede",
+        "forget",
+        "prefer",
+    ]
+    .contains(&action)
+        || (!passage_only && !filled("text"))
+        || (action != "append" && action != "prefer" && !filled("old_text"))
+    {
+        return Ok(("Use memory_update action=append with text, replace or supersede with text and old_text, remove with old_text, forget with old_text naming what to forget, or prefer with text: one standing preference of the person.".to_owned(), true));
+    }
+    if action == "append" && args.get("old_text").is_some() {
+        return Ok(("memory_update was not run: old_text is not used with append. Leave it out to add a new note, or use replace or supersede to change the passage it names.".to_owned(), true));
+    }
+    let mut body = serde_json::Map::new();
+    body.insert(
+        "fromBotId".into(),
+        json!(env("OMB_BOT_ID").unwrap_or_default()),
+    );
+    body.insert(
+        "fromThreadId".into(),
+        json!(env("OMB_THREAD_ID").unwrap_or_default()),
+    );
+    body.insert("action".into(), json!(action));
+    if let Some(text) = args.get("text") {
+        body.insert("text".into(), text.clone());
+    }
+    if let Some(old) = args.get("old_text") {
+        body.insert("oldText".into(), old.clone());
+    }
+    if let Some(until) = args
+        .get("until")
+        .and_then(Value::as_str)
+        .map(trim)
+        .filter(|until| !until.is_empty())
+    {
+        body.insert("until".into(), json!(until));
+    }
+    if let Some(scope) = args
+        .get("scope")
+        .and_then(Value::as_str)
+        .filter(|scope| *scope == "thread" || *scope == "everywhere")
+    {
+        body.insert("scope".into(), json!(scope));
+    }
+    let answer = api(
+        env,
+        "POST",
+        "/api/internal/memory",
+        Some(Value::Object(body).to_string()),
+    )
+    .await?;
+    if answer.get("ok") != Some(&Value::Bool(true)) {
+        let error = answer.get("error").map_or_else(
+            || "Memory update was not confirmed.".to_owned(),
+            |error| js_string(Some(error)),
+        );
+        return Ok((error, true));
+    }
+    if action == "forget" {
+        let passage = args
+            .get("old_text")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        return Ok((forget_text(passage, &answer), false));
+    }
+    Ok((memory_saved_text(&answer), false))
 }
 
 /// `memory_log`: one line in today's log.

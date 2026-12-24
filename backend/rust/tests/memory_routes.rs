@@ -38,6 +38,12 @@ impl MemorySource for Memory {
     fn source_label(&self, _bot_id: &str, _thread_id: &str) -> String {
         "a test".into()
     }
+    fn thread_scoped(&self, _bot_id: &str, _thread_id: &str) -> bool {
+        false
+    }
+    fn owners_own_ask(&self, _bot_id: &str, _thread_id: &str) -> bool {
+        false
+    }
 }
 
 struct Fixture {

@@ -5,6 +5,7 @@
 pub mod journal;
 pub mod routes;
 pub mod store;
+pub mod update;
 
 pub use journal::MemoryJournal;
 pub use store::{MemoryFiles, StoreError};

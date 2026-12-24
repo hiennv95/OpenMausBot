@@ -46,6 +46,10 @@ pub trait MemorySource: Send + Sync {
     fn room_can_feed(&self, bot_id: &str, thread_id: &str) -> bool;
     /// `memorySourceLabel`: `room "<name>"`, `chat "<title>"` or `thread <id>`.
     fn source_label(&self, bot_id: &str, thread_id: &str) -> String;
+    /// `threadScoped`: a 1:1 conversation other than the bot's main one keeps its saves in its own notes.
+    fn thread_scoped(&self, bot_id: &str, thread_id: &str) -> bool;
+    /// The person's own words began this work, so a forget reaches their About me, which this backend does not hold.
+    fn owners_own_ask(&self, bot_id: &str, thread_id: &str) -> bool;
 }
 
 pub const OUTSIDE_STAYS_HERE: &str = "This work came in from outside, so it stays in this conversation and can't reach that one. Finish it here and say plainly what a person would need to do.";
@@ -253,6 +257,7 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
         (&Method::POST, "/api/internal/memory/log") => {
             memory_log(&harness, &capability, body).await
         }
+        (&Method::POST, "/api/internal/memory") => memory_update(&harness, &capability, body).await,
         (&Method::POST, "/api/internal/hook") => {
             hook_event(&harness, &capability, authorization, body).await
         }
@@ -347,53 +352,72 @@ fn number(value: usize) -> Json {
     Json::Number(serde_json::Number::from(value as u64))
 }
 
-/// `POST /api/internal/memory/log`, behind `createInternalMemoryRoutes`'s guards.
-async fn memory_log(harness: &Harness, capability: &Capability, body: Body) -> Response {
+/// `createInternalMemoryRoutes`'s guards, in its order, then the turn's body. A conversation driven from outside may
+/// not log; its memory_update becomes a proposal on Node, which this backend has not ported.
+async fn memory_request(
+    harness: &Harness,
+    capability: &Capability,
+    body: Body,
+    path: &str,
+) -> Result<(Arc<dyn MemorySource>, Json), Box<Response>> {
     let Some(memory) = harness.memory.clone() else {
-        return error(
+        return Err(Box::new(error(
             StatusCode::NOT_IMPLEMENTED,
-            "not ported to the Rust backend: POST /api/internal/memory/log",
-        );
+            &format!("not ported to the Rust backend: POST {path}"),
+        )));
     };
-    let (bot, thread) = (capability.bot_id.clone(), capability.thread_id.clone());
-    if !memory.memory_enabled(&bot) {
-        return error(StatusCode::FORBIDDEN, "Memory is disabled for this bot.");
+    let (bot, thread) = (&capability.bot_id, &capability.thread_id);
+    if !memory.memory_enabled(bot) {
+        return Err(Box::new(error(
+            StatusCode::FORBIDDEN,
+            "Memory is disabled for this bot.",
+        )));
     }
-    if memory.outside_driven(&thread) {
-        return error(StatusCode::FORBIDDEN, OUTSIDE_STAYS_HERE);
+    if memory.outside_driven(thread) {
+        return Err(Box::new(if path.ends_with("/log") {
+            error(StatusCode::FORBIDDEN, OUTSIDE_STAYS_HERE)
+        } else {
+            error(
+                StatusCode::NOT_IMPLEMENTED,
+                "not ported to the Rust backend: a memory proposal from a conversation driven from outside",
+            )
+        }));
     }
-    if !memory.room_can_feed(&bot, &thread) {
-        return error(
+    if !memory.room_can_feed(bot, thread) {
+        return Err(Box::new(error(
             StatusCode::FORBIDDEN,
             "This room is visible to fewer people than you are, so notes from it can't go into your memory. Keep them in the room.",
-        );
+        )));
     }
     let body = match read_body(body).await {
         Ok(body) => body,
-        Err((status, message)) => return error(status, message),
+        Err((status, message)) => return Err(Box::new(error(status, message))),
     };
     if !harness.capabilities.is_active(capability) {
-        return error(StatusCode::UNAUTHORIZED, TURN_ENDED_REFUSAL);
+        return Err(Box::new(error(
+            StatusCode::UNAUTHORIZED,
+            TURN_ENDED_REFUSAL,
+        )));
     }
     if let Some(refusal) = body_identity_refusal(&body, capability) {
-        return error(StatusCode::FORBIDDEN, refusal);
+        return Err(Box::new(error(StatusCode::FORBIDDEN, refusal)));
     }
-    let text = body.get("text").and_then(Json::as_str).map(str::to_owned);
-    let answered = tokio::task::spawn_blocking(move || {
-        let source = memory.source_label(&bot, &thread);
-        memory.files().append_log(
-            &bot,
-            text.as_deref(),
-            &source,
-            jiff::tz::TimeZone::system().to_datetime(jiff::Timestamp::now()),
-        )
-    })
-    .await;
+    Ok((memory, body))
+}
+
+fn local_now() -> jiff::civil::DateTime {
+    jiff::tz::TimeZone::system().to_datetime(jiff::Timestamp::now())
+}
+
+type MemoryAnswer = Result<serde_json::Value, crate::memory::store::Failure>;
+
+fn memory_answer(answered: Result<MemoryAnswer, tokio::task::JoinError>) -> Response {
     match answered {
         Ok(Ok(answer)) => {
-            let ok = answer["ok"] == true;
-            let status = if ok {
+            let status = if answer["ok"] == true {
                 StatusCode::OK
+            } else if answer["code"] == "conflict" {
+                StatusCode::CONFLICT
             } else {
                 StatusCode::BAD_REQUEST
             };
@@ -415,6 +439,65 @@ async fn memory_log(harness: &Harness, capability: &Capability, body: Body) -> R
         }
         Err(failed) => error(StatusCode::INTERNAL_SERVER_ERROR, &failed.to_string()),
     }
+}
+
+/// `POST /api/internal/memory`: memory_update from the bot's turn.
+async fn memory_update(harness: &Harness, capability: &Capability, body: Body) -> Response {
+    let (memory, body) =
+        match memory_request(harness, capability, body, "/api/internal/memory").await {
+            Ok(found) => found,
+            Err(refused) => return *refused,
+        };
+    let (bot, thread) = (capability.bot_id.clone(), capability.thread_id.clone());
+    let body: serde_json::Value = serde_json::to_value(&body).unwrap_or_default();
+    let action = body.get("action").and_then(serde_json::Value::as_str);
+    if action == Some("prefer") {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: saving a preference in the person's About me",
+        );
+    }
+    if action == Some("forget") && memory.owners_own_ask(&bot, &thread) {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: forgetting from the person's About me",
+        );
+    }
+    let answered = tokio::task::spawn_blocking(move || {
+        let today = local_now().strftime("%Y-%m-%d").to_string();
+        let source = memory.source_label(&bot, &thread);
+        let scoped = memory
+            .thread_scoped(&bot, &thread)
+            .then_some(thread.as_str());
+        let stamp = crate::memory::update::Stamp {
+            today: &today,
+            source: &source,
+        };
+        memory
+            .files()
+            .scoped_memory_update(&bot, &body, &stamp, scoped)
+    })
+    .await;
+    memory_answer(answered)
+}
+
+/// `POST /api/internal/memory/log`.
+async fn memory_log(harness: &Harness, capability: &Capability, body: Body) -> Response {
+    let (memory, body) =
+        match memory_request(harness, capability, body, "/api/internal/memory/log").await {
+            Ok(found) => found,
+            Err(refused) => return *refused,
+        };
+    let (bot, thread) = (capability.bot_id.clone(), capability.thread_id.clone());
+    let text = body.get("text").and_then(Json::as_str).map(str::to_owned);
+    let answered = tokio::task::spawn_blocking(move || {
+        let source = memory.source_label(&bot, &thread);
+        memory
+            .files()
+            .append_log(&bot, text.as_deref(), &source, local_now())
+    })
+    .await;
+    memory_answer(answered)
 }
 
 async fn save_tool_result(harness: &Harness, capability: &Capability, body: Body) -> Response {
