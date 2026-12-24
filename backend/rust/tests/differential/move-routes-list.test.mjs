@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { SERVERS, callers, fetchBoth, view } from "./cloud-send-callers.mjs";
 
-const KNOWN = fileURLToPath(new URL("../../../../verification/baselines/2026-12-24-move-routes/differing-routes.txt", import.meta.url));
+const KNOWN = fileURLToPath(new URL("../../../../verification/baselines/2026-12-24-move-manifest/differing-routes.txt", import.meta.url));
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 const PATHS = [
   "/api/cloud-send", "/api/cloud-send?item=bot:x", "/api/cloud-send?move=1", "/api/cloud-send?bot=x", "/api/cloud-send?scope=gone",

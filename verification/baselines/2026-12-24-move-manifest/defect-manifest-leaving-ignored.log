@@ -1,0 +1,42 @@
+▶ the manifest of a move, format 3, one owner
+  ✖ every kind of caller is answered alike, on every method (7.762125ms)
+  ✖ the whole manifest, with its bots, pictures, rooms, conversations and files (4.829291ms)
+  ✖ a bot has its parts hashed as Node hashes them, whatever the values are (11.562834ms)
+  ✖ what is left out when it is not asked for (2.816584ms)
+  ✖ the rows of conversations name attachments, and the manifest lists them sorted, once (7.048041ms)
+  ✖ a conversation's leaf is the one kept, an empty one as it is, and the newest otherwise (4.553292ms)
+  ✖ a move of some bots carries only their conversations and the rooms that go with all of their bots (14.083625ms)
+  ✖ a bot's picture is read once, as Node does: its hash is kept for as long as the server runs (2.45075ms)
+  ✖ a bot's folders are listed as the files route lists them, links never followed (6.649333ms)
+  ✖ what Rust does not keep is refused whole where any file of it holds something (48.046625ms)
+  ✔ the person's own skills, and a setting Node would read differently, are refused whole (6.427416ms)
+✖ the manifest of a move, format 3, one owner (3675.375959ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 1
+ℹ fail 11
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4060.333125
+✖ failing tests:
+✖ every kind of caller is answered alike, on every method (7.762125ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /body/items/1/key: Rust "bot:1cec21cc-c32f-4f02-8658-fbee4419f1d8" / Node "bot:8fe8873d-0785-480f-bbdb-37111c354643"
+✖ the whole manifest, with its bots, pictures, rooms, conversations and files (4.829291ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /body/items/1/key: Rust "bot:1cec21cc-c32f-4f02-8658-fbee4419f1d8" / Node "bot:8fe8873d-0785-480f-bbdb-37111c354643"
+✖ a bot has its parts hashed as Node hashes them, whatever the values are (11.562834ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest?bot=47cb1f06-227e-4c31-a01b-69f92bed4900   /body/items/0: Rust {"key":"bot:47cb1f06-227e-4c31-a01b-69f92bed4900","kind":"bot","label":"five","id":"47cb1f06-227e-4c31-a01b-69f92bed4900","parts":{"name":"3d1425b3e5a011206ff44b47","title":"-","descriptio
+✖ what is left out when it is not asked for (2.816584ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest?attachments=0   /body/items/1/key: Rust "bot:1cec21cc-c32f-4f02-8658-fbee4419f1d8" / Node "bot:8fe8873d-0785-480f-bbdb-37111c354643"
+✖ the rows of conversations name attachments, and the manifest lists them sorted, once (7.048041ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /body/items/1/key: Rust "bot:1cec21cc-c32f-4f02-8658-fbee4419f1d8" / Node "bot:8fe8873d-0785-480f-bbdb-37111c354643"
+✖ a conversation's leaf is the one kept, an empty one as it is, and the newest otherwise (4.553292ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest  leaf "att-1" /body/items/1/key: Rust "bot:1cec21cc-c32f-4f02-8658-fbee4419f1d8" / Node "bot:8fe8873d-0785-480f-bbdb-37111c354643"
+✖ a move of some bots carries only their conversations and the rooms that go with all of their bots (14.083625ms)
+  AssertionError [ERR_ASSERTION]: scope 8 /body/items/1/key: Rust "bot:1cec21cc-c32f-4f02-8658-fbee4419f1d8" / Node "bot:8fe8873d-0785-480f-bbdb-37111c354643"
+✖ a bot's picture is read once, as Node does: its hash is kept for as long as the server runs (2.45075ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /body/items/1/key: Rust "bot:1cec21cc-c32f-4f02-8658-fbee4419f1d8" / Node "bot:8fe8873d-0785-480f-bbdb-37111c354643"
+✖ a bot's folders are listed as the files route lists them, links never followed (6.649333ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /body/items/1/key: Rust "bot:1cec21cc-c32f-4f02-8658-fbee4419f1d8" / Node "bot:8fe8873d-0785-480f-bbdb-37111c354643"
+✖ what Rust does not keep is refused whole where any file of it holds something (48.046625ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest  after every refusal was undone /body/items/1/key: Rust "bot:1cec21cc-c32f-4f02-8658-fbee4419f1d8" / Node "bot:8fe8873d-0785-480f-bbdb-37111c354643"

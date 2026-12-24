@@ -19,6 +19,7 @@ use std::io;
 use std::path::PathBuf;
 
 mod attachment;
+mod manifest;
 
 const PREFIX: &str = "/api/cloud-send";
 const ATTACHMENT_MAX_BYTES: u64 = 100 * 1024 * 1024;
@@ -142,7 +143,7 @@ pub(super) async fn serve(
     match sub {
         "" if get => unserved(),
         "" => not_allowed(),
-        "/manifest" if get => unserved(),
+        "/manifest" if get => manifest::manifest_get(&reads, &uri, &caller, scope.as_deref()).await,
         "/manifest" => not_allowed(),
         "/changes" if caller.home => say(StatusCode::NOT_FOUND, "not found"),
         "/changes" if get => unserved(),

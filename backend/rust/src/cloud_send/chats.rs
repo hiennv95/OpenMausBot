@@ -3,7 +3,7 @@
 use super::bodies::{VERIFY_IDS, Verify};
 use super::rows::{self, Links};
 use super::transcript::row_names;
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 use serde_json::{Map, Value, json};
 use std::collections::HashSet;
 use std::io;
@@ -240,6 +240,45 @@ pub fn conversations(
         json!({"v": 1, "dataDir": data_dir, "conversations": list, "rooms": empty}),
         threads,
     ))
+}
+
+/// A move's manifest: each conversation with stored rows, how many it has, its newest row, its active leaf and its settings.
+pub fn manifest_conversations(
+    db: &Connection,
+    roster: &Roster<'_>,
+    only: Option<&str>,
+) -> io::Result<Vec<Value>> {
+    let mut out = Vec::new();
+    for head in heads(db, roster, only)? {
+        let rows: i64 = db
+            .query_row(
+                "SELECT COUNT(*) FROM messages WHERE thread_id = ?1",
+                [&head.thread],
+                |row| row.get(0),
+            )
+            .map_err(io::Error::other)?;
+        let kept: Option<String> = db
+            .query_row(
+                "SELECT active_leaf_id FROM thread_state WHERE thread_id = ?1",
+                [&head.thread],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(io::Error::other)?
+            .flatten();
+        let mut entry = Map::new();
+        entry.insert("threadId".into(), json!(head.thread));
+        match &head.owner {
+            Owner::Bot(bot) => entry.insert("bot".into(), bot["id"].clone()),
+            Owner::Room(room) => entry.insert("room".into(), room["id"].clone()),
+        };
+        entry.insert("rows".into(), json!(rows));
+        entry.insert("newest".into(), json!(head.last_id));
+        entry.insert("leaf".into(), json!(kept.unwrap_or(head.last_id.clone())));
+        entry.insert("settings".into(), settings(&head.owner, &head.thread));
+        out.push(Value::Object(entry));
+    }
+    Ok(out)
 }
 
 /// The stored attachment names the rows of these conversations name, in the order Node lists them.
