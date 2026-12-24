@@ -44,18 +44,24 @@ fn no_store(status: StatusCode, body: Value) -> Response {
     (status, [(header::CACHE_CONTROL, "no-store")], Json(body)).into_response()
 }
 
-fn read_config(data_dir: &Path) -> Value {
-    std::fs::read(data_dir.join("config.json"))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or(Value::Null)
+/// The settings file, an empty record where there is none, and an error where it is not a settings file.
+fn stored_config(data_dir: &Path) -> io::Result<Value> {
+    let bytes = match std::fs::read(data_dir.join("config.json")) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(json!({})),
+        Err(error) => return Err(error),
+    };
+    let text = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
+    let config: Value = serde_json::from_slice(text)?;
+    if config.is_object() {
+        Ok(config)
+    } else {
+        Err(io::ErrorKind::InvalidData.into())
+    }
 }
 
 fn save_caps(data_dir: &Path, caps: Value) -> io::Result<()> {
-    let mut config = read_config(data_dir);
-    if !config.is_object() {
-        config = json!({});
-    }
+    let mut config = stored_config(data_dir)?;
     config["usageCaps"] = caps;
     let bytes = serde_json::to_vec_pretty(&config).map_err(io::Error::other)?;
     let mut staged = tempfile::NamedTempFile::new_in(data_dir)?;
@@ -110,7 +116,7 @@ async fn answer(State(routes): State<UsageRoutes>, request: Request) -> Response
     let bot_exists = move |id: &str| workspace.as_ref().is_some_and(|w| w.has_bot(id));
     let context = Context {
         data_dir: &data_dir,
-        saved: saved_caps(&read_config(&data_dir)),
+        saved: saved_caps(&stored_config(&data_dir).unwrap_or(Value::Null)),
         env: &env,
         now: jiff::Timestamp::now().as_millisecond(),
         bot_exists: &bot_exists,
@@ -126,8 +132,8 @@ async fn answer(State(routes): State<UsageRoutes>, request: Request) -> Response
         && save_caps(&data_dir, caps).is_err()
     {
         return no_store(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            json!({ "error": "The usage caps could not be saved" }),
+            StatusCode::SERVICE_UNAVAILABLE,
+            json!({ "error": "The settings file was left as it is because it could not be read or written, so nothing was saved." }),
         );
     }
     drop(lease);
@@ -144,5 +150,38 @@ async fn answer(State(routes): State<UsageRoutes>, request: Request) -> Response
         )
             .into_response(),
         None => no_store(status, reply.body),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_settings_file_that_cannot_be_read_is_left_as_it_is() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.json");
+        let caps = json!({ "stops": "nothing" });
+        save_caps(dir.path(), caps.clone()).unwrap();
+        for damaged in [
+            &b"{\"groq\":{\"key\":\"kept\"},}"[..],
+            b"[]",
+            b"",
+            b"{\"a\":\"\xff\"}x",
+        ] {
+            std::fs::write(&path, damaged).unwrap();
+            assert!(save_caps(dir.path(), caps.clone()).is_err());
+            assert_eq!(std::fs::read(&path).unwrap(), damaged);
+        }
+        std::fs::write(&path, b"\xef\xbb\xbf{\"language\":\"vi\"}").unwrap();
+        save_caps(dir.path(), caps.clone()).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(&std::fs::read(&path).unwrap()).unwrap(),
+            json!({ "language": "vi", "usageCaps": caps })
+        );
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        assert!(save_caps(dir.path(), caps).is_err());
+        assert!(path.is_dir());
     }
 }
