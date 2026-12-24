@@ -419,8 +419,8 @@ pub(crate) fn open(
     Ok(None)
 }
 
-/// Removes a delivered copy and the folders it leaves empty, up to but not including `inbox`'s parent. Only a path that has an
-/// `inbox` folder in it, reached through real folders, is touched.
+/// Removes a delivered copy, by the resolved path it landed at, and the folders it leaves empty, up to but not including
+/// `inbox`'s parent. Only a path that has an `inbox` folder in it, reached through real folders, is touched.
 pub(crate) fn remove_copy(path: &Path) {
     let parts: Vec<&std::ffi::OsStr> = path.iter().collect();
     let Some(at) = parts.iter().rposition(|part| *part == INBOX_FOLDER) else {
@@ -429,9 +429,13 @@ pub(crate) fn remove_copy(path: &Path) {
     if at < 1 || at + 1 >= parts.len() {
         return;
     }
-    let Ok((mut folder, _)) = selected_dir(&parts[..at].iter().collect::<PathBuf>()) else {
+    let home: PathBuf = parts[..at].iter().collect();
+    let Ok((mut folder, real)) = selected_dir(&home) else {
         return;
     };
+    if real != home {
+        return;
+    }
     let mut chain = vec![];
     for part in &parts[at..parts.len() - 1] {
         match openat(&folder, *part, DIR, Mode::empty()) {

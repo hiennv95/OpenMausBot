@@ -229,7 +229,9 @@ impl Coordinator {
                 Some(false) => {}
             }
         };
+        let lease = reads.lease.clone().lock_owned().await;
         if !self.still_live(&calling, active, &reads) {
+            drop(lease);
             undo(self, &reads);
             return error(409, ENDED);
         }
@@ -237,10 +239,10 @@ impl Coordinator {
             .get(&calling.thread_id)
             .map(|root| (root.turn.clone(), root.node.clone()));
         let Some((turn, node)) = turn else {
+            drop(lease);
             undo(self, &reads);
             return error(409, ENDED);
         };
-        let lease = reads.lease.clone().lock_owned().await;
         let target = TurnTarget {
             bot_id: calling.bot_id.clone(),
             thread: calling.thread_id.clone(),

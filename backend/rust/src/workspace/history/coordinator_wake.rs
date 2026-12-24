@@ -409,8 +409,14 @@ impl Coordinator {
             .files
             .awaits(lease.directory(), &node, true, false, &kids)
             .then(|| {
-                self.files
-                    .for_turn(&place, &node, true, false, &kids, false)
+                self.files.for_turn(
+                    &place,
+                    &node,
+                    true,
+                    false,
+                    &kids,
+                    handoff::works_in_own_folder(reads, &bot, &thread),
+                )
             });
         let words = match told
             .as_ref()
@@ -497,7 +503,15 @@ impl Coordinator {
         let lease = reads.lease.clone().lock_owned().await;
         let (this, id, words) = (self.clone(), id.to_owned(), words.to_owned());
         let said = said.map(|(bot, thread)| (bot.to_owned(), thread.to_owned()));
+        let told = held(&self.told).remove(&id);
         let _ = tokio::task::spawn_blocking(move || {
+            if let Some(told) = told.filter(|_| !ok) {
+                let place = Place {
+                    dir: lease.directory(),
+                    now: crate::workspace::now_ms().unwrap_or(0),
+                };
+                this.files.undo(&place, &told);
+            }
             if let Some((bot, thread)) = said.clone().filter(|_| !ok) {
                 this.say(&reads, &turns, &lease, &bot, &thread, &words);
             }
@@ -560,17 +574,6 @@ impl Coordinator {
         } else {
             (ended.ok, ended.text)
         };
-        let told = held(&self.told).remove(&id);
-        if let (Some(told), false, Some(reads)) = (told, ok, self.reads()) {
-            let dir = reads.lease.lock().await.directory().to_owned();
-            self.files.undo(
-                &Place {
-                    dir: &dir,
-                    now: crate::workspace::now_ms().unwrap_or(0),
-                },
-                &told,
-            );
-        }
         self.settle(&id, ok, &words, None).await;
         self.wake().await;
     }

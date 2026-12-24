@@ -322,10 +322,12 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
             save_tool_result(&harness, &capability, body).await
         }
         (&Method::POST, "/api/internal/coordinate-bots") => {
-            coordinate_bots(&harness, &capability, body).await
+            let (harness, capability) = (harness.clone(), capability.clone());
+            to_the_end(async move { coordinate_bots(&harness, &capability, body).await }).await
         }
         (&Method::POST, "/api/internal/attach-file") => {
-            attach_file(&harness, &capability, body).await
+            let (harness, capability) = (harness.clone(), capability.clone());
+            to_the_end(async move { attach_file(&harness, &capability, body).await }).await
         }
         (&Method::GET, "/api/internal/assignment-status") => {
             assignment_status(&harness, &capability, &query).await
@@ -1131,6 +1133,16 @@ fn decode(text: &str) -> String {
 
 fn hex(byte: u8) -> Option<u8> {
     (byte as char).to_digit(16).map(|digit| digit as u8)
+}
+
+/// Runs a call that stores files and counts them even when its caller hangs up, as a stopped turn's does.
+async fn to_the_end(call: impl Future<Output = Response> + Send + 'static) -> Response {
+    tokio::spawn(call).await.unwrap_or_else(|_| {
+        error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "The call could not be finished",
+        )
+    })
 }
 
 /// `POST /api/internal/attach-file`: a file the bot made, copied into the store and shown in its conversation.

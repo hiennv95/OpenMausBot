@@ -1449,13 +1449,13 @@ fn message_row(tx: &Connection, thread: &str, id: &str) -> io::Result<Value> {
     Ok(serde_json::from_str(&raw)?)
 }
 
-/// The row behind the cards, activity chips and steered messages that follow it.
 /// A line that stands between a request and its reply without being either: a steer, or a file the bot attached during the turn
 /// (pinned Node's `sentInTurn`, which never makes that turn's reply).
 fn passed_over(row: &Value) -> bool {
     row["steered"] == true || row["sentInTurn"].is_string()
 }
 
+/// The row behind the cards, activity chips, steered messages and attached files that follow it.
 fn before_interjections(
     tx: &Connection,
     thread: &str,

@@ -54,36 +54,23 @@ pub(crate) fn is_code_name(name: &str) -> bool {
 /// name must not be computable from the file alone; without this key it is not.
 fn name_key(data_dir: &Path) -> io::Result<Vec<u8>> {
     let file = data_dir.join(KEY_FILE);
-    std::fs::create_dir_all(data_dir)?;
-    let made = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode_600()
-        .open(&file);
-    match made {
-        Ok(mut key) => {
-            let mut bytes = [0u8; 32];
-            getrandom::fill(&mut bytes).map_err(|_| io::Error::other("no randomness"))?;
-            key.write_all(&bytes)?;
+    if !file.exists() {
+        let mut bytes = [0u8; 32];
+        getrandom::fill(&mut bytes).map_err(|_| io::Error::other("no randomness"))?;
+        let mut made = tempfile::NamedTempFile::new_in(data_dir)?;
+        made.write_all(&bytes)?;
+        made.as_file().sync_all()?;
+        if let Err(taken) = made.persist_noclobber(&file)
+            && taken.error.kind() != io::ErrorKind::AlreadyExists
+        {
+            return Err(taken.error);
         }
-        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
-        Err(error) => return Err(error),
     }
     let key = std::fs::read(&file)?;
     if key.len() < 32 {
         return Err(io::Error::other("the attachment name key is damaged"));
     }
     Ok(key)
-}
-
-trait Mode600 {
-    fn mode_600(&mut self) -> &mut Self;
-}
-
-impl Mode600 for std::fs::OpenOptions {
-    fn mode_600(&mut self) -> &mut Self {
-        std::os::unix::fs::OpenOptionsExt::mode(self, 0o600)
-    }
 }
 
 /// The upload id the store keeps a file under when it is named by its bytes: a version-8 UUID cut from a keyed digest of their

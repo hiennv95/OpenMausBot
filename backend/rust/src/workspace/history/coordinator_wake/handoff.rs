@@ -1397,7 +1397,7 @@ fn bot_of_thread(reads: &Reads, thread: &str) -> Option<String> {
 }
 
 /// `turnsRunInOwnFolder` of pinned Node: whether a conversation's turns run in its own folder, `task-workspaces/<bot>/<thread>`.
-fn works_in_own_folder(reads: &Reads, bot_id: &str, thread: &str) -> bool {
+pub(super) fn works_in_own_folder(reads: &Reads, bot_id: &str, thread: &str) -> bool {
     let state = reads.app.workspace.state.lock().expect("workspace lock");
     let bot = state.snapshot["bots"]
         .as_array()
