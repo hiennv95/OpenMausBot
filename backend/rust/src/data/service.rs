@@ -366,16 +366,15 @@ impl Bot {
     /// Closes the database, its write-ahead log written into the file. Unless `interrupt`, only a database that runs
     /// nothing is closed; answers whether it is closed now.
     fn shut(&self, interrupt: bool) -> bool {
-        if interrupt {
-            if let Some(open) = self
+        if interrupt
+            && let Some(open) = self
                 .open
                 .read()
                 .unwrap_or_else(PoisonError::into_inner)
                 .as_ref()
-            {
-                for handle in &open.interrupts {
-                    handle.interrupt();
-                }
+        {
+            for handle in &open.interrupts {
+                handle.interrupt();
             }
         }
         let open = if interrupt {
