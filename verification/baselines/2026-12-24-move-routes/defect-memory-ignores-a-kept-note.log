@@ -1,0 +1,84 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 202
+Progress: resolved 613, reused 613, downloaded 0, added 550
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3s using pnpm v10.33.0
+▶ a move's memory, when none is kept, format 2, one owner
+  ✔ every kind of caller is answered alike, on every method (209.328208ms)
+  ✔ a read says nothing is kept, and a bot is named by an id that is its own (27.545333ms)
+  ✔ a merge is taken or refused as the schema says; one that adds nothing changes nothing (118.89125ms)
+  ✔ a merge that would add anything, or read what is kept, is refused whole by Rust, which writes nothing (4.069333ms)
+  ✖ what is kept is refused whole by Rust on a read, and the other bots' reads are as Node's (1.790292ms)
+✖ a move's memory, when none is kept, format 2, one owner (3323.222458ms)
+▶ a move's memory, when none is kept, format 2, two admins
+  ✔ every kind of caller is answered alike, on every method (231.16575ms)
+✔ a move's memory, when none is kept, format 2, two admins (3015.997125ms)
+▶ a move's memory, when none is kept, format 2, a member
+  ✔ every kind of caller is answered alike, on every method (200.277584ms)
+✔ a move's memory, when none is kept, format 2, a member (3105.037875ms)
+▶ a move's memory, when none is kept, format 3, one owner
+  ✔ every kind of caller is answered alike, on every method (233.646917ms)
+  ✔ a read says nothing is kept, and a bot is named by an id that is its own (20.324125ms)
+  ✔ a merge is taken or refused as the schema says; one that adds nothing changes nothing (110.113417ms)
+  ✔ a merge that would add anything, or read what is kept, is refused whole by Rust, which writes nothing (9.992084ms)
+  ✖ what is kept is refused whole by Rust on a read, and the other bots' reads are as Node's (2.28ms)
+✖ a move's memory, when none is kept, format 3, one owner (3396.261208ms)
+▶ a move's memory, when none is kept, format 3, two admins
+  ✔ every kind of caller is answered alike, on every method (218.576917ms)
+✔ a move's memory, when none is kept, format 3, two admins (3095.953458ms)
+▶ a move's memory, when none is kept, format 3, a member
+  ✔ every kind of caller is answered alike, on every method (1503.968416ms)
+✔ a move's memory, when none is kept, format 3, a member (4463.00675ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 16
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20845.180292
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-memory.test.mjs:103:13
+✖ what is kept is refused whole by Rust on a read, and the other bots' reads are as Node's (1.790292ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 501
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-memory.test.mjs:108:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-memory.test.mjs:103:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 501,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-memory.test.mjs:103:13
+✖ what is kept is refused whole by Rust on a read, and the other bots' reads are as Node's (2.28ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 501
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-memory.test.mjs:108:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-memory.test.mjs:103:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 501,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

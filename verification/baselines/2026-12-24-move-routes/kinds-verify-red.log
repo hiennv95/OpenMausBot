@@ -1,0 +1,386 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 135
+Progress: resolved 613, reused 613, downloaded 0, added 365
+Progress: resolved 613, reused 613, downloaded 0, added 522
+Progress: resolved 613, reused 613, downloaded 0, added 610
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 4.9s using pnpm v10.33.0
+✖ what only a move carries, asked by key, format 2, one owner (7737.630375ms)
+✖ what only a move carries, asked by key, format 2, two admins (7790.028791ms)
+✖ what only a move carries, asked by key, format 2, a member (7396.2795ms)
+✖ what only a move carries, asked by key, format 3, one owner (8537.975542ms)
+✖ what only a move carries, asked by key, format 3, two admins (9388.777084ms)
+✖ what only a move carries, asked by key, format 3, a member (6630.825083ms)
+▶ the fingerprints of saved credentials, when none is saved, format 2, one owner
+  ✖ every kind of caller is answered alike, on every method (39.714125ms)
+  ✖ a nonce is taken or refused as Node does, and nothing is answered but an empty list (3.996083ms)
+  ✔ a vault file is a credential that may be held, and Rust refuses whole where it cannot say (9.609625ms)
+✖ the fingerprints of saved credentials, when none is saved, format 2, one owner (8218.320292ms)
+▶ the fingerprints of saved credentials, when none is saved, format 2, two admins
+  ✔ every kind of caller is answered alike, on every method (168.981792ms)
+✔ the fingerprints of saved credentials, when none is saved, format 2, two admins (8064.139833ms)
+▶ the fingerprints of saved credentials, when none is saved, format 2, a member
+  ✔ every kind of caller is answered alike, on every method (122.160083ms)
+✔ the fingerprints of saved credentials, when none is saved, format 2, a member (8046.175042ms)
+▶ the fingerprints of saved credentials, when none is saved, format 3, one owner
+  ✖ every kind of caller is answered alike, on every method (33.461833ms)
+  ✖ a nonce is taken or refused as Node does, and nothing is answered but an empty list (3.762167ms)
+  ✔ a vault file is a credential that may be held, and Rust refuses whole where it cannot say (6.713084ms)
+✖ the fingerprints of saved credentials, when none is saved, format 3, one owner (9079.321958ms)
+▶ the fingerprints of saved credentials, when none is saved, format 3, two admins
+  ✔ every kind of caller is answered alike, on every method (135.990917ms)
+✔ the fingerprints of saved credentials, when none is saved, format 3, two admins (9208.982417ms)
+▶ the fingerprints of saved credentials, when none is saved, format 3, a member
+  ✔ every kind of caller is answered alike, on every method (182.600334ms)
+✔ the fingerprints of saved credentials, when none is saved, format 3, a member (6265.017084ms)
+✔ a credential in the settings is fingerprinted by Node and refused whole by Rust, which says nothing of it, format 2 (28698.818333ms)
+✔ a credential in the settings is fingerprinted by Node and refused whole by Rust, which says nothing of it, format 3 (29939.810583ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 12
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 108986.908167
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:32:3
+✖ what only a move carries, asked by key, format 2, one owner (7737.630375ms)
+  Error: verification server exited before it was ready; see <tmp>
+  [doctor] secret-modes: Others can read config.json (0644), webhooks.json (0644). Fixed: Made config.json, webhooks.json owner-only.
+  bot box: off (not-cloud)
+  routines: keeping routine-one on disk unscheduled; its schedule could not load
+  file://<tmp>:47
+        : value.routines.some((routine     ) => routine.schedule.type === "event") || value.runs.some((run     ) => run.event);
+                                                                 ^
+  
+  TypeError: Cannot read properties of undefined (reading 'type')
+      at file://<tmp>:47:64
+      at Array.some (<anonymous>)
+      at AutomationFile.write (file://<tmp>:47:24)
+      at RoutineManager.save (file://<tmp>:1508:15)
+      at file://<tmp>:1503:172
+      at saveSoon (file://<tmp>:37:20)
+      at RoutineManager.saveLater (file://<tmp>:1503:146)
+      at RoutineManager.clearFrozenResultsThreads (file://<tmp>:370:10)
+      at file://<tmp>:8736:10
+  
+  Node.js v26.13.0
+  
+      at launchVerificationServer (file://<repo>/scripts/control-omb.ts:471:15)
+      at async startNode (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:107:18)
+      at async boot (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:122:17)
+      at async fixture (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:141:3)
+      at async callers (file://<repo>/backend/rust/tests/differential/cloud-send-callers.mjs:25:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:33:19)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:32:3
+✖ what only a move carries, asked by key, format 2, two admins (7790.028791ms)
+  Error: verification server exited before it was ready; see <tmp>
+  [doctor] secret-modes: Others can read config.json (0644), webhooks.json (0644). Fixed: Made config.json, webhooks.json owner-only.
+  bot box: off (not-cloud)
+  routines: keeping routine-one on disk unscheduled; its schedule could not load
+  file://<tmp>:47
+        : value.routines.some((routine     ) => routine.schedule.type === "event") || value.runs.some((run     ) => run.event);
+                                                                 ^
+  
+  TypeError: Cannot read properties of undefined (reading 'type')
+      at file://<tmp>:47:64
+      at Array.some (<anonymous>)
+      at AutomationFile.write (file://<tmp>:47:24)
+      at RoutineManager.save (file://<tmp>:1508:15)
+      at file://<tmp>:1503:172
+      at saveSoon (file://<tmp>:37:20)
+      at RoutineManager.saveLater (file://<tmp>:1503:146)
+      at RoutineManager.clearFrozenResultsThreads (file://<tmp>:370:10)
+      at file://<tmp>:8736:10
+  
+  Node.js v26.13.0
+  
+      at launchVerificationServer (file://<repo>/scripts/control-omb.ts:471:15)
+      at async startNode (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:107:18)
+      at async boot (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:122:17)
+      at async fixture (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:141:3)
+      at async callers (file://<repo>/backend/rust/tests/differential/cloud-send-callers.mjs:25:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:33:19)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:32:3
+✖ what only a move carries, asked by key, format 2, a member (7396.2795ms)
+  Error: verification server exited before it was ready; see <tmp>
+  [doctor] secret-modes: Others can read config.json (0644), webhooks.json (0644). Fixed: Made config.json, webhooks.json owner-only.
+  bot box: off (not-cloud)
+  routines: keeping routine-one on disk unscheduled; its schedule could not load
+  file://<tmp>:47
+        : value.routines.some((routine     ) => routine.schedule.type === "event") || value.runs.some((run     ) => run.event);
+                                                                 ^
+  
+  TypeError: Cannot read properties of undefined (reading 'type')
+      at file://<tmp>:47:64
+      at Array.some (<anonymous>)
+      at AutomationFile.write (file://<tmp>:47:24)
+      at RoutineManager.save (file://<tmp>:1508:15)
+      at file://<tmp>:1503:172
+      at saveSoon (file://<tmp>:37:20)
+      at RoutineManager.saveLater (file://<tmp>:1503:146)
+      at RoutineManager.clearFrozenResultsThreads (file://<tmp>:370:10)
+      at file://<tmp>:8736:10
+  
+  Node.js v26.13.0
+  
+      at launchVerificationServer (file://<repo>/scripts/control-omb.ts:471:15)
+      at async startNode (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:107:18)
+      at async boot (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:122:17)
+      at async fixture (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:141:3)
+      at async callers (file://<repo>/backend/rust/tests/differential/cloud-send-callers.mjs:25:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:33:19)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:32:3
+✖ what only a move carries, asked by key, format 3, one owner (8537.975542ms)
+  Error: verification server exited before it was ready; see <tmp>
+  [doctor] secret-modes: Others can read config.json (0644), groups.json (0644), webhooks.json (0644). Fixed: Made config.json, groups.json, webhooks.json owner-only.
+  bot box: off (not-cloud)
+  routines: keeping routine-one on disk unscheduled; its schedule could not load
+  file://<tmp>:47
+        : value.routines.some((routine     ) => routine.schedule.type === "event") || value.runs.some((run     ) => run.event);
+                                                                 ^
+  
+  TypeError: Cannot read properties of undefined (reading 'type')
+      at file://<tmp>:47:64
+      at Array.some (<anonymous>)
+      at AutomationFile.write (file://<tmp>:47:24)
+      at RoutineManager.save (file://<tmp>:1508:15)
+      at file://<tmp>:1503:172
+      at saveSoon (file://<tmp>:37:20)
+      at RoutineManager.saveLater (file://<tmp>:1503:146)
+      at RoutineManager.clearFrozenResultsThreads (file://<tmp>:370:10)
+      at file://<tmp>:8736:10
+  
+  Node.js v26.13.0
+  
+      at launchVerificationServer (file://<repo>/scripts/control-omb.ts:471:15)
+      at async startNode (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:107:18)
+      at async boot (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:122:17)
+      at async fixture (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:141:3)
+      at async callers (file://<repo>/backend/rust/tests/differential/cloud-send-callers.mjs:25:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:33:19)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:32:3
+✖ what only a move carries, asked by key, format 3, two admins (9388.777084ms)
+  Error: verification server exited before it was ready; see <tmp>
+  [doctor] secret-modes: Others can read config.json (0644), groups.json (0644), webhooks.json (0644). Fixed: Made config.json, groups.json, webhooks.json owner-only.
+  bot box: off (not-cloud)
+  routines: keeping routine-one on disk unscheduled; its schedule could not load
+  file://<tmp>:47
+        : value.routines.some((routine     ) => routine.schedule.type === "event") || value.runs.some((run     ) => run.event);
+                                                                 ^
+  
+  TypeError: Cannot read properties of undefined (reading 'type')
+      at file://<tmp>:47:64
+      at Array.some (<anonymous>)
+      at AutomationFile.write (file://<tmp>:47:24)
+      at RoutineManager.save (file://<tmp>:1508:15)
+      at file://<tmp>:1503:172
+      at saveSoon (file://<tmp>:37:20)
+      at RoutineManager.saveLater (file://<tmp>:1503:146)
+      at RoutineManager.clearFrozenResultsThreads (file://<tmp>:370:10)
+      at file://<tmp>:8736:10
+  
+  Node.js v26.13.0
+  
+      at launchVerificationServer (file://<repo>/scripts/control-omb.ts:471:15)
+      at async startNode (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:107:18)
+      at async boot (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:122:17)
+      at async fixture (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:141:3)
+      at async callers (file://<repo>/backend/rust/tests/differential/cloud-send-callers.mjs:25:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:33:19)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:32:3
+✖ what only a move carries, asked by key, format 3, a member (6630.825083ms)
+  Error: verification server exited before it was ready; see <tmp>
+  [doctor] secret-modes: Others can read config.json (0644), groups.json (0644), webhooks.json (0644). Fixed: Made config.json, groups.json, webhooks.json owner-only.
+  bot box: off (not-cloud)
+  routines: keeping routine-one on disk unscheduled; its schedule could not load
+  file://<tmp>:47
+        : value.routines.some((routine     ) => routine.schedule.type === "event") || value.runs.some((run     ) => run.event);
+                                                                 ^
+  
+  TypeError: Cannot read properties of undefined (reading 'type')
+      at file://<tmp>:47:64
+      at Array.some (<anonymous>)
+      at AutomationFile.write (file://<tmp>:47:24)
+      at RoutineManager.save (file://<tmp>:1508:15)
+      at file://<tmp>:1503:172
+      at saveSoon (file://<tmp>:37:20)
+      at RoutineManager.saveLater (file://<tmp>:1503:146)
+      at RoutineManager.clearFrozenResultsThreads (file://<tmp>:370:10)
+      at file://<tmp>:8736:10
+  
+  Node.js v26.13.0
+  
+      at launchVerificationServer (file://<repo>/scripts/control-omb.ts:471:15)
+      at async startNode (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:107:18)
+      at async boot (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:122:17)
+      at async fixture (file://<repo>/backend/rust/tests/differential/bot-move-rest-harness.mjs:141:3)
+      at async callers (file://<repo>/backend/rust/tests/differential/cloud-send-callers.mjs:25:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:33:19)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/move-verify-secrets.test.mjs:26:13
+✖ every kind of caller is answered alike, on every method (39.714125ms)
+  AssertionError [ERR_ASSERTION]: admin phone {"nonce":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     secrets: {},
+  -     v: 1,
+  -     vault: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-verify-secrets.test.mjs:30:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-verify-secrets.test.mjs:26:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, vault: 1, secrets: {} } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-verify-secrets.test.mjs:41:13
+✖ a nonce is taken or refused as Node does, and nothing is answered but an empty list (3.996083ms)
+  AssertionError [ERR_ASSERTION]: {"nonce":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     secrets: {},
+  -     v: 1,
+  -     vault: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-verify-secrets.test.mjs:47:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-verify-secrets.test.mjs:41:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, vault: 1, secrets: {} } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-verify-secrets.test.mjs:26:13
+✖ every kind of caller is answered alike, on every method (33.461833ms)
+  AssertionError [ERR_ASSERTION]: admin phone {"nonce":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     secrets: {},
+  -     v: 1,
+  -     vault: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-verify-secrets.test.mjs:30:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-verify-secrets.test.mjs:26:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, vault: 1, secrets: {} } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-verify-secrets.test.mjs:41:13
+✖ a nonce is taken or refused as Node does, and nothing is answered but an empty list (3.762167ms)
+  AssertionError [ERR_ASSERTION]: {"nonce":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     secrets: {},
+  -     v: 1,
+  -     vault: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-verify-secrets.test.mjs:47:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-verify-secrets.test.mjs:41:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, vault: 1, secrets: {} } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

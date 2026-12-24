@@ -1,9 +1,15 @@
 //! What a move keeps in memory between its requests: the bots a `scope` names, and the one computer that holds the
 //! `lease`. Pinned Node (server/cloud-send-scope.ts, cloud-send-lease.ts) keeps both in memory too, so a restart forgets them.
 
+use rustix::fs::{Mode, OFlags, openat};
+use rustix::io::Errno;
 use serde_json::Value;
 use std::collections::HashSet;
+use std::fs::File;
+use std::io::{self, Read};
 use std::sync::{Arc, Mutex};
+
+const READ_MAX: usize = 16 * 1024 * 1024;
 
 const KEPT: usize = 8;
 const SCOPE_BOTS: usize = 100_000;
@@ -86,6 +92,62 @@ pub struct Held {
 pub enum Leased {
     Held { until: u64 },
     Busy(Held),
+}
+
+/// A file of the data folder, read whole without following a link: None when it is not there; Some(None) when it is a link,
+/// a folder, a pipe or too large, which Node would read differently; else its bytes.
+pub fn read_file(root: &File, name: &str) -> io::Result<Option<Option<Vec<u8>>>> {
+    let opened = openat(
+        root,
+        name,
+        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
+        Mode::empty(),
+    );
+    let file = match opened {
+        Ok(file) => File::from(file),
+        Err(Errno::NOENT) => return Ok(None),
+        Err(Errno::LOOP | Errno::NXIO) => return Ok(Some(None)),
+        Err(error) => return Err(error.into()),
+    };
+    if !file.metadata()?.is_file() {
+        return Ok(Some(None));
+    }
+    let mut bytes = Vec::new();
+    (&file).take(READ_MAX as u64 + 1).read_to_end(&mut bytes)?;
+    Ok(Some((bytes.len() <= READ_MAX).then_some(bytes)))
+}
+
+fn mentions(value: &Value, wanted: &HashSet<&str>) -> bool {
+    match value {
+        Value::String(text) => wanted.contains(text.as_str()),
+        Value::Array(list) => list.iter().any(|one| mentions(one, wanted)),
+        Value::Object(map) => map
+            .iter()
+            .any(|(key, one)| wanted.contains(key.as_str()) || mentions(one, wanted)),
+        _ => false,
+    }
+}
+
+/// Whether any of these files of the data folder holds one of these ids as a word of its JSON, or cannot be read the way
+/// Node reads it. A file that is not JSON names nothing, as Node's store takes it for empty.
+pub fn files_name(root: &File, files: &[&str], wanted: &HashSet<&str>) -> io::Result<bool> {
+    if wanted.is_empty() {
+        return Ok(false);
+    }
+    for name in files {
+        match read_file(root, name)? {
+            None => {}
+            Some(None) => return Ok(true),
+            Some(Some(bytes))
+                if crate::json_input::from_slice::<Value>(&bytes)
+                    .is_ok_and(|parsed| mentions(&parsed, wanted)) =>
+            {
+                return Ok(true);
+            }
+            Some(Some(_)) => {}
+        }
+    }
+    Ok(false)
 }
 
 #[derive(Default)]

@@ -9,11 +9,10 @@ use rustix::io::Errno;
 use serde_json::Value;
 use std::collections::HashSet;
 use std::fs::File;
-use std::io::{self, Read, Write};
+use std::io::{self, Write};
 
 const FILE: &str = "moved-from.json";
 const HOOKS: [&str; 2] = ["webhooks.json", "webhooks-events.json"];
-const READ_MAX: usize = 16 * 1024 * 1024;
 pub const BODY_MAX: usize = 64 * 1024;
 const WEBHOOKS_MAX: usize = 500;
 const COMPUTER_MAX: usize = 120;
@@ -87,29 +86,8 @@ fn whole(value: &Value) -> Option<i64> {
     (number.fract() == 0.0 && number.abs() <= 9_007_199_254_740_991.0).then_some(number as i64)
 }
 
-fn read_file(root: &File, name: &str) -> io::Result<Option<Option<Vec<u8>>>> {
-    let opened = openat(
-        root,
-        name,
-        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
-        Mode::empty(),
-    );
-    let file = match opened {
-        Ok(file) => File::from(file),
-        Err(Errno::NOENT) => return Ok(None),
-        Err(Errno::LOOP | Errno::NXIO) => return Ok(Some(None)),
-        Err(error) => return Err(error.into()),
-    };
-    if !file.metadata()?.is_file() {
-        return Ok(Some(None));
-    }
-    let mut bytes = Vec::new();
-    (&file).take(READ_MAX as u64 + 1).read_to_end(&mut bytes)?;
-    Ok(Some((bytes.len() <= READ_MAX).then_some(bytes)))
-}
-
 fn seen(root: &File) -> io::Result<Seen> {
-    let Some(read) = read_file(root, FILE)? else {
+    let Some(read) = super::moves::read_file(root, FILE)? else {
         return Ok(Seen::Absent);
     };
     let Some(bytes) = read else {
@@ -138,36 +116,8 @@ fn seen(root: &File) -> io::Result<Seen> {
     Ok(Seen::Kept(record))
 }
 
-fn strings(value: &Value, wanted: &HashSet<&str>) -> bool {
-    match value {
-        Value::String(text) => wanted.contains(text.as_str()),
-        Value::Array(list) => list.iter().any(|one| strings(one, wanted)),
-        Value::Object(map) => map
-            .iter()
-            .any(|(key, one)| wanted.contains(key.as_str()) || strings(one, wanted)),
-        _ => false,
-    }
-}
-
-/// Whether a webhook file mentions any of these ids, or cannot be read the way Node reads it.
 fn hooks_name(root: &File, wanted: &HashSet<&str>) -> io::Result<bool> {
-    if wanted.is_empty() {
-        return Ok(false);
-    }
-    for name in HOOKS {
-        match read_file(root, name)? {
-            None => {}
-            Some(None) => return Ok(true),
-            Some(Some(bytes)) => {
-                if crate::json_input::from_slice::<Value>(&bytes)
-                    .is_ok_and(|parsed| strings(&parsed, wanted))
-                {
-                    return Ok(true);
-                }
-            }
-        }
-    }
-    Ok(false)
+    super::moves::files_name(root, &HOOKS, wanted)
 }
 
 fn save(root: &File, bytes: &[u8]) -> io::Result<()> {

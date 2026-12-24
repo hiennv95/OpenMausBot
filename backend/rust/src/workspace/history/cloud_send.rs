@@ -8,7 +8,7 @@ use axum::http::{HeaderValue, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
 use omb_backend::cloud_send::chats::{self, Person, Roster};
-use omb_backend::cloud_send::{arrived, copied, file_writes, files, moves};
+use omb_backend::cloud_send::{arrived, copied, file_writes, files, kinds, memory, moves};
 use omb_backend::cloud_send::{bodies, transcript::stored_name};
 use omb_backend::cloud_send::{sends, settings};
 use omb_backend::js_data;
@@ -97,14 +97,6 @@ async fn caller(
     })
 }
 
-fn owner_only(caller: &Caller, refusal: &str) -> Response {
-    if caller.owner {
-        unserved()
-    } else {
-        say(StatusCode::FORBIDDEN, refusal)
-    }
-}
-
 pub(super) async fn serve(
     State(reads): State<Reads>,
     uri: Uri,
@@ -160,20 +152,19 @@ pub(super) async fn serve(
         "/scope" if post => scope_route(&reads, body).await,
         "/home" if post => home_route(&reads, body).await,
         "/scope" | "/home" | "/files" => not_allowed(),
-        "/kind" if get || method == Method::DELETE => unserved(),
-        "/kind" if method == Method::PUT => {
-            owner_only(&caller, "Only My Cloud's owner can move things into it.")
-        }
+        "/kind" if get => kind_get(&reads, &uri).await,
+        "/kind" if method == Method::DELETE => kind_delete(&reads, &uri).await,
+        "/kind" if method == Method::PUT => kind_put(&caller, body).await,
         "/copied" if get => copied_get(&reads).await,
         "/copied" if post => copied_post(&reads, &caller, body).await,
-        "/memory" if get => unserved(),
-        "/memory" if post => owner_only(&caller, "Only My Cloud's owner can move memory into it."),
+        "/memory" if get => memory_get(&reads, &uri).await,
+        "/memory" if post => memory_post(&reads, &caller, body).await,
         "/kind" | "/copied" | "/memory" => not_allowed(),
         "/lease" if caller.home && post => lease_route(&reads, &caller, body).await,
         "/arrived" if caller.home && post => arrived_route(&reads, &caller, body).await,
         "/lease" | "/arrived" if caller.home => not_allowed(),
         "/verify-secrets" if !caller.home => say(StatusCode::NOT_FOUND, "not found"),
-        "/verify-secrets" if post => unserved(),
+        "/verify-secrets" if post => verify_route(&reads, body).await,
         "/verify-secrets" => not_allowed(),
         "/chats" | "/chats/ids" | "/chats/rows" | "/chats/verify" | "/chats/attachments"
         | "/chats/settings" | "/chats/owner" => {
@@ -1021,6 +1012,190 @@ async fn home_route(reads: &Reads, body: Body) -> Response {
     }
     .await;
     told_answer(done)
+}
+
+const NOT_HERE: &str = "not here";
+
+fn kind_not_here() -> Response {
+    say(StatusCode::NOT_FOUND, NOT_HERE)
+}
+
+async fn kind_get(reads: &Reads, uri: &Uri) -> Response {
+    let Some(key) = kinds::parse_key(query(uri, "key").as_deref()) else {
+        return kind_not_here();
+    };
+    match key.kind {
+        kinds::Kind::Bot => match roster(reads).await {
+            Err(cause) => io_failed("bots", &cause),
+            Ok((bots, _, dir)) => {
+                let Some(bot) = bots.iter().find(|bot| bot["id"] == key.id.as_str()) else {
+                    return kind_not_here();
+                };
+                answer(
+                    StatusCode::OK,
+                    json!({"v": 1, "dataDir": dir.to_string_lossy(), "computer": kinds::computer_name(), "record": kinds::bot_record(bot)}),
+                )
+            }
+        },
+        kinds::Kind::ImportedSkill | kinds::Kind::LibrarySkill => unserved(),
+        kind => match names_in_stores(reads, kind, &key.id).await {
+            Ok(true) => unserved(),
+            Ok(false) => kind_not_here(),
+            Err(cause) => io_failed("automations", &cause),
+        },
+    }
+}
+
+/// Whether a file of this kind's store has anything to do with the id, which only a store that runs could answer for.
+async fn names_in_stores(reads: &Reads, kind: kinds::Kind, id: &str) -> io::Result<bool> {
+    let root = data_root(reads).await?;
+    let id = id.to_owned();
+    tokio::task::spawn_blocking(move || {
+        let wanted = std::collections::HashSet::from([id.as_str()]);
+        moves::files_name(&root, kinds::store_files(kind), &wanted)
+    })
+    .await
+    .map_err(io::Error::other)?
+}
+
+async fn kind_delete(reads: &Reads, uri: &Uri) -> Response {
+    let key = kinds::parse_key(query(uri, "key").as_deref());
+    let Some(key) = key.filter(|key| key.kind == kinds::Kind::AppEvent) else {
+        return say(
+            StatusCode::BAD_REQUEST,
+            "only an app event My Cloud now collects is let go of here",
+        );
+    };
+    match names_in_stores(reads, key.kind, &key.id).await {
+        Ok(true) => unserved(),
+        Ok(false) => answer(StatusCode::OK, json!({"v": 1, "removed": false})),
+        Err(cause) => io_failed("automations", &cause),
+    }
+}
+
+async fn kind_put(caller: &Caller, body: Body) -> Response {
+    if !caller.owner {
+        return say(
+            StatusCode::FORBIDDEN,
+            "Only My Cloud's owner can move things into it.",
+        );
+    }
+    let sent = match read_body(body, kinds::KIND_BODY_MAX).await {
+        Ok(sent) => sent,
+        Err(refusal) => return *refusal,
+    };
+    if kinds::put_asked(&sent).is_none() {
+        return say(
+            StatusCode::BAD_REQUEST,
+            "send { v: 1, key, dataDir, record }",
+        );
+    }
+    unserved()
+}
+
+async fn verify_route(reads: &Reads, body: Body) -> Response {
+    let sent = match read_body(body, kinds::VERIFY_BODY_MAX).await {
+        Ok(sent) => sent,
+        Err(refusal) => return *refusal,
+    };
+    if !kinds::verify_asked(&sent) {
+        return say(
+            StatusCode::BAD_REQUEST,
+            "send { nonce }: at least 32 random bytes, base64url",
+        );
+    }
+    let held = async {
+        let root = data_root(reads).await?;
+        tokio::task::spawn_blocking(move || kinds::credentials_may_be_held(&root))
+            .await
+            .map_err(io::Error::other)?
+    }
+    .await;
+    match held {
+        Ok(false) => answer(StatusCode::OK, json!({"v": 1, "vault": 1, "secrets": {}})),
+        Ok(true) => unserved(),
+        Err(cause) => io_failed("credentials", &cause),
+    }
+}
+
+async fn memory_get(reads: &Reads, uri: &Uri) -> Response {
+    let asked = query(uri, "bot");
+    let bot = asked.as_deref();
+    let kept = async {
+        let (bots, _, _) = roster(reads).await?;
+        let known = bot
+            .is_none_or(|bot| memory::bot_id(bot) && bots.iter().any(|record| record["id"] == bot));
+        if !known {
+            return Ok(None);
+        }
+        let root = data_root(reads).await?;
+        let bot = bot.map(str::to_owned);
+        tokio::task::spawn_blocking(move || {
+            Some(match &bot {
+                None => memory::globals_kept(&root),
+                Some(bot) => memory::bot_kept(&root, bot),
+            })
+        })
+        .await
+        .map_err(io::Error::other)
+    }
+    .await;
+    match (kept, bot) {
+        (Err(cause), _) => io_failed("memory", &cause),
+        (Ok(None), _) => say(StatusCode::NOT_FOUND, "no such bot"),
+        (Ok(Some(true)), _) => unserved(),
+        (Ok(Some(false)), None) => answer(
+            StatusCode::OK,
+            json!({"v": 1, "about": {"learned": [], "removed": []}, "teams": []}),
+        ),
+        (Ok(Some(false)), Some(_)) => {
+            answer(StatusCode::OK, json!({"v": 1, "files": [], "journal": []}))
+        }
+    }
+}
+
+async fn memory_post(reads: &Reads, caller: &Caller, body: Body) -> Response {
+    if !caller.owner {
+        return say(
+            StatusCode::FORBIDDEN,
+            "Only My Cloud's owner can move memory into it.",
+        );
+    }
+    let sent = match read_body(body, memory::BODY_MAX).await {
+        Ok(sent) => sent,
+        Err(refusal) => return *refusal,
+    };
+    let Some(merge) = memory::merge_asked(&sent) else {
+        return say(
+            StatusCode::BAD_REQUEST,
+            "send { v: 1, bot, files, journal } or { v: 1, about, teams }",
+        );
+    };
+    let checked = async {
+        if let Some(bot) = &merge.bot {
+            let (bots, _, _) = roster(reads).await?;
+            if !bots.iter().any(|record| record["id"] == bot.as_str()) {
+                return Ok(Some(true));
+            }
+        }
+        let root = data_root(reads).await?;
+        let about = merge.about;
+        tokio::task::spawn_blocking(move || about && memory::learned_kept(&root))
+            .await
+            .map(|kept| Some(false).filter(|_| !kept))
+            .map_err(io::Error::other)
+    }
+    .await;
+    match checked {
+        Err(cause) => io_failed("memory", &cause),
+        Ok(Some(true)) => say(StatusCode::CONFLICT, "This bot is not on My Cloud yet."),
+        Ok(None) => unserved(),
+        Ok(Some(false)) if merge.adds => unserved(),
+        Ok(Some(false)) => answer(
+            StatusCode::OK,
+            json!({"v": 1, "files": 0, "journal": 0, "about": 0, "teams": 0, "failed": []}),
+        ),
+    }
 }
 
 const NOT_WRITABLE: &str = "This server cannot add rows to a conversation from a send while it cannot write its own conversations.";

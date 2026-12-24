@@ -1,0 +1,43 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 150
+Progress: resolved 613, reused 613, downloaded 0, added 339
+Progress: resolved 613, reused 613, downloaded 0, added 546
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 4.2s using pnpm v10.33.0
+▶ a move's memory, when none is kept, format 2, one owner
+  ✔ every kind of caller is answered alike, on every method (193.354792ms)
+  ✔ a read says nothing is kept, and a bot is named by an id that is its own (13.488042ms)
+  ✔ a merge is taken or refused as the schema says; one that adds nothing changes nothing (101.8735ms)
+  ✔ a merge that would add anything, or read what is kept, is refused whole by Rust, which writes nothing (3.442666ms)
+  ✔ what is kept is refused whole by Rust on a read, and the other bots' reads are as Node's (7.607292ms)
+✔ a move's memory, when none is kept, format 2, one owner (3139.208125ms)
+▶ a move's memory, when none is kept, format 2, two admins
+  ✔ every kind of caller is answered alike, on every method (148.953375ms)
+✔ a move's memory, when none is kept, format 2, two admins (2888.643041ms)
+▶ a move's memory, when none is kept, format 2, a member
+  ✔ every kind of caller is answered alike, on every method (131.38375ms)
+✔ a move's memory, when none is kept, format 2, a member (2685.106375ms)
+▶ a move's memory, when none is kept, format 3, one owner
+  ✔ every kind of caller is answered alike, on every method (125.771666ms)
+  ✔ a read says nothing is kept, and a bot is named by an id that is its own (40.987667ms)
+  ✔ a merge is taken or refused as the schema says; one that adds nothing changes nothing (105.264417ms)
+  ✔ a merge that would add anything, or read what is kept, is refused whole by Rust, which writes nothing (2.608875ms)
+  ✔ what is kept is refused whole by Rust on a read, and the other bots' reads are as Node's (6.59725ms)
+✔ a move's memory, when none is kept, format 3, one owner (2874.965166ms)
+▶ a move's memory, when none is kept, format 3, two admins
+  ✔ every kind of caller is answered alike, on every method (529.765125ms)
+✔ a move's memory, when none is kept, format 3, two admins (3429.037708ms)
+▶ a move's memory, when none is kept, format 3, a member
+  ✔ every kind of caller is answered alike, on every method (213.594791ms)
+✔ a move's memory, when none is kept, format 3, a member (3493.008542ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18966.246584
