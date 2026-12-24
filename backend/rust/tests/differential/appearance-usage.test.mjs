@@ -35,7 +35,7 @@ function openEvents(place, cursor) {
             buffer = buffer.slice(end + 2);
             if (!data) continue;
             frames.push(JSON.parse(data.slice(6)));
-            for (const waiter of [...waiters]) waiter();
+            for (const waiter of waiters) waiter();
           }
         }
       } catch { /* closed by the test */ }
@@ -59,10 +59,12 @@ const themeFrames = (frames) => frames.filter((frame) => frame.kind === "theme")
 async function reads(place) {
   const get = (path) => request(place.url, path, { headers: place.desk });
   const out = {};
-  for (const path of ["/api/themes", "/api/themes/active", "/api/themes/history", "/api/themes/ocean/export", "/api/usage/caps",
+  for (const path of ["/api/themes", "/api/themes/active", "/api/themes/history", "/api/themes/ocean/export", "/api/themes/pic/export", "/api/brand", "/api/usage/caps",
     `/api/usage?from=${month}-01&to=${today}&groupBy=bot&splitBy=model`, `/api/usage?from=${month}-01&to=${today}&groupBy=user`,
     `/api/usage/insights?from=${month}-01&to=${today}&tz=UTC`, `/api/usage/insights?from=${today}&to=${today}&tz=Asia/Ho_Chi_Minh`,
     `/api/usage.csv?from=${month}-01&to=${today}`]) out[path] = masked(await get(path));
+  const brand = out["/api/brand"].body;
+  out["/api/brand"] = JSON.parse(JSON.stringify(out["/api/brand"]).replaceAll(JSON.stringify(brand.file).slice(1, -1), "<file>"));
   return out;
 }
 
@@ -72,12 +74,14 @@ async function play(kind, format) {
     prepare: async (root) => {
       await mkdir(join(root, "usage"), { recursive: true });
       await writeFile(join(root, "usage", `${month}.jsonl`), ledger());
+      await writeFile(join(root, "brand.json"), JSON.stringify({ name: "Acme", accent: "#C2510A" }));
     },
   });
   try {
     if (kind === "node") {
       await mkdir(join(place.dir, "usage"), { recursive: true });
       await writeFile(join(place.dir, "usage", `${month}.jsonl`), ledger());
+      await writeFile(join(place.dir, "brand.json"), JSON.stringify({ name: "Acme", accent: "#C2510A" }));
     }
     const send = (method, path, body) => request(place.url, path, { method, headers: jsonHeaders(place.desk), body: JSON.stringify(body) });
     const live = openEvents(place);
@@ -88,6 +92,17 @@ async function play(kind, format) {
     answers.push(await send("PUT", "/api/themes/ocean", { theme: { ...ocean, accent: "#ff8800" } }));
     answers.push(await send("PUT", "/api/usage/caps", { stops: "everything", server: { dailyTokens: 1000, monthlyUsd: 0.2 } }));
     answers.push(await send("PUT", "/api/usage/caps", { server: { dailyUsd: -1 } }));
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7, 7]).toString("base64");
+    answers.push(await send("POST", "/api/themes/import", { mausbotTheme: 1, id: "pic", theme: { name: "Pic" }, assets: { "bg.png": `data:image/png;base64,${png}` } }));
+    const file = async (method, extra = {}) => {
+      const response = await fetch(place.url + "/api/theme-assets/pic/bg.png", { method, headers: { ...place.desk, ...extra }, signal: AbortSignal.timeout(10_000) });
+      const kept = Object.fromEntries(["content-type", "content-length", "cache-control", "x-content-type-options", "content-security-policy", "cross-origin-resource-policy"].map((name) => [name, response.headers.get(name)]));
+      return { status: response.status, headers: kept, etag: response.headers.get("etag"), body: Buffer.from(await response.arrayBuffer()).toString("base64") };
+    };
+    const served = await file("GET");
+    const head = await file("HEAD");
+    const again = await file("GET", { "if-none-match": served.etag });
+    answers.push({ served: { ...served, etag: Boolean(served.etag) }, head: { ...head, etag: head.etag === served.etag }, again: again.status });
     await live.until((frame) => frame.kind === "theme" && !frame.skin);
     live.close();
     const resumed = openEvents(place, hello.cursor);

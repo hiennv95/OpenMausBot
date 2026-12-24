@@ -108,7 +108,7 @@ try {
   await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
   const send = async ([label, method, path, body], headers = {}) => {
     const sent = body === undefined ? undefined : JSON.stringify(body);
-    const response = await fetch(`http://127.0.0.1:${server.address().port}${path}`, { method, body: sent, headers });
+    const response = await fetch(`http://127.0.0.1:${server.address().port}${path}`, { method, headers, ...(sent === undefined ? {} : { body: sent }) });
     const type = response.headers.get("content-type") ?? "";
     const kept = Object.fromEntries(["content-type", "content-disposition", "cache-control"].map((name) => [name, response.headers.get(name)]));
     return { label, method, path, ...(sent === undefined ? {} : { sent }), status: response.status, headers: kept, ...(type.startsWith("application/json") ? { answer: await response.json() } : { text: await response.text() }) };

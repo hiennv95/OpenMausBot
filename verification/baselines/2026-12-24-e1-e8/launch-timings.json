@@ -1,0 +1,2891 @@
+{
+ "reference": "verification/upstream.lock",
+ "now": 1798113600000,
+ "uptimeS": 3600,
+ "counts": {
+  "bots": 3,
+  "threads": 5
+ },
+ "launchId": "launch-0001",
+ "results": [
+  {
+   "label": "page then main",
+   "steps": [
+    {
+     "from": "page",
+     "timeOrigin": 1798113571020,
+     "marks": {
+      "pageResponse": 10,
+      "firstPaint": 40,
+      "chatDrawn": 400.4,
+      "lastLongTaskEnd": 700000
+     },
+     "net": {
+      "updates": {
+       "n": 1,
+       "ms": 50
+      }
+     }
+    },
+    {
+     "from": "main",
+     "launchId": "launch-0001",
+     "processStart": 1798113570000,
+     "appVersion": "1.2.3",
+     "platform": "darwin",
+     "arch": "arm64",
+     "marks": {
+      "codeStart": 1.4,
+      "ready": 120,
+      "splashShown": 300,
+      "serverForked": 400,
+      "serverListening": 900,
+      "windowNavigated": 1000,
+      "windowShown": 1500,
+      "pageResponse": 5,
+      "serverStarted": 7,
+      "bogus": 1
+     },
+     "spans": {
+      "keychain": 80.6,
+      "lease": 12,
+      "serverBoot": 9
+     },
+     "children": [
+      {
+       "name": "ps",
+       "ms": 30,
+       "n": 2
+      },
+      {
+       "name": "rm",
+       "ms": 10
+      },
+      {
+       "name": "ps",
+       "ms": 5
+      },
+      {
+       "name": "git",
+       "ms": 700000
+      },
+      {
+       "name": "sysctl",
+       "ms": 40,
+       "n": 0
+      }
+     ],
+     "net": {
+      "accounts": {
+       "n": 2,
+       "ms": 300
+      },
+      "cloud": {
+       "n": 0,
+       "ms": 5
+      },
+      "nowhere": {
+       "n": 1,
+       "ms": 1
+      }
+     }
+    }
+   ],
+   "answers": [
+    {
+     "ok": true,
+     "complete": false
+    },
+    {
+     "ok": true,
+     "complete": true
+    }
+   ],
+   "saved": {
+    "v": 1,
+    "lastLaunchAt": 1798113570000,
+    "ring": [
+     {
+      "at": 1798113570000,
+      "appVersion": "1.2.3",
+      "platform": "darwin",
+      "arch": "arm64",
+      "cold": null,
+      "hidden": false,
+      "bots": 3,
+      "threads": 5,
+      "ms": {
+       "codeStart": 1,
+       "ready": 120,
+       "splashShown": 300,
+       "serverForked": 400,
+       "serverListening": 900,
+       "windowNavigated": 1000,
+       "windowShown": 1500,
+       "pageResponse": 1030,
+       "firstPaint": 1060,
+       "chatDrawn": 1420
+      },
+      "spans": {
+       "keychain": 81,
+       "lease": 12
+      },
+      "children": [
+       {
+        "name": "sysctl",
+        "where": "main",
+        "n": 1,
+        "ms": 40
+       },
+       {
+        "name": "ps",
+        "where": "main",
+        "n": 3,
+        "ms": 35
+       },
+       {
+        "name": "other",
+        "where": "main",
+        "n": 1,
+        "ms": 10
+       }
+      ],
+      "net": {
+       "accounts": {
+        "n": 2,
+        "ms": 300
+       },
+       "updates": {
+        "n": 1,
+        "ms": 50
+       }
+      },
+      "parts": [
+       "main",
+       "page"
+      ]
+     }
+    ],
+    "days": [
+     {
+      "day": 20811,
+      "launches": 1,
+      "cold": 0,
+      "phases": {
+       "splashShown": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 300,
+        "sum": 300
+       },
+       "windowShown": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 1500,
+        "sum": 1500
+       },
+       "chatDrawn": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 1420,
+        "sum": 1420
+       },
+       "forkToListening": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 500,
+        "sum": 500
+       },
+       "keychain": {
+        "counts": [
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 81,
+        "sum": 81
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "main then page",
+   "steps": [
+    {
+     "from": "main",
+     "launchId": "launch-0001",
+     "processStart": 1798113570000,
+     "appVersion": "1.2.3",
+     "platform": "darwin",
+     "arch": "arm64",
+     "marks": {
+      "codeStart": 1.4,
+      "ready": 120,
+      "splashShown": 300,
+      "serverForked": 400,
+      "serverListening": 900,
+      "windowNavigated": 1000,
+      "windowShown": 1500,
+      "pageResponse": 5,
+      "serverStarted": 7,
+      "bogus": 1
+     },
+     "spans": {
+      "keychain": 80.6,
+      "lease": 12,
+      "serverBoot": 9
+     },
+     "children": [
+      {
+       "name": "ps",
+       "ms": 30,
+       "n": 2
+      },
+      {
+       "name": "rm",
+       "ms": 10
+      },
+      {
+       "name": "ps",
+       "ms": 5
+      },
+      {
+       "name": "git",
+       "ms": 700000
+      },
+      {
+       "name": "sysctl",
+       "ms": 40,
+       "n": 0
+      }
+     ],
+     "net": {
+      "accounts": {
+       "n": 2,
+       "ms": 300
+      },
+      "cloud": {
+       "n": 0,
+       "ms": 5
+      },
+      "nowhere": {
+       "n": 1,
+       "ms": 1
+      }
+     }
+    },
+    {
+     "from": "page",
+     "timeOrigin": 1798113571020,
+     "marks": {
+      "pageResponse": 10,
+      "firstPaint": 40,
+      "chatDrawn": 400.4,
+      "lastLongTaskEnd": 700000
+     },
+     "net": {
+      "updates": {
+       "n": 1,
+       "ms": 50
+      }
+     }
+    },
+    {
+     "from": "page",
+     "timeOrigin": 1798113571020,
+     "marks": {
+      "pageResponse": 10,
+      "firstPaint": 40,
+      "chatDrawn": 400.4,
+      "lastLongTaskEnd": 700000
+     },
+     "net": {
+      "updates": {
+       "n": 1,
+       "ms": 50
+      }
+     }
+    }
+   ],
+   "answers": [
+    {
+     "ok": true,
+     "complete": false
+    },
+    {
+     "ok": true,
+     "complete": true
+    },
+    {
+     "ok": true,
+     "complete": true
+    }
+   ],
+   "saved": {
+    "v": 1,
+    "lastLaunchAt": 1798113570000,
+    "ring": [
+     {
+      "at": 1798113570000,
+      "appVersion": "1.2.3",
+      "platform": "darwin",
+      "arch": "arm64",
+      "cold": null,
+      "hidden": false,
+      "bots": 3,
+      "threads": 5,
+      "ms": {
+       "codeStart": 1,
+       "ready": 120,
+       "splashShown": 300,
+       "serverForked": 400,
+       "serverListening": 900,
+       "windowNavigated": 1000,
+       "windowShown": 1500,
+       "pageResponse": 1030,
+       "firstPaint": 1060,
+       "chatDrawn": 1420
+      },
+      "spans": {
+       "keychain": 81,
+       "lease": 12
+      },
+      "children": [
+       {
+        "name": "sysctl",
+        "where": "main",
+        "n": 1,
+        "ms": 40
+       },
+       {
+        "name": "ps",
+        "where": "main",
+        "n": 3,
+        "ms": 35
+       },
+       {
+        "name": "other",
+        "where": "main",
+        "n": 1,
+        "ms": 10
+       }
+      ],
+      "net": {
+       "accounts": {
+        "n": 2,
+        "ms": 300
+       },
+       "updates": {
+        "n": 1,
+        "ms": 50
+       }
+      },
+      "parts": [
+       "main",
+       "page"
+      ]
+     }
+    ],
+    "days": [
+     {
+      "day": 20811,
+      "launches": 1,
+      "cold": 0,
+      "phases": {
+       "splashShown": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 300,
+        "sum": 300
+       },
+       "windowShown": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 1500,
+        "sum": 1500
+       },
+       "chatDrawn": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 1420,
+        "sum": 1420
+       },
+       "forkToListening": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 500,
+        "sum": 500
+       },
+       "keychain": {
+        "counts": [
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 81,
+        "sum": 81
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hidden main alone",
+   "steps": [
+    {
+     "from": "main",
+     "launchId": "launch-0001",
+     "processStart": 1798113570000,
+     "appVersion": "v1",
+     "platform": "plan9",
+     "arch": "mips",
+     "marks": {
+      "codeStart": 1.4,
+      "ready": 120,
+      "splashShown": 300,
+      "serverForked": 400,
+      "serverListening": 900,
+      "windowNavigated": 1000,
+      "windowShown": 1500,
+      "pageResponse": 5,
+      "serverStarted": 7,
+      "bogus": 1
+     },
+     "spans": {
+      "keychain": 80.6,
+      "lease": 12,
+      "serverBoot": 9
+     },
+     "children": [
+      {
+       "name": "ps",
+       "ms": 30,
+       "n": 2
+      },
+      {
+       "name": "rm",
+       "ms": 10
+      },
+      {
+       "name": "ps",
+       "ms": 5
+      },
+      {
+       "name": "git",
+       "ms": 700000
+      },
+      {
+       "name": "sysctl",
+       "ms": 40,
+       "n": 0
+      }
+     ],
+     "net": {
+      "accounts": {
+       "n": 2,
+       "ms": 300
+      },
+      "cloud": {
+       "n": 0,
+       "ms": 5
+      },
+      "nowhere": {
+       "n": 1,
+       "ms": 1
+      }
+     },
+     "hidden": true
+    }
+   ],
+   "answers": [
+    {
+     "ok": true,
+     "complete": true
+    }
+   ],
+   "saved": {
+    "v": 1,
+    "lastLaunchAt": 1798113570000,
+    "ring": [
+     {
+      "at": 1798113570000,
+      "appVersion": null,
+      "platform": null,
+      "arch": null,
+      "cold": null,
+      "hidden": true,
+      "bots": 3,
+      "threads": 5,
+      "ms": {
+       "codeStart": 1,
+       "ready": 120,
+       "splashShown": 300,
+       "serverForked": 400,
+       "serverListening": 900,
+       "windowNavigated": 1000,
+       "windowShown": 1500
+      },
+      "spans": {
+       "keychain": 81,
+       "lease": 12
+      },
+      "children": [
+       {
+        "name": "sysctl",
+        "where": "main",
+        "n": 1,
+        "ms": 40
+       },
+       {
+        "name": "ps",
+        "where": "main",
+        "n": 3,
+        "ms": 35
+       },
+       {
+        "name": "other",
+        "where": "main",
+        "n": 1,
+        "ms": 10
+       }
+      ],
+      "net": {
+       "accounts": {
+        "n": 2,
+        "ms": 300
+       }
+      },
+      "parts": [
+       "main"
+      ]
+     }
+    ],
+    "days": [
+     {
+      "day": 20811,
+      "launches": 1,
+      "cold": 0,
+      "phases": {
+       "splashShown": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 300,
+        "sum": 300
+       },
+       "windowShown": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 1500,
+        "sum": 1500
+       },
+       "forkToListening": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 500,
+        "sum": 500
+       },
+       "keychain": {
+        "counts": [
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 81,
+        "sum": 81
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "another launch id",
+   "steps": [
+    {
+     "from": "main",
+     "launchId": "someone-else",
+     "processStart": 1798113570000,
+     "appVersion": "1.2.3",
+     "platform": "darwin",
+     "arch": "arm64",
+     "marks": {
+      "codeStart": 1.4,
+      "ready": 120,
+      "splashShown": 300,
+      "serverForked": 400,
+      "serverListening": 900,
+      "windowNavigated": 1000,
+      "windowShown": 1500,
+      "pageResponse": 5,
+      "serverStarted": 7,
+      "bogus": 1
+     },
+     "spans": {
+      "keychain": 80.6,
+      "lease": 12,
+      "serverBoot": 9
+     },
+     "children": [
+      {
+       "name": "ps",
+       "ms": 30,
+       "n": 2
+      },
+      {
+       "name": "rm",
+       "ms": 10
+      },
+      {
+       "name": "ps",
+       "ms": 5
+      },
+      {
+       "name": "git",
+       "ms": 700000
+      },
+      {
+       "name": "sysctl",
+       "ms": 40,
+       "n": 0
+      }
+     ],
+     "net": {
+      "accounts": {
+       "n": 2,
+       "ms": 300
+      },
+      "cloud": {
+       "n": 0,
+       "ms": 5
+      },
+      "nowhere": {
+       "n": 1,
+       "ms": 1
+      }
+     }
+    },
+    {
+     "from": "page",
+     "timeOrigin": 1798113571020,
+     "marks": {
+      "pageResponse": 10,
+      "firstPaint": 40,
+      "chatDrawn": 400.4,
+      "lastLongTaskEnd": 700000
+     },
+     "net": {
+      "updates": {
+       "n": 1,
+       "ms": 50
+      }
+     }
+    }
+   ],
+   "answers": [
+    {
+     "ok": false,
+     "complete": false
+    },
+    {
+     "ok": true,
+     "complete": false
+    }
+   ],
+   "saved": null
+  },
+  {
+   "label": "a page from another load",
+   "steps": [
+    {
+     "from": "main",
+     "launchId": "launch-0001",
+     "processStart": 1798113570000,
+     "appVersion": "1.2.3",
+     "platform": "darwin",
+     "arch": "arm64",
+     "marks": {
+      "codeStart": 1.4,
+      "ready": 120,
+      "splashShown": 300,
+      "serverForked": 400,
+      "serverListening": 900,
+      "windowNavigated": 1000,
+      "windowShown": 1500,
+      "pageResponse": 5,
+      "serverStarted": 7,
+      "bogus": 1
+     },
+     "spans": {
+      "keychain": 80.6,
+      "lease": 12,
+      "serverBoot": 9
+     },
+     "children": [
+      {
+       "name": "ps",
+       "ms": 30,
+       "n": 2
+      },
+      {
+       "name": "rm",
+       "ms": 10
+      },
+      {
+       "name": "ps",
+       "ms": 5
+      },
+      {
+       "name": "git",
+       "ms": 700000
+      },
+      {
+       "name": "sysctl",
+       "ms": 40,
+       "n": 0
+      }
+     ],
+     "net": {
+      "accounts": {
+       "n": 2,
+       "ms": 300
+      },
+      "cloud": {
+       "n": 0,
+       "ms": 5
+      },
+      "nowhere": {
+       "n": 1,
+       "ms": 1
+      }
+     }
+    },
+    {
+     "from": "page",
+     "timeOrigin": 1798113630000,
+     "marks": {
+      "pageResponse": 10,
+      "firstPaint": 40,
+      "chatDrawn": 400.4,
+      "lastLongTaskEnd": 700000
+     },
+     "net": {
+      "updates": {
+       "n": 1,
+       "ms": 50
+      }
+     }
+    },
+    "flush"
+   ],
+   "answers": [
+    {
+     "ok": true,
+     "complete": false
+    },
+    {
+     "ok": true,
+     "complete": true
+    },
+    "flushed"
+   ],
+   "saved": {
+    "v": 1,
+    "lastLaunchAt": 1798113570000,
+    "ring": [
+     {
+      "at": 1798113570000,
+      "appVersion": "1.2.3",
+      "platform": "darwin",
+      "arch": "arm64",
+      "cold": null,
+      "hidden": false,
+      "bots": 3,
+      "threads": 5,
+      "ms": {
+       "codeStart": 1,
+       "ready": 120,
+       "splashShown": 300,
+       "serverForked": 400,
+       "serverListening": 900,
+       "windowNavigated": 1000,
+       "windowShown": 1500
+      },
+      "spans": {
+       "keychain": 81,
+       "lease": 12
+      },
+      "children": [
+       {
+        "name": "sysctl",
+        "where": "main",
+        "n": 1,
+        "ms": 40
+       },
+       {
+        "name": "ps",
+        "where": "main",
+        "n": 3,
+        "ms": 35
+       },
+       {
+        "name": "other",
+        "where": "main",
+        "n": 1,
+        "ms": 10
+       }
+      ],
+      "net": {
+       "accounts": {
+        "n": 2,
+        "ms": 300
+       }
+      },
+      "parts": [
+       "main"
+      ]
+     }
+    ],
+    "days": [
+     {
+      "day": 20811,
+      "launches": 1,
+      "cold": 0,
+      "phases": {
+       "splashShown": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 300,
+        "sum": 300
+       },
+       "windowShown": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 1500,
+        "sum": 1500
+       },
+       "forkToListening": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 500,
+        "sum": 500
+       },
+       "keychain": {
+        "counts": [
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 81,
+        "sum": 81
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "main waits, then the server stops",
+   "steps": [
+    {
+     "from": "main",
+     "launchId": "launch-0001",
+     "processStart": 1798113570000,
+     "appVersion": "1.2.3",
+     "platform": "darwin",
+     "arch": "arm64",
+     "marks": {
+      "codeStart": 1.4,
+      "ready": 120,
+      "splashShown": 300,
+      "serverForked": 400,
+      "serverListening": 900,
+      "windowNavigated": 1000,
+      "windowShown": 1500,
+      "pageResponse": 5,
+      "serverStarted": 7,
+      "bogus": 1
+     },
+     "spans": {
+      "keychain": 80.6,
+      "lease": 12,
+      "serverBoot": 9
+     },
+     "children": [
+      {
+       "name": "ps",
+       "ms": 30,
+       "n": 2
+      },
+      {
+       "name": "rm",
+       "ms": 10
+      },
+      {
+       "name": "ps",
+       "ms": 5
+      },
+      {
+       "name": "git",
+       "ms": 700000
+      },
+      {
+       "name": "sysctl",
+       "ms": 40,
+       "n": 0
+      }
+     ],
+     "net": {
+      "accounts": {
+       "n": 2,
+       "ms": 300
+      },
+      "cloud": {
+       "n": 0,
+       "ms": 5
+      },
+      "nowhere": {
+       "n": 1,
+       "ms": 1
+      }
+     }
+    },
+    "flush",
+    {
+     "from": "page",
+     "timeOrigin": 1798113571020,
+     "marks": {
+      "pageResponse": 10,
+      "firstPaint": 40,
+      "chatDrawn": 400.4,
+      "lastLongTaskEnd": 700000
+     },
+     "net": {
+      "updates": {
+       "n": 1,
+       "ms": 50
+      }
+     }
+    }
+   ],
+   "answers": [
+    {
+     "ok": true,
+     "complete": false
+    },
+    "flushed",
+    {
+     "ok": true,
+     "complete": true
+    }
+   ],
+   "saved": {
+    "v": 1,
+    "lastLaunchAt": 1798113570000,
+    "ring": [
+     {
+      "at": 1798113570000,
+      "appVersion": "1.2.3",
+      "platform": "darwin",
+      "arch": "arm64",
+      "cold": null,
+      "hidden": false,
+      "bots": 3,
+      "threads": 5,
+      "ms": {
+       "codeStart": 1,
+       "ready": 120,
+       "splashShown": 300,
+       "serverForked": 400,
+       "serverListening": 900,
+       "windowNavigated": 1000,
+       "windowShown": 1500
+      },
+      "spans": {
+       "keychain": 81,
+       "lease": 12
+      },
+      "children": [
+       {
+        "name": "sysctl",
+        "where": "main",
+        "n": 1,
+        "ms": 40
+       },
+       {
+        "name": "ps",
+        "where": "main",
+        "n": 3,
+        "ms": 35
+       },
+       {
+        "name": "other",
+        "where": "main",
+        "n": 1,
+        "ms": 10
+       }
+      ],
+      "net": {
+       "accounts": {
+        "n": 2,
+        "ms": 300
+       }
+      },
+      "parts": [
+       "main"
+      ]
+     }
+    ],
+    "days": [
+     {
+      "day": 20811,
+      "launches": 1,
+      "cold": 0,
+      "phases": {
+       "splashShown": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 300,
+        "sum": 300
+       },
+       "windowShown": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 1500,
+        "sum": 1500
+       },
+       "forkToListening": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 500,
+        "sum": 500
+       },
+       "keychain": {
+        "counts": [
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 81,
+        "sum": 81
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "not a part",
+   "steps": [
+    null,
+    "x",
+    {
+     "from": "main"
+    },
+    {
+     "from": "main",
+     "launchId": "short",
+     "processStart": 1798113570000
+    },
+    {
+     "from": "page",
+     "timeOrigin": 5
+    }
+   ],
+   "answers": [
+    {
+     "ok": false,
+     "complete": false
+    },
+    {
+     "ok": false,
+     "complete": false
+    },
+    {
+     "ok": false,
+     "complete": false
+    },
+    {
+     "ok": false,
+     "complete": false
+    },
+    {
+     "ok": false,
+     "complete": false
+    }
+   ],
+   "saved": null
+  },
+  {
+   "label": "the same launch after a restart",
+   "steps": [
+    {
+     "from": "main",
+     "launchId": "launch-0001",
+     "processStart": 1798113570000,
+     "appVersion": "1.2.3",
+     "platform": "darwin",
+     "arch": "arm64",
+     "marks": {
+      "codeStart": 1.4,
+      "ready": 120,
+      "splashShown": 300,
+      "serverForked": 400,
+      "serverListening": 900,
+      "windowNavigated": 1000,
+      "windowShown": 1500,
+      "pageResponse": 5,
+      "serverStarted": 7,
+      "bogus": 1
+     },
+     "spans": {
+      "keychain": 80.6,
+      "lease": 12,
+      "serverBoot": 9
+     },
+     "children": [
+      {
+       "name": "ps",
+       "ms": 30,
+       "n": 2
+      },
+      {
+       "name": "rm",
+       "ms": 10
+      },
+      {
+       "name": "ps",
+       "ms": 5
+      },
+      {
+       "name": "git",
+       "ms": 700000
+      },
+      {
+       "name": "sysctl",
+       "ms": 40,
+       "n": 0
+      }
+     ],
+     "net": {
+      "accounts": {
+       "n": 2,
+       "ms": 300
+      },
+      "cloud": {
+       "n": 0,
+       "ms": 5
+      },
+      "nowhere": {
+       "n": 1,
+       "ms": 1
+      }
+     },
+     "hidden": true
+    },
+    "reopen",
+    {
+     "from": "main",
+     "launchId": "launch-0001",
+     "processStart": 1798113570000,
+     "appVersion": "1.2.3",
+     "platform": "darwin",
+     "arch": "arm64",
+     "marks": {
+      "codeStart": 1.4,
+      "ready": 120,
+      "splashShown": 300,
+      "serverForked": 400,
+      "serverListening": 900,
+      "windowNavigated": 1000,
+      "windowShown": 1500,
+      "pageResponse": 5,
+      "serverStarted": 7,
+      "bogus": 1
+     },
+     "spans": {
+      "keychain": 80.6,
+      "lease": 12,
+      "serverBoot": 9
+     },
+     "children": [
+      {
+       "name": "ps",
+       "ms": 30,
+       "n": 2
+      },
+      {
+       "name": "rm",
+       "ms": 10
+      },
+      {
+       "name": "ps",
+       "ms": 5
+      },
+      {
+       "name": "git",
+       "ms": 700000
+      },
+      {
+       "name": "sysctl",
+       "ms": 40,
+       "n": 0
+      }
+     ],
+     "net": {
+      "accounts": {
+       "n": 2,
+       "ms": 300
+      },
+      "cloud": {
+       "n": 0,
+       "ms": 5
+      },
+      "nowhere": {
+       "n": 1,
+       "ms": 1
+      }
+     },
+     "hidden": true
+    }
+   ],
+   "answers": [
+    {
+     "ok": true,
+     "complete": true
+    },
+    "reopened",
+    {
+     "ok": true,
+     "complete": true
+    }
+   ],
+   "saved": {
+    "v": 1,
+    "lastLaunchAt": 1798113570000,
+    "ring": [
+     {
+      "at": 1798113570000,
+      "appVersion": "1.2.3",
+      "platform": "darwin",
+      "arch": "arm64",
+      "cold": null,
+      "hidden": true,
+      "bots": 3,
+      "threads": 5,
+      "ms": {
+       "codeStart": 1,
+       "ready": 120,
+       "splashShown": 300,
+       "serverForked": 400,
+       "serverListening": 900,
+       "windowNavigated": 1000,
+       "windowShown": 1500
+      },
+      "spans": {
+       "keychain": 81,
+       "lease": 12
+      },
+      "children": [
+       {
+        "name": "sysctl",
+        "where": "main",
+        "n": 1,
+        "ms": 40
+       },
+       {
+        "name": "ps",
+        "where": "main",
+        "n": 3,
+        "ms": 35
+       },
+       {
+        "name": "other",
+        "where": "main",
+        "n": 1,
+        "ms": 10
+       }
+      ],
+      "net": {
+       "accounts": {
+        "n": 2,
+        "ms": 300
+       }
+      },
+      "parts": [
+       "main"
+      ]
+     }
+    ],
+    "days": [
+     {
+      "day": 20811,
+      "launches": 1,
+      "cold": 0,
+      "phases": {
+       "splashShown": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 300,
+        "sum": 300
+       },
+       "windowShown": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 1500,
+        "sum": 1500
+       },
+       "forkToListening": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 500,
+        "sum": 500
+       },
+       "keychain": {
+        "counts": [
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 81,
+        "sum": 81
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "a later launch is cold or warm",
+   "steps": [
+    {
+     "from": "main",
+     "launchId": "launch-0001",
+     "processStart": 1798113570000,
+     "appVersion": "1.2.3",
+     "platform": "darwin",
+     "arch": "arm64",
+     "marks": {
+      "codeStart": 1.4,
+      "ready": 120,
+      "splashShown": 300,
+      "serverForked": 400,
+      "serverListening": 900,
+      "windowNavigated": 1000,
+      "windowShown": 1500,
+      "pageResponse": 5,
+      "serverStarted": 7,
+      "bogus": 1
+     },
+     "spans": {
+      "keychain": 80.6,
+      "lease": 12,
+      "serverBoot": 9
+     },
+     "children": [
+      {
+       "name": "ps",
+       "ms": 30,
+       "n": 2
+      },
+      {
+       "name": "rm",
+       "ms": 10
+      },
+      {
+       "name": "ps",
+       "ms": 5
+      },
+      {
+       "name": "git",
+       "ms": 700000
+      },
+      {
+       "name": "sysctl",
+       "ms": 40,
+       "n": 0
+      }
+     ],
+     "net": {
+      "accounts": {
+       "n": 2,
+       "ms": 300
+      },
+      "cloud": {
+       "n": 0,
+       "ms": 5
+      },
+      "nowhere": {
+       "n": 1,
+       "ms": 1
+      }
+     },
+     "hidden": true
+    },
+    "reopen",
+    {
+     "from": "main",
+     "launchId": "launch-0001",
+     "processStart": 1798113580000,
+     "appVersion": "1.2.3",
+     "platform": "darwin",
+     "arch": "arm64",
+     "marks": {
+      "codeStart": 1.4,
+      "ready": 120,
+      "splashShown": 300,
+      "serverForked": 400,
+      "serverListening": 900,
+      "windowNavigated": 1000,
+      "windowShown": 1500,
+      "pageResponse": 5,
+      "serverStarted": 7,
+      "bogus": 1
+     },
+     "spans": {
+      "keychain": 80.6,
+      "lease": 12,
+      "serverBoot": 9
+     },
+     "children": [
+      {
+       "name": "ps",
+       "ms": 30,
+       "n": 2
+      },
+      {
+       "name": "rm",
+       "ms": 10
+      },
+      {
+       "name": "ps",
+       "ms": 5
+      },
+      {
+       "name": "git",
+       "ms": 700000
+      },
+      {
+       "name": "sysctl",
+       "ms": 40,
+       "n": 0
+      }
+     ],
+     "net": {
+      "accounts": {
+       "n": 2,
+       "ms": 300
+      },
+      "cloud": {
+       "n": 0,
+       "ms": 5
+      },
+      "nowhere": {
+       "n": 1,
+       "ms": 1
+      }
+     },
+     "hidden": true
+    }
+   ],
+   "answers": [
+    {
+     "ok": true,
+     "complete": true
+    },
+    "reopened",
+    {
+     "ok": true,
+     "complete": true
+    }
+   ],
+   "saved": {
+    "v": 1,
+    "lastLaunchAt": 1798113580000,
+    "ring": [
+     {
+      "at": 1798113570000,
+      "appVersion": "1.2.3",
+      "platform": "darwin",
+      "arch": "arm64",
+      "cold": null,
+      "hidden": true,
+      "bots": 3,
+      "threads": 5,
+      "ms": {
+       "codeStart": 1,
+       "ready": 120,
+       "splashShown": 300,
+       "serverForked": 400,
+       "serverListening": 900,
+       "windowNavigated": 1000,
+       "windowShown": 1500
+      },
+      "spans": {
+       "keychain": 81,
+       "lease": 12
+      },
+      "children": [
+       {
+        "name": "sysctl",
+        "where": "main",
+        "n": 1,
+        "ms": 40
+       },
+       {
+        "name": "ps",
+        "where": "main",
+        "n": 3,
+        "ms": 35
+       },
+       {
+        "name": "other",
+        "where": "main",
+        "n": 1,
+        "ms": 10
+       }
+      ],
+      "net": {
+       "accounts": {
+        "n": 2,
+        "ms": 300
+       }
+      },
+      "parts": [
+       "main"
+      ]
+     },
+     {
+      "at": 1798113580000,
+      "appVersion": "1.2.3",
+      "platform": "darwin",
+      "arch": "arm64",
+      "cold": false,
+      "hidden": true,
+      "bots": 3,
+      "threads": 5,
+      "ms": {
+       "codeStart": 1,
+       "ready": 120,
+       "splashShown": 300,
+       "serverForked": 400,
+       "serverListening": 900,
+       "windowNavigated": 1000,
+       "windowShown": 1500
+      },
+      "spans": {
+       "keychain": 81,
+       "lease": 12
+      },
+      "children": [
+       {
+        "name": "sysctl",
+        "where": "main",
+        "n": 1,
+        "ms": 40
+       },
+       {
+        "name": "ps",
+        "where": "main",
+        "n": 3,
+        "ms": 35
+       },
+       {
+        "name": "other",
+        "where": "main",
+        "n": 1,
+        "ms": 10
+       }
+      ],
+      "net": {
+       "accounts": {
+        "n": 2,
+        "ms": 300
+       }
+      },
+      "parts": [
+       "main"
+      ]
+     }
+    ],
+    "days": [
+     {
+      "day": 20811,
+      "launches": 2,
+      "cold": 0,
+      "phases": {
+       "splashShown": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         2,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 300,
+        "sum": 600
+       },
+       "windowShown": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         2,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 1500,
+        "sum": 3000
+       },
+       "forkToListening": {
+        "counts": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         2,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 500,
+        "sum": 1000
+       },
+       "keychain": {
+        "counts": [
+         0,
+         0,
+         2,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "max": 81,
+        "sum": 162
+       }
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

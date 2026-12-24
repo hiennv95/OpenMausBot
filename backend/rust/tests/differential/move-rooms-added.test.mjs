@@ -171,7 +171,7 @@ for (const format of [2, 3]) {
     const rows = Array.from({ length: 1200 }, (_, i) => ({ id: `big-${i}`, at: FUTURE + i, role: i % 2 ? "bot" : "user", kind: "text", text: `${i} ${"x".repeat(3000)}`, parentId: i ? `big-${i - 1}` : null }));
     const body = JSON.stringify(send(heads.dataDir, [{ room: page.room, roomInfo: page.roomInfo, threadId: "added-big", task: { ...page.task, threadId: "added-big" }, rows, leaf: "big-1199", sent: false }]));
     const listed = () => format === 3
-      ? (() => { const db = new DatabaseSync(join(f.live.rust.dir, "registry.db"), { readOnly: true }); try { return db.prepare("SELECT 1 FROM threads WHERE thread_id = 'added-big'").get() !== undefined; } finally { db.close(); } })()
+      ? (() => { const db = new DatabaseSync(join(f.live.rust.dir, "registry.db"), { readOnly: true, timeout: 5_000 }); try { return db.prepare("SELECT 1 FROM threads WHERE thread_id = 'added-big'").get() !== undefined; } finally { db.close(); } })()
       : readFileSync(join(f.live.rust.dir, "groups.json"), "utf8").includes("added-big");
     const sending = ask(f.live.rust, CHATS, "POST", body).catch(() => null);
     const deadline = Date.now() + 60_000;
