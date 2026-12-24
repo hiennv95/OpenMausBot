@@ -6,12 +6,15 @@ use std::io::BufWriter;
 
 mod create;
 mod fields;
+mod inline_batch;
 #[path = "bot_lifecycle.rs"]
 mod lifecycle;
 mod node_undo;
 mod profile;
 pub use create::create_personal_bot;
 pub use fields::patch_bot_fields;
+pub use inline_batch::chiefs_in_charge_of;
+pub(crate) use inline_batch::recover as recover_inline_append;
 pub use lifecycle::{delete_bot, leave_room, leave_rooms, prune_bot_from_group};
 pub use profile::patch_bot_profile;
 
@@ -1368,6 +1371,9 @@ fn append<T>(
         || drafts.iter().any(|draft| !valid(draft))
     {
         return Err(invalid("invalid personal bot batch"));
+    }
+    if super::inline::is_inline(lease.directory())? {
+        return inline_batch::append(lease, drafts, model, team, prepare, checkpoint);
     }
     let directory = lease.directory();
     let mut db = open_settled_registry(directory)?;

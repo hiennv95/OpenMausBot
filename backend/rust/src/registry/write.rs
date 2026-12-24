@@ -16,10 +16,11 @@ mod bots;
 mod departments;
 mod inline;
 pub(crate) use bots::confirm_bot_turn_cursor;
+pub(crate) use bots::recover_inline_append;
 pub use bots::{
     ApprovalSuggestion, BotDraft, CreatedBot, FilePackage, ModelChoice, RequiredApp, RoomDraft,
     RoomResponder, RoomTaskSave, TeamBatch, add_personal_bots, add_team, adopt_room_audience_floor,
-    adopt_room_turn_timeout, apply_bot_thread_selection, bots_without_model, create_personal_bot,
+    adopt_room_turn_timeout, apply_bot_thread_selection, bots_without_model, chiefs_in_charge_of, create_personal_bot,
     create_room, create_room_task, give_bots_a_model, note_bot_thread_activity,
     note_bot_thread_asked, note_bot_thread_usage, note_room_thread_activity, patch_bot_profile,
     pin_bot_turn_folder, read_bot_turn_records, recover_pending_bot_append, save_bot_resume_cursor,
@@ -96,6 +97,8 @@ pub struct TaskOptions {
     pub device: Option<String>,
     /// Who opened the thread when it is not the person: the bot of another place that handed work over.
     pub opened_by: Option<Value>,
+    /// The id the thread takes, when the caller needs it before the task exists.
+    pub thread_id: Option<String>,
 }
 
 impl CreatedTask {
@@ -108,7 +111,9 @@ impl CreatedTask {
         let title = thread_title(title, "New thread")?;
         let created_at = timestamp()?;
         Ok(Self {
-            thread_id: Uuid::new_v4().to_string(),
+            thread_id: options
+                .thread_id
+                .unwrap_or_else(|| Uuid::new_v4().to_string()),
             title,
             created_at,
             updated_at: created_at,

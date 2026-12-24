@@ -1,0 +1,47 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 310
+Progress: resolved 613, reused 613, downloaded 0, added 529
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3.1s using pnpm v10.33.0
+template installation failed: task writes require workspace format 3
+workspace lease release failed: workspace lease owner changed
+✖ community packages on format 2: Rust installs, runs, exports and reimports like pinned Node where it can, refuses before writing where it cannot, and Node reopens the workspace (7470.220417ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8038.188958
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/community-packages.test.mjs:183:3
+✖ community packages on format 2: Rust installs, runs, exports and reimports like pinned Node where it can, refuses before writing where it cannot, and Node reopens the workspace (7470.220417ms)
+  AssertionError [ERR_ASSERTION]: v2 bot folder
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'Template installation failed'
+  -     error: 'Installing a template into this workspace needs its format 3 layout'
+      },
+  +   status: 500
+  -   status: 501
+    }
+  
+      at TestContext.<anonymous> (file:///Users/hiennv/projects/OpenMausBot-e5/backend/rust/tests/differential/community-packages.test.mjs:222:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 500, body: { error: 'Template installation failed' } },
+    expected: { status: 501, body: { error: 'Installing a template into this workspace needs its format 3 layout' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

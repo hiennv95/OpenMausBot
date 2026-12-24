@@ -4,11 +4,19 @@ use omb_backend::workspace_lease::WorkspaceLease;
 use rusqlite::{Connection, OpenFlags, TransactionBehavior, params};
 use serde_json::{Value, json};
 use std::io;
+use std::sync::LazyLock;
 
 /// Pinned Node's own words for a cut turn it does not run again (`RERUN_SUPERSEDED`).
 const SUPERSEDED: &str = "cut by a restart; newer work in this conversation started before it could run again, so it was not run again";
 
+/// When this process began; a row started after it is this process's own and is ended by whoever began it.
+static STARTED: LazyLock<u64> = LazyLock::new(|| now_ms().unwrap_or(0));
+
 impl History {
+    pub(in crate::workspace) fn note_start() {
+        LazyLock::force(&STARTED);
+    }
+
     /// Node keeps a turn its shutdown cut as `running` in `runtime.db` and runs it again when it next opens the
     /// folder. A turn that ended here answered or stopped that request, so its record ends as Node ends one that
     /// newer work overtook. A record that handed out work is left for Node to judge.
@@ -31,9 +39,13 @@ impl History {
                 "SELECT id, json FROM assignments AS turn
                  WHERE assignee_thread_id = ?1 AND parent_id IS NULL
                    AND (status = 'running' OR (status = 'queued' AND json_extract(json, '$.restart') = 'rerun'))
+                   AND COALESCE(json_extract(json, '$.startedAt'), 0) < ?2
                    AND NOT EXISTS (SELECT 1 FROM assignments WHERE parent_id = turn.id)",
             ))?;
-            sql(sql(rows.query_map([thread], |row| Ok((row.get(0)?, row.get(1)?))))?.collect())?
+            sql(sql(rows.query_map((thread, *STARTED as i64), |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            }))?
+            .collect())?
         };
         let now = now_ms()?;
         for (id, record) in cut {

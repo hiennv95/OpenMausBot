@@ -343,72 +343,77 @@ impl Coordinator {
             );
         }
         let now = crate::workspace::now_ms().unwrap_or(0);
-        let thread = match existing {
-            Some(thread) => thread,
-            None => {
-                let response = task_create::persist(
-                    &turns.writes,
-                    lease,
-                    target,
-                    task_create::NewTask {
-                        title: run::thread_title(name_of(sender)),
-                        select: false,
-                        approval: None,
-                        send_id: None,
-                        cwd: None,
-                        project: None,
-                        quiet: false,
-                        start: None,
-                        device: None,
-                        opened_by: Some(json!({
-                            "botId": calling.bot_id, "name": name_of(sender),
-                            "threadId": calling.thread_id, "at": now, "forOwner": true,
-                            "kind": "work",
-                        })),
+        let fresh = existing.is_none().then(|| uuid::Uuid::new_v4().to_string());
+        let thread = existing.or_else(|| fresh.clone()).unwrap_or_default();
+        let planned = fresh.as_deref().map(|thread| (target, thread));
+        let queued = reads.app.workspace.records.with_planned(
+            reads,
+            lease,
+            &turns.dispatch,
+            planned,
+            |runtime| {
+                Ok(runtime.enqueue(Enqueue {
+                    source: Address {
+                        bot_id: calling.bot_id.clone(),
+                        thread_id: calling.thread_id.clone(),
+                        group_id: None,
                     },
-                );
-                if !response.status().is_success() {
-                    return Err("The recipient no longer exists".to_owned());
-                }
-                let body = tokio::runtime::Handle::current()
-                    .block_on(axum::body::to_bytes(response.into_body(), 1 << 20))
-                    .map_err(|cause| cause.to_string())?;
-                let made: Value =
-                    serde_json::from_slice(&body).map_err(|cause| cause.to_string())?;
-                let thread = made["task"]["threadId"]
-                    .as_str()
-                    .ok_or("the new thread has no id")?;
-                thread.to_owned()
-            }
-        };
-        let queued = self.with_runtime(reads, lease, &turns.dispatch, |runtime| {
-            Ok(runtime.enqueue(Enqueue {
-                source: Address {
-                    bot_id: calling.bot_id.clone(),
-                    thread_id: calling.thread_id.clone(),
-                    group_id: None,
-                },
-                generation: parent.to_owned(),
-                target: Address {
-                    bot_id: target.to_owned(),
-                    thread_id: thread.clone(),
-                    group_id: None,
-                },
-                text: call.message.clone(),
-                mode: "work".to_owned(),
-                reply: Some("resume".to_owned()),
-                standing: true,
-                done_when: call.done_when.clone(),
-                own_level: "ask".to_owned(),
-                rework: call.rework,
-                own_thread: false,
-            }))
-        });
+                    generation: parent.to_owned(),
+                    target: Address {
+                        bot_id: target.to_owned(),
+                        thread_id: thread.clone(),
+                        group_id: None,
+                    },
+                    text: call.message.clone(),
+                    mode: "work".to_owned(),
+                    reply: Some("resume".to_owned()),
+                    standing: true,
+                    done_when: call.done_when.clone(),
+                    own_level: "ask".to_owned(),
+                    rework: call.rework,
+                    own_thread: false,
+                }))
+            },
+        );
         let queued = match queued {
             Ok(Ok(queued)) => queued,
             Ok(Err(refusal)) => return Err(refusal.0),
             Err(cause) => return Err(cause.to_string()),
         };
+        if let Some(planned) = fresh.filter(|_| !queued.duplicate) {
+            let response = task_create::persist(
+                &turns.writes,
+                lease,
+                target,
+                task_create::NewTask {
+                    title: run::thread_title(name_of(sender)),
+                    select: false,
+                    approval: None,
+                    send_id: None,
+                    cwd: None,
+                    project: None,
+                    quiet: false,
+                    start: None,
+                    device: None,
+                    opened_by: Some(json!({
+                        "botId": calling.bot_id, "name": name_of(sender),
+                        "threadId": calling.thread_id, "at": now, "forOwner": true,
+                        "kind": "work",
+                    })),
+                    thread_id: Some(planned),
+                },
+            );
+            if !response.status().is_success() {
+                const GONE: &str = "The recipient no longer exists";
+                let id = text(&queued.node, "id");
+                self.with_runtime(reads, lease, &turns.dispatch, |runtime| {
+                    runtime.interrupted(id, GONE)
+                })
+                .map_err(|cause| cause.to_string())?;
+                return Err(GONE.to_owned());
+            }
+        }
+        let thread = thread_of(&queued.node).to_owned();
         let node = queued.node;
         let id = text(&node, "id").to_owned();
         let title = recipient["tasks"]
@@ -766,6 +771,39 @@ pub(super) struct Tracked {
 const LINES_FILE: &str = "handoff-lines.json";
 
 impl Coordinator {
+    /// The hand-offs a process before this one left showing a state: they are looked at again with the record.
+    pub(super) fn load_lines(&self, lease: &WorkspaceLease) {
+        #[derive(serde::Deserialize)]
+        struct Saved {
+            lines: Vec<SavedLine>,
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct SavedLine {
+            id: String,
+            thread_id: String,
+            message_id: String,
+            work_thread_id: String,
+            work_bot_id: String,
+        }
+        let Ok(bytes) = std::fs::read(lease.directory().join(LINES_FILE)) else {
+            return;
+        };
+        let Ok(saved) = omb_backend::json_input::from_slice::<Saved>(&bytes) else {
+            return;
+        };
+        let mut lines = held(&self.lines);
+        for line in saved.lines {
+            lines.entry(line.id).or_insert(Tracked {
+                thread: line.thread_id,
+                message: line.message_id,
+                work_thread: line.work_thread_id,
+                work_bot: line.work_bot_id,
+                state: None,
+            });
+        }
+    }
+
     fn save_lines(&self, lease: &WorkspaceLease) {
         let lines: Vec<Value> = held(&self.lines)
             .iter()

@@ -114,7 +114,7 @@ fn parse_size(text: &str) -> Option<f64> {
     Some(value * scale)
 }
 
-/// One bot's open database: the connection its tool calls use, one statement at a time.
+/// One connection to a bot's open database, one statement at a time.
 pub struct BotDb {
     conn: Connection,
     interrupt: Arc<InterruptHandle>,
@@ -122,10 +122,11 @@ pub struct BotDb {
 }
 
 #[derive(Debug, Clone)]
-struct CatalogEntry {
+pub(super) struct CatalogEntry {
     catalog: String,
     schema: String,
     name: String,
+    pub(super) view: bool,
     qualify_catalog: bool,
 }
 
@@ -158,6 +159,16 @@ pub fn failure_from(message: String, sql: &str, interrupted: Option<Interrupted>
                 limits::SQL_TIMEOUT_MS
             )),
         Some(Interrupted::Cancelled) => DataError::new("cancelled", &message).with_sql(sql),
+        None if message.starts_with("Permission Error")
+            && message.contains("disabled by configuration") =>
+        {
+            DataError::new(
+                "source_unsupported",
+                "Only files in this conversation's own folders can be read.",
+            )
+            .with_sql(sql)
+            .with_hint("Copy the file into the working folder, then read it from there.")
+        }
         None => {
             let line = parse_line(&message);
             let code = if missing_table_name(&message).is_some() {
@@ -234,7 +245,7 @@ impl Watch {
     }
 }
 
-fn to_count(cell: Option<&Value>) -> usize {
+pub(super) fn to_count(cell: Option<&Value>) -> usize {
     match cell {
         Some(Value::String(text)) => text.parse::<f64>().map_or(0, |n| n as usize),
         Some(Value::Number(number)) => number.as_f64().map_or(0, |n| n as usize),
@@ -264,7 +275,14 @@ const PLAIN_IDENTIFIER: &str = r"^[a-z_][a-z0-9_]*$";
 
 impl BotDb {
     /// Opens (creating) `<folder>/data.duckdb` with Node's instance settings and the results schema.
-    pub fn open(folder: &Path, settings: &[(String, String)]) -> Result<Self, DataError> {
+    ///
+    /// Security: statements reach files only inside `roots`, besides this database and its temporary folder. DuckDB
+    /// 1.5.6 resolves links before it checks a path, and neither setting can be changed back while the database is open.
+    pub fn open(
+        folder: &Path,
+        settings: &[(String, String)],
+        roots: &[PathBuf],
+    ) -> Result<Self, DataError> {
         std::fs::create_dir_all(folder)
             .map_err(|error| DataError::new("engine_unavailable", &error.to_string()))?;
         #[cfg(unix)]
@@ -291,6 +309,14 @@ impl BotDb {
                 .map(|keyword| keyword.to_lowercase())
                 .collect();
             drop(statement);
+            let allowed = roots
+                .iter()
+                .map(|root| format!("'{}'", root.to_string_lossy().replace('\'', "''")))
+                .collect::<Vec<_>>()
+                .join(", ");
+            conn.execute_batch(&format!(
+                "SET allowed_directories = [{allowed}]; SET enable_external_access = false"
+            ))?;
             let interrupt = conn.interrupt_handle();
             Ok(Self {
                 conn,
@@ -299,6 +325,19 @@ impl BotDb {
             })
         };
         open().map_err(|error| DataError::new("engine_unavailable", &duck_message(&error)))
+    }
+
+    /// Another connection to the same open database, with statements and temporary tables of its own.
+    pub fn second(&self) -> Result<Self, DataError> {
+        let conn = self
+            .conn
+            .try_clone()
+            .map_err(|error| DataError::new("engine_unavailable", &duck_message(&error)))?;
+        Ok(Self {
+            interrupt: conn.interrupt_handle(),
+            conn,
+            reserved: self.reserved.clone(),
+        })
     }
 
     pub fn interrupt_handle(&self) -> Arc<InterruptHandle> {
@@ -396,12 +435,13 @@ impl BotDb {
                 catalog: js_text(row.first()),
                 schema: js_text(row.get(1)),
                 name: js_text(row.get(2)),
+                view: js_text(row.get(3)) == "VIEW",
                 qualify_catalog: false,
             })
             .collect())
     }
 
-    fn display_name(entry: &CatalogEntry) -> String {
+    pub(super) fn display_name(entry: &CatalogEntry) -> String {
         if entry.schema == "main" {
             entry.name.clone()
         } else {
@@ -409,7 +449,7 @@ impl BotDb {
         }
     }
 
-    fn qualified(&self, entry: &CatalogEntry) -> String {
+    pub(super) fn qualified(&self, entry: &CatalogEntry) -> String {
         let plain = regex::Regex::new(PLAIN_IDENTIFIER).expect("plain identifier pattern");
         let part = |name: &str| {
             if plain.is_match(name) && !self.reserved.contains(name) {
@@ -455,7 +495,7 @@ impl BotDb {
             .collect()
     }
 
-    fn lookup(&self, name: &str) -> Result<CatalogEntry, DataError> {
+    pub(super) fn lookup(&self, name: &str) -> Result<CatalogEntry, DataError> {
         let parts =
             table_identifier_parts(name).unwrap_or_else(|| Self::split_identifier(js_trim(name)));
         let table = parts.last().cloned().unwrap_or_default();
@@ -607,20 +647,19 @@ impl BotDb {
         Ok(format!("({text}) AS omb_described"))
     }
 
-    /// `describe`: names and types, then Node's two-pass profile and distinct samples for the first 50 columns.
-    pub fn describe(
+    /// `columnsOf`.
+    pub(super) fn columns_of(
         &self,
-        target: &str,
+        from: &str,
         watch: &Watch,
-    ) -> Result<(usize, Vec<Map<String, Value>>), DataError> {
-        let from = self.source(target)?;
+    ) -> Result<Vec<Map<String, Value>>, DataError> {
         let describe_sql = if from.starts_with('(') {
             format!("DESCRIBE SELECT * FROM {from}")
         } else {
             format!("DESCRIBE {from}")
         };
         let described = self.statement(&describe_sql, &describe_sql, usize::MAX, watch)?;
-        let all: Vec<Map<String, Value>> = described
+        Ok(described
             .rows
             .iter()
             .map(|row| {
@@ -629,9 +668,16 @@ impl BotDb {
                 column.insert("type".into(), Value::String(js_text(row.get(1))));
                 column
             })
-            .collect();
-        let profiled_len = all.len().min(limits::DESCRIBE_COLUMNS_MAX);
-        let mut columns: Vec<Map<String, Value>> = all[..profiled_len].to_vec();
+            .collect())
+    }
+
+    /// `aggregate`: the row count, and each column's empty share, distinct estimate and range.
+    pub(super) fn aggregate(
+        &self,
+        from: &str,
+        columns: &mut [Map<String, Value>],
+        watch: &Watch,
+    ) -> Result<usize, DataError> {
         let count_sql = format!("SELECT count(*) FROM {from}");
         let count = self.statement(&count_sql, &count_sql, usize::MAX, watch)?;
         let row_count = to_count(count.rows.first().and_then(|row| row.first()));
@@ -694,6 +740,25 @@ impl BotDb {
                     );
                 }
             }
+        }
+        Ok(row_count)
+    }
+
+    /// `describe`: names and types, then Node's two-pass profile and distinct samples for the first 50 columns.
+    pub fn describe(
+        &self,
+        target: &str,
+        watch: &Watch,
+    ) -> Result<(usize, Vec<Map<String, Value>>), DataError> {
+        let from = self.source(target)?;
+        let all = self.columns_of(&from, watch)?;
+        let profiled_len = all.len().min(limits::DESCRIBE_COLUMNS_MAX);
+        let mut columns: Vec<Map<String, Value>> = all[..profiled_len].to_vec();
+        let row_count = self.aggregate(&from, &mut columns, watch)?;
+        if !columns.is_empty() {
+            let quoted = |column: &Map<String, Value>| {
+                quote_identifier(column["name"].as_str().unwrap_or_default())
+            };
             let samples_sql = format!(
                 "SELECT {} FROM (SELECT * FROM {from} LIMIT {SAMPLE_SCAN_ROWS})",
                 columns
@@ -734,6 +799,39 @@ impl BotDb {
         Ok((row_count, columns))
     }
 
+    /// `listTables`' columns: each table's names and types, keyed by the name `list_tables` shows.
+    pub(super) fn table_columns(&self) -> Result<Vec<(String, Vec<Column>)>, DataError> {
+        let sql = "SELECT table_schema, table_name, column_name, data_type FROM information_schema.columns WHERE table_catalog = current_database() ORDER BY table_schema, table_name, ordinal_position";
+        let listed = self
+            .run(sql, usize::MAX)
+            .map_err(|message| failure_from(message, sql, None))?;
+        let mut tables: Vec<(String, Vec<Column>)> = Vec::new();
+        for row in &listed.rows {
+            let (schema, table) = (js_text(row.first()), js_text(row.get(1)));
+            let shown = if schema == "main" {
+                table
+            } else {
+                format!("{schema}.{table}")
+            };
+            let column = Column {
+                name: js_text(row.get(2)),
+                ty: js_text(row.get(3)),
+            };
+            match tables.last_mut() {
+                Some((name, columns)) if *name == shown => columns.push(column),
+                _ => tables.push((shown, vec![column])),
+            }
+        }
+        Ok(tables)
+    }
+
+    /// `dropResult`.
+    pub(super) fn drop_result(&self, name: &str, watch: &Watch) -> Result<(), DataError> {
+        result_name(name)?;
+        let sql = format!("DROP TABLE IF EXISTS {DATA_RESULTS_SCHEMA}.{name}");
+        self.statement(&sql, &sql, 0, watch).map(drop)
+    }
+
     /// `materialise`: `CREATE OR REPLACE TABLE omb_results.<name> AS <sql>`, then its columns from `DESCRIBE`.
     pub fn materialise(
         &self,
@@ -741,17 +839,7 @@ impl BotDb {
         name: &str,
         watch: &Watch,
     ) -> Result<(String, Vec<Column>, usize), DataError> {
-        if !regex::Regex::new(r"^[A-Za-z_][A-Za-z0-9_]*$")
-            .expect("result name")
-            .is_match(name)
-        {
-            return Err(DataError::new(
-                "invalid_input",
-                &format!(
-                    "Result name \"{name}\" must be a plain identifier (letters, digits, underscore)."
-                ),
-            ));
-        }
+        result_name(name)?;
         let table = format!("{DATA_RESULTS_SCHEMA}.{name}");
         let body = strip_terminators(js_trim(sql));
         let create = format!("CREATE OR REPLACE TABLE {table} AS {body}");
@@ -771,6 +859,21 @@ impl BotDb {
             to_count(created.rows.first().and_then(|row| row.first())),
         ))
     }
+}
+
+fn result_name(name: &str) -> Result<(), DataError> {
+    if regex::Regex::new(r"^[A-Za-z_][A-Za-z0-9_]*$")
+        .expect("result name")
+        .is_match(name)
+    {
+        return Ok(());
+    }
+    Err(DataError::new(
+        "invalid_input",
+        &format!(
+            "Result name \"{name}\" must be a plain identifier (letters, digits, underscore)."
+        ),
+    ))
 }
 
 /// `sql.trim().replace(/;+\s*$/, "")`.

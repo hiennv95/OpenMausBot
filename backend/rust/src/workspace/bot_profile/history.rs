@@ -27,7 +27,7 @@ pub(super) fn record(
     }
 }
 
-pub(super) fn mirror(folder: &Path, soul: &str) -> io::Result<()> {
+pub(in crate::workspace) fn mirror(folder: &Path, soul: &str) -> io::Result<()> {
     DirBuilder::new()
         .recursive(true)
         .mode(0o700)

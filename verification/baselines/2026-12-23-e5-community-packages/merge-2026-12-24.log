@@ -1,0 +1,20 @@
+E5 1b59a4cf0 merged with codex/rust-backend-replay-baseline 1ecf7dc3b
+rustc 1.100.1 (20ddd0171 2026-11-25)
+== exit=0 : pnpm install --frozen-lockfile
+== exit=0 : cargo build --locked --release
+== exit=0 : cargo build --locked --release --features contract-fixture --target-dir target/contract-fixture
+== exit=0 : cargo fmt --check
+== exit=0 : cargo clippy --locked --all-targets -- -D warnings
+== exit=0 : cargo clippy --locked --no-default-features --all-targets -- -D warnings
+== exit=0 : cargo clippy --locked --features companion-direct --all-targets -- -D warnings
+== exit=0 : cargo clippy --locked --features contract-fixture --all-targets -- -D warnings
+== exit=0 : cargo clippy --locked --all-features --all-targets -- -D warnings
+== exit=0 : cargo deny --locked check
+== exit=0 : ./test-without-node.sh
+== exit=0 : ./node_modules/.bin/oxlint --deny-warnings .
+== exit=0 : env OMB_RUST_BRANCH_BIN=~/projects/OpenMausBot/.worktrees/e5/backend/rust/target/release/omb-backend OMB_RUST_EDIT_BIN=~/projects/OpenMausBot/.worktrees/e5/backend/rust/target/release/omb-backend OMB_RUST_JOURNAL_BIN=~/projects/OpenMausBot/.worktrees/e5/backend/rust/target/release/omb-backend OMB_RUST_BOT_API_BIN=~/projects/OpenMausBot/.worktrees/e5/backend/rust/target/release/omb-backend OMB_RUST_TASK_CREATE_BIN=~/projects/OpenMausBot/.worktrees/e5/backend/rust/target/release/omb-backend OMB_RUST_MESSAGE_PIN_BIN=~/projects/OpenMausBot/.worktrees/e5/backend/rust/target/release/omb-backend OMB_RUST_ARCHIVE_BIN=~/projects/OpenMausBot/.worktrees/e5/backend/rust/target/release/omb-backend OMB_RUST_LINK_BIN=~/projects/OpenMausBot/.worktrees/e5/backend/rust/target/release/omb-backend node verification/with-upstream.mjs node --test backend/rust/tests/differential/community-packages.test.mjs backend/rust/tests/differential/desktop-readiness.test.mjs backend/rust/tests/differential/task-writes.test.mjs backend/rust/tests/differential/bot-arrive.test.mjs
+rust tests: passed 655 failed 0 ignored 15
+ℹ tests 106
+ℹ pass 106
+ℹ fail 0
+ℹ skipped 0

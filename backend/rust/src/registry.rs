@@ -11,7 +11,7 @@ pub use write::{
     TaskApproval, TaskOptions, TaskSave, TeamBatch, ThreadArchive, ThreadLinkChange, ThreadSnooze,
     ThreadTimestamp, add_personal_bots, add_team, adopt_room_audience_floor,
     adopt_room_turn_timeout, adopt_task_settings, append_carried_room_task, append_carried_task,
-    apply_bot_thread_selection, bots_without_model, change_bot_thread_read, create_desktop_task,
+    apply_bot_thread_selection, bots_without_model, change_bot_thread_read, chiefs_in_charge_of, create_desktop_task,
     create_desktop_task_with, create_personal_bot, create_room, create_room_task,
     create_unselected_ask_task, department_names, give_bots_a_model, invalidate_bot_thread_resume,
     note_bot_thread_activity, note_bot_thread_asked, note_bot_thread_usage,
@@ -104,6 +104,7 @@ pub fn read_inline_workspace(
         Err(error) if error.kind() == io::ErrorKind::NotFound => {}
         Err(error) => return Err(error),
     }
+    write::recover_inline_append(directory)?;
 
     let database = directory.join("registry.db");
     if database.try_exists()? {

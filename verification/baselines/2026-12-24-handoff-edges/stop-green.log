@@ -1,0 +1,389 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Done in 2.6s using pnpm v10.33.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ GET /api/internal/agents lists the reachable bots and refuses a wrong caller like pinned Node (8188.683459ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a closed or chief-only department rule narrows the list like pinned Node (26693.60825ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ an ended turn's token no longer lists bots like pinned Node (7195.904459ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ the list_bots tool answers like pinned Node's agents server (9492.876167ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ tool-result saves and pages a bounded text like pinned Node (6604.410041ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ an ended turn's token can neither read nor save (5168.272667ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a bot keeps sixteen saved results and two mebibytes, the oldest going first (3785.906ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a saved result is redacted as pinned Node redacts it, across a table of secrets (4210.241209ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ tool_result_read pages a saved result and a long list_bots saves its rest, like pinned Node (12131.947709ms)
+✔ the Bot API fence refuses the routes pinned Node's own fence module refuses (1.170708ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ session_search answers like pinned Node's agents server over a Node-written history (12374.282708ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ session_read answers like pinned Node, and another bot's conversation stays unread (6159.149ms)
+✔ what this backend does not hold is refused in words, never answered short (2875.704958ms)
+✔ rows Rust writes are searchable by pinned Node's recall exactly as by Rust's own tool (2232.368209ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ list_rooms answers like pinned Node: member rooms, unfinished rooms and no one-to-one channels (4970.386083ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ list_rooms lists fifty rooms at most, like pinned Node (3994.141667ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ list_rooms and list_bots refuse in words when the person's other places are noted, which Rust does not read (3662.7225ms)
+✔ a missing or damaged search index answers 503 in words, never an empty list (1651.208375ms)
+✔ rows after an edit, a branch switch, a deleted bot and a later turn stay in step with the index (2860.266667ms)
+✔ a hand-off between two bots runs and wakes the asker as pinned Node does, on format 2 (14250.476584ms)
+✔ a hand-off between two bots runs and wakes the asker as pinned Node does, on format 3 (12068.328375ms)
+✔ the tools answer a hand-off and its status as pinned Node does, on format 2 (19772.978417ms)
+✔ the tools answer a hand-off and its status as pinned Node does, on format 3 (17937.921ms)
+✖ what the tool checks before it sends matches pinned Node (138.838792ms)
+✖ what the route reads from the body matches pinned Node (164.164083ms)
+✖ the answers read as pinned Node words them (3.878625ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ POST /api/internal/coordinate-bots refuses a wrong caller or a wrong body like pinned Node (8020.208417ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a turn that has ended, or another turn's token, cannot hand work on, like pinned Node (9073.372375ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ the teammates a call names are resolved, reached and refused in words like pinned Node (8805.925708ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a department that is closed, or reached through Chiefs, refuses a hand-off like pinned Node (23974.569333ms)
+✔ the person stops the asker's turn while its hand-off waits for a turn: all of it ends stopped, on format 2 (12325.41475ms)
+✔ the person stops the asker's turn while its hand-off waits for a turn: all of it ends stopped, on format 3 (11617.685458ms)
+✔ the person stops the asker after its turn ended, while the teammate works: both end stopped and the teammate's turn is cut, on format 2 (10614.726208ms)
+✔ the person stops the teammate's turn: its row ends stopped and the asker is woken with that, on format 2 (11085.574167ms)
+✔ the person stops the asker after its turn ended, while the teammate works: both end stopped and the teammate's turn is cut, on format 3 (10032.831042ms)
+✔ the person stops the teammate's turn: its row ends stopped and the asker is woken with that, on format 3 (8124.417125ms)
+✔ a bot handing the stopped request to the teammate whose work the person stopped is refused in Node's words, on format 2 (10816.478709ms)
+✔ a bot handing the stopped request to the teammate whose work the person stopped is refused in Node's words, on format 3 (11248.403416ms)
+✔ work a killed process left running ends with a reason in the conversation, and outside work is left alone, on format 2 (5936.529167ms)
+✔ work a killed process left running ends with a reason in the conversation, and outside work is left alone, on format 3 (3006.849625ms)
+✔ a stop that arrives as the turn starts ends the work stopped and starts no engine, on format 2 (11706.251791ms)
+✔ a bot held by a move takes no work, and the place is told as Node tells it, on format 2 (9026.641625ms)
+✔ a stop that arrives as the turn starts ends the work stopped and starts no engine, on format 3 (10786.043875ms)
+✔ a bot held by a move takes no work, and the place is told as Node tells it, on format 3 (8541.788917ms)
+✔ a grant taken back while work waits keeps that work from starting, on format 2 (5142.617542ms)
+✔ a line on the parent port that is over-long takes every grant back, one that is not JSON changes nothing, on format 2 (8168.10325ms)
+✔ a grant taken back while work waits keeps that work from starting, on format 3 (5329.37625ms)
+✔ a line on the parent port that is over-long takes every grant back, one that is not JSON changes nothing, on format 3 (8381.7665ms)
+✔ what the pinned desktop sends over the parent port is read by Rust as the pinned server reads it (49539.051625ms)
+✔ work that comes with files over a link this place asked for gets them and runs, as pinned Node does, on format 2 (13629.265542ms)
+✔ work that is stopped, or whose link is turned off, while its files are still on the way never starts, on format 2 (15312.85975ms)
+✔ a file that the far place does not hold, holds at another size, or is over the limit, leaves the work refused and nothing started, on format 2 (3007.411875ms)
+✔ work that comes with files over a link this place asked for gets them and runs, as pinned Node does, on format 3 (11639.560584ms)
+✔ work that is stopped, or whose link is turned off, while its files are still on the way never starts, on format 3 (15699.826875ms)
+✔ a file that the far place does not hold, holds at another size, or is over the limit, leaves the work refused and nothing started, on format 3 (3531.747584ms)
+✔ a place that cancels work while it runs, or while it waits, is answered stopped by Rust as by Node, on format 2 (16514.962333ms)
+✔ bye while work runs stops the turn and leaves no row running, on format 2 (4672.882542ms)
+✔ unlinking the place while its work runs stops the turn, on format 2 (5035.497083ms)
+✔ a second admin signing in ends the link and stops its work, on format 2 (5351.334167ms)
+✔ a bot paused or held by a move takes no work that waited for it, and the place is told, on format 2 (5026.356208ms)
+✔ deleting the bot while its work runs stops the turn and tells the place, on format 2 (4663.358ms)
+✔ a restart while work runs ends it as Rust's other cut turns end and tells the place, on format 2 (5429.436292ms)
+✔ a restart that kills Rust while work runs ends the work interrupted and tells the place, on format 2 (4105.323167ms)
+✔ a place that cancels work while it runs, or while it waits, is answered stopped by Rust as by Node, on format 3 (12641.758375ms)
+✔ bye while work runs stops the turn and leaves no row running, on format 3 (2857.138542ms)
+✔ unlinking the place while its work runs stops the turn, on format 3 (3199.843583ms)
+✔ a second admin signing in ends the link and stops its work, on format 3 (2859.801875ms)
+✔ a bot paused or held by a move takes no work that waited for it, and the place is told, on format 3 (4641.28025ms)
+✔ deleting the bot while its work runs stops the turn and tells the place, on format 3 (3480.579ms)
+✔ a restart while work runs ends it as Rust's other cut turns end and tells the place, on format 3 (3448.054334ms)
+✔ a restart that kills Rust while work runs ends the work interrupted and tells the place, on format 3 (3361.770042ms)
+✔ work another place hands over runs as pinned Node does, records and result frame alike, on format 2 (12604.935875ms)
+✔ the bots Rust offers are those Node offers, and none are offered when dispatch is off, on format 2 (10505.040583ms)
+✔ an engine that fails ends the work failed and the place that asked is told, on format 2 (10872.344125ms)
+✔ a hand-off sent twice runs once, and its result is sent again until the place says done, on format 2 (12802.0495ms)
+✔ a hand-off Rust will not run is refused in words and kept, on format 2 (9976.126791ms)
+✔ work from a place the person has not let run commands is refused in words, on format 2 (2983.913625ms)
+✔ a file comes with the work only at the size the frame names, on format 2 (3569.072084ms)
+✔ what the other place wrote never speaks for the person, on format 2 (2641.030625ms)
+✔ the workspace is released when a server that ran work for another place stops, on format 2 (2608.94075ms)
+✔ on the default build a hand-off stays refused with a kept row and no bot is listed, on format 2 (1663.191ms)
+✔ work another place hands over runs as pinned Node does, records and result frame alike, on format 3 (7465.141917ms)
+✔ the bots Rust offers are those Node offers, and none are offered when dispatch is off, on format 3 (5145.777042ms)
+✔ an engine that fails ends the work failed and the place that asked is told, on format 3 (6070.823833ms)
+✔ a hand-off sent twice runs once, and its result is sent again until the place says done, on format 3 (5066.59725ms)
+✔ a hand-off Rust will not run is refused in words and kept, on format 3 (6130.212958ms)
+✔ work from a place the person has not let run commands is refused in words, on format 3 (1742.276375ms)
+✔ a file comes with the work only at the size the frame names, on format 3 (3090.923584ms)
+✔ what the other place wrote never speaks for the person, on format 3 (3335.893833ms)
+✔ the workspace is released when a server that ran work for another place stops, on format 3 (2668.824208ms)
+✔ on the default build a hand-off stays refused with a kept row and no bot is listed, on format 3 (1490.1545ms)
+✔ a real pinned Node dialer hands work to Rust and gets the result, on format 2 (5097.506333ms)
+✔ a real pinned Node dialer hands work to Rust and gets the result, on format 3 (4724.969834ms)
+runtime-coordinator random sequences: seed 20261223, 120 sequences (OMB_SEED and OMB_SEQUENCES change them)
+✔ Rust writes the rows the pinned asking side writes: a teammate answers and the asker is due to be woken (609.276083ms)
+✔ Rust writes the rows the pinned asking side writes: the asker is due only when every teammate answered (45.591167ms)
+✔ Rust writes the rows the pinned asking side writes: a teammate fails (31.946042ms)
+✔ Rust writes the rows the pinned asking side writes: a teammate stalls (24.083709ms)
+✔ Rust writes the rows the pinned asking side writes: a teammate's route closes before it starts (20.962667ms)
+✔ Rust writes the rows the pinned asking side writes: the route closes under a running teammate (26.829ms)
+✔ Rust writes the rows the pinned asking side writes: the asker ends before it asks: a late request is refused (19.481166ms)
+✔ Rust writes the rows the pinned asking side writes: a request from a turn that never began (14.935333ms)
+✔ Rust writes the rows the pinned asking side writes: a request from another speaker's turn (18.547792ms)
+✔ Rust writes the rows the pinned asking side writes: the person stops the asker's conversation (25.642875ms)
+✔ Rust writes the rows the pinned asking side writes: the person stops a conversation that is waiting on a running teammate (43.985834ms)
+✔ Rust writes the rows the pinned asking side writes: the same request is not handed out again after the person stopped it (31.806ms)
+✔ Rust writes the rows the pinned asking side writes: a stop is forgotten once the person asks again (48.0015ms)
+✔ Rust writes the rows the pinned asking side writes: the stop stays against a request the person made before it (66.662459ms)
+✔ Rust writes the rows the pinned asking side writes: a request in other words is not the one the person stopped (33.496958ms)
+✔ Rust writes the rows the pinned asking side writes: the system's own cut is not the person's stop (34.799541ms)
+✔ Rust writes the rows the pinned asking side writes: one teammate's work stopped by its id: the asker is still woken (34.072375ms)
+✔ Rust writes the rows the pinned asking side writes: a request stopped by its id is not sent again to the same bot (25.532917ms)
+✔ Rust writes the rows the pinned asking side writes: the person stops one teammate's thread (29.051875ms)
+✔ Rust writes the rows the pinned asking side writes: a stop of a handoff that already ended (23.675167ms)
+✔ Rust writes the rows the pinned asking side writes: the same ask twice is one ask (24.819ms)
+✔ Rust writes the rows the pinned asking side writes: asking again after the answer is refused, and rework asks again (36.0665ms)
+✔ Rust writes the rows the pinned asking side writes: rework after a failure (65.416459ms)
+✔ Rust writes the rows the pinned asking side writes: rework of work still going is the same work (71.389875ms)
+✔ Rust writes the rows the pinned asking side writes: work for the asker's own ancestor (111.123667ms)
+✔ Rust writes the rows the pinned asking side writes: a notice back to the asker is let through (42.306041ms)
+✔ Rust writes the rows the pinned asking side writes: two bots asking each other in one conversation (38.39625ms)
+✔ Rust writes the rows the pinned asking side writes: two bots asking each other from different conversations (43.407833ms)
+✔ Rust writes the rows the pinned asking side writes: two bots asking each other while the first is answering elsewhere (67.945208ms)
+✔ Rust writes the rows the pinned asking side writes: a thread of the asker's own bot (34.259125ms)
+✔ Rust writes the rows the pinned asking side writes: an own thread asked twice (31.386792ms)
+✔ Rust writes the rows the pinned asking side writes: the host holds a teammate back (33.685125ms)
+✔ Rust writes the rows the pinned asking side writes: the host holds a teammate back once enough work is out (68.27475ms)
+✔ Rust writes the rows the pinned asking side writes: the hand-off is deeper than a request may go (89.8215ms)
+✔ Rust writes the rows the pinned asking side writes: more hand-offs than a request may have since work last came back (42.533417ms)
+✔ Rust writes the rows the pinned asking side writes: more turns than a request unattended may take (25.63075ms)
+✔ Rust writes the rows the pinned asking side writes: the budget of turns ends work that was queued (24.821083ms)
+✔ Rust writes the rows the pinned asking side writes: too many turns without progress (34.759875ms)
+✔ Rust writes the rows the pinned asking side writes: hand-offs failing in a row end an unattended request (54.119459ms)
+✔ Rust writes the rows the pinned asking side writes: too many wakes without progress (62.026083ms)
+✔ Rust writes the rows the pinned asking side writes: a notice is not waited on (28.985792ms)
+✔ Rust writes the rows the pinned asking side writes: a consult is waited on (23.352709ms)
+✔ Rust writes the rows the pinned asking side writes: a request whose reply is a poll (21.872416ms)
+✔ Rust writes the rows the pinned asking side writes: a teammate asked from a teammate's own turn (82.14875ms)
+✔ Rust writes the rows the pinned asking side writes: two requests for one conversation take turns (75.500791ms)
+✔ Rust writes the rows the pinned asking side writes: status of an id nobody has (39.700458ms)
+✔ Rust writes the rows the pinned asking side writes: a request from an outside place's turn (48.71775ms)
+✔ Rust writes the rows the pinned asking side writes: level is carried as it was asked (24.7215ms)
+✔ Rust writes the rows the pinned asking side writes: a goal run begun the same way twice (26.035792ms)
+✔ what a refusal says is what pinned Node says, word for word (18.119291ms)
+runtime-coordinator random sequences: 120 compared; reached admitted | budget | cancelled | duplicate | enqueued | held | refused | refused: Cannot assign work back to an ancestor;  | refused: The originating room task is no longer r | refused: The person stopped this teammate's work  | refused: The requesting turn has no root (no turn | refused: This agent already completed your assign | refused: This request has started 3 turns in all, | refused: This request reached its limit of 2 hand | refused: This request reached its limit of 3 hand | refused: that teammate is paused | refused: the route is closed | reported | resume_due | settled | started | waiting | woken
+✔ generated sequences leave the same rows in Rust and in pinned Node (seed 20261223) (7885.427333ms)
+ℹ reached 23 kinds of event and answer
+✔ a restart ends every live row with its reason and resumes nothing; Node opens what is left (20.801833ms)
+✔ an ended store is the same whichever writer reads it back (26.540833ms)
+✔ kill -9 between any two steps leaves a store both writers read as pinned Node left it after those steps (356.223333ms)
+✔ kill -9 in the middle of a long run leaves a store both writers open (554.9075ms)
+✖ the envelope a teammate is handed is the one pinned Node writes (17.832834ms)
+✔ Rust writes the rows pinned Node writes: a hand-off answered (430.490166ms)
+✔ Rust writes the rows pinned Node writes: a notice that nothing comes back from (361.161708ms)
+✔ Rust writes the rows pinned Node writes: a hand-off that fails (215.867625ms)
+✔ Rust writes the rows pinned Node writes: a hand-off that fails for work no person waits on (61.136625ms)
+✔ Rust writes the rows pinned Node writes: a hand-off stalled (76.447959ms)
+✔ Rust writes the rows pinned Node writes: a hand-off stopped while it is queued (70.874209ms)
+✔ Rust writes the rows pinned Node writes: a hand-off stopped while it runs (75.41425ms)
+✔ Rust writes the rows pinned Node writes: one hand-off stopped by its own id (284.12625ms)
+✔ Rust writes the rows pinned Node writes: two hand-offs for the same conversation (231.163ms)
+✔ Rust writes the rows pinned Node writes: the same hand-off twice, and one to a bot that is not a teammate's ancestor (77.836042ms)
+✔ Rust writes the rows pinned Node writes: a hand-off after its requester ended (54.009375ms)
+✔ Rust writes the rows pinned Node writes: a hand-off to a place's own bot with a different level (94.043125ms)
+✔ Node goes on correctly from rows Rust left, and the reverse (120.197208ms)
+✔ a turn running at a restart: Node's reconcile over Rust's rows is its reconcile over its own (85.833458ms)
+✔ Rust leaves a turn a restart cut where it is, as the registry says: it does not resume it (29.634625ms)
+runtime-wake random sequences: seed 20261223, 120 sequences (OMB_SEED and OMB_SEQUENCES change them)
+✔ Rust takes the asker's turn as pinned Node does: a teammate answers and the asker's turn is taken (804.407458ms)
+✔ Rust takes the asker's turn as pinned Node does: the asker is woken once every teammate answered (268.221458ms)
+✔ Rust takes the asker's turn as pinned Node does: the asker's turn fails (93.030458ms)
+✔ Rust takes the asker's turn as pinned Node does: the asker's turn is held, then ends (86.41625ms)
+✔ Rust takes the asker's turn as pinned Node does: the asker hands out more while its turn runs and is woken again (74.954458ms)
+✔ Rust takes the asker's turn as pinned Node does: the person stops the asker's conversation while its turn runs (79.903041ms)
+✔ Rust takes the asker's turn as pinned Node does: the route closes before the asker's turn (61.043833ms)
+✔ Rust takes the asker's turn as pinned Node does: a result is withheld from the asker when its teammate's route closed (73.497917ms)
+✔ Rust takes the asker's turn as pinned Node does: an outside request's own wake is let through when the budget is used up (118.8315ms)
+✔ Rust takes the asker's turn as pinned Node does: an outside request over its turn budget is ended and its asker is not woken (86.441833ms)
+✔ Rust takes the asker's turn as pinned Node does: a teammate's notice does not wake the asker (85.804542ms)
+✔ Rust takes the asker's turn as pinned Node does: an asker whose request is a poll is not woken (117.646792ms)
+✔ Rust takes the asker's turn as pinned Node does: a consult wakes the asker (151.266459ms)
+✔ Rust takes the asker's turn as pinned Node does: a teammate hands on and the middle bot is woken (79.775042ms)
+runtime-wake random sequences: 120 compared, 16 wake turns taken
+✔ generated sequences with the asker's turn taken leave the same rows (seed 20261223) (12552.784ms)
+✖ the words an asker reads are the words pinned Node writes (4.725125ms)
+✔ an asker whose teammate answered is woken as pinned Node wakes it, on format 2 (10677.366667ms)
+✔ an asker whose teammate answered is woken as pinned Node wakes it, on format 3 (9709.441834ms)
+ℹ tests 182
+ℹ suites 0
+ℹ pass 177
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 125292.98375
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-input.test.mjs:91:1
+✖ what the tool checks before it sends matches pinned Node (138.838792ms)
+  Error: spawnSync <repo>/backend/rust/target/release/examples/coordinate_input ENOENT
+      at Object.spawnSync (node:internal/child_process:1175:20)
+      at spawnSync (node:child_process:976:24)
+      at execFileSync (node:child_process:1019:15)
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-input.test.mjs:95:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'spawnSync <repo>/backend/rust/target/release/examples/coordinate_input',
+    path: '<repo>/backend/rust/target/release/examples/coordinate_input',
+    spawnargs: [],
+    error: Error: spawnSync <repo>/backend/rust/target/release/examples/coordinate_input ENOENT
+        at Object.spawnSync (node:internal/child_process:1175:20)
+        at spawnSync (node:child_process:976:24)
+        at execFileSync (node:child_process:1019:15)
+        at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-input.test.mjs:95:29)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3),
+    status: null,
+    signal: null,
+    output: null,
+    pid: 0,
+    stdout: undefined,
+    stderr: undefined
+  }
+
+test at backend/rust/tests/differential/coordinate-input.test.mjs:105:1
+✖ what the route reads from the body matches pinned Node (164.164083ms)
+  Error: spawnSync <repo>/backend/rust/target/release/examples/coordinate_input ENOENT
+      at Object.spawnSync (node:internal/child_process:1175:20)
+      at spawnSync (node:child_process:976:24)
+      at execFileSync (node:child_process:1019:15)
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-input.test.mjs:120:29)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'spawnSync <repo>/backend/rust/target/release/examples/coordinate_input',
+    path: '<repo>/backend/rust/target/release/examples/coordinate_input',
+    spawnargs: [],
+    error: Error: spawnSync <repo>/backend/rust/target/release/examples/coordinate_input ENOENT
+        at Object.spawnSync (node:internal/child_process:1175:20)
+        at spawnSync (node:child_process:976:24)
+        at execFileSync (node:child_process:1019:15)
+        at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-input.test.mjs:120:29)
+        at Test.runInAsyncScope (node:async_hooks:226:14)
+        at Test.run (node:internal/test_runner/test:1402:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+        at Test.postRun (node:internal/test_runner/test:1542:19)
+        at Test.run (node:internal/test_runner/test:1467:12)
+        at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3),
+    status: null,
+    signal: null,
+    output: null,
+    pid: 0,
+    stdout: undefined,
+    stderr: undefined
+  }
+
+test at backend/rust/tests/differential/coordinate-input.test.mjs:131:1
+✖ the answers read as pinned Node words them (3.878625ms)
+  Error: spawnSync <repo>/backend/rust/target/release/examples/coordinate_input ENOENT
+      at Object.spawnSync (node:internal/child_process:1175:20)
+      at spawnSync (node:child_process:976:24)
+      at execFileSync (node:child_process:1019:15)
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-input.test.mjs:139:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'spawnSync <repo>/backend/rust/target/release/examples/coordinate_input',
+    path: '<repo>/backend/rust/target/release/examples/coordinate_input',
+    spawnargs: [],
+    error: Error: spawnSync <repo>/backend/rust/target/release/examples/coordinate_input ENOENT
+        at Object.spawnSync (node:internal/child_process:1175:20)
+        at spawnSync (node:child_process:976:24)
+        at execFileSync (node:child_process:1019:15)
+        at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-input.test.mjs:139:29)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7),
+    status: null,
+    signal: null,
+    output: null,
+    pid: 0,
+    stdout: undefined,
+    stderr: undefined
+  }
+
+test at backend/rust/tests/differential/runtime-envelope.test.mjs:19:1
+✖ the envelope a teammate is handed is the one pinned Node writes (17.832834ms)
+  Error: spawnSync <repo>/backend/rust/target/release/examples/envelope ENOENT
+      at Object.spawnSync (node:internal/child_process:1175:20)
+      at spawnSync (node:child_process:976:24)
+      at execFileSync (node:child_process:1019:15)
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/runtime-envelope.test.mjs:44:29)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'spawnSync <repo>/backend/rust/target/release/examples/envelope',
+    path: '<repo>/backend/rust/target/release/examples/envelope',
+    spawnargs: [],
+    error: Error: spawnSync <repo>/backend/rust/target/release/examples/envelope ENOENT
+        at Object.spawnSync (node:internal/child_process:1175:20)
+        at spawnSync (node:child_process:976:24)
+        at execFileSync (node:child_process:1019:15)
+        at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/runtime-envelope.test.mjs:44:29)
+        at Test.runInAsyncScope (node:async_hooks:226:14)
+        at Test.run (node:internal/test_runner/test:1402:25)
+        at Test.start (node:internal/test_runner/test:1262:17)
+        at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17),
+    status: null,
+    signal: null,
+    output: null,
+    pid: 0,
+    stdout: undefined,
+    stderr: undefined
+  }
+
+test at backend/rust/tests/differential/runtime-wake.test.mjs:91:1
+✖ the words an asker reads are the words pinned Node writes (4.725125ms)
+  Error: spawnSync <repo>/backend/rust/target/release/examples/envelope ENOENT
+      at Object.spawnSync (node:internal/child_process:1175:20)
+      at spawnSync (node:child_process:976:24)
+      at execFileSync (node:child_process:1019:15)
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/runtime-wake.test.mjs:110:29)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'spawnSync <repo>/backend/rust/target/release/examples/envelope',
+    path: '<repo>/backend/rust/target/release/examples/envelope',
+    spawnargs: [],
+    error: Error: spawnSync <repo>/backend/rust/target/release/examples/envelope ENOENT
+        at Object.spawnSync (node:internal/child_process:1175:20)
+        at spawnSync (node:child_process:976:24)
+        at execFileSync (node:child_process:1019:15)
+        at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/runtime-wake.test.mjs:110:29)
+        at Test.runInAsyncScope (node:async_hooks:226:14)
+        at Test.run (node:internal/test_runner/test:1402:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+        at Test.postRun (node:internal/test_runner/test:1542:19)
+        at Test.run (node:internal/test_runner/test:1467:12)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7),
+    status: null,
+    signal: null,
+    output: null,
+    pid: 0,
+    stdout: undefined,
+    stderr: undefined
+  }

@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 
 mod arrive;
 mod create;
-mod history;
+pub(super) mod history;
 
 const MASCOT_BODIES: [&str; 51] = [
     "cursor",
