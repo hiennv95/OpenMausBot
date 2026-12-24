@@ -415,7 +415,7 @@ fn summarize(rows: &[Value], group_by: &str, split: Option<&str>) -> (Vec<Group>
                     .iter()
                     .map(|piece| inside.remove(piece).expect("piece"))
                     .collect();
-                segments.sort_by(|a, b| b.bar.cmp(&a.bar));
+                segments.sort_by_key(|segment| std::cmp::Reverse(segment.bar));
                 group.segments = Some(segments);
             }
             group
@@ -1137,6 +1137,14 @@ impl Sums {
     }
 }
 
+/// One hour's or day's sums, with tokens and dollars by model.
+#[derive(Default)]
+struct Bucket {
+    sums: Sums,
+    models: Map<String, Value>,
+    model_costs: Map<String, Value>,
+}
+
 fn opt(value: Option<f64>) -> Value {
     value.map_or(Value::Null, num)
 }
@@ -1234,10 +1242,7 @@ fn insights(
     } else {
         day_list.clone()
     };
-    let mut buckets: Vec<(Sums, Map<String, Value>, Map<String, Value>)> = starts
-        .iter()
-        .map(|_| (Sums::default(), Map::new(), Map::new()))
-        .collect();
+    let mut buckets: Vec<Bucket> = starts.iter().map(|_| Bucket::default()).collect();
     let mut bucket_seen = HashSet::new();
     let mut hours = vec![vec![0_i64; 24]; 7];
     for (row, local) in &current {
@@ -1249,7 +1254,11 @@ fn insights(
         let Some(index) = starts.iter().position(|value| *value == start) else {
             continue;
         };
-        let (sums, models, model_costs) = &mut buckets[index];
+        let Bucket {
+            sums,
+            models,
+            model_costs,
+        } = &mut buckets[index];
         sums.add_amounts(row, true);
         if first_in_turn(&mut bucket_seen, row) {
             sums.add_turn(row);
@@ -1268,7 +1277,7 @@ fn insights(
     let buckets: Vec<Value> = starts
         .iter()
         .zip(buckets)
-        .map(|(start, (sums, models, model_costs))| {
+        .map(|(start, Bucket { sums, models, model_costs })| {
             json!({
                 "start": start, "input": sums.input, "cachedInput": sums.cached, "output": sums.output,
                 "reasoning": sums.reasoning, "turns": sums.turns, "costUsd": num(sums.cost.unwrap_or(0.0)),

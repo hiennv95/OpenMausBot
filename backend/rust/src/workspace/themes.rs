@@ -58,7 +58,7 @@ async fn answer(State(routes): State<ThemeRoutes>, request: Request) -> Response
     let method = parts.method.as_str().to_owned();
     let body = match read_body(body, body_limit(&method, &path)).await {
         Ok(body) => body,
-        Err(response) => return response,
+        Err((status, error)) => return no_store(status, json!({ "error": error })),
     };
     let lease = routes.lease.lock().await;
     if lease.ensure_current().is_err() {
@@ -92,20 +92,13 @@ async fn answer(State(routes): State<ThemeRoutes>, request: Request) -> Response
     )
 }
 
-async fn read_body(body: Body, limit: usize) -> Result<Value, Response> {
-    let bytes = to_bytes(body, limit).await.map_err(|_| {
-        no_store(
-            StatusCode::PAYLOAD_TOO_LARGE,
-            json!({ "error": "Request body too large" }),
-        )
-    })?;
+async fn read_body(body: Body, limit: usize) -> Result<Value, (StatusCode, &'static str)> {
+    let bytes = to_bytes(body, limit)
+        .await
+        .map_err(|_| (StatusCode::PAYLOAD_TOO_LARGE, "Request body too large"))?;
     if bytes.is_empty() {
         return Ok(Value::Null);
     }
-    omb_backend::json_input::from_slice(&bytes).map_err(|_| {
-        no_store(
-            StatusCode::BAD_REQUEST,
-            json!({ "error": "invalid JSON body" }),
-        )
-    })
+    omb_backend::json_input::from_slice(&bytes)
+        .map_err(|_| (StatusCode::BAD_REQUEST, "invalid JSON body"))
 }
