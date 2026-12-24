@@ -32,6 +32,10 @@ fn space(character: char) -> bool {
     )
 }
 
+pub(crate) fn js_trim(text: &str) -> &str {
+    text.trim_matches(space)
+}
+
 fn address_character(character: char) -> bool {
     !(space(character) || matches!(character, '@' | ',' | ';' | '<' | '>' | '"'))
 }

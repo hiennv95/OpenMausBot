@@ -1,5 +1,6 @@
 //! Node's read-only `/api/cloud-send` routes that a move uses: what a conversation holds, as stored.
 
+pub mod arrived;
 pub mod audience;
 pub mod bodies;
 pub mod chats;
@@ -8,6 +9,7 @@ pub mod file_writes;
 pub mod files;
 pub mod made;
 pub mod merge;
+pub mod moves;
 pub mod restore;
 pub mod rows;
 pub mod sends;

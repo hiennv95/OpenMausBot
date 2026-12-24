@@ -1,0 +1,1080 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 342
+Progress: resolved 613, reused 613, downloaded 0, added 582
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.7s using pnpm v10.33.0
+▶ what a move keeps of where its bots came from, format 2, one owner
+  ✖ every kind of caller, every method, on both routes (34.309625ms)
+  ✖ an arrival is kept once, with its first time, and a later one changes only the name (12.263958ms)
+  ✖ a body is taken or refused as the schema says, and a refusal writes nothing (8.469458ms)
+  ✖ what a file says is read as Node reads it (8.657209ms)
+  ✖ each opens the file the other wrote, and a repeat adds nothing (3.1295ms)
+  ✔ a link or a folder in the file's place is refused whole by Rust, which writes and removes nothing (21.244208ms)
+✖ what a move keeps of where its bots came from, format 2, one owner (4209.354ms)
+▶ what a move keeps of where its bots came from, format 2, two admins
+  ✖ every kind of caller, every method, on both routes (28.896ms)
+✖ what a move keeps of where its bots came from, format 2, two admins (3271.746083ms)
+▶ what a move keeps of where its bots came from, format 2, a member
+  ✖ every kind of caller, every method, on both routes (31.528833ms)
+✖ what a move keeps of where its bots came from, format 2, a member (2949.073208ms)
+▶ what a move keeps of where its bots came from, format 3, one owner
+  ✖ every kind of caller, every method, on both routes (26.804417ms)
+  ✖ an arrival is kept once, with its first time, and a later one changes only the name (11.543292ms)
+  ✖ a body is taken or refused as the schema says, and a refusal writes nothing (9.316292ms)
+  ✖ what a file says is read as Node reads it (13.646208ms)
+  ✖ each opens the file the other wrote, and a repeat adds nothing (4.380333ms)
+  ✔ a link or a folder in the file's place is refused whole by Rust, which writes and removes nothing (24.545709ms)
+✖ what a move keeps of where its bots came from, format 3, one owner (3095.739459ms)
+▶ what a move keeps of where its bots came from, format 3, two admins
+  ✖ every kind of caller, every method, on both routes (22.574625ms)
+✖ what a move keeps of where its bots came from, format 3, two admins (3838.355708ms)
+▶ what a move keeps of where its bots came from, format 3, a member
+  ✖ every kind of caller, every method, on both routes (26.903542ms)
+✖ what a move keeps of where its bots came from, format 3, a member (3704.962709ms)
+▶ a webhook a bot would be told about is refused whole, and nothing else, format 2
+  ✖ a webhook that is not named is arrived as Node does (10.234459ms)
+  ✔ a webhook that exists is told by Node and refused by Rust, which keeps nothing (27.843708ms)
+  ✖ a record that names a webhook is kept by a refused home (5.033166ms)
+✖ a webhook a bot would be told about is refused whole, and nothing else, format 2 (3598.254417ms)
+▶ a webhook a bot would be told about is refused whole, and nothing else, format 3
+  ✖ a webhook that is not named is arrived as Node does (10.287666ms)
+  ✔ a webhook that exists is told by Node and refused by Rust, which keeps nothing (32.108042ms)
+  ✖ a record that names a webhook is kept by a refused home (5.99875ms)
+✖ a webhook a bot would be told about is refused whole, and nothing else, format 3 (3385.147333ms)
+✖ a kill -9 leaves the record whole or not changed, and the next request finishes, format 2 (3586.676417ms)
+✖ a kill -9 leaves the record whole or not changed, and the next request finishes, format 3 (3611.454625ms)
+▶ one computer at a time holds a move's lease, format 2, one owner
+  ✖ every kind of caller is answered alike, on every method (46.05875ms)
+  ✖ a body is taken or refused as the schema says (3.783958ms)
+  ✖ one holds it, another waits, and a holder's own label stays (3.052292ms)
+✖ one computer at a time holds a move's lease, format 2, one owner (4204.218208ms)
+▶ one computer at a time holds a move's lease, format 2, two admins
+  ✔ every kind of caller is answered alike, on every method (170.603333ms)
+  ✔ a body is taken or refused as the schema says (93.015125ms)
+  ✖ one holds it, another waits, and a holder's own label stays (1.584291ms)
+✖ one computer at a time holds a move's lease, format 2, two admins (3506.05075ms)
+▶ one computer at a time holds a move's lease, format 2, a member
+  ✔ every kind of caller is answered alike, on every method (160.490125ms)
+  ✔ a body is taken or refused as the schema says (105.259666ms)
+  ✖ one holds it, another waits, and a holder's own label stays (0.818958ms)
+✖ one computer at a time holds a move's lease, format 2, a member (3136.8035ms)
+▶ one computer at a time holds a move's lease, format 3, one owner
+  ✖ every kind of caller is answered alike, on every method (56.53875ms)
+  ✖ a body is taken or refused as the schema says (4.516667ms)
+  ✖ one holds it, another waits, and a holder's own label stays (3.847292ms)
+✖ one computer at a time holds a move's lease, format 3, one owner (2978.987ms)
+▶ one computer at a time holds a move's lease, format 3, two admins
+  ✔ every kind of caller is answered alike, on every method (133.782458ms)
+  ✔ a body is taken or refused as the schema says (147.769375ms)
+  ✖ one holds it, another waits, and a holder's own label stays (1.654667ms)
+✖ one computer at a time holds a move's lease, format 3, two admins (4132.27075ms)
+▶ one computer at a time holds a move's lease, format 3, a member
+  ✔ every kind of caller is answered alike, on every method (106.015334ms)
+  ✔ a body is taken or refused as the schema says (194.269833ms)
+  ✖ one holds it, another waits, and a holder's own label stays (1.879959ms)
+✖ one computer at a time holds a move's lease, format 3, a member (4070.088542ms)
+ℹ tests 56
+ℹ suites 0
+ℹ pass 12
+ℹ fail 44
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 35831.070167
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:39:13
+✖ every kind of caller, every method, on both routes (34.309625ms)
+  AssertionError [ERR_ASSERTION]: owner POST /api/cloud-send/home {"v":1} clear
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     told: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:27:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:44:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:39:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, told: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:51:13
+✖ an arrival is kept once, with its first time, and a later one changes only the name (12.263958ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST /api/cloud-send/arrived {"v":1,"computer":"  Mac mini  ","webhooks":[],"place":" My server "} first
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     told: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:27:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:53:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:51:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, told: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:67:13
+✖ a body is taken or refused as the schema says, and a refusal writes nothing (8.469458ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST /api/cloud-send/arrived {"v":1,"computer":"Mac","webhooks":[]} schema
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     told: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:27:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:79:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:67:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, told: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:91:13
+✖ what a file says is read as Node reads it (8.657209ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST /api/cloud-send/arrived {"v":1,"computer":"New","webhooks":["b"]} over {"computer":"Old","at":5,"told":["a","b"
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     told: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:27:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:100:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:91:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, told: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:107:13
+✖ each opens the file the other wrote, and a repeat adds nothing (3.1295ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST /api/cloud-send/home {"v":1} start clean
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     told: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:27:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:108:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:107:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, told: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:39:13
+✖ every kind of caller, every method, on both routes (28.896ms)
+  AssertionError [ERR_ASSERTION]: owner POST /api/cloud-send/home {"v":1} clear
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     told: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:27:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:44:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:39:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, told: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:39:13
+✖ every kind of caller, every method, on both routes (31.528833ms)
+  AssertionError [ERR_ASSERTION]: owner POST /api/cloud-send/home {"v":1} clear
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     told: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:27:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:44:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:39:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, told: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:39:13
+✖ every kind of caller, every method, on both routes (26.804417ms)
+  AssertionError [ERR_ASSERTION]: owner POST /api/cloud-send/home {"v":1} clear
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     told: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:27:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:44:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:39:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, told: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:51:13
+✖ an arrival is kept once, with its first time, and a later one changes only the name (11.543292ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST /api/cloud-send/arrived {"v":1,"computer":"  Mac mini  ","webhooks":[],"place":" My server "} first
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     told: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:27:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:53:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:51:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, told: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:67:13
+✖ a body is taken or refused as the schema says, and a refusal writes nothing (9.316292ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST /api/cloud-send/arrived {"v":1,"computer":"Mac","webhooks":[]} schema
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     told: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:27:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:79:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:67:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, told: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:91:13
+✖ what a file says is read as Node reads it (13.646208ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST /api/cloud-send/arrived {"v":1,"computer":"New","webhooks":["b"]} over {"computer":"Old","at":5,"told":["a","b"
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     told: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:27:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:100:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:91:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, told: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:107:13
+✖ each opens the file the other wrote, and a repeat adds nothing (4.380333ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST /api/cloud-send/home {"v":1} start clean
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     told: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:27:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:108:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:107:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, told: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:39:13
+✖ every kind of caller, every method, on both routes (22.574625ms)
+  AssertionError [ERR_ASSERTION]: owner POST /api/cloud-send/home {"v":1} clear
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     told: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:27:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:44:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:39:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, told: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:39:13
+✖ every kind of caller, every method, on both routes (26.903542ms)
+  AssertionError [ERR_ASSERTION]: owner POST /api/cloud-send/home {"v":1} clear
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     told: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:27:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:44:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:39:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, told: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:152:13
+✖ a webhook that is not named is arrived as Node does (10.234459ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST /api/cloud-send/arrived {"v":1,"computer":"Mac","webhooks":["hook-unknown"]} named, not a hook
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     told: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:27:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:153:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:152:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, told: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:165:13
+✖ a record that names a webhook is kept by a refused home (5.033166ms)
+  AssertionError [ERR_ASSERTION]: a record whose named webhooks are not told is taken away
+  + actual - expected
+  
+    [
+      200,
+  +   501
+  -   200
+    ]
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:171:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:165:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 200, 501 ],
+    expected: [ 200, 200 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:152:13
+✖ a webhook that is not named is arrived as Node does (10.287666ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST /api/cloud-send/arrived {"v":1,"computer":"Mac","webhooks":["hook-unknown"]} named, not a hook
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     told: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:27:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:153:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:152:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, told: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:165:13
+✖ a record that names a webhook is kept by a refused home (5.99875ms)
+  AssertionError [ERR_ASSERTION]: a record whose named webhooks are not told is taken away
+  + actual - expected
+  
+    [
+      200,
+  +   501
+  -   200
+    ]
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:171:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:165:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 200, 501 ],
+    expected: [ 200, 200 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:178:3
+✖ a kill -9 leaves the record whole or not changed, and the next request finishes, format 2 (3586.676417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  501 !== 200
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:185:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 501,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:178:3
+✖ a kill -9 leaves the record whole or not changed, and the next request finishes, format 3 (3611.454625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  501 !== 200
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:185:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 501,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-lease.test.mjs:30:13
+✖ every kind of caller is answered alike, on every method (46.05875ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST {"v":1,"holder":"holder-every","label":"Mac"} matrix admin phone
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     held: true,
+  -     until: '<ms>',
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:26:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:32:94)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:30:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, held: true, until: '<ms>' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-lease.test.mjs:38:13
+✖ a body is taken or refused as the schema says (3.783958ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST {"v":1,"holder":"holder-a1000"} schema
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     held: false,
+  -     label: 'Mac',
+  -     until: '<ms>',
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 409
+    }
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:26:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:50:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:38:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 409, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, held: false, label: 'Mac', until: '<ms>' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-lease.test.mjs:59:13
+✖ one holds it, another waits, and a holder's own label stays (3.052292ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST {"v":1,"holder":"holder-computer-a","label":"  Mac  "} a takes it
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     held: false,
+  -     label: 'Mac',
+  -     until: '<ms>',
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 409
+    }
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:26:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:61:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:59:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 409, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, held: false, label: 'Mac', until: '<ms>' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-lease.test.mjs:59:13
+✖ one holds it, another waits, and a holder's own label stays (1.584291ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   404,
+  +   undefined
+  -   200,
+  -   true
+    ]
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:62:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:59:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 404, undefined ],
+    expected: [ 200, true ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-lease.test.mjs:59:13
+✖ one holds it, another waits, and a holder's own label stays (0.818958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   404,
+  +   undefined
+  -   200,
+  -   true
+    ]
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:62:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:59:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 404, undefined ],
+    expected: [ 200, true ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-lease.test.mjs:30:13
+✖ every kind of caller is answered alike, on every method (56.53875ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST {"v":1,"holder":"holder-every","label":"Mac"} matrix admin phone
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     held: true,
+  -     until: '<ms>',
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:26:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:32:94)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:30:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, held: true, until: '<ms>' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-lease.test.mjs:38:13
+✖ a body is taken or refused as the schema says (4.516667ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST {"v":1,"holder":"holder-a1000"} schema
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     held: false,
+  -     label: 'Mac',
+  -     until: '<ms>',
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 409
+    }
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:26:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:50:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:38:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 409, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, held: false, label: 'Mac', until: '<ms>' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-lease.test.mjs:59:13
+✖ one holds it, another waits, and a holder's own label stays (3.847292ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST {"v":1,"holder":"holder-computer-a","label":"  Mac  "} a takes it
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     held: false,
+  -     label: 'Mac',
+  -     until: '<ms>',
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 409
+    }
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:26:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:61:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:59:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 409, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, held: false, label: 'Mac', until: '<ms>' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-lease.test.mjs:59:13
+✖ one holds it, another waits, and a holder's own label stays (1.654667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   404,
+  +   undefined
+  -   200,
+  -   true
+    ]
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:62:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:59:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 404, undefined ],
+    expected: [ 200, true ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-lease.test.mjs:59:13
+✖ one holds it, another waits, and a holder's own label stays (1.879959ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   404,
+  +   undefined
+  -   200,
+  -   true
+    ]
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:62:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:59:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 404, undefined ],
+    expected: [ 200, true ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -8,8 +8,8 @@ use axum::http::{HeaderValue, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
 use omb_backend::cloud_send::chats::{self, Person, Roster};
+use omb_backend::cloud_send::{arrived, copied, file_writes, files, moves};
 use omb_backend::cloud_send::{bodies, transcript::stored_name};
-use omb_backend::cloud_send::{copied, file_writes, files};
 use omb_backend::cloud_send::{sends, settings};
 use omb_backend::js_data;
 use omb_backend::registry::{Part, ReadError, read_leased_part};
@@ -135,9 +135,13 @@ pub(super) async fn serve(
             (false, ..) => not_allowed(),
         };
     }
-    if query(&uri, "scope").is_some() {
-        return say(StatusCode::CONFLICT, SCOPE_GONE);
-    }
+    let scope = match query(&uri, "scope") {
+        None => None,
+        Some(token) => match reads.moves.scope(&token) {
+            Some(bots) => Some(bots),
+            None => return say(StatusCode::CONFLICT, SCOPE_GONE),
+        },
+    };
     let Some(sub) = path.strip_prefix(PREFIX) else {
         return no_route(&method, path);
     };
@@ -151,9 +155,10 @@ pub(super) async fn serve(
         "/changes" if caller.home => say(StatusCode::NOT_FOUND, "not found"),
         "/changes" if get => unserved(),
         "/changes" => not_allowed(),
-        "/files" if get => files_route(&reads, &uri).await,
+        "/files" if get => files_route(&reads, &uri, scope.as_deref()).await,
         "/files" if post => files_post(&reads, &uri, &caller, body).await,
-        "/scope" | "/home" if post => unserved(),
+        "/scope" if post => scope_route(&reads, body).await,
+        "/home" if post => home_route(&reads, body).await,
         "/scope" | "/home" | "/files" => not_allowed(),
         "/kind" if get || method == Method::DELETE => unserved(),
         "/kind" if method == Method::PUT => {
@@ -164,14 +169,15 @@ pub(super) async fn serve(
         "/memory" if get => unserved(),
         "/memory" if post => owner_only(&caller, "Only My Cloud's owner can move memory into it."),
         "/kind" | "/copied" | "/memory" => not_allowed(),
-        "/lease" | "/arrived" if caller.home && post => unserved(),
+        "/lease" if caller.home && post => lease_route(&reads, &caller, body).await,
+        "/arrived" if caller.home && post => arrived_route(&reads, &caller, body).await,
         "/lease" | "/arrived" if caller.home => not_allowed(),
         "/verify-secrets" if !caller.home => say(StatusCode::NOT_FOUND, "not found"),
         "/verify-secrets" if post => unserved(),
         "/verify-secrets" => not_allowed(),
         "/chats" | "/chats/ids" | "/chats/rows" | "/chats/verify" | "/chats/attachments"
         | "/chats/settings" | "/chats/owner" => {
-            chats_route(&reads, &uri, &method, &caller, sub, body).await
+            chats_route(&reads, &uri, &method, &caller, sub, scope.as_deref(), body).await
         }
         _ if sub.starts_with("/chats/") => {
             attachment_route(&reads, &method, sub, &headers, body).await
@@ -340,6 +346,7 @@ async fn chats_route(
     method: &Method,
     caller: &Caller,
     sub: &str,
+    scope: Option<&std::collections::HashSet<String>>,
     body: Body,
 ) -> Response {
     let (post, get) = (method == Method::POST, method == Method::GET);
@@ -370,11 +377,23 @@ async fn chats_route(
     };
     let reads = reads.clone();
     let (route, uri, stamps) = (sub.to_owned(), uri.clone(), caller.phone || !caller.owner);
+    let scope = scope.cloned();
     let result = tokio::task::spawn_blocking(move || {
         let _permit = permit;
-        let roster = Roster {
-            bots: &bots,
-            rooms: &rooms,
+        let chosen = scope
+            .as_ref()
+            .filter(|_| {
+                query(&uri, "bot")
+                    .filter(|bot| valid_id(bot, 128))
+                    .is_none()
+            })
+            .map(|chosen| scoped_roster(&bots, &rooms, chosen));
+        let roster = match &chosen {
+            Some((bots, rooms)) => Roster { bots, rooms },
+            None => Roster {
+                bots: &bots,
+                rooms: &rooms,
+            },
         };
         let shown = dir.to_string_lossy().into_owned();
         let folder = dir.join("attachments");
@@ -527,7 +546,50 @@ fn part_query(uri: &Uri) -> Option<(String, u64, usize)> {
     Some((path.clone(), offset as u64, length as usize))
 }
 
-async fn files_route(reads: &Reads, uri: &Uri) -> Response {
+/// A move of only these bots: their conversations, and the rooms that go with all their bots (a room's other members may
+/// be a default bot, which every place has of its own).
+fn scoped_roster(
+    bots: &[Value],
+    rooms: &[Value],
+    chosen: &std::collections::HashSet<String>,
+) -> (Vec<Value>, Vec<Value>) {
+    let kept = |id: &str| chosen.contains(id);
+    let default = |id: &str| {
+        bots.iter()
+            .find(|bot| bot["id"] == id)
+            .is_some_and(|bot| js_truthy(&bot["defaultBot"]))
+    };
+    let goes = |room: &Value| {
+        let members: Vec<&str> = room["memberIds"]
+            .as_array()
+            .map(|list| list.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default();
+        members.iter().any(|id| kept(id)) && members.iter().all(|id| kept(id) || default(id))
+    };
+    (
+        bots.iter()
+            .filter(|bot| bot["id"].as_str().is_some_and(kept))
+            .cloned()
+            .collect(),
+        rooms.iter().filter(|room| goes(room)).cloned().collect(),
+    )
+}
+
+fn js_truthy(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Bool(flag) => *flag,
+        Value::Number(number) => number.as_f64().is_some_and(|number| number != 0.0),
+        Value::String(text) => !text.is_empty(),
+        _ => true,
+    }
+}
+
+async fn files_route(
+    reads: &Reads,
+    uri: &Uri,
+    scope: Option<&std::collections::HashSet<String>>,
+) -> Response {
     let part = url::form_urlencoded::parse(uri.query().unwrap_or("").as_bytes())
         .any(|(name, _)| name == "path");
     let bot = query(uri, "bot").filter(|bot| valid_id(bot, 128));
@@ -550,7 +612,11 @@ async fn files_route(reads: &Reads, uri: &Uri) -> Response {
     let wanted: Vec<String> = bots
         .iter()
         .filter_map(|record| record["id"].as_str())
-        .filter(|id| bot.as_deref().is_none_or(|only| only == *id))
+        .filter(|id| match (&bot, scope) {
+            (Some(only), _) => only == id,
+            (None, Some(chosen)) => chosen.contains(*id),
+            (None, None) => true,
+        })
         .map(str::to_owned)
         .collect();
     let part = part.then(|| part_query(uri));
@@ -851,6 +917,110 @@ async fn copied_post(reads: &Reads, caller: &Caller, body: Body) -> Response {
         Ok(recorded) => answer(StatusCode::OK, json!({"v": 1, "recorded": recorded})),
         Err(cause) => io_failed("copied bots", &cause),
     }
+}
+
+async fn scope_route(reads: &Reads, body: Body) -> Response {
+    let sent = match read_body(body, moves::SCOPE_BODY_MAX).await {
+        Ok(sent) => sent,
+        Err(refusal) => return *refusal,
+    };
+    let Some(bots) = moves::scope_asked(&sent) else {
+        return say(StatusCode::BAD_REQUEST, "send { v: 1, bots }");
+    };
+    answer(
+        StatusCode::OK,
+        json!({"v": 1, "scope": reads.moves.add_scope(bots)}),
+    )
+}
+
+fn now_ms() -> io::Result<u64> {
+    crate::workspace::now_ms()
+}
+
+async fn lease_route(reads: &Reads, caller: &Caller, body: Body) -> Response {
+    if !caller.owner {
+        return say(
+            StatusCode::FORBIDDEN,
+            "Only My Cloud's owner can move into it.",
+        );
+    }
+    let sent = match read_body(body, moves::LEASE_BODY_MAX).await {
+        Ok(sent) => sent,
+        Err(refusal) => return *refusal,
+    };
+    let Some(ask) = moves::lease_asked(&sent) else {
+        return say(StatusCode::BAD_REQUEST, "send { v: 1, holder, label }");
+    };
+    match ask {
+        moves::Ask::Release { holder } => {
+            reads.moves.release(&holder);
+            answer(StatusCode::OK, json!({"v": 1, "held": false}))
+        }
+        moves::Ask::Hold { holder, label } => match now_ms() {
+            Err(cause) => io_failed("lease", &cause),
+            Ok(now) => match reads.moves.hold(&holder, &label, now) {
+                moves::Leased::Busy(held) => answer(
+                    StatusCode::CONFLICT,
+                    json!({"v": 1, "held": false, "label": held.label, "until": held.until}),
+                ),
+                moves::Leased::Held { until } => answer(
+                    StatusCode::OK,
+                    json!({"v": 1, "held": true, "until": until}),
+                ),
+            },
+        },
+    }
+}
+
+fn told_answer(done: io::Result<Option<usize>>) -> Response {
+    match done {
+        Ok(Some(told)) => answer(StatusCode::OK, json!({"v": 1, "told": told})),
+        Ok(None) => unserved(),
+        Err(cause) => io_failed("record of where the bots came from", &cause),
+    }
+}
+
+async fn arrived_route(reads: &Reads, caller: &Caller, body: Body) -> Response {
+    if !caller.owner {
+        return say(
+            StatusCode::FORBIDDEN,
+            "Only My Cloud's owner can finish a move into it.",
+        );
+    }
+    let sent = match read_body(body, arrived::BODY_MAX).await {
+        Ok(sent) => sent,
+        Err(refusal) => return *refusal,
+    };
+    let Some(asked) = arrived::arrived_asked(&sent) else {
+        return say(StatusCode::BAD_REQUEST, "send { v: 1, computer, webhooks }");
+    };
+    let done = async {
+        let root = data_root(reads).await?;
+        let now = now_ms()?;
+        tokio::task::spawn_blocking(move || arrived::arrive(&root, &asked, now))
+            .await
+            .map_err(io::Error::other)?
+    }
+    .await;
+    told_answer(done)
+}
+
+async fn home_route(reads: &Reads, body: Body) -> Response {
+    let sent = match read_body(body, arrived::BODY_MAX).await {
+        Ok(sent) => sent,
+        Err(refusal) => return *refusal,
+    };
+    let Some(only) = arrived::home_asked(&sent) else {
+        return say(StatusCode::BAD_REQUEST, "send { v: 1 }");
+    };
+    let done = async {
+        let root = data_root(reads).await?;
+        tokio::task::spawn_blocking(move || arrived::home(&root, only.as_ref()))
+            .await
+            .map_err(io::Error::other)?
+    }
+    .await;
+    told_answer(done)
 }
 
 const NOT_WRITABLE: &str = "This server cannot add rows to a conversation from a send while it cannot write its own conversations.";

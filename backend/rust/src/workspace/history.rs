@@ -2085,6 +2085,7 @@ struct Reads {
     slots: ReadSlots,
     asset_slots: ReadSlots,
     link: Arc<bot_link_sync::Live>,
+    moves: Arc<omb_backend::cloud_send::moves::Moves>,
 }
 
 const READ_QUEUE_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
@@ -2132,6 +2133,7 @@ pub(super) fn router(
         slots: ReadSlots::new(2, 64),
         asset_slots: ReadSlots::new(2, 16),
         link: Arc::default(),
+        moves: Arc::default(),
     };
     reads.app.workspace.runs.bind_reads(reads.clone());
     reads.app.workspace.coordinator.bind_reads(&reads);

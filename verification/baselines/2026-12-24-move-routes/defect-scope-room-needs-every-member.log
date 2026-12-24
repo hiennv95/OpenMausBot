@@ -1,0 +1,298 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 190
+Progress: resolved 613, reused 613, downloaded 0, added 531
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3s using pnpm v10.33.0
+▶ a move names its bots once and Rust answers as Node does, format 2
+  ✔ every kind of caller asks the same and is answered the same (36.039084ms)
+  ✔ a body is taken or refused as the schema says, with a cap on its size (100.572625ms)
+  ✖ an unknown or forgotten scope is 409 on every route, and only the last eight are kept (17.341708ms)
+  ✖ the conversations and rooms of a scope are those that go with its bots (1.712375ms)
+  ✔ the bot files listed are those of the scope's bots, and a part is read as without one (15.593666ms)
+  ✖ what is scoped does not change what another caller of the same scope may do (1.309541ms)
+✖ a move names its bots once and Rust answers as Node does, format 2 (3450.41725ms)
+▶ a move names its bots once and Rust answers as Node does, format 3
+  ✔ every kind of caller asks the same and is answered the same (55.070334ms)
+  ✔ a body is taken or refused as the schema says, with a cap on its size (109.082125ms)
+  ✖ an unknown or forgotten scope is 409 on every route, and only the last eight are kept (30.119833ms)
+  ✖ the conversations and rooms of a scope are those that go with its bots (2.073875ms)
+  ✔ the bot files listed are those of the scope's bots, and a part is read as without one (21.182958ms)
+  ✖ what is scoped does not change what another caller of the same scope may do (1.76825ms)
+✖ a move names its bots once and Rust answers as Node does, format 3 (3027.480458ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 6
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6875.9135
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-scope.test.mjs:107:13
+✖ an unknown or forgotten scope is 409 on every route, and only the last eight are kept (17.341708ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats?scope=TOKEN 
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        conversations: [
+          {
+            bot: 'c3bc44ce-b0ff-41fe-8f8f-663ba24373d8',
+  ...
+            members: [
+  -           'e45051bf-7907-4922-bc24-6035b7cde0d3',
+              '8a310ade-c67a-4e2e-ab6d-a9af04aae485',
+  -         ],
+  -         room: '907ded49-45a8-4fe1-a993-b7f803c1a778',
+  -         threadId: '8ca5d208-51f1-4dc7-a024-d1b361bdc838'
+  -       },
+  -       {
+  -         members: [
+  -           '8a310ade-c67a-4e2e-ab6d-a9af04aae485',
+              'c3bc44ce-b0ff-41fe-8f8f-663ba24373d8'
+            ],
+            room: '4182aad1-86ec-4c88-9c0f-4c84369a9d6f',
+            threadId: '301aad04-5151-4319-9906-6367f3a48107'
+          }
+  
+      at withScope (file://<repo>/backend/rust/tests/differential/move-scope.test.mjs:45:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-scope.test.mjs:117:49)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-scope.test.mjs:107:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [Array] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [Array] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-scope.test.mjs:124:13
+✖ the conversations and rooms of a scope are those that go with its bots (1.712375ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats?scope=TOKEN 
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        conversations: [
+          {
+            bot: '8a310ade-c67a-4e2e-ab6d-a9af04aae485',
+  ...
+        dataDir: '<dir>',
+  +     rooms: [],
+  -     rooms: [
+  -       {
+  -         members: [
+  -           'e45051bf-7907-4922-bc24-6035b7cde0d3',
+  -           '8a310ade-c67a-4e2e-ab6d-a9af04aae485'
+  -         ],
+  -         room: '907ded49-45a8-4fe1-a993-b7f803c1a778',
+  -         threadId: '8ca5d208-51f1-4dc7-a024-d1b361bdc838'
+  -       }
+  -     ],
+        v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+  
+      at withScope (file://<repo>/backend/rust/tests/differential/move-scope.test.mjs:45:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-scope.test.mjs:130:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-scope.test.mjs:124:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [Array] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-scope.test.mjs:156:13
+✖ what is scoped does not change what another caller of the same scope may do (1.309541ms)
+  AssertionError [ERR_ASSERTION]: owner /api/cloud-send/chats?scope=TOKEN
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        conversations: [
+          {
+            bot: '8a310ade-c67a-4e2e-ab6d-a9af04aae485',
+  ...
+        dataDir: '<dir>',
+  +     rooms: [],
+  -     rooms: [
+  -       {
+  -         members: [
+  -           'e45051bf-7907-4922-bc24-6035b7cde0d3',
+  -           '8a310ade-c67a-4e2e-ab6d-a9af04aae485'
+  -         ],
+  -         room: '907ded49-45a8-4fe1-a993-b7f803c1a778',
+  -         threadId: '8ca5d208-51f1-4dc7-a024-d1b361bdc838'
+  -       }
+  -     ],
+        v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-scope.test.mjs:161:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-scope.test.mjs:156:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [Array] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-scope.test.mjs:107:13
+✖ an unknown or forgotten scope is 409 on every route, and only the last eight are kept (30.119833ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats?scope=TOKEN 
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        conversations: [
+          {
+            bot: 'cec3bb7b-3da0-40a7-8b3e-3cabac331c57',
+  ...
+            members: [
+  -           '7ec87074-08ac-4b9e-915e-816bfcc7ca6f',
+              '41dbfb83-21ca-432f-b21a-a6e83c1e4bfc',
+  -         ],
+  -         room: 'b66a36aa-9d17-4b19-91aa-c74d95e0291d',
+  -         threadId: '0ab5f3b1-391b-415c-a6df-78b037b7e1bd'
+  -       },
+  -       {
+  -         members: [
+  -           '41dbfb83-21ca-432f-b21a-a6e83c1e4bfc',
+              'cec3bb7b-3da0-40a7-8b3e-3cabac331c57'
+            ],
+            room: 'eaa5dd18-97a0-4f83-b43e-0c886dd5ed82',
+            threadId: 'fce10cb4-6a79-4c9f-bea7-2bd0825f75a9'
+          }
+  
+      at withScope (file://<repo>/backend/rust/tests/differential/move-scope.test.mjs:45:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-scope.test.mjs:117:49)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-scope.test.mjs:107:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [Array] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [Array] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-scope.test.mjs:124:13
+✖ the conversations and rooms of a scope are those that go with its bots (2.073875ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats?scope=TOKEN 
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        conversations: [
+          {
+            bot: '41dbfb83-21ca-432f-b21a-a6e83c1e4bfc',
+  ...
+        dataDir: '<dir>',
+  +     rooms: [],
+  -     rooms: [
+  -       {
+  -         members: [
+  -           '7ec87074-08ac-4b9e-915e-816bfcc7ca6f',
+  -           '41dbfb83-21ca-432f-b21a-a6e83c1e4bfc'
+  -         ],
+  -         room: 'b66a36aa-9d17-4b19-91aa-c74d95e0291d',
+  -         threadId: '0ab5f3b1-391b-415c-a6df-78b037b7e1bd'
+  -       }
+  -     ],
+        v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+  
+      at withScope (file://<repo>/backend/rust/tests/differential/move-scope.test.mjs:45:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-scope.test.mjs:130:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-scope.test.mjs:124:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [Array] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-scope.test.mjs:156:13
+✖ what is scoped does not change what another caller of the same scope may do (1.76825ms)
+  AssertionError [ERR_ASSERTION]: owner /api/cloud-send/chats?scope=TOKEN
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        conversations: [
+          {
+            bot: '41dbfb83-21ca-432f-b21a-a6e83c1e4bfc',
+  ...
+        dataDir: '<dir>',
+  +     rooms: [],
+  -     rooms: [
+  -       {
+  -         members: [
+  -           '7ec87074-08ac-4b9e-915e-816bfcc7ca6f',
+  -           '41dbfb83-21ca-432f-b21a-a6e83c1e4bfc'
+  -         ],
+  -         room: 'b66a36aa-9d17-4b19-91aa-c74d95e0291d',
+  -         threadId: '0ab5f3b1-391b-415c-a6df-78b037b7e1bd'
+  -       }
+  -     ],
+        v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-scope.test.mjs:161:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-scope.test.mjs:156:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [Array] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

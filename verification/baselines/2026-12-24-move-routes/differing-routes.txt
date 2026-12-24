@@ -14,14 +14,10 @@ a member | GET /api/cloud-send/memory?bot=x :: admin phone 404/501; browser page
 a member | GET /api/cloud-send?bot=x :: admin phone 200/501; browser page with owner token 200/501; companion 200/501; companion without token 200/501; no sign-in 200/501; owner 200/501; owner without origin 200/501
 a member | GET /api/cloud-send?item=bot:x :: admin phone 200/501; browser page with owner token 200/501; companion 200/501; companion without token 200/501; no sign-in 200/501; owner 200/501; owner without origin 200/501
 a member | GET /api/cloud-send?move=1 :: admin phone 200/501; browser page with owner token 200/501; companion 200/501; companion without token 200/501; no sign-in 200/501; owner 200/501; owner without origin 200/501
-a member | POST /api/cloud-send/home {"v":1} :: admin phone 200/501; browser page with owner token 200/501; companion 200/501; owner 200/501; owner without origin 200/501
-a member | POST /api/cloud-send/home {} :: admin phone 400/501; browser page with owner token 400/501; companion 400/501; owner 400/501; owner without origin 400/501
 a member | POST /api/cloud-send/memory {"v":1} :: companion 200/501; owner 200/501; owner without origin 200/501
 a member | POST /api/cloud-send/memory {} :: companion 400/501; owner 400/501; owner without origin 400/501
 a member | POST /api/cloud-send/memory?bot=x {"v":1} :: companion 200/501; owner 200/501; owner without origin 200/501
 a member | POST /api/cloud-send/memory?bot=x {} :: companion 400/501; owner 400/501; owner without origin 400/501
-a member | POST /api/cloud-send/scope {"v":1} :: admin phone 400/501; browser page with owner token 400/501; companion 400/501; owner 400/501; owner without origin 400/501
-a member | POST /api/cloud-send/scope {} :: admin phone 400/501; browser page with owner token 400/501; companion 400/501; owner 400/501; owner without origin 400/501
 a member | PUT /api/cloud-send/kind {"v":1} :: companion 400/501; owner 400/501; owner without origin 400/501
 a member | PUT /api/cloud-send/kind {} :: companion 400/501; owner 400/501; owner without origin 400/501
 a member | PUT /api/cloud-send/kind?key=routine:x {"v":1} :: companion 400/501; owner 400/501; owner without origin 400/501
@@ -42,18 +38,10 @@ one owner | GET /api/cloud-send/memory?bot=x :: admin phone 404/501; browser pag
 one owner | GET /api/cloud-send?bot=x :: admin phone 200/501; browser page with owner token 200/501; companion 200/501; companion without token 200/501; no sign-in 200/501; owner 200/501; owner without origin 200/501
 one owner | GET /api/cloud-send?item=bot:x :: admin phone 200/501; browser page with owner token 200/501; companion 200/501; companion without token 200/501; no sign-in 200/501; owner 200/501; owner without origin 200/501
 one owner | GET /api/cloud-send?move=1 :: admin phone 200/501; browser page with owner token 200/501; companion 200/501; companion without token 200/501; no sign-in 200/501; owner 200/501; owner without origin 200/501
-one owner | POST /api/cloud-send/arrived {"v":1} :: admin phone 400/501
-one owner | POST /api/cloud-send/arrived {} :: admin phone 400/501
-one owner | POST /api/cloud-send/home {"v":1} :: admin phone 200/501; browser page with owner token 200/501; companion 200/501; owner 200/501; owner without origin 200/501
-one owner | POST /api/cloud-send/home {} :: admin phone 400/501; browser page with owner token 400/501; companion 400/501; owner 400/501; owner without origin 400/501
-one owner | POST /api/cloud-send/lease {"v":1} :: admin phone 400/501
-one owner | POST /api/cloud-send/lease {} :: admin phone 400/501
 one owner | POST /api/cloud-send/memory {"v":1} :: admin phone 200/501; companion 200/501; owner 200/501; owner without origin 200/501
 one owner | POST /api/cloud-send/memory {} :: admin phone 400/501; companion 400/501; owner 400/501; owner without origin 400/501
 one owner | POST /api/cloud-send/memory?bot=x {"v":1} :: admin phone 200/501; companion 200/501; owner 200/501; owner without origin 200/501
 one owner | POST /api/cloud-send/memory?bot=x {} :: admin phone 400/501; companion 400/501; owner 400/501; owner without origin 400/501
-one owner | POST /api/cloud-send/scope {"v":1} :: admin phone 400/501; browser page with owner token 400/501; companion 400/501; owner 400/501; owner without origin 400/501
-one owner | POST /api/cloud-send/scope {} :: admin phone 400/501; browser page with owner token 400/501; companion 400/501; owner 400/501; owner without origin 400/501
 one owner | POST /api/cloud-send/verify-secrets {"v":1} :: admin phone 400/501
 one owner | POST /api/cloud-send/verify-secrets {} :: admin phone 400/501
 one owner | PUT /api/cloud-send/kind {"v":1} :: admin phone 400/501; companion 400/501; owner 400/501; owner without origin 400/501
@@ -76,14 +64,10 @@ two admins | GET /api/cloud-send/memory?bot=x :: admin phone 404/501; browser pa
 two admins | GET /api/cloud-send?bot=x :: admin phone 200/501; browser page with owner token 200/501; companion 200/501; companion without token 200/501; no sign-in 200/501; owner 200/501; owner without origin 200/501
 two admins | GET /api/cloud-send?item=bot:x :: admin phone 200/501; browser page with owner token 200/501; companion 200/501; companion without token 200/501; no sign-in 200/501; owner 200/501; owner without origin 200/501
 two admins | GET /api/cloud-send?move=1 :: admin phone 200/501; browser page with owner token 200/501; companion 200/501; companion without token 200/501; no sign-in 200/501; owner 200/501; owner without origin 200/501
-two admins | POST /api/cloud-send/home {"v":1} :: admin phone 200/501; browser page with owner token 200/501; companion 200/501; owner 200/501; owner without origin 200/501
-two admins | POST /api/cloud-send/home {} :: admin phone 400/501; browser page with owner token 400/501; companion 400/501; owner 400/501; owner without origin 400/501
 two admins | POST /api/cloud-send/memory {"v":1} :: companion 200/501; owner 200/501; owner without origin 200/501
 two admins | POST /api/cloud-send/memory {} :: companion 400/501; owner 400/501; owner without origin 400/501
 two admins | POST /api/cloud-send/memory?bot=x {"v":1} :: companion 200/501; owner 200/501; owner without origin 200/501
 two admins | POST /api/cloud-send/memory?bot=x {} :: companion 400/501; owner 400/501; owner without origin 400/501
-two admins | POST /api/cloud-send/scope {"v":1} :: admin phone 400/501; browser page with owner token 400/501; companion 400/501; owner 400/501; owner without origin 400/501
-two admins | POST /api/cloud-send/scope {} :: admin phone 400/501; browser page with owner token 400/501; companion 400/501; owner 400/501; owner without origin 400/501
 two admins | PUT /api/cloud-send/kind {"v":1} :: companion 400/501; owner 400/501; owner without origin 400/501
 two admins | PUT /api/cloud-send/kind {} :: companion 400/501; owner 400/501; owner without origin 400/501
 two admins | PUT /api/cloud-send/kind?key=routine:x {"v":1} :: companion 400/501; owner 400/501; owner without origin 400/501

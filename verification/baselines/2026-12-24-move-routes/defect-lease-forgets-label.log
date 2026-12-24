@@ -1,0 +1,102 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 364
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+▶ one computer at a time holds a move's lease, format 2, one owner
+  ✔ every kind of caller is answered alike, on every method (96.223708ms)
+  ✔ a body is taken or refused as the schema says (44.069667ms)
+  ✖ one holds it, another waits, and a holder's own label stays (5.9065ms)
+✖ one computer at a time holds a move's lease, format 2, one owner (2963.457833ms)
+▶ one computer at a time holds a move's lease, format 2, two admins
+  ✔ every kind of caller is answered alike, on every method (90.115208ms)
+✔ one computer at a time holds a move's lease, format 2, two admins (2646.293666ms)
+▶ one computer at a time holds a move's lease, format 2, a member
+  ✔ every kind of caller is answered alike, on every method (66.352917ms)
+✔ one computer at a time holds a move's lease, format 2, a member (2632.263708ms)
+▶ one computer at a time holds a move's lease, format 3, one owner
+  ✔ every kind of caller is answered alike, on every method (63.80375ms)
+  ✔ a body is taken or refused as the schema says (95.20425ms)
+  ✖ one holds it, another waits, and a holder's own label stays (2.67875ms)
+✖ one computer at a time holds a move's lease, format 3, one owner (2772.074833ms)
+▶ one computer at a time holds a move's lease, format 3, two admins
+  ✔ every kind of caller is answered alike, on every method (65.564875ms)
+✔ one computer at a time holds a move's lease, format 3, two admins (2659.538042ms)
+▶ one computer at a time holds a move's lease, format 3, a member
+  ✔ every kind of caller is answered alike, on every method (56.347791ms)
+✔ one computer at a time holds a move's lease, format 3, a member (2639.444291ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 12
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16697.956
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-lease.test.mjs:61:13
+✖ one holds it, another waits, and a holder's own label stays (5.9065ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST {"v":1,"holder":"holder-computer-b","label":"Mini"} b asks
+  + actual - expected
+  
+    {
+      body: {
+        held: false,
+  +     label: '',
+  -     label: 'Mac',
+        until: '<ms>',
+        v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:26:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:68:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:61:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 409, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, held: false, label: '', until: '<ms>' } },
+    expected: { status: 409, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, held: false, label: 'Mac', until: '<ms>' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-lease.test.mjs:61:13
+✖ one holds it, another waits, and a holder's own label stays (2.67875ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST {"v":1,"holder":"holder-computer-b","label":"Mini"} b asks
+  + actual - expected
+  
+    {
+      body: {
+        held: false,
+  +     label: '',
+  -     label: 'Mac',
+        until: '<ms>',
+        v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:26:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:68:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-lease.test.mjs:61:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 409, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, held: false, label: '', until: '<ms>' } },
+    expected: { status: 409, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, held: false, label: 'Mac', until: '<ms>' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
