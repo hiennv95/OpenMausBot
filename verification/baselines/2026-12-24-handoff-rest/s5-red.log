@@ -1,0 +1,70 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 313
+Progress: resolved 613, reused 613, downloaded 0, added 555
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.6s using pnpm v10.33.0
+✖ a plain bot hands work to a Chief of Staff, on format 2 (65635.483042ms)
+✖ a Chief of Staff hands work to a plain bot, on format 2 (65629.529458ms)
+✖ a plain bot hands work to a Chief of Staff, on format 3 (65762.886834ms)
+✖ a Chief of Staff hands work to a plain bot, on format 3 (65688.94625ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 263172.00475
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-chief.test.mjs:11:3
+✖ a plain bot hands work to a Chief of Staff, on format 2 (65635.483042ms)
+  Error: timed out waiting: {"rows":[{"id":"6f469c38-45f3-4dd1-8a72-081df059c9b5","parent_id":null,"status":"completed","outcome":"done","detail":null}],"tasks":[[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:133:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:124:3)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:146:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:69:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-chief.test.mjs:12:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/coordinate-chief.test.mjs:20:3
+✖ a Chief of Staff hands work to a plain bot, on format 2 (65629.529458ms)
+  Error: timed out waiting: {"rows":[{"id":"d552efe3-9473-4962-8f7d-28f4b0c70e33","parent_id":null,"status":"completed","outcome":"done","detail":null}],"tasks":[[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:133:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:124:3)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:146:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:69:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-chief.test.mjs:21:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/coordinate-chief.test.mjs:11:3
+✖ a plain bot hands work to a Chief of Staff, on format 3 (65762.886834ms)
+  Error: timed out waiting: {"rows":[{"id":"8e5aa1f2-e76f-4c84-87d3-7eb595a6cef8","parent_id":null,"status":"completed","outcome":"done","detail":null}],"tasks":[[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:133:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:124:3)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:146:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:69:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-chief.test.mjs:12:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/coordinate-chief.test.mjs:20:3
+✖ a Chief of Staff hands work to a plain bot, on format 3 (65688.94625ms)
+  Error: timed out waiting: {"rows":[{"id":"6930f2eb-507f-48e8-b54e-8c0231ca7b36","parent_id":null,"status":"completed","outcome":"done","detail":null}],"tasks":[[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:133:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:124:3)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:146:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:69:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-chief.test.mjs:21:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

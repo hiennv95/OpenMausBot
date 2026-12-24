@@ -1,0 +1,20 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 299
+Progress: resolved 613, reused 613, downloaded 0, added 566
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.8s using pnpm v10.33.0
+✔ a hand-off from a project-folder conversation opens the teammate's thread in that folder, by default, on format 2 (8617.41425ms)
+✔ a hand-off from a project-folder conversation opens the teammate's thread in its own folder, with in_my_folder false, on format 2 (8421.699083ms)
+✔ a hand-off from a project-folder conversation opens the teammate's thread in that folder, by default, on format 3 (8488.597459ms)
+✔ a hand-off from a project-folder conversation opens the teammate's thread in its own folder, with in_my_folder false, on format 3 (8667.012417ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34788.306375

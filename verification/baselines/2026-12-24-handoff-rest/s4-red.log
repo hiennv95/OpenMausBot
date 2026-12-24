@@ -1,0 +1,112 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 346
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.4s using pnpm v10.33.0
+✖ a hand-off from a project-folder conversation opens the teammate's thread in that folder, by default, on format 2 (65534.975917ms)
+✖ a hand-off from a project-folder conversation opens the teammate's thread in its own folder, with in_my_folder false, on format 2 (7285.619375ms)
+✖ a hand-off from a project-folder conversation opens the teammate's thread in that folder, by default, on format 3 (65278.4345ms)
+✖ a hand-off from a project-folder conversation opens the teammate's thread in its own folder, with in_my_folder false, on format 3 (7438.818ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 145991.432917
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-folder.test.mjs:11:5
+✖ a hand-off from a project-folder conversation opens the teammate's thread in that folder, by default, on format 2 (65534.975917ms)
+  Error: timed out waiting: {"rows":[{"id":"642cc828-678d-40c5-a97c-c38435f84199","parent_id":null,"status":"completed","outcome":"done","detail":null}],"tasks":[[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:133:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:124:3)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:146:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:69:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-folder.test.mjs:12:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/coordinate-folder.test.mjs:11:5
+✖ a hand-off from a project-folder conversation opens the teammate's thread in its own folder, with in_my_folder false, on format 2 (7285.619375ms)
+  AssertionError [ERR_ASSERTION]: the tasks
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      cloud: [
+        {
+          activity: 'idle',
+          alwaysAllow: [],
+  ...
+          },
+  -       cwd: '<dir>/task-workspaces/bot:cloud/thread:cloud:work1',
+          followsBotModel: true,
+          handoff: {
+            state: 'done'
+          },
+          modelSelection: {
+  
+      at equal (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:62:10)
+      at both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:72:3)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-folder.test.mjs:12:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { walk: [ [Object], [Object] ], cloud: [ [Object], [Object] ] },
+    expected: { walk: [ [Object], [Object] ], cloud: [ [Object], [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/coordinate-folder.test.mjs:11:5
+✖ a hand-off from a project-folder conversation opens the teammate's thread in that folder, by default, on format 3 (65278.4345ms)
+  Error: timed out waiting: {"rows":[{"id":"0c92f835-a946-4a97-9f6a-0bc70206fe5d","parent_id":null,"status":"completed","outcome":"done","detail":null}],"tasks":[[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:133:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:124:3)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:146:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:69:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-folder.test.mjs:12:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/coordinate-folder.test.mjs:11:5
+✖ a hand-off from a project-folder conversation opens the teammate's thread in its own folder, with in_my_folder false, on format 3 (7438.818ms)
+  AssertionError [ERR_ASSERTION]: the tasks
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      cloud: [
+        {
+          activity: 'idle',
+          alwaysAllow: [],
+  ...
+          },
+  -       cwd: '<dir>/task-workspaces/bot:cloud/thread:cloud:work1',
+          followsBotModel: true,
+          handoff: {
+            state: 'done'
+          },
+          modelSelection: {
+  
+      at equal (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:62:10)
+      at both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:72:3)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-folder.test.mjs:12:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { walk: [ [Object], [Object] ], cloud: [ [Object], [Object] ] },
+    expected: { walk: [ [Object], [Object] ], cloud: [ [Object], [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

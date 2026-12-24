@@ -4,6 +4,7 @@ use super::Reads;
 use crate::workspace::claude_dispatch::Dispatch;
 use omb_backend::runtime_record::{Limits, Rec, Runtime, Store};
 use omb_backend::workspace_lease::WorkspaceLease;
+use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::io;
 use std::path::Path;
@@ -12,6 +13,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 struct Facts {
     name: String,
     hidden: bool,
+    chief: bool,
     threads: HashSet<String>,
     /// How many threads it may run at once when a bot starts the work.
     limit: usize,
@@ -105,11 +107,12 @@ impl Records {
         if slot.is_none() {
             let store = Store::open(&_lease.directory().join("runtime.db"))?;
             let (dispatch, roster) = (dispatch.clone(), self.roster.clone());
-            let (engaged, valid, slots) = (dispatch.clone(), roster.clone(), roster);
+            let (engaged, valid, slots) = (dispatch.clone(), roster.clone(), roster.clone());
             *slot = Some(
                 Runtime::new(store, Limits::default(), now)
                     .engaging(move |thread| engaged.engaged(thread))
                     .validating(move |node, parent| problem(&held(&valid), node, parent))
+                    .chiefing(move |bot| held(&roster).get(bot).is_some_and(|facts| facts.chief))
                     .slotting(move |bot, running| {
                         let roster = held(&slots);
                         let facts = roster.get(bot)?;
@@ -155,6 +158,12 @@ impl Records {
                         name: bot["name"].as_str().unwrap_or("that teammate").to_owned(),
                         limit,
                         hidden: bot["hidden"] == true,
+                        chief: bot["chiefOfStaff"] == true
+                            || bot["defaultBot"].as_object().is_some_and(|me| {
+                                me.get("person")
+                                    .and_then(Value::as_str)
+                                    .is_none_or(|person| person.trim().is_empty())
+                            }),
                         threads: tasks
                             .iter()
                             .filter_map(|task| task["threadId"].as_str().map(str::to_owned))
@@ -175,7 +184,10 @@ mod tests {
         HashMap::from([(
             "a".to_owned(),
             Facts {
+                name: "a".to_owned(),
+                limit: 3,
                 hidden: false,
+                chief: false,
                 threads: HashSet::from(["t".to_owned()]),
             },
         )])

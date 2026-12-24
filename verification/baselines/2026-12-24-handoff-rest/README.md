@@ -40,3 +40,54 @@ Rust now writes and removes the mark; **it does not archive the thread when the 
   would need a 30 second wait).
 - A bot's own `maxThreads` and Starter's one thread per bot: no bot of this backend carries the first, there is no plan for the second.
 - A room's turn held against the teammate (`activeGroupTurnForBot`): Rust runs no room turns.
+
+## Slices 3 to 5 and 7: consultations, a project folder, a Chief of Staff
+
+Each is compared like slice 1 (`coordinate-consult`, `coordinate-folder`, `coordinate-chief`: 4 scenes each on formats 2 and 3). Red logs
+(`s3-red.log`, `s4-red.log`, `s5-red.log`) are the tree before; green logs `consult-green.log`, `folder-green.log`, `chief-green.log` (4 of 4
+each); planted defects `consult-defect.log` (consult recorded as work: 0 of 4), `folder-defect.log` (the folder dropped: 2 of 4 fail),
+`chief-defect.log` (a Chief never marked: 2 of 4 fail). All reverted.
+
+- **Consultation** (`mode: "consult"`): recorded as Node does, worded as a question, and the teammate's work thread does not carry
+  `forOwner`. The consulted bot has no other limits in Node (same tools, same level); neither has it here. A consult with `reply: none`
+  was already refused at the route as Node does. A notice (`resume` false) is still refused in words.
+- **Project folder**: an asker whose conversation works in a folder outside the data directory hands the teammate's new work thread that
+  same folder (Node's `sharedProjectFolder`: the folder must exist, a link is followed, a folder inside the data directory is not
+  shared); `in_my_folder: false` keeps the teammate's own folder. A side fix the comparison needed: the folder a turn pins is now
+  also written into the live conversation list, as Node shows it (`cwd` was missing from every task after its first turn, and every
+  earlier comparison dropped that field).
+- **Chief of Staff**, asker and teammate, at the Ask level: the request's `requester.chief` flag is set as Node sets it (a Chief of Staff, or
+  a person's MausBot, which has the Chief's powers when it has no named person), and the teammate is handed work without the old refusal.
+  The Chief's level passing down (`delegatedLevel`) is a no-op at Ask, which is the only level this backend runs.
+- **Rooms** (slice 7): still refused in words, now naming what is missing: this backend runs no bot turns in rooms, and its work record
+  has no room destination (`Runtime` refuses a group destination). Not tested beyond the unchanged refusal.
+
+## Slice 6: other approval levels. What was kept (issue 9726)
+
+While milind-soni/OpenMausBot#9726 is open this backend runs nothing without asking. Kept as it was, and tested in Rust only
+(`coordinate-levels`, edits, auto and full, both formats, 6 of 6; `levels-defect.log`: with the check removed 4 of 6 fail):
+
+- a hand-off **to** or **from** a bot stored above Ask is refused in words, naming the issue, and nothing is written: no row, no work thread,
+  no request line for the teammate;
+- no engine process of the place runs with a permission mode other than the default (`--permission-mode default`);
+- a place with a bot stored at Full does not start any turn at all ("Could not start Claude."): Rust's dispatch refuses to prepare it
+  (`claude_dispatch/prepare.rs`, "Claude dispatch requires Ask approval"), so nothing runs either.
+
+Not done: recording, comparing or wording any level above Ask as Node does, and passing a Chief's level down: both would be a way to run
+something without asking, so they stay refused.
+
+## Slice 2: files with a hand-off, and files a teammate gives back — NOT DONE
+
+Still refused ("with answers or files"). What is missing, and not just a wording: Rust has no `attach_file` tool at all (the catalog lists
+it, nothing serves it), so a teammate cannot give a file back; and Node's hand-off files (`host/handoff-files.ts`: the ledger
+`handoff-files.json`, the attachment store written through `saveBotAttachment`, inbox copies, the 5 files per message, 20 per assignment,
+1000 files and 5 times the file limit per day, the note `forTurn`, the chips on the rows) have no counterpart here except
+`bot_link_file.rs`, which moves bytes between places. It needs an attachment store and the tool before any of it can be compared.
+
+## Not done, not run, differences
+
+- Slice 2 (above); "Claude turn failed." against the engine's words; the bytes of the first prompt before `<clock>` for a handed-off turn.
+- Node's note in the asker's chat after 30 seconds of waiting; a due thread (`closesAt`) is never archived once read; a bot's own
+  `maxThreads`, Starter's one thread and the memory gate (Rust: 16 at most) are not modelled.
+- The slices 3, 4 and 5 are one commit, since they share hunks of `handoff.rs`.
+- `OMB_RUST_CONTRACT_BIN` for the final runs is a `--features contract-fixture` build of the same tree.

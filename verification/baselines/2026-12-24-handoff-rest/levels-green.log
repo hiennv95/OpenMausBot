@@ -1,0 +1,23 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 243
+Progress: resolved 613, reused 613, downloaded 0, added 483
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3.5s using pnpm v10.33.0
+✔ a hand-off to a bot stored at edits is refused, or the turn does not start, and runs nothing, on format 2 (1902.441917ms)
+✔ a hand-off to a bot stored at auto is refused, or the turn does not start, and runs nothing, on format 2 (1854.879584ms)
+✔ a hand-off to a bot stored at full is refused, or the turn does not start, and runs nothing, on format 2 (1357.876625ms)
+✔ a hand-off to a bot stored at edits is refused, or the turn does not start, and runs nothing, on format 3 (1946.826042ms)
+✔ a hand-off to a bot stored at auto is refused, or the turn does not start, and runs nothing, on format 3 (1906.847375ms)
+✔ a hand-off to a bot stored at full is refused, or the turn does not start, and runs nothing, on format 3 (1428.395ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10838.187416

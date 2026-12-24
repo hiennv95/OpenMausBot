@@ -56,6 +56,25 @@ fn bot_of(reads: &Reads, id: &str) -> Option<Value> {
         .cloned()
 }
 
+/// `sharedProjectFolder` of pinned Node server/bot-cwd.ts: a conversation's folder that still exists and lies outside the data
+/// directory, as the folder a teammate may be sent to; a link is shared as the folder it led to when checked.
+fn shared_project_folder(cwd: &str, data_dir: &std::path::Path) -> Option<String> {
+    let path = std::path::Path::new(cwd);
+    if !path.is_absolute() || !path.is_dir() {
+        return None;
+    }
+    let real = path.canonicalize().ok()?;
+    let root = data_dir.canonicalize().ok()?;
+    if path.starts_with(&root) || real.starts_with(&root) {
+        return None;
+    }
+    if std::fs::symlink_metadata(path).ok()?.is_symlink() {
+        real.to_str().map(str::to_owned)
+    } else {
+        Some(cwd.to_owned())
+    }
+}
+
 fn name_of(bot: &Value) -> &str {
     bot["name"].as_str().unwrap_or("Teammate")
 }
@@ -229,8 +248,8 @@ impl Coordinator {
         if call.thread != "standing" {
             return not_ported("with a thread other than the standing one");
         }
-        if call.consult || !call.resume {
-            return not_ported("as a consultation or a notice");
+        if !call.resume {
+            return not_ported("as a notice");
         }
         if call.answers.is_some() || !call.files.is_empty() {
             return not_ported("with answers or files");
@@ -238,8 +257,10 @@ impl Coordinator {
         let Some(sender) = bot_of(reads, &calling.bot_id) else {
             return refused("The addressed agent no longer exists");
         };
-        if sender["approvalMode"] != "ask" || sender["chiefOfStaff"] == true {
-            return not_ported("from a bot that is not at the Ask level or is a Chief of Staff");
+        if sender["approvalMode"] != "ask" {
+            return not_ported(
+                "from a bot that is not at the Ask level: while upstream issue 9726 is open this backend always asks before running commands",
+            );
         }
         let (parent, turn) = {
             let roots = held(&self.roots);
@@ -308,20 +329,20 @@ impl Coordinator {
             Ok(None) => {}
             Err(_) => return Err(super::UNREADABLE.to_owned()),
         }
-        if recipient["approvalMode"] != "ask" || recipient["chiefOfStaff"] == true {
-            return Err("not ported to the Rust backend: coordinate_bots to a bot that is not at the Ask level or is a Chief of Staff".to_owned());
+        if recipient["approvalMode"] != "ask" {
+            return Err("not ported to the Rust backend: coordinate_bots to a bot that is not at the Ask level: while upstream issue 9726 is open this backend always asks before running commands".to_owned());
         }
-        let from_task = sender["tasks"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .find(|task| task["threadId"] == calling.thread_id.as_str());
-        let outside = from_task
-            .and_then(|task| task["cwd"].as_str())
-            .is_some_and(|cwd| !std::path::Path::new(cwd).starts_with(lease.directory()));
-        if outside && call.in_my_folder != Some(false) {
-            return Err("not ported to the Rust backend: coordinate_bots from a conversation in a project folder".to_owned());
-        }
+        let folder = (call.in_my_folder != Some(false))
+            .then(|| {
+                sender["tasks"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .find(|task| task["threadId"] == calling.thread_id.as_str())
+                    .and_then(|task| task["cwd"].as_str())
+                    .and_then(|cwd| shared_project_folder(cwd, lease.directory()))
+            })
+            .flatten();
         let opened_here = |task: &&Value| {
             let opened = &task["openedBy"];
             opened["kind"] == "work"
@@ -377,7 +398,7 @@ impl Coordinator {
                         group_id: None,
                     },
                     text: call.message.clone(),
-                    mode: "work".to_owned(),
+                    mode: if call.consult { "consult" } else { "work" }.to_owned(),
                     reply: Some("resume".to_owned()),
                     standing: true,
                     done_when: call.done_when.clone(),
@@ -403,16 +424,23 @@ impl Coordinator {
                     select: false,
                     approval: None,
                     send_id: None,
-                    cwd: None,
+                    cwd: folder.map(Value::String),
                     project: None,
                     quiet: false,
                     start: None,
                     device: None,
-                    opened_by: Some(json!({
-                        "botId": calling.bot_id, "name": name_of(sender),
-                        "threadId": calling.thread_id, "at": now, "forOwner": true,
-                        "kind": "work",
-                    })),
+                    opened_by: Some(if call.consult {
+                        json!({
+                            "botId": calling.bot_id, "name": name_of(sender),
+                            "threadId": calling.thread_id, "at": now, "kind": "work",
+                        })
+                    } else {
+                        json!({
+                            "botId": calling.bot_id, "name": name_of(sender),
+                            "threadId": calling.thread_id, "at": now, "forOwner": true,
+                            "kind": "work",
+                        })
+                    }),
                     thread_id: Some(planned),
                 },
             );
