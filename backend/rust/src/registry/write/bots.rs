@@ -1037,12 +1037,9 @@ pub fn note_room_thread_activity(
     thread: &str,
     (updated, ordered): (Option<u64>, Option<u64>),
 ) -> io::Result<()> {
-    lease.ensure_current()?;
-    let directory = lease.directory();
-    let times = [("updatedAt", updated), ("lastThreadOrderAt", ordered)];
-    let take = |task: &mut Value| {
+    edit_room_task(lease, room, thread, |task| {
         let mut changed = false;
-        for (key, at) in times {
+        for (key, at) in [("updatedAt", updated), ("lastThreadOrderAt", ordered)] {
             if let Some(at) = at
                 && task[key].as_u64() != Some(at)
             {
@@ -1051,14 +1048,37 @@ pub fn note_room_thread_activity(
             }
         }
         changed
-    };
+    })
+}
+
+/// A time limit a room's conversation lacks takes the sender's, as Node's `patchGroupTask` does.
+pub fn adopt_room_turn_timeout(
+    lease: &WorkspaceLease,
+    room: &str,
+    thread: &str,
+    minutes: u64,
+) -> io::Result<()> {
+    edit_room_task(lease, room, thread, |task| {
+        task["turnTimeoutMinutes"] = json!(minutes);
+        true
+    })
+}
+
+fn edit_room_task(
+    lease: &WorkspaceLease,
+    room: &str,
+    thread: &str,
+    edit: impl Fn(&mut Value) -> bool,
+) -> io::Result<()> {
+    lease.ensure_current()?;
+    let directory = lease.directory();
     if inline::is_inline(directory)? {
         return lifecycle::edit_groups(lease, |group| {
             group["id"] == room
                 && group["tasks"]
                     .as_array_mut()
                     .and_then(|tasks| tasks.iter_mut().find(|task| task["threadId"] == thread))
-                    .is_some_and(take)
+                    .is_some_and(&edit)
         });
     }
     let mut db = open_settled_registry(directory)?;
@@ -1078,7 +1098,7 @@ pub fn note_room_thread_activity(
         |row| Ok((row.get(0)?, row.get(1)?)),
     ))?;
     let mut task: Value = serde_json::from_str(&record)?;
-    let changed = take(&mut task);
+    let changed = edit(&mut task);
     if !changed {
         return Ok(());
     }

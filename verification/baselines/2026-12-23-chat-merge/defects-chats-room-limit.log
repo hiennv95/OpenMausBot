@@ -1,0 +1,22 @@
+✔ rows a send adds to a room's conversation are added as Node adds them, on format 2 (3591.606459ms)
+✔ rows a send adds to a room's conversation are added as Node adds them, on format 3 (3619.262333ms)
+✔ every caller sends rows into a room as Node says, format 2, one owner (3170.252542ms)
+✔ every caller sends rows into a room as Node says, format 2, two admins (3232.416958ms)
+✔ every caller sends rows into a room as Node says, format 2, a member (2894.605875ms)
+✔ every caller sends rows into a room as Node says, format 3, one owner (3786.767625ms)
+✔ every caller sends rows into a room as Node says, format 3, two admins (4459.472875ms)
+✔ every caller sends rows into a room as Node says, format 3, a member (6226.882916ms)
+✔ a room's rows stay after a restart, a kill -9 and each opening the other's folder, format 2 (8365.55775ms)
+✔ a room's rows stay after a restart, a kill -9 and each opening the other's folder, format 3 (6178.688417ms)
+✔ a kill -9 while a send's conversations are added leaves each whole, and sending again finishes it, format 2 (2818.867833ms)
+✔ a kill -9 while a send's conversations are added leaves each whole, and sending again finishes it, format 3 (2986.278917ms)
+✖ a room's time limit a conversation lacks is taken as Node takes it, format 2 (2640.990958ms)
+✖ a room's time limit a conversation lacks is taken as Node takes it, format 3 (2776.540292ms)
+ℹ tests 26
+ℹ pass 24
+ℹ fail 2
+✖ failing tests:
+✖ a room's time limit a conversation lacks is taken as Node takes it, format 2 (2640.990958ms)
+  AssertionError [ERR_ASSERTION]: a limit it lacks: registry
+✖ a room's time limit a conversation lacks is taken as Node takes it, format 3 (2776.540292ms)
+  AssertionError [ERR_ASSERTION]: a limit it lacks: registry

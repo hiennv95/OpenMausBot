@@ -1,0 +1,34 @@
+✔ rows a send adds to a room's conversation are added as Node adds them, on format 2 (3205.352875ms)
+✔ rows a send adds to a room's conversation are added as Node adds them, on format 3 (3385.061667ms)
+✔ every caller sends rows into a room as Node says, format 2, one owner (3138.22425ms)
+✔ every caller sends rows into a room as Node says, format 2, two admins (3042.3085ms)
+✔ every caller sends rows into a room as Node says, format 2, a member (3453.295708ms)
+✔ every caller sends rows into a room as Node says, format 3, one owner (3892.911333ms)
+✔ every caller sends rows into a room as Node says, format 3, two admins (3882.970209ms)
+✔ every caller sends rows into a room as Node says, format 3, a member (3157.508666ms)
+✔ a room's rows stay after a restart, a kill -9 and each opening the other's folder, format 2 (6602.84075ms)
+✔ a room's rows stay after a restart, a kill -9 and each opening the other's folder, format 3 (8156.376208ms)
+✔ a kill -9 while a send's conversations are added leaves each whole, and sending again finishes it, format 2 (3419.610292ms)
+✔ a kill -9 while a send's conversations are added leaves each whole, and sending again finishes it, format 3 (3320.755625ms)
+✖ a room's time limit a conversation lacks is taken as Node takes it, format 2 (3341.261083ms)
+✖ a room's time limit a conversation lacks is taken as Node takes it, format 3 (3360.417584ms)
+✔ conversation settings are taken as Node takes them, or refused in words, on format 2 (3197.281792ms)
+✔ conversation settings are taken as Node takes them, or refused in words, on format 3 (3383.17175ms)
+✔ only the owner sets settings and marks lines, as Node says, format 2, one owner (3135.797625ms)
+✔ only the owner sets settings and marks lines, as Node says, format 2, two admins (3012.906ms)
+✔ only the owner sets settings and marks lines, as Node says, format 2, a member (3565.120458ms)
+✔ only the owner sets settings and marks lines, as Node says, format 3, one owner (3658.233917ms)
+✔ only the owner sets settings and marks lines, as Node says, format 3, two admins (3636.119292ms)
+✔ only the owner sets settings and marks lines, as Node says, format 3, a member (3233.80525ms)
+✔ lines of the owner's are counted as Node counts them, format 2, owner (2940.191833ms)
+✔ lines of the owner's are counted as Node counts them, format 2, admin phone (2848.624459ms)
+✔ lines of the owner's are counted as Node counts them, format 3, owner (3083.897ms)
+✔ lines of the owner's are counted as Node counts them, format 3, admin phone (3904.202875ms)
+ℹ tests 44
+ℹ pass 42
+ℹ fail 2
+✖ failing tests:
+✖ a room's time limit a conversation lacks is taken as Node takes it, format 2 (3341.261083ms)
+  AssertionError [ERR_ASSERTION]: a floor that changes nothing: the answer
+✖ a room's time limit a conversation lacks is taken as Node takes it, format 3 (3360.417584ms)
+  AssertionError [ERR_ASSERTION]: a floor that changes nothing: the answer

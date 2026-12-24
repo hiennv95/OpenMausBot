@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { OWNER, SERVERS, callers, pair, view } from "./cloud-send-callers.mjs";
-import { NAMES, answered, arrange as seeded, bot, conversations, frames, post, rowsOf, send, state, user } from "./chat-merge-rig.mjs";
+import { CHATS, NAMES, answered, arrange as seeded, bot, conversations, frames, post, rowsOf, send, state, user } from "./chat-merge-rig.mjs";
 
 const arrange = `${seeded}
   const room = store.createGroup("Room", [bots.one, bots.two]);
@@ -170,3 +170,44 @@ for (const format of [2, 3]) test(`a kill -9 while a send's conversations are ad
   assert.deepEqual(rust.registry, node.registry);
   assert.deepEqual(rust.bots, node.bots);
 });
+
+const limited = `${arrange}
+  const [firstTask] = store.group(room.id).tasks.filter((task) => task.title === "New task");
+  store.patchGroupTask(room.id, firstTask.threadId, { turnTimeoutMinutes: 30 });
+  store.patchGroup(room.id, {});
+`;
+
+for (const format of [2, 3]) {
+  test(`a room's time limit a conversation lacks is taken as Node takes it, format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
+    const found = await callers(t, format, { names: NAMES, arrange: limited });
+    const { list } = await conversations(found);
+    const first = list.find((entry) => entry.rows.some((row) => row.text === "room 0"));
+    const second = list.find((entry) => entry.rows.some((row) => row.text === "second 0"));
+    const main = list.find((entry) => entry.rows.some((row) => row.text === "main 0"));
+    assert.equal(first.task.turnTimeoutMinutes, 30);
+    const set = (entries, caller = OWNER) => post(found, caller, { v: 1, conversations: entries.map(([threadId, settings]) => ({ threadId, settings })) }, `${CHATS}/settings`);
+    const agree = async (label, entries, changed) => {
+      let count = 0;
+      const { result: [theirs, ours], frames: seen } = await frames(found, () => set(entries), changed ? (frame) => ["group", "bot"].includes(frame.kind) && ++count >= changed : null);
+      assert.deepEqual(view(found.sides[1], ours), view(found.sides[0], theirs), `${label}: the answer`);
+      assert.deepEqual(answered(theirs).body, { v: 1, changed }, label);
+      const [node, rust] = [await state(found, 0, format), await state(found, 1, format)];
+      for (const part of ["db", "registry", "bots", "chats"]) assert.deepEqual(rust[part], node[part], `${label}: ${part}`);
+      assert.deepEqual(seen[1], seen[0], `${label}: what open apps are told`);
+    };
+
+    await agree("none", [], 0);
+    await agree("a limit the conversation has", [[first.threadId, { turnTimeoutMinutes: 10 }]], 0);
+    await agree("a floor that changes nothing", [[second.threadId, { audienceFloor: "everyone" }], [second.threadId, { audienceFloor: null }], [second.threadId, {}]], 0);
+    await agree("a limit it lacks", [[second.threadId, { turnTimeoutMinutes: 10 }]], 1);
+    await agree("the same again", [[second.threadId, { turnTimeoutMinutes: 20 }]], 0);
+    await agree("a thread nobody has, and a bot's conversation beside a room's", [["nothing-here", { turnTimeoutMinutes: 5 }], [main.threadId, { snoozedUntil: 7 }]], 1);
+
+    const before = await state(found, 1, format);
+    const [theirs, ours] = await set([[second.threadId, { turnTimeoutMinutes: 3 }], [first.threadId, { audienceFloor: { people: ["a@b.co"] } }]]);
+    assert.equal(theirs.status, 200);
+    assert.equal(ours.status, 501);
+    assert.match(answered(ours).body.error, /audience.*Nothing was changed/);
+    assert.deepEqual(await state(found, 1, format), before, "nothing written");
+  });
+}

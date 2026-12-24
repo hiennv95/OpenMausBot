@@ -76,6 +76,15 @@
 - Node writes the repaired times of every task into the registry at its first boot; Rust only repairs them in memory until the row is touched, here or by anything else. The fixtures save each room's tasks after seeding so both start alike; a row Rust touches takes the same times Node would have written.
 - The owner's person key is a hash of the session, which differs on each server; the caller-matrix test reads it as `<owner>` on both.
 
+## Step 6: a room's time limit from a send
+
+- `POST /chats/settings` for a room's conversation: a `turnTimeoutMinutes` its task lacks takes the sender's (`settings::adoptions` as Node's `adoptConversationSettings`, `registry::adopt_room_turn_timeout`, one `group` frame for each). An `audienceFloor` of `null`, `"everyone"` or the room's own value changes nothing in Node and here; any other floor is refused in words, whole request, nothing written, because Node narrows it with rules (`narrowestAudience`: who an address list leaves out) that this server does not have. A room's own turn that is running is not in this request: the settings are not rows.
+- `move-chats-rooms.test.mjs` gains one test on formats 2 and 3 (26 in all): no entries, a limit the conversation has, floors that change nothing, a limit it lacks, the same again, an unknown thread beside a bot's conversation, and the refusal of a narrower floor beside a valid limit. Compared: answers, rows, registry, `/api/bots`, listing, frames. Red on the build before (`red-chats-room-limit.log`): the two new tests fail, the 42 others pass. Defect, the limit stored one minute too long: 2 of 26 fail (`defects-chats-room-limit.log`). `move-chats-settings.test.mjs` now expects the refusal for a narrower floor, not for any floor.
+
+### Differences from Node (step 6)
+
+- A floor that narrows a room's audience is refused (above), where Node narrows it.
+
 ## Found at review
 
 - A turn that runs now is known to the server, not to its stored records, and the send read only the records: rows could join a conversation in the middle of its turn, where Node answers `waiting`, and `GET /chats` never said

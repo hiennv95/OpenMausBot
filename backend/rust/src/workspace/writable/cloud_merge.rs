@@ -6,7 +6,8 @@ use crate::workspace::projection::{
 use crate::workspace::{SNAPSHOT_TAIL, history};
 use omb_backend::cloud_send::sends::Merge;
 use omb_backend::registry::{
-    adopt_task_settings, append_carried_task, note_bot_thread_activity, note_room_thread_activity,
+    adopt_room_turn_timeout, adopt_task_settings, append_carried_task, note_bot_thread_activity,
+    note_room_thread_activity,
 };
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::json;
@@ -292,6 +293,26 @@ pub(in crate::workspace) fn adopt(
     adoptions: &[omb_backend::cloud_send::settings::Adoption],
 ) -> io::Result<()> {
     for one in adoptions {
+        if let Some(minutes) = one.turn_timeout {
+            adopt_room_turn_timeout(lease, &one.bot, &one.thread, minutes)?;
+            let mut state = workspace.state.lock().expect("workspace lock");
+            let room = state.snapshot["groups"]
+                .as_array_mut()
+                .expect("projected rooms")
+                .iter_mut()
+                .find(|room| room["id"] == one.bot.as_str())
+                .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such room"))?;
+            room["tasks"]
+                .as_array_mut()
+                .expect("projected room tasks")
+                .iter_mut()
+                .find(|task| task["threadId"] == one.thread.as_str())
+                .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such room task"))?["turnTimeoutMinutes"] =
+                json!(minutes);
+            let shown = settings(room);
+            workspace.publish_frame(&mut state, "group", json!({ "group": shown }));
+            continue;
+        }
         adopt_task_settings(
             lease,
             &one.bot,

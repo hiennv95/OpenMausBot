@@ -18,7 +18,7 @@ mod inline;
 pub(crate) use bots::confirm_bot_turn_cursor;
 pub use bots::{
     ApprovalSuggestion, BotDraft, CreatedBot, FilePackage, ModelChoice, RequiredApp, RoomDraft,
-    RoomResponder, RoomTaskSave, TeamBatch, add_personal_bots, add_team,
+    RoomResponder, RoomTaskSave, TeamBatch, add_personal_bots, add_team, adopt_room_turn_timeout,
     apply_bot_thread_selection, bots_without_model, create_personal_bot, create_room_task,
     give_bots_a_model, note_bot_thread_activity, note_bot_thread_asked, note_bot_thread_usage,
     note_room_thread_activity, patch_bot_profile, pin_bot_turn_folder, read_bot_turn_records,
