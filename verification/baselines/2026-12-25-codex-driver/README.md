@@ -86,3 +86,7 @@ Warm process reuse; compaction (`thread/compact/start`, `context.compacted` afte
 - Signal names are limited to a fixed table; others print as `SIG<number>`.
 - The environment's `OMB_ENGINE_TAG` is accepted by `Host` but not compared against Node.
 - The spawned process's working directory is not compared (the fake does not report it).
+
+## Review
+
+Review found two faults the scenarios do not reach, both pinned in `codex::tests` and seen failing first: two turns sent at once on one conversation both started, because the check and the claim were apart; and a turn whose caller dropped its handle never ended if it was waiting to retry.
