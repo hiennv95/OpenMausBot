@@ -1,0 +1,690 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 247
+Progress: resolved 613, reused 613, downloaded 0, added 551
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.6s using pnpm v10.33.0
+▶ what only a move carries, asked by key, format 2, one owner
+  ✖ every kind of caller is answered alike, on every method (12.348375ms)
+  ✖ a bot's own fields are what a move carries, as Node keeps them (10.472459ms)
+  ✖ a key is taken or refused as Node does (153.436208ms)
+  ✔ a store that holds the id is refused whole by Rust, and nothing is read or removed (26.956917ms)
+  ✔ a body that is not Node's schema is refused as Node refuses it, and a good one is refused whole by Rust (208.335209ms)
+✖ what only a move carries, asked by key, format 2, one owner (5314.173583ms)
+▶ what only a move carries, asked by key, format 2, two admins
+  ✖ every kind of caller is answered alike, on every method (2.955417ms)
+  ✖ a bot's own fields are what a move carries, as Node keeps them (2.717125ms)
+  ✖ a key is taken or refused as Node does (119.4245ms)
+  ✔ a store that holds the id is refused whole by Rust, and nothing is read or removed (21.633875ms)
+  ✔ a body that is not Node's schema is refused as Node refuses it, and a good one is refused whole by Rust (92.001625ms)
+✖ what only a move carries, asked by key, format 2, two admins (3924.849584ms)
+▶ what only a move carries, asked by key, format 2, a member
+  ✖ every kind of caller is answered alike, on every method (1.967667ms)
+  ✖ a bot's own fields are what a move carries, as Node keeps them (6.485042ms)
+  ✖ a key is taken or refused as Node does (77.719708ms)
+  ✔ a store that holds the id is refused whole by Rust, and nothing is read or removed (12.521958ms)
+  ✔ a body that is not Node's schema is refused as Node refuses it, and a good one is refused whole by Rust (59.388709ms)
+✖ what only a move carries, asked by key, format 2, a member (3249.653083ms)
+▶ what only a move carries, asked by key, format 3, one owner
+  ✖ every kind of caller is answered alike, on every method (3.170833ms)
+  ✖ a bot's own fields are what a move carries, as Node keeps them (3.535ms)
+  ✖ a key is taken or refused as Node does (90.607ms)
+  ✔ a store that holds the id is refused whole by Rust, and nothing is read or removed (21.90725ms)
+  ✔ a body that is not Node's schema is refused as Node refuses it, and a good one is refused whole by Rust (28.754791ms)
+✖ what only a move carries, asked by key, format 3, one owner (3175.491083ms)
+▶ what only a move carries, asked by key, format 3, two admins
+  ✖ every kind of caller is answered alike, on every method (2.406583ms)
+  ✖ a bot's own fields are what a move carries, as Node keeps them (1.847375ms)
+  ✖ a key is taken or refused as Node does (52.263167ms)
+  ✔ a store that holds the id is refused whole by Rust, and nothing is read or removed (8.5185ms)
+  ✔ a body that is not Node's schema is refused as Node refuses it, and a good one is refused whole by Rust (50.395208ms)
+✖ what only a move carries, asked by key, format 3, two admins (3975.469875ms)
+▶ what only a move carries, asked by key, format 3, a member
+  ✖ every kind of caller is answered alike, on every method (1.895459ms)
+  ✖ a bot's own fields are what a move carries, as Node keeps them (1.726208ms)
+  ✖ a key is taken or refused as Node does (81.248375ms)
+  ✔ a store that holds the id is refused whole by Rust, and nothing is read or removed (19.868166ms)
+  ✔ a body that is not Node's schema is refused as Node refuses it, and a good one is refused whole by Rust (87.897ms)
+✖ what only a move carries, asked by key, format 3, a member (3045.1725ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 12
+ℹ fail 24
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23188.393209
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:51:13
+✖ every kind of caller is answered alike, on every method (12.348375ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:41c6419b-5106-4f26-bc14-5cd0c8b63aa2  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:54:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:51:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:62:13
+✖ a bot's own fields are what a move carries, as Node keeps them (10.472459ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:41c6419b-5106-4f26-bc14-5cd0c8b63aa2  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:65:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:62:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:75:13
+✖ a key is taken or refused as Node does (153.436208ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:41c6419b-5106-4f26-bc14-5cd0c8b63aa2&key=bot:ghost  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:90:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:75:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:51:13
+✖ every kind of caller is answered alike, on every method (2.955417ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:cb2f53c9-6766-4eff-87cd-a622dca1a3e8  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:54:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:51:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:62:13
+✖ a bot's own fields are what a move carries, as Node keeps them (2.717125ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:cb2f53c9-6766-4eff-87cd-a622dca1a3e8  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:65:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:62:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:75:13
+✖ a key is taken or refused as Node does (119.4245ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:cb2f53c9-6766-4eff-87cd-a622dca1a3e8&key=bot:ghost  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:90:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:75:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:51:13
+✖ every kind of caller is answered alike, on every method (1.967667ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:d0e07138-05c4-46ca-ad7a-578bc0c7b559  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:54:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:51:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:62:13
+✖ a bot's own fields are what a move carries, as Node keeps them (6.485042ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:d0e07138-05c4-46ca-ad7a-578bc0c7b559  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:65:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:62:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:75:13
+✖ a key is taken or refused as Node does (77.719708ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:d0e07138-05c4-46ca-ad7a-578bc0c7b559&key=bot:ghost  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:90:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:75:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:51:13
+✖ every kind of caller is answered alike, on every method (3.170833ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:00d20a55-dafa-44e3-886c-d7b0f4755993  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:54:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:51:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:62:13
+✖ a bot's own fields are what a move carries, as Node keeps them (3.535ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:00d20a55-dafa-44e3-886c-d7b0f4755993  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:65:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:62:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:75:13
+✖ a key is taken or refused as Node does (90.607ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:00d20a55-dafa-44e3-886c-d7b0f4755993&key=bot:ghost  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:90:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:75:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:51:13
+✖ every kind of caller is answered alike, on every method (2.406583ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:9833b483-799a-452a-9ad0-bf19c97b3c1b  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:54:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:51:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:62:13
+✖ a bot's own fields are what a move carries, as Node keeps them (1.847375ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:9833b483-799a-452a-9ad0-bf19c97b3c1b  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:65:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:62:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:75:13
+✖ a key is taken or refused as Node does (52.263167ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:9833b483-799a-452a-9ad0-bf19c97b3c1b&key=bot:ghost  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:90:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:75:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:51:13
+✖ every kind of caller is answered alike, on every method (1.895459ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:e1ab73cb-7655-49ef-b895-64c9a2bbdf72  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:54:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:51:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:62:13
+✖ a bot's own fields are what a move carries, as Node keeps them (1.726208ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:e1ab73cb-7655-49ef-b895-64c9a2bbdf72  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:65:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:62:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-kinds.test.mjs:75:13
+✖ a key is taken or refused as Node does (81.248375ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/kind?key=bot:e1ab73cb-7655-49ef-b895-64c9a2bbdf72&key=bot:ghost  
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        computer: '<computer>',
+        dataDir: '<dir>',
+        record: {
+  ...
+          ],
+  +       name: 'one',
+          pinned: true,
+          sidebarHidden: true,
+          welcomed: true
+        },
+        v: 1
+  
+      at ask (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:90:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-kinds.test.mjs:75:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', computer: '<computer>', record: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

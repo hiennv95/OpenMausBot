@@ -161,6 +161,28 @@ pub(super) fn project(
     ))
 }
 
+/// The bots as Node holds them in memory once its store has loaded them: what a load changes in each bot, without the
+/// conversations' own.
+pub(in crate::workspace) fn loaded_bots(
+    directory: &Path,
+    bots: Vec<Value>,
+) -> io::Result<Vec<Value>> {
+    let mut bots = records(bots)?;
+    let markers = Markers::read(directory)?;
+    for bot in &mut bots {
+        normalize_bot(bot)?;
+    }
+    keep_one_chief_per_scope(&mut bots)?;
+    for bot in &mut bots {
+        bot.remove("peers");
+        bot.remove("approvePeerComms");
+    }
+    if !markers.grants_recovered {
+        recover_thread_grants(&mut bots)?;
+    }
+    Ok(bots.into_iter().map(Value::Object).collect())
+}
+
 fn now() -> f64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)

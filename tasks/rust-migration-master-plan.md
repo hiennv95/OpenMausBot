@@ -52,6 +52,8 @@ Chỗ nào trong roadmap hoặc file thực thi ghi khác thì theo phần này.
 7. **Không chạy lại test đã đạt:** commit đã test đạt thì không chạy lại. Code đổi hoặc vừa gộp thì vẫn phải test.
 8. **Nguồn dữ liệu của `E9`:** tạm chặn Excel, SQLite và URL cho tới khi milind-soni/OpenMausBot#9726 xong. Rust giữ nguyên việc từ chối như hiện tại.
 9. **Thứ chỉ chủ dự án chuẩn bị được thì làm sau cùng:** tài khoản Claude để thử cùng việc duyệt quyền mạng và Keychain (`D1`), điện thoại thật (`P2`), chứng chỉ ký app của Apple (`F4`) và máy Windows. Các mục khác tiếp tục với dữ liệu và CLI giả. Đây chỉ là đổi thứ tự, không bỏ điều kiện nào: `D1`, `P2`, `F4` và phần Windows vẫn mở tới khi kiểm đủ, dispatch Claude vẫn tắt mặc định, chưa phát hành.
+10. **Bớt test đầy đủ:** mỗi lần push chỉ cần test Rust và các bài so với Node liên quan tới phần vừa đổi hoặc vừa gộp, đều phải đạt. Bộ test đầy đủ so với Node chạy khi migration xong hết, và vẫn bắt buộc trước khi phát hành.
+11. **Phân công `B4` và `E2`:** hai task này do hai phiên riêng trên máy khác làm, trên nhánh `rust/team2-b4-history` và `rust/team2-e2-automation`. Mỗi phiên push lên `codex/rust-backend-replay-baseline` một lần, khi xong cả goal, và không sửa `cloud_send`, `coordinator_wake`, `runtime_record`, các file `move_*`, `workspace_backup` và hai file kế hoạch. Phiên đang làm `B3` không làm hai task này.
 
 ### Kiến trúc tổng thể
 

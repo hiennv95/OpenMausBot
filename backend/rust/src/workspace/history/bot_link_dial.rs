@@ -151,6 +151,7 @@ pub(super) struct Asker {
     slots: ReadSlots,
     asset_slots: ReadSlots,
     link: Arc<super::bot_link_sync::Live>,
+    moves: Arc<omb_backend::cloud_send::moves::Moves>,
 }
 
 impl Asker {
@@ -165,6 +166,7 @@ impl Asker {
             slots: reads.slots.clone(),
             asset_slots: reads.asset_slots.clone(),
             link: reads.link.clone(),
+            moves: reads.moves.clone(),
         }
     }
 
@@ -176,6 +178,7 @@ impl Asker {
             slots: self.slots.clone(),
             asset_slots: self.asset_slots.clone(),
             link: self.link.clone(),
+            moves: self.moves.clone(),
         })
     }
 

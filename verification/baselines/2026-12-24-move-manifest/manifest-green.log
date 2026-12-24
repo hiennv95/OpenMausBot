@@ -1,0 +1,58 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 365
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.4s using pnpm v10.33.0
+▶ the manifest of a move, format 2, one owner
+  ✔ every kind of caller is answered alike, on every method (117.573917ms)
+  ✔ the whole manifest, with its bots, pictures, rooms, conversations and files (2.464208ms)
+  ✔ a bot has its parts hashed as Node hashes them, whatever the values are (21.939417ms)
+  ✔ what is left out when it is not asked for (10.791167ms)
+  ✔ the rows of conversations name attachments, and the manifest lists them sorted, once (6.528833ms)
+  ✔ a conversation's leaf is the one kept, an empty one as it is, and the newest otherwise (7.805208ms)
+  ✔ a move of some bots carries only their conversations and the rooms that go with all of their bots (14.778917ms)
+  ✔ a bot's picture is read once, as Node does: its hash is kept for as long as the server runs (3.3855ms)
+  ✔ a bot's folders are listed as the files route lists them, links never followed (2.698333ms)
+  ✔ what Rust does not keep is refused whole where any file of it holds something (35.121375ms)
+  ✔ the person's own skills, and a setting Node would read differently, are refused whole (5.975166ms)
+✔ the manifest of a move, format 2, one owner (3099.146667ms)
+▶ the manifest of a move, format 2, two admins
+  ✔ every kind of caller is answered alike, on every method (94.533833ms)
+✔ the manifest of a move, format 2, two admins (2721.780291ms)
+▶ the manifest of a move, format 2, a member
+  ✔ every kind of caller is answered alike, on every method (91.982125ms)
+✔ the manifest of a move, format 2, a member (2732.065333ms)
+▶ the manifest of a move, format 3, one owner
+  ✔ every kind of caller is answered alike, on every method (105.454458ms)
+  ✔ the whole manifest, with its bots, pictures, rooms, conversations and files (3.358292ms)
+  ✔ a bot has its parts hashed as Node hashes them, whatever the values are (36.883833ms)
+  ✔ what is left out when it is not asked for (24.106875ms)
+  ✔ the rows of conversations name attachments, and the manifest lists them sorted, once (17.978083ms)
+  ✔ a conversation's leaf is the one kept, an empty one as it is, and the newest otherwise (15.782917ms)
+  ✔ a move of some bots carries only their conversations and the rooms that go with all of their bots (29.126291ms)
+  ✔ a bot's picture is read once, as Node does: its hash is kept for as long as the server runs (3.893792ms)
+  ✔ a bot's folders are listed as the files route lists them, links never followed (3.14975ms)
+  ✔ what Rust does not keep is refused whole where any file of it holds something (39.069208ms)
+  ✔ the person's own skills, and a setting Node would read differently, are refused whole (7.342083ms)
+✔ the manifest of a move, format 3, one owner (3151.169583ms)
+▶ the manifest of a move, format 3, two admins
+  ✔ every kind of caller is answered alike, on every method (94.516666ms)
+✔ the manifest of a move, format 3, two admins (2910.6355ms)
+▶ the manifest of a move, format 3, a member
+  ✔ every kind of caller is answered alike, on every method (98.642167ms)
+✔ the manifest of a move, format 3, a member (2911.559208ms)
+✔ a server whose automations Rust does not run is refused whole where Node lists them, format 2 (2686.074834ms)
+✔ a server whose automations Rust does not run is refused whole where Node lists them, format 3 (2850.589375ms)
+✔ a connector or a language in the settings, format 2 (5301.054542ms)
+✔ a connector or a language in the settings, format 3 (7016.022583ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 35779.142708

@@ -13,18 +13,16 @@ const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const PART = 8 * 1024 * 1024;
 
 const query = (bytes, path, extra = {}) => new URLSearchParams({ path, size: String(bytes.length), sha256: sha(bytes), offset: "0", mode: "new", ...extra });
-const closedEarly = (error) => ["EPIPE", "ECONNRESET", "UND_ERR_SOCKET"].includes(error?.cause?.code ?? error?.code);
-const send = (side, headers, q, bytes, again = true) => fetch(`${side.url}/api/cloud-send/files?${q}`, { method: "POST", headers: { "content-type": "application/octet-stream", ...headers }, body: bytes, signal: AbortSignal.timeout(30_000) })
-  .then(async (response) => ({ status: response.status, body: await response.json().catch(() => null) }), (error) => {
-    // A server that refuses a part answers and closes before the client has sent all of it; a refusal changes nothing, so it is asked once more.
-    if (!again || !closedEarly(error)) throw error;
-    return send(side, headers, q, bytes, false);
-  });
+const send = (side, headers, q, bytes) => fetch(`${side.url}/api/cloud-send/files?${q}`, { method: "POST", headers: { "content-type": "application/octet-stream", ...headers }, body: bytes, signal: AbortSignal.timeout(30_000) })
+  .then(async (response) => ({ status: response.status, body: await response.json().catch(() => null) }));
 
 const tree = (dir) => {
   const out = {};
   const walk = (at, rel) => {
-    for (const name of readdirSync(at).sort()) {
+    let names;
+    // The folder a CLI that lists its models runs in goes when it ends.
+    try { names = readdirSync(at).sort(); } catch (error) { if (error.code === "ENOENT") return; throw error; }
+    for (const name of names) {
       const full = join(at, name);
       const path = rel ? `${rel}/${name}` : name;
       let info;
@@ -71,6 +69,11 @@ for (const format of [2, 3]) {
       assert.equal((await ask(q(PART), Buffer.concat([second, Buffer.from("x")]), "too long")).status, 413);
       assert.deepEqual(await ask(q(PART), second, "last"), { status: 201, body: { stored: true } });
       assert.equal((await ask(q(0), Buffer.concat([first, Buffer.from("x")]), "a part past the limit after landing")).status, 413);
+    });
+
+    await t.test("a part refused before its bytes are read still hears why", async () => {
+      const bytes = randomBytes(PART + 1000);
+      for (let n = 0; n < 40; n += 1) assert.deepEqual(await ask(query(bytes, `${base}/unheard/${n}.bin`, { offset: "5" }), bytes.subarray(0, PART), `try ${n}`), { status: 409, body: { received: 0 } });
     });
 
     await t.test("a part beyond 8 MiB is refused and a file that arrives different is dropped", async () => {

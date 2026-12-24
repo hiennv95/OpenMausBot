@@ -22,6 +22,8 @@
 /api/bots/{id}/data
 /api/bots/{id}/data/{*rest}
 /api/bots/{id}/interrupt
+/api/bots/{id}/memory
+/api/bots/{id}/memory/{*rest}
 /api/bots/{id}/messages
 /api/bots/{id}/messages/{message}/edit
 /api/bots/{id}/profile
@@ -29,6 +31,8 @@
 /api/bots/{id}/queue/{queue}/steer
 /api/bots/{id}/read
 /api/bots/{id}/respond
+/api/bots/{id}/skills
+/api/bots/{id}/skills/{name}
 /api/bots/{id}/tasks
 /api/bots/{id}/tasks/{thread}
 /api/bots/{id}/tasks/{thread}/forks
@@ -38,6 +42,8 @@
 /api/companion/devices/{id}
 /api/companion/pairing
 /api/config
+/api/diagnostics/launch
+/api/diagnostics/storage/measure
 /api/edition
 /api/files
 /api/groups/{id}/interrupt
@@ -69,12 +75,16 @@
 /api/share/export
 /api/share/import
 /api/share/{id}/save
+/api/skills
 /api/stop-line
 /api/team-library/catalog
 /api/team-library/teams/{slug}
+/api/themes
+/api/themes/{*rest}
 /api/threads/{id}/messages/{message_id}/file
 /api/threads/{id}/respond
 /api/time-zone
+/api/usage/caps
 /api/workspace-backup/{*rest}
 /api/workspace/banner
 /v1/e2e

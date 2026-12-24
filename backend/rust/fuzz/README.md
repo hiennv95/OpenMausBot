@@ -13,6 +13,7 @@ libFuzzer targets for the parsers that read input from outside the backend. None
 | `device_store` | `devices.json`, then save and reload |
 | `bot_link_bodies` | The bodies of `PUT /api/bot-link` and `POST /api/bot-link/pair`, `bot-link.json` and `bot-link-ended.json` |
 | `cloud_send_bodies` | The bodies of `POST /api/cloud-send/chats/verify` and `/chats/attachments`, the query of `POST /api/cloud-send/files`, the bodies of `POST /api/cloud-send/copied` and `POST /api/cloud-send/chats`, `/chats/settings` and `/chats/owner`, and the attachment paths a conversation row names |
+| `move_bodies` | The bodies of `POST /api/cloud-send/scope`, `/lease`, `/arrived`, `/home`, `/verify-secrets` and `/memory`, and `PUT /api/cloud-send/kind` |
 | `coordinate_input` | The arguments of `coordinate_bots` as the tool process checks them, and the body the route reads |
 | `harness_json` | Harness MCP request JSON |
 | `redact_credentials` | Text and held credentials passed to credential redaction |

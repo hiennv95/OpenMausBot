@@ -1,0 +1,103 @@
+▶ the manifest of a move, format 2, one owner
+  ✖ every kind of caller is answered alike, on every method (9.17425ms)
+  ✖ the whole manifest, with its bots, pictures, rooms, conversations and files (4.469125ms)
+  ✖ a bot has its parts hashed as Node hashes them, whatever the values are (3.132667ms)
+  ✖ what is left out when it is not asked for (3.318792ms)
+  ✖ the rows of conversations name attachments, and the manifest lists them sorted, once (11.861875ms)
+  ✖ a conversation's leaf is the one kept, an empty one as it is, and the newest otherwise (8.024916ms)
+  ✖ a move of some bots carries only their conversations and the rooms that go with all of their bots (6.517334ms)
+  ✖ a bot's picture is read once, as Node does: its hash is kept for as long as the server runs (14.816083ms)
+  ✖ a bot's folders are listed as the files route lists them, links never followed (5.285709ms)
+  ✖ what Rust does not keep is refused whole where any file of it holds something (86.956ms)
+  ✔ the person's own skills, and a setting Node would read differently, are refused whole (11.565666ms)
+✖ the manifest of a move, format 2, one owner (3643.059292ms)
+▶ the manifest of a move, format 2, two admins
+  ✖ every kind of caller is answered alike, on every method (7.712959ms)
+✖ the manifest of a move, format 2, two admins (2882.310958ms)
+▶ the manifest of a move, format 2, a member
+  ✖ every kind of caller is answered alike, on every method (7.178584ms)
+✖ the manifest of a move, format 2, a member (2617.798375ms)
+▶ the manifest of a move, format 3, one owner
+  ✖ every kind of caller is answered alike, on every method (15.777167ms)
+  ✖ the whole manifest, with its bots, pictures, rooms, conversations and files (16.389958ms)
+  ✖ a bot has its parts hashed as Node hashes them, whatever the values are (2.701542ms)
+  ✖ what is left out when it is not asked for (4.080875ms)
+  ✖ the rows of conversations name attachments, and the manifest lists them sorted, once (11.578125ms)
+  ✖ a conversation's leaf is the one kept, an empty one as it is, and the newest otherwise (7.27425ms)
+  ✖ a move of some bots carries only their conversations and the rooms that go with all of their bots (4.901459ms)
+  ✖ a bot's picture is read once, as Node does: its hash is kept for as long as the server runs (3.536584ms)
+  ✖ a bot's folders are listed as the files route lists them, links never followed (5.343583ms)
+  ✖ what Rust does not keep is refused whole where any file of it holds something (84.828917ms)
+  ✔ the person's own skills, and a setting Node would read differently, are refused whole (9.742667ms)
+✖ the manifest of a move, format 3, one owner (3246.309875ms)
+▶ the manifest of a move, format 3, two admins
+  ✖ every kind of caller is answered alike, on every method (18.792459ms)
+✖ the manifest of a move, format 3, two admins (4150.996458ms)
+▶ the manifest of a move, format 3, a member
+  ✖ every kind of caller is answered alike, on every method (10.645917ms)
+✖ the manifest of a move, format 3, a member (3058.443458ms)
+✔ a server whose automations Rust does not run is refused whole where Node lists them, format 2 (2890.600458ms)
+✔ a server whose automations Rust does not run is refused whole where Node lists them, format 3 (3121.502125ms)
+✖ a connector or a language in the settings, format 2 (2856.532042ms)
+✖ a connector or a language in the settings, format 3 (3099.000791ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 4
+ℹ fail 32
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31981.267959
+✖ failing tests:
+✖ every kind of caller is answered alike, on every method (9.17425ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /status: Rust 501 / Node 200
+✖ the whole manifest, with its bots, pictures, rooms, conversations and files (4.469125ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /status: Rust 501 / Node 200
+✖ a bot has its parts hashed as Node hashes them, whatever the values are (3.132667ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest?bot=e14fe5ed-25b0-431f-af09-ac37546c36db   /status: Rust 501 / Node 200
+✖ what is left out when it is not asked for (3.318792ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest?attachments=0   /status: Rust 501 / Node 200
+✖ the rows of conversations name attachments, and the manifest lists them sorted, once (11.861875ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /status: Rust 501 / Node 200
+✖ a conversation's leaf is the one kept, an empty one as it is, and the newest otherwise (8.024916ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest  leaf "att-1" /status: Rust 501 / Node 200
+✖ a move of some bots carries only their conversations and the rooms that go with all of their bots (6.517334ms)
+  AssertionError [ERR_ASSERTION]: scope 1 /status: Rust 501 / Node 200
+✖ a bot's picture is read once, as Node does: its hash is kept for as long as the server runs (14.816083ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /status: Rust 501 / Node 200
+✖ a bot's folders are listed as the files route lists them, links never followed (5.285709ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /status: Rust 501 / Node 200
+✖ what Rust does not keep is refused whole where any file of it holds something (86.956ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest  after every refusal was undone /status: Rust 501 / Node 200
+✖ every kind of caller is answered alike, on every method (7.712959ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /status: Rust 501 / Node 200
+✖ every kind of caller is answered alike, on every method (7.178584ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /status: Rust 501 / Node 200
+✖ every kind of caller is answered alike, on every method (15.777167ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /status: Rust 501 / Node 200
+✖ the whole manifest, with its bots, pictures, rooms, conversations and files (16.389958ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /status: Rust 501 / Node 200
+✖ a bot has its parts hashed as Node hashes them, whatever the values are (2.701542ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest?bot=f20d42c2-2a96-4773-b993-0cdb8077a444   /status: Rust 501 / Node 200
+✖ what is left out when it is not asked for (4.080875ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest?attachments=0   /status: Rust 501 / Node 200
+✖ the rows of conversations name attachments, and the manifest lists them sorted, once (11.578125ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /status: Rust 501 / Node 200
+✖ a conversation's leaf is the one kept, an empty one as it is, and the newest otherwise (7.27425ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest  leaf "att-1" /status: Rust 501 / Node 200
+✖ a move of some bots carries only their conversations and the rooms that go with all of their bots (4.901459ms)
+  AssertionError [ERR_ASSERTION]: scope 1 /status: Rust 501 / Node 200
+✖ a bot's picture is read once, as Node does: its hash is kept for as long as the server runs (3.536584ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /status: Rust 501 / Node 200
+✖ a bot's folders are listed as the files route lists them, links never followed (5.343583ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /status: Rust 501 / Node 200
+✖ what Rust does not keep is refused whole where any file of it holds something (84.828917ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest  after every refusal was undone /status: Rust 501 / Node 200
+✖ every kind of caller is answered alike, on every method (18.792459ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /status: Rust 501 / Node 200
+✖ every kind of caller is answered alike, on every method (10.645917ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest   /status: Rust 501 / Node 200
+✖ a connector or a language in the settings, format 2 (2856.532042ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest  a language and a profile /status: Rust 501 / Node 200
+✖ a connector or a language in the settings, format 3 (3099.000791ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/manifest  a language and a profile /status: Rust 501 / Node 200

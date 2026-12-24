@@ -450,27 +450,38 @@ mod tests {
             );
         }
 
+        /// LibreSSL 3.3.6, macOS's own, writes one P-256 key in 256 a byte short, which ring does not read.
+        fn readable_key(dir: &Path, name: &str) -> bool {
+            let key = PrivateKeyDer::from_pem_file(dir.join(format!("{name}.key"))).unwrap();
+            crypto::ring::sign::any_supported_type(&key).is_ok()
+        }
+
         fn leaf(dir: &Path, name: &str, signer: &str, san: &str) {
-            openssl(
-                dir,
-                &[
-                    "req",
-                    "-new",
-                    "-newkey",
-                    "ec",
-                    "-pkeyopt",
-                    "ec_paramgen_curve:prime256v1",
-                    "-pkeyopt",
-                    "ec_param_enc:named_curve",
-                    "-nodes",
-                    "-keyout",
-                    &format!("{name}.key"),
-                    "-out",
-                    &format!("{name}.csr"),
-                    "-subj",
-                    &format!("/CN={name}"),
-                ],
-            );
+            loop {
+                openssl(
+                    dir,
+                    &[
+                        "req",
+                        "-new",
+                        "-newkey",
+                        "ec",
+                        "-pkeyopt",
+                        "ec_paramgen_curve:prime256v1",
+                        "-pkeyopt",
+                        "ec_param_enc:named_curve",
+                        "-nodes",
+                        "-keyout",
+                        &format!("{name}.key"),
+                        "-out",
+                        &format!("{name}.csr"),
+                        "-subj",
+                        &format!("/CN={name}"),
+                    ],
+                );
+                if readable_key(dir, name) {
+                    break;
+                }
+            }
             std::fs::write(
                 dir.join(format!("{name}.ext")),
                 format!(

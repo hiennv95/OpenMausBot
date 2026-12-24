@@ -1,0 +1,59 @@
+▶ the summary of a move, format 2, one owner
+  ✖ every kind of caller is answered alike, on every method (8.687833ms)
+  ✖ what each query asks for (5.432708ms)
+  ✖ a bot a copy made is answered with what it was made with (7.330375ms)
+  ✖ a scope of bots limits the summary, as for the manifest (5.639667ms)
+  ✔ what Rust does not keep is refused whole where a file of it holds something (3.68025ms)
+✖ the summary of a move, format 2, one owner (2935.782042ms)
+▶ the summary of a move, format 2, two admins
+  ✖ every kind of caller is answered alike, on every method (3.752875ms)
+✖ the summary of a move, format 2, two admins (2870.155917ms)
+▶ the summary of a move, format 2, a member
+  ✖ every kind of caller is answered alike, on every method (5.784125ms)
+✖ the summary of a move, format 2, a member (2849.863916ms)
+▶ the summary of a move, format 3, one owner
+  ✖ every kind of caller is answered alike, on every method (3.397625ms)
+  ✖ what each query asks for (2.4335ms)
+  ✖ a bot a copy made is answered with what it was made with (3.317125ms)
+  ✖ a scope of bots limits the summary, as for the manifest (3.488292ms)
+  ✔ what Rust does not keep is refused whole where a file of it holds something (2.284209ms)
+✖ the summary of a move, format 3, one owner (2954.994291ms)
+▶ the summary of a move, format 3, two admins
+  ✖ every kind of caller is answered alike, on every method (7.920791ms)
+✖ the summary of a move, format 3, two admins (3077.930667ms)
+▶ the summary of a move, format 3, a member
+  ✖ every kind of caller is answered alike, on every method (6.868542ms)
+✖ the summary of a move, format 3, a member (3115.646666ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 2
+ℹ fail 18
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18212.604167
+✖ failing tests:
+✖ every kind of caller is answered alike, on every method (8.687833ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send  /status: Rust 501 / Node 200
+✖ what each query asks for (5.432708ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send  /status: Rust 501 / Node 200
+✖ a bot a copy made is answered with what it was made with (7.330375ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send?item=bot:518cc31e-fe8f-4303-865a-e88e3801b3b2 no file /status: Rust 501 / Node 200
+✖ a scope of bots limits the summary, as for the manifest (5.639667ms)
+  AssertionError [ERR_ASSERTION]:  /status: Rust 501 / Node 200
+✖ every kind of caller is answered alike, on every method (3.752875ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send  /status: Rust 501 / Node 200
+✖ every kind of caller is answered alike, on every method (5.784125ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send  /status: Rust 501 / Node 200
+✖ every kind of caller is answered alike, on every method (3.397625ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send  /status: Rust 501 / Node 200
+✖ what each query asks for (2.4335ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send  /status: Rust 501 / Node 200
+✖ a bot a copy made is answered with what it was made with (3.317125ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send?item=bot:46049162-8596-4975-b502-3c16ce532710 no file /status: Rust 501 / Node 200
+✖ a scope of bots limits the summary, as for the manifest (3.488292ms)
+  AssertionError [ERR_ASSERTION]:  /status: Rust 501 / Node 200
+✖ every kind of caller is answered alike, on every method (7.920791ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send  /status: Rust 501 / Node 200
+✖ every kind of caller is answered alike, on every method (6.868542ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send  /status: Rust 501 / Node 200

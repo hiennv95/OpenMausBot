@@ -1,0 +1,78 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 291
+Progress: resolved 613, reused 613, downloaded 0, added 572
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.9s using pnpm v10.33.0
+▶ the fingerprints of saved credentials, when none is saved, format 2, one owner
+  ✔ every kind of caller is answered alike, on every method (50.135125ms)
+  ✔ a nonce is taken or refused as Node does, and nothing is answered but an empty list (30.188083ms)
+  ✔ a vault file is a credential that may be held, and Rust refuses whole where it cannot say (10.125167ms)
+✔ the fingerprints of saved credentials, when none is saved, format 2, one owner (3399.12075ms)
+▶ the fingerprints of saved credentials, when none is saved, format 2, two admins
+  ✔ every kind of caller is answered alike, on every method (111.6595ms)
+✔ the fingerprints of saved credentials, when none is saved, format 2, two admins (2910.848459ms)
+▶ the fingerprints of saved credentials, when none is saved, format 2, a member
+  ✔ every kind of caller is answered alike, on every method (125.405333ms)
+✔ the fingerprints of saved credentials, when none is saved, format 2, a member (2977.274292ms)
+▶ the fingerprints of saved credentials, when none is saved, format 3, one owner
+  ✔ every kind of caller is answered alike, on every method (91.460584ms)
+  ✔ a nonce is taken or refused as Node does, and nothing is answered but an empty list (58.424125ms)
+  ✔ a vault file is a credential that may be held, and Rust refuses whole where it cannot say (1.871542ms)
+✔ the fingerprints of saved credentials, when none is saved, format 3, one owner (8467.942792ms)
+▶ the fingerprints of saved credentials, when none is saved, format 3, two admins
+  ✔ every kind of caller is answered alike, on every method (84.695667ms)
+✔ the fingerprints of saved credentials, when none is saved, format 3, two admins (3074.85225ms)
+▶ the fingerprints of saved credentials, when none is saved, format 3, a member
+  ✔ every kind of caller is answered alike, on every method (55.881542ms)
+✔ the fingerprints of saved credentials, when none is saved, format 3, a member (2932.294875ms)
+✖ a credential in the settings is fingerprinted by Node and refused whole by Rust, which says nothing of it, format 2 (2634.235125ms)
+✖ a credential in the settings is fingerprinted by Node and refused whole by Rust, which says nothing of it, format 3 (2840.280208ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 16
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31172.951458
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-verify-secrets.test.mjs:74:3
+✖ a credential in the settings is fingerprinted by Node and refused whole by Rust, which says nothing of it, format 2 (2634.235125ms)
+  AssertionError [ERR_ASSERTION]: groq
+  
+  200 !== 501
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-verify-secrets.test.mjs:86:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 501,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-verify-secrets.test.mjs:74:3
+✖ a credential in the settings is fingerprinted by Node and refused whole by Rust, which says nothing of it, format 3 (2840.280208ms)
+  AssertionError [ERR_ASSERTION]: groq
+  
+  200 !== 501
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-verify-secrets.test.mjs:86:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 501,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

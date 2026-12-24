@@ -1,0 +1,918 @@
+{
+ "reference": "verification/upstream.lock",
+ "today": "2026-12-24",
+ "steps": [
+  "append",
+  "append with until",
+  "until not a day",
+  "until with replace",
+  "blank text",
+  "old text with append",
+  "unknown action",
+  "text with remove",
+  "replace inside a dated entry",
+  "replace with a typed prefix",
+  "replace a missing passage",
+  "write notes by hand",
+  "replace a passage found twice",
+  "remove a whole hand-written note",
+  "remove part of a dated entry",
+  "remove the rest of that entry",
+  "replace a hand-written line",
+  "append for supersede",
+  "supersede",
+  "supersede what is struck",
+  "supersede two lines",
+  "supersede a hand-written line",
+  "text too long",
+  "text with too many lines",
+  "a secret is hidden",
+  "fill the notes",
+  "append past the limit",
+  "supersede an archived entry",
+  "a conversation's own notes",
+  "a passage only in MEMORY.md",
+  "a passage in the conversation's notes",
+  "everywhere",
+  "scope thread, missing passage",
+  "a topic note",
+  "forget",
+  "forget too short",
+  "forgotten before",
+  "said again",
+  "memory off"
+ ],
+ "outcomes": [
+  {
+   "label": "append",
+   "step": [
+    "t-main",
+    {
+     "action": "append",
+     "text": "likes tea"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "truncated": false,
+    "entry": "- 2026-12-24 · from a test · likes tea",
+    "moved": []
+   },
+   "files": {
+    "index": "- 2026-12-24 · from a test · likes tea\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "append with until",
+   "step": [
+    "t-main",
+    {
+     "action": "append",
+     "text": "- in Lisbon this week",
+     "until": "2099-12-31"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "truncated": false,
+    "entry": "- 2026-12-24 · from a test · in Lisbon this week · until 2099-12-31",
+    "moved": []
+   },
+   "files": {
+    "index": "- 2026-12-24 · from a test · likes tea\n- 2026-12-24 · from a test · in Lisbon this week · until 2099-12-31\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "until not a day",
+   "step": [
+    "t-main",
+    {
+     "action": "append",
+     "text": "x",
+     "until": "2026-02-30"
+    }
+   ],
+   "status": 400,
+   "answer": {
+    "ok": false,
+    "code": "invalid",
+    "error": "until is a YYYY-MM-DD date, the last day the fact holds, and goes with append or supersede."
+   },
+   "files": {
+    "index": "- 2026-12-24 · from a test · likes tea\n- 2026-12-24 · from a test · in Lisbon this week · until 2099-12-31\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "until with replace",
+   "step": [
+    "t-main",
+    {
+     "action": "replace",
+     "text": "x",
+     "oldText": "likes tea",
+     "until": "2099-01-01"
+    }
+   ],
+   "status": 400,
+   "answer": {
+    "ok": false,
+    "code": "invalid",
+    "error": "until is a YYYY-MM-DD date, the last day the fact holds, and goes with append or supersede."
+   },
+   "files": {
+    "index": "- 2026-12-24 · from a test · likes tea\n- 2026-12-24 · from a test · in Lisbon this week · until 2099-12-31\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "blank text",
+   "step": [
+    "t-main",
+    {
+     "action": "append",
+     "text": "   "
+    }
+   ],
+   "status": 400,
+   "answer": {
+    "ok": false,
+    "code": "invalid",
+    "error": "Use append with text, replace or supersede with text and oldText, or remove with oldText."
+   },
+   "files": {
+    "index": "- 2026-12-24 · from a test · likes tea\n- 2026-12-24 · from a test · in Lisbon this week · until 2099-12-31\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "old text with append",
+   "step": [
+    "t-main",
+    {
+     "action": "append",
+     "text": "x",
+     "oldText": "y"
+    }
+   ],
+   "status": 400,
+   "answer": {
+    "ok": false,
+    "code": "invalid",
+    "error": "Use append with text, replace or supersede with text and oldText, or remove with oldText."
+   },
+   "files": {
+    "index": "- 2026-12-24 · from a test · likes tea\n- 2026-12-24 · from a test · in Lisbon this week · until 2099-12-31\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "unknown action",
+   "step": [
+    "t-main",
+    {
+     "action": "rewrite",
+     "text": "x"
+    }
+   ],
+   "status": 400,
+   "answer": {
+    "ok": false,
+    "code": "invalid",
+    "error": "Use append with text, replace or supersede with text and oldText, or remove with oldText."
+   },
+   "files": {
+    "index": "- 2026-12-24 · from a test · likes tea\n- 2026-12-24 · from a test · in Lisbon this week · until 2099-12-31\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "text with remove",
+   "step": [
+    "t-main",
+    {
+     "action": "remove",
+     "oldText": "tea",
+     "text": "x"
+    }
+   ],
+   "status": 400,
+   "answer": {
+    "ok": false,
+    "code": "invalid",
+    "error": "Use append with text, replace or supersede with text and oldText, or remove with oldText."
+   },
+   "files": {
+    "index": "- 2026-12-24 · from a test · likes tea\n- 2026-12-24 · from a test · in Lisbon this week · until 2099-12-31\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "replace inside a dated entry",
+   "step": [
+    "t-main",
+    {
+     "action": "replace",
+     "oldText": "likes tea",
+     "text": "likes green tea"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "truncated": false,
+    "entry": "- 2026-12-24 · from a test · likes green tea · updated 2026-12-24",
+    "moved": []
+   },
+   "files": {
+    "index": "- 2026-12-24 · from a test · likes green tea · updated 2026-12-24\n- 2026-12-24 · from a test · in Lisbon this week · until 2099-12-31\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "replace with a typed prefix",
+   "step": [
+    "t-main",
+    {
+     "action": "replace",
+     "oldText": "likes green tea",
+     "text": "- 2001-01-01 · from me · likes green tea a lot"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "truncated": false,
+    "entry": "- 2026-12-24 · from a test · likes green tea a lot · updated 2026-12-24",
+    "moved": []
+   },
+   "files": {
+    "index": "- 2026-12-24 · from a test · likes green tea a lot · updated 2026-12-24\n- 2026-12-24 · from a test · in Lisbon this week · until 2099-12-31\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "replace a missing passage",
+   "step": [
+    "t-main",
+    {
+     "action": "replace",
+     "oldText": "likes coffee",
+     "text": "x"
+    }
+   ],
+   "status": 409,
+   "answer": {
+    "ok": false,
+    "code": "conflict",
+    "error": "oldText must match exactly once in the latest memory (supersede also looks in memory/archive.md; replace and remove change MEMORY.md only). Re-read MEMORY.md and retry with a current, unique passage."
+   },
+   "files": {
+    "index": "- 2026-12-24 · from a test · likes green tea a lot · updated 2026-12-24\n- 2026-12-24 · from a test · in Lisbon this week · until 2099-12-31\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "write notes by hand",
+   "step": [
+    "RAW",
+    "MEMORY.md",
+    "# Memory\n\n- Ana runs finance\n- Bo runs sales\n- 2026-03-01 · from chat · prefers mornings · updated 2026-03-02\n- Bo runs sales\n"
+   ]
+  },
+  {
+   "label": "replace a passage found twice",
+   "step": [
+    "t-main",
+    {
+     "action": "replace",
+     "oldText": "Bo runs sales",
+     "text": "Bo runs ops"
+    }
+   ],
+   "status": 409,
+   "answer": {
+    "ok": false,
+    "code": "conflict",
+    "error": "oldText must match exactly once in the latest memory (supersede also looks in memory/archive.md; replace and remove change MEMORY.md only). Re-read MEMORY.md and retry with a current, unique passage."
+   },
+   "files": {
+    "index": "# Memory\n\n- Ana runs finance\n- Bo runs sales\n- 2026-03-01 · from chat · prefers mornings · updated 2026-03-02\n- Bo runs sales\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "remove a whole hand-written note",
+   "step": [
+    "t-main",
+    {
+     "action": "remove",
+     "oldText": "Ana runs finance"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "truncated": false,
+    "moved": []
+   },
+   "files": {
+    "index": "# Memory\n\n- Bo runs sales\n- 2026-03-01 · from chat · prefers mornings · updated 2026-03-02\n- Bo runs sales\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "remove part of a dated entry",
+   "step": [
+    "t-main",
+    {
+     "action": "remove",
+     "oldText": " mornings"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "truncated": false,
+    "moved": []
+   },
+   "files": {
+    "index": "# Memory\n\n- Bo runs sales\n- 2026-03-01 · from chat · prefers · updated 2026-03-02\n- Bo runs sales\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "remove the rest of that entry",
+   "step": [
+    "t-main",
+    {
+     "action": "remove",
+     "oldText": "prefers"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "truncated": false,
+    "moved": []
+   },
+   "files": {
+    "index": "# Memory\n\n- Bo runs sales\n- Bo runs sales\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "replace a hand-written line",
+   "step": [
+    "t-main",
+    {
+     "action": "replace",
+     "oldText": "- Bo runs sales\n- Bo",
+     "text": "- Bo runs sales\n- Cy"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "truncated": false,
+    "moved": []
+   },
+   "files": {
+    "index": "# Memory\n\n- Bo runs sales\n- Cy runs sales\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "append for supersede",
+   "step": [
+    "t-main",
+    {
+     "action": "append",
+     "text": "works from Porto"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "truncated": false,
+    "entry": "- 2026-12-24 · from a test · works from Porto",
+    "moved": []
+   },
+   "files": {
+    "index": "# Memory\n\n- Bo runs sales\n- Cy runs sales\n- 2026-12-24 · from a test · works from Porto\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "supersede",
+   "step": [
+    "t-main",
+    {
+     "action": "supersede",
+     "oldText": "works from Porto",
+     "text": "works from Lisbon",
+     "until": "2099-06-30"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "truncated": false,
+    "entry": "- 2026-12-24 · from a test · works from Lisbon · until 2099-06-30",
+    "moved": []
+   },
+   "files": {
+    "index": "# Memory\n\n- Bo runs sales\n- Cy runs sales\n- 2026-12-24 · from a test · ~~works from Porto~~ · superseded 2026-12-24\n- 2026-12-24 · from a test · works from Lisbon · until 2099-06-30\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "supersede what is struck",
+   "step": [
+    "t-main",
+    {
+     "action": "supersede",
+     "oldText": "~~works from Porto",
+     "text": "x"
+    }
+   ],
+   "status": 409,
+   "answer": {
+    "ok": false,
+    "code": "conflict",
+    "error": "That entry is already struck through. Replace or remove it, or append the new fact on its own."
+   },
+   "files": {
+    "index": "# Memory\n\n- Bo runs sales\n- Cy runs sales\n- 2026-12-24 · from a test · ~~works from Porto~~ · superseded 2026-12-24\n- 2026-12-24 · from a test · works from Lisbon · until 2099-06-30\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "supersede two lines",
+   "step": [
+    "t-main",
+    {
+     "action": "supersede",
+     "oldText": "runs sales\n- Cy",
+     "text": "x"
+    }
+   ],
+   "status": 400,
+   "answer": {
+    "ok": false,
+    "code": "invalid",
+    "error": "supersede works on one entry line at a time; give oldText from a single entry."
+   },
+   "files": {
+    "index": "# Memory\n\n- Bo runs sales\n- Cy runs sales\n- 2026-12-24 · from a test · ~~works from Porto~~ · superseded 2026-12-24\n- 2026-12-24 · from a test · works from Lisbon · until 2099-06-30\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "supersede a hand-written line",
+   "step": [
+    "t-main",
+    {
+     "action": "supersede",
+     "oldText": "Cy runs sales",
+     "text": "Cy runs design"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "truncated": false,
+    "entry": "- 2026-12-24 · from a test · Cy runs design",
+    "moved": []
+   },
+   "files": {
+    "index": "# Memory\n\n- Bo runs sales\n- ~~Cy runs sales~~ · superseded 2026-12-24\n- 2026-12-24 · from a test · ~~works from Porto~~ · superseded 2026-12-24\n- 2026-12-24 · from a test · works from Lisbon · until 2099-06-30\n- 2026-12-24 · from a test · Cy runs design\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "text too long",
+   "step": [
+    "t-main",
+    {
+     "action": "append",
+     "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+    }
+   ],
+   "status": 400,
+   "answer": {
+    "ok": false,
+    "code": "invalid",
+    "error": "text is 1001 characters over 1 lines; keep it to one fact of at most 1000 characters and 20 lines."
+   },
+   "files": {
+    "index": "# Memory\n\n- Bo runs sales\n- ~~Cy runs sales~~ · superseded 2026-12-24\n- 2026-12-24 · from a test · ~~works from Porto~~ · superseded 2026-12-24\n- 2026-12-24 · from a test · works from Lisbon · until 2099-06-30\n- 2026-12-24 · from a test · Cy runs design\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "text with too many lines",
+   "step": [
+    "t-main",
+    {
+     "action": "append",
+     "text": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20"
+    }
+   ],
+   "status": 400,
+   "answer": {
+    "ok": false,
+    "code": "invalid",
+    "error": "text is 157 characters over 21 lines; keep it to one fact of at most 1000 characters and 20 lines."
+   },
+   "files": {
+    "index": "# Memory\n\n- Bo runs sales\n- ~~Cy runs sales~~ · superseded 2026-12-24\n- 2026-12-24 · from a test · ~~works from Porto~~ · superseded 2026-12-24\n- 2026-12-24 · from a test · works from Lisbon · until 2099-06-30\n- 2026-12-24 · from a test · Cy runs design\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "a secret is hidden",
+   "step": [
+    "t-main",
+    {
+     "action": "append",
+     "text": "deploy key sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH-xyz"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "truncated": false,
+    "entry": "- 2026-12-24 · from a test · deploy key «redacted 61 chars»",
+    "moved": []
+   },
+   "files": {
+    "index": "# Memory\n\n- Bo runs sales\n- ~~Cy runs sales~~ · superseded 2026-12-24\n- 2026-12-24 · from a test · ~~works from Porto~~ · superseded 2026-12-24\n- 2026-12-24 · from a test · works from Lisbon · until 2099-06-30\n- 2026-12-24 · from a test · Cy runs design\n- 2026-12-24 · from a test · deploy key «redacted 61 chars»\n",
+    "archive": null,
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "fill the notes",
+   "step": [
+    "RAW",
+    "MEMORY.md",
+    "# Memory\nHand-written line without a date\n- 2026-01-01 · from setup · allergic to peanuts\n- 2020-01-01 · old fact number 0\n- 2020-01-02 · old fact number 1\n- 2020-01-03 · old fact number 2\n- 2020-01-04 · old fact number 3\n- 2020-01-05 · old fact number 4\n- 2020-01-06 · old fact number 5\n- 2020-01-07 · old fact number 6\n- 2020-01-08 · old fact number 7\n- 2020-01-09 · old fact number 8\n- 2020-01-10 · old fact number 9\n- 2020-01-11 · old fact number 10\n- 2020-01-12 · old fact number 11\n- 2020-01-13 · old fact number 12\n- 2020-01-14 · old fact number 13\n- 2020-01-15 · old fact number 14\n- 2020-01-16 · old fact number 15\n- 2020-01-17 · old fact number 16\n- 2020-01-18 · old fact number 17\n- 2020-01-19 · old fact number 18\n- 2020-01-20 · old fact number 19\n- 2020-01-21 · old fact number 20\n- 2020-01-22 · old fact number 21\n- 2020-01-23 · old fact number 22\n- 2020-01-24 · old fact number 23\n- 2020-01-25 · old fact number 24\n- 2020-01-26 · old fact number 25\n- 2020-01-27 · old fact number 26\n- 2020-01-28 · old fact number 27\n- 2020-01-01 · old fact number 28\n- 2020-01-02 · old fact number 29\n- 2020-01-03 · old fact number 30\n- 2020-01-04 · old fact number 31\n- 2020-01-05 · old fact number 32\n- 2020-01-06 · old fact number 33\n- 2020-01-07 · old fact number 34\n- 2020-01-08 · old fact number 35\n- 2020-01-09 · old fact number 36\n- 2020-01-10 · old fact number 37\n- 2020-01-11 · old fact number 38\n- 2020-01-12 · old fact number 39\n- 2020-01-13 · old fact number 40\n- 2020-01-14 · old fact number 41\n- 2020-01-15 · old fact number 42\n- 2020-01-16 · old fact number 43\n- 2020-01-17 · old fact number 44\n- 2020-01-18 · old fact number 45\n- 2020-01-19 · old fact number 46\n- 2020-01-20 · old fact number 47\n- 2020-01-21 · old fact number 48\n- 2020-01-22 · old fact number 49\n- 2020-01-23 · old fact number 50\n- 2020-01-24 · old fact number 51\n- 2020-01-25 · old fact number 52\n- 2020-01-26 · old fact number 53\n- 2020-01-27 · old fact number 54\n- 2020-01-28 · old fact number 55\n- 2020-01-01 · old fact number 56\n- 2020-01-02 · old fact number 57\n- 2020-01-03 · old fact number 58\n- 2020-01-04 · old fact number 59\n- 2020-01-05 · old fact number 60\n- 2020-01-06 · old fact number 61\n- 2020-01-07 · old fact number 62\n- 2020-01-08 · old fact number 63\n- 2020-01-09 · old fact number 64\n- 2020-01-10 · old fact number 65\n- 2020-01-11 · old fact number 66\n- 2020-01-12 · old fact number 67\n- 2020-01-13 · old fact number 68\n- 2020-01-14 · old fact number 69\n- 2020-01-15 · old fact number 70\n- 2020-01-16 · old fact number 71\n- 2020-01-17 · old fact number 72\n- 2020-01-18 · old fact number 73\n- 2020-01-19 · old fact number 74\n- 2020-01-20 · old fact number 75\n- 2020-01-21 · old fact number 76\n- 2020-01-22 · old fact number 77\n- 2020-01-23 · old fact number 78\n- 2020-01-24 · old fact number 79\n- 2020-01-25 · old fact number 80\n- 2020-01-26 · old fact number 81\n- 2020-01-27 · old fact number 82\n- 2020-01-28 · old fact number 83\n- 2020-01-01 · old fact number 84\n- 2020-01-02 · old fact number 85\n- 2020-01-03 · old fact number 86\n- 2020-01-04 · old fact number 87\n- 2020-01-05 · old fact number 88\n- 2020-01-06 · old fact number 89\n- 2020-01-07 · old fact number 90\n- 2020-01-08 · old fact number 91\n- 2020-01-09 · old fact number 92\n- 2020-01-10 · old fact number 93\n- 2020-01-11 · old fact number 94\n- 2020-01-12 · old fact number 95\n- 2020-01-13 · old fact number 96\n- 2020-01-14 · old fact number 97\n- 2020-01-15 · old fact number 98\n- 2020-01-16 · old fact number 99\n- 2020-01-17 · old fact number 100\n- 2020-01-18 · old fact number 101\n- 2020-01-19 · old fact number 102\n- 2020-01-20 · old fact number 103\n- 2020-01-21 · old fact number 104\n- 2020-01-22 · old fact number 105\n- 2020-01-23 · old fact number 106\n- 2020-01-24 · old fact number 107\n- 2020-01-25 · old fact number 108\n- 2020-01-26 · old fact number 109\n- 2020-01-27 · old fact number 110\n- 2020-01-28 · old fact number 111\n- 2020-01-01 · old fact number 112\n- 2020-01-02 · old fact number 113\n- 2020-01-03 · old fact number 114\n- 2020-01-04 · old fact number 115\n- 2020-01-05 · old fact number 116\n- 2020-01-06 · old fact number 117\n- 2020-01-07 · old fact number 118\n- 2020-01-08 · old fact number 119\n- 2020-01-09 · old fact number 120\n- 2020-01-10 · old fact number 121\n- 2020-01-11 · old fact number 122\n- 2020-01-12 · old fact number 123\n- 2020-01-13 · old fact number 124\n- 2020-01-14 · old fact number 125\n- 2020-01-15 · old fact number 126\n- 2020-01-16 · old fact number 127\n- 2020-01-17 · old fact number 128\n- 2020-01-18 · old fact number 129\n- 2020-01-19 · old fact number 130\n- 2020-01-20 · old fact number 131\n- 2020-01-21 · old fact number 132\n- 2020-01-22 · old fact number 133\n- 2020-01-23 · old fact number 134\n- 2020-01-24 · old fact number 135\n- 2020-01-25 · old fact number 136\n- 2020-01-26 · old fact number 137\n- 2020-01-27 · old fact number 138\n- 2020-01-28 · old fact number 139\n- 2020-01-01 · old fact number 140\n- 2020-01-02 · old fact number 141\n- 2020-01-03 · old fact number 142\n- 2020-01-04 · old fact number 143\n- 2020-01-05 · old fact number 144\n- 2020-01-06 · old fact number 145\n- 2020-01-07 · old fact number 146\n- 2020-01-08 · old fact number 147\n- 2020-01-09 · old fact number 148\n- 2020-01-10 · old fact number 149\n- 2020-01-11 · old fact number 150\n- 2020-01-12 · old fact number 151\n- 2020-01-13 · old fact number 152\n- 2020-01-14 · old fact number 153\n- 2020-01-15 · old fact number 154\n- 2020-01-16 · old fact number 155\n- 2020-01-17 · old fact number 156\n- 2020-01-18 · old fact number 157\n- 2020-01-19 · old fact number 158\n- 2020-01-20 · old fact number 159\n- 2020-01-21 · old fact number 160\n- 2020-01-22 · old fact number 161\n- 2020-01-23 · old fact number 162\n- 2020-01-24 · old fact number 163\n- 2020-01-25 · old fact number 164\n- 2020-01-26 · old fact number 165\n- 2020-01-27 · old fact number 166\n- 2020-01-28 · old fact number 167\n- 2020-01-01 · old fact number 168\n- 2020-01-02 · old fact number 169\n- 2020-01-03 · old fact number 170\n- 2020-01-04 · old fact number 171\n- 2020-01-05 · old fact number 172\n- 2020-01-06 · old fact number 173\n- 2020-01-07 · old fact number 174\n- 2020-01-08 · old fact number 175\n- 2020-01-09 · old fact number 176\n- 2020-01-10 · old fact number 177\n- 2020-01-11 · old fact number 178\n- 2020-01-12 · old fact number 179\n- 2020-01-13 · old fact number 180\n- 2020-01-14 · old fact number 181\n- 2020-01-15 · old fact number 182\n- 2020-01-16 · old fact number 183\n- 2020-01-17 · old fact number 184\n- 2020-01-18 · old fact number 185\n- 2020-01-19 · old fact number 186\n- 2020-01-20 · old fact number 187\n- 2020-01-21 · old fact number 188\n- 2020-01-22 · old fact number 189\n- 2020-01-23 · old fact number 190\n- 2020-01-24 · old fact number 191\n- 2020-01-25 · old fact number 192\n- 2020-01-26 · old fact number 193\n- 2020-01-27 · old fact number 194\n- 2020-01-28 · old fact number 195\n- 2020-01-01 · old fact number 196\n- 2020-01-02 · old fact number 197\n- 2020-01-03 · old fact number 198\n- 2020-01-04 · old fact number 199\n- 2020-01-05 · old fact number 200\n- 2020-01-06 · old fact number 201\n- 2020-01-07 · old fact number 202\n- 2020-01-08 · old fact number 203\n- 2020-01-09 · old fact number 204\n"
+   ]
+  },
+  {
+   "label": "append past the limit",
+   "step": [
+    "t-main",
+    {
+     "action": "append",
+     "text": "newest fact"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "truncated": false,
+    "entry": "- 2026-12-24 · from a test · newest fact",
+    "moved": [
+     "- 2020-01-01 · old fact number 0",
+     "- 2020-01-02 · old fact number 1",
+     "- 2020-01-01 · old fact number 28",
+     "- 2020-01-01 · old fact number 56",
+     "- 2020-01-01 · old fact number 84",
+     "- 2020-01-01 · old fact number 112",
+     "- 2020-01-01 · old fact number 140",
+     "- 2020-01-01 · old fact number 168",
+     "- 2020-01-01 · old fact number 196"
+    ],
+    "undated": [
+     "Hand-written line without a date"
+    ]
+   },
+   "files": {
+    "index": "# Memory\nHand-written line without a date\n- 2026-01-01 · from setup · allergic to peanuts\n- 2020-01-03 · old fact number 2\n- 2020-01-04 · old fact number 3\n- 2020-01-05 · old fact number 4\n- 2020-01-06 · old fact number 5\n- 2020-01-07 · old fact number 6\n- 2020-01-08 · old fact number 7\n- 2020-01-09 · old fact number 8\n- 2020-01-10 · old fact number 9\n- 2020-01-11 · old fact number 10\n- 2020-01-12 · old fact number 11\n- 2020-01-13 · old fact number 12\n- 2020-01-14 · old fact number 13\n- 2020-01-15 · old fact number 14\n- 2020-01-16 · old fact number 15\n- 2020-01-17 · old fact number 16\n- 2020-01-18 · old fact number 17\n- 2020-01-19 · old fact number 18\n- 2020-01-20 · old fact number 19\n- 2020-01-21 · old fact number 20\n- 2020-01-22 · old fact number 21\n- 2020-01-23 · old fact number 22\n- 2020-01-24 · old fact number 23\n- 2020-01-25 · old fact number 24\n- 2020-01-26 · old fact number 25\n- 2020-01-27 · old fact number 26\n- 2020-01-28 · old fact number 27\n- 2020-01-02 · old fact number 29\n- 2020-01-03 · old fact number 30\n- 2020-01-04 · old fact number 31\n- 2020-01-05 · old fact number 32\n- 2020-01-06 · old fact number 33\n- 2020-01-07 · old fact number 34\n- 2020-01-08 · old fact number 35\n- 2020-01-09 · old fact number 36\n- 2020-01-10 · old fact number 37\n- 2020-01-11 · old fact number 38\n- 2020-01-12 · old fact number 39\n- 2020-01-13 · old fact number 40\n- 2020-01-14 · old fact number 41\n- 2020-01-15 · old fact number 42\n- 2020-01-16 · old fact number 43\n- 2020-01-17 · old fact number 44\n- 2020-01-18 · old fact number 45\n- 2020-01-19 · old fact number 46\n- 2020-01-20 · old fact number 47\n- 2020-01-21 · old fact number 48\n- 2020-01-22 · old fact number 49\n- 2020-01-23 · old fact number 50\n- 2020-01-24 · old fact number 51\n- 2020-01-25 · old fact number 52\n- 2020-01-26 · old fact number 53\n- 2020-01-27 · old fact number 54\n- 2020-01-28 · old fact number 55\n- 2020-01-02 · old fact number 57\n- 2020-01-03 · old fact number 58\n- 2020-01-04 · old fact number 59\n- 2020-01-05 · old fact number 60\n- 2020-01-06 · old fact number 61\n- 2020-01-07 · old fact number 62\n- 2020-01-08 · old fact number 63\n- 2020-01-09 · old fact number 64\n- 2020-01-10 · old fact number 65\n- 2020-01-11 · old fact number 66\n- 2020-01-12 · old fact number 67\n- 2020-01-13 · old fact number 68\n- 2020-01-14 · old fact number 69\n- 2020-01-15 · old fact number 70\n- 2020-01-16 · old fact number 71\n- 2020-01-17 · old fact number 72\n- 2020-01-18 · old fact number 73\n- 2020-01-19 · old fact number 74\n- 2020-01-20 · old fact number 75\n- 2020-01-21 · old fact number 76\n- 2020-01-22 · old fact number 77\n- 2020-01-23 · old fact number 78\n- 2020-01-24 · old fact number 79\n- 2020-01-25 · old fact number 80\n- 2020-01-26 · old fact number 81\n- 2020-01-27 · old fact number 82\n- 2020-01-28 · old fact number 83\n- 2020-01-02 · old fact number 85\n- 2020-01-03 · old fact number 86\n- 2020-01-04 · old fact number 87\n- 2020-01-05 · old fact number 88\n- 2020-01-06 · old fact number 89\n- 2020-01-07 · old fact number 90\n- 2020-01-08 · old fact number 91\n- 2020-01-09 · old fact number 92\n- 2020-01-10 · old fact number 93\n- 2020-01-11 · old fact number 94\n- 2020-01-12 · old fact number 95\n- 2020-01-13 · old fact number 96\n- 2020-01-14 · old fact number 97\n- 2020-01-15 · old fact number 98\n- 2020-01-16 · old fact number 99\n- 2020-01-17 · old fact number 100\n- 2020-01-18 · old fact number 101\n- 2020-01-19 · old fact number 102\n- 2020-01-20 · old fact number 103\n- 2020-01-21 · old fact number 104\n- 2020-01-22 · old fact number 105\n- 2020-01-23 · old fact number 106\n- 2020-01-24 · old fact number 107\n- 2020-01-25 · old fact number 108\n- 2020-01-26 · old fact number 109\n- 2020-01-27 · old fact number 110\n- 2020-01-28 · old fact number 111\n- 2020-01-02 · old fact number 113\n- 2020-01-03 · old fact number 114\n- 2020-01-04 · old fact number 115\n- 2020-01-05 · old fact number 116\n- 2020-01-06 · old fact number 117\n- 2020-01-07 · old fact number 118\n- 2020-01-08 · old fact number 119\n- 2020-01-09 · old fact number 120\n- 2020-01-10 · old fact number 121\n- 2020-01-11 · old fact number 122\n- 2020-01-12 · old fact number 123\n- 2020-01-13 · old fact number 124\n- 2020-01-14 · old fact number 125\n- 2020-01-15 · old fact number 126\n- 2020-01-16 · old fact number 127\n- 2020-01-17 · old fact number 128\n- 2020-01-18 · old fact number 129\n- 2020-01-19 · old fact number 130\n- 2020-01-20 · old fact number 131\n- 2020-01-21 · old fact number 132\n- 2020-01-22 · old fact number 133\n- 2020-01-23 · old fact number 134\n- 2020-01-24 · old fact number 135\n- 2020-01-25 · old fact number 136\n- 2020-01-26 · old fact number 137\n- 2020-01-27 · old fact number 138\n- 2020-01-28 · old fact number 139\n- 2020-01-02 · old fact number 141\n- 2020-01-03 · old fact number 142\n- 2020-01-04 · old fact number 143\n- 2020-01-05 · old fact number 144\n- 2020-01-06 · old fact number 145\n- 2020-01-07 · old fact number 146\n- 2020-01-08 · old fact number 147\n- 2020-01-09 · old fact number 148\n- 2020-01-10 · old fact number 149\n- 2020-01-11 · old fact number 150\n- 2020-01-12 · old fact number 151\n- 2020-01-13 · old fact number 152\n- 2020-01-14 · old fact number 153\n- 2020-01-15 · old fact number 154\n- 2020-01-16 · old fact number 155\n- 2020-01-17 · old fact number 156\n- 2020-01-18 · old fact number 157\n- 2020-01-19 · old fact number 158\n- 2020-01-20 · old fact number 159\n- 2020-01-21 · old fact number 160\n- 2020-01-22 · old fact number 161\n- 2020-01-23 · old fact number 162\n- 2020-01-24 · old fact number 163\n- 2020-01-25 · old fact number 164\n- 2020-01-26 · old fact number 165\n- 2020-01-27 · old fact number 166\n- 2020-01-28 · old fact number 167\n- 2020-01-02 · old fact number 169\n- 2020-01-03 · old fact number 170\n- 2020-01-04 · old fact number 171\n- 2020-01-05 · old fact number 172\n- 2020-01-06 · old fact number 173\n- 2020-01-07 · old fact number 174\n- 2020-01-08 · old fact number 175\n- 2020-01-09 · old fact number 176\n- 2020-01-10 · old fact number 177\n- 2020-01-11 · old fact number 178\n- 2020-01-12 · old fact number 179\n- 2020-01-13 · old fact number 180\n- 2020-01-14 · old fact number 181\n- 2020-01-15 · old fact number 182\n- 2020-01-16 · old fact number 183\n- 2020-01-17 · old fact number 184\n- 2020-01-18 · old fact number 185\n- 2020-01-19 · old fact number 186\n- 2020-01-20 · old fact number 187\n- 2020-01-21 · old fact number 188\n- 2020-01-22 · old fact number 189\n- 2020-01-23 · old fact number 190\n- 2020-01-24 · old fact number 191\n- 2020-01-25 · old fact number 192\n- 2020-01-26 · old fact number 193\n- 2020-01-27 · old fact number 194\n- 2020-01-28 · old fact number 195\n- 2020-01-02 · old fact number 197\n- 2020-01-03 · old fact number 198\n- 2020-01-04 · old fact number 199\n- 2020-01-05 · old fact number 200\n- 2020-01-06 · old fact number 201\n- 2020-01-07 · old fact number 202\n- 2020-01-08 · old fact number 203\n- 2020-01-09 · old fact number 204\n- 2026-12-24 · from a test · newest fact\n",
+    "archive": "- 2020-01-01 · old fact number 0 · moved 2026-12-24\n- 2020-01-02 · old fact number 1 · moved 2026-12-24\n- 2020-01-01 · old fact number 28 · moved 2026-12-24\n- 2020-01-01 · old fact number 56 · moved 2026-12-24\n- 2020-01-01 · old fact number 84 · moved 2026-12-24\n- 2020-01-01 · old fact number 112 · moved 2026-12-24\n- 2020-01-01 · old fact number 140 · moved 2026-12-24\n- 2020-01-01 · old fact number 168 · moved 2026-12-24\n- 2020-01-01 · old fact number 196 · moved 2026-12-24\n",
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "supersede an archived entry",
+   "step": [
+    "t-main",
+    {
+     "action": "supersede",
+     "oldText": "old fact number 0",
+     "text": "fact number 0, corrected"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "truncated": false,
+    "entry": "- 2026-12-24 · from a test · fact number 0, corrected",
+    "moved": [
+     "- 2020-01-02 · old fact number 29"
+    ],
+    "undated": [
+     "Hand-written line without a date"
+    ]
+   },
+   "files": {
+    "index": "# Memory\nHand-written line without a date\n- 2026-01-01 · from setup · allergic to peanuts\n- 2020-01-03 · old fact number 2\n- 2020-01-04 · old fact number 3\n- 2020-01-05 · old fact number 4\n- 2020-01-06 · old fact number 5\n- 2020-01-07 · old fact number 6\n- 2020-01-08 · old fact number 7\n- 2020-01-09 · old fact number 8\n- 2020-01-10 · old fact number 9\n- 2020-01-11 · old fact number 10\n- 2020-01-12 · old fact number 11\n- 2020-01-13 · old fact number 12\n- 2020-01-14 · old fact number 13\n- 2020-01-15 · old fact number 14\n- 2020-01-16 · old fact number 15\n- 2020-01-17 · old fact number 16\n- 2020-01-18 · old fact number 17\n- 2020-01-19 · old fact number 18\n- 2020-01-20 · old fact number 19\n- 2020-01-21 · old fact number 20\n- 2020-01-22 · old fact number 21\n- 2020-01-23 · old fact number 22\n- 2020-01-24 · old fact number 23\n- 2020-01-25 · old fact number 24\n- 2020-01-26 · old fact number 25\n- 2020-01-27 · old fact number 26\n- 2020-01-28 · old fact number 27\n- 2020-01-03 · old fact number 30\n- 2020-01-04 · old fact number 31\n- 2020-01-05 · old fact number 32\n- 2020-01-06 · old fact number 33\n- 2020-01-07 · old fact number 34\n- 2020-01-08 · old fact number 35\n- 2020-01-09 · old fact number 36\n- 2020-01-10 · old fact number 37\n- 2020-01-11 · old fact number 38\n- 2020-01-12 · old fact number 39\n- 2020-01-13 · old fact number 40\n- 2020-01-14 · old fact number 41\n- 2020-01-15 · old fact number 42\n- 2020-01-16 · old fact number 43\n- 2020-01-17 · old fact number 44\n- 2020-01-18 · old fact number 45\n- 2020-01-19 · old fact number 46\n- 2020-01-20 · old fact number 47\n- 2020-01-21 · old fact number 48\n- 2020-01-22 · old fact number 49\n- 2020-01-23 · old fact number 50\n- 2020-01-24 · old fact number 51\n- 2020-01-25 · old fact number 52\n- 2020-01-26 · old fact number 53\n- 2020-01-27 · old fact number 54\n- 2020-01-28 · old fact number 55\n- 2020-01-02 · old fact number 57\n- 2020-01-03 · old fact number 58\n- 2020-01-04 · old fact number 59\n- 2020-01-05 · old fact number 60\n- 2020-01-06 · old fact number 61\n- 2020-01-07 · old fact number 62\n- 2020-01-08 · old fact number 63\n- 2020-01-09 · old fact number 64\n- 2020-01-10 · old fact number 65\n- 2020-01-11 · old fact number 66\n- 2020-01-12 · old fact number 67\n- 2020-01-13 · old fact number 68\n- 2020-01-14 · old fact number 69\n- 2020-01-15 · old fact number 70\n- 2020-01-16 · old fact number 71\n- 2020-01-17 · old fact number 72\n- 2020-01-18 · old fact number 73\n- 2020-01-19 · old fact number 74\n- 2020-01-20 · old fact number 75\n- 2020-01-21 · old fact number 76\n- 2020-01-22 · old fact number 77\n- 2020-01-23 · old fact number 78\n- 2020-01-24 · old fact number 79\n- 2020-01-25 · old fact number 80\n- 2020-01-26 · old fact number 81\n- 2020-01-27 · old fact number 82\n- 2020-01-28 · old fact number 83\n- 2020-01-02 · old fact number 85\n- 2020-01-03 · old fact number 86\n- 2020-01-04 · old fact number 87\n- 2020-01-05 · old fact number 88\n- 2020-01-06 · old fact number 89\n- 2020-01-07 · old fact number 90\n- 2020-01-08 · old fact number 91\n- 2020-01-09 · old fact number 92\n- 2020-01-10 · old fact number 93\n- 2020-01-11 · old fact number 94\n- 2020-01-12 · old fact number 95\n- 2020-01-13 · old fact number 96\n- 2020-01-14 · old fact number 97\n- 2020-01-15 · old fact number 98\n- 2020-01-16 · old fact number 99\n- 2020-01-17 · old fact number 100\n- 2020-01-18 · old fact number 101\n- 2020-01-19 · old fact number 102\n- 2020-01-20 · old fact number 103\n- 2020-01-21 · old fact number 104\n- 2020-01-22 · old fact number 105\n- 2020-01-23 · old fact number 106\n- 2020-01-24 · old fact number 107\n- 2020-01-25 · old fact number 108\n- 2020-01-26 · old fact number 109\n- 2020-01-27 · old fact number 110\n- 2020-01-28 · old fact number 111\n- 2020-01-02 · old fact number 113\n- 2020-01-03 · old fact number 114\n- 2020-01-04 · old fact number 115\n- 2020-01-05 · old fact number 116\n- 2020-01-06 · old fact number 117\n- 2020-01-07 · old fact number 118\n- 2020-01-08 · old fact number 119\n- 2020-01-09 · old fact number 120\n- 2020-01-10 · old fact number 121\n- 2020-01-11 · old fact number 122\n- 2020-01-12 · old fact number 123\n- 2020-01-13 · old fact number 124\n- 2020-01-14 · old fact number 125\n- 2020-01-15 · old fact number 126\n- 2020-01-16 · old fact number 127\n- 2020-01-17 · old fact number 128\n- 2020-01-18 · old fact number 129\n- 2020-01-19 · old fact number 130\n- 2020-01-20 · old fact number 131\n- 2020-01-21 · old fact number 132\n- 2020-01-22 · old fact number 133\n- 2020-01-23 · old fact number 134\n- 2020-01-24 · old fact number 135\n- 2020-01-25 · old fact number 136\n- 2020-01-26 · old fact number 137\n- 2020-01-27 · old fact number 138\n- 2020-01-28 · old fact number 139\n- 2020-01-02 · old fact number 141\n- 2020-01-03 · old fact number 142\n- 2020-01-04 · old fact number 143\n- 2020-01-05 · old fact number 144\n- 2020-01-06 · old fact number 145\n- 2020-01-07 · old fact number 146\n- 2020-01-08 · old fact number 147\n- 2020-01-09 · old fact number 148\n- 2020-01-10 · old fact number 149\n- 2020-01-11 · old fact number 150\n- 2020-01-12 · old fact number 151\n- 2020-01-13 · old fact number 152\n- 2020-01-14 · old fact number 153\n- 2020-01-15 · old fact number 154\n- 2020-01-16 · old fact number 155\n- 2020-01-17 · old fact number 156\n- 2020-01-18 · old fact number 157\n- 2020-01-19 · old fact number 158\n- 2020-01-20 · old fact number 159\n- 2020-01-21 · old fact number 160\n- 2020-01-22 · old fact number 161\n- 2020-01-23 · old fact number 162\n- 2020-01-24 · old fact number 163\n- 2020-01-25 · old fact number 164\n- 2020-01-26 · old fact number 165\n- 2020-01-27 · old fact number 166\n- 2020-01-28 · old fact number 167\n- 2020-01-02 · old fact number 169\n- 2020-01-03 · old fact number 170\n- 2020-01-04 · old fact number 171\n- 2020-01-05 · old fact number 172\n- 2020-01-06 · old fact number 173\n- 2020-01-07 · old fact number 174\n- 2020-01-08 · old fact number 175\n- 2020-01-09 · old fact number 176\n- 2020-01-10 · old fact number 177\n- 2020-01-11 · old fact number 178\n- 2020-01-12 · old fact number 179\n- 2020-01-13 · old fact number 180\n- 2020-01-14 · old fact number 181\n- 2020-01-15 · old fact number 182\n- 2020-01-16 · old fact number 183\n- 2020-01-17 · old fact number 184\n- 2020-01-18 · old fact number 185\n- 2020-01-19 · old fact number 186\n- 2020-01-20 · old fact number 187\n- 2020-01-21 · old fact number 188\n- 2020-01-22 · old fact number 189\n- 2020-01-23 · old fact number 190\n- 2020-01-24 · old fact number 191\n- 2020-01-25 · old fact number 192\n- 2020-01-26 · old fact number 193\n- 2020-01-27 · old fact number 194\n- 2020-01-28 · old fact number 195\n- 2020-01-02 · old fact number 197\n- 2020-01-03 · old fact number 198\n- 2020-01-04 · old fact number 199\n- 2020-01-05 · old fact number 200\n- 2020-01-06 · old fact number 201\n- 2020-01-07 · old fact number 202\n- 2020-01-08 · old fact number 203\n- 2020-01-09 · old fact number 204\n- 2026-12-24 · from a test · newest fact\n- 2026-12-24 · from a test · fact number 0, corrected\n",
+    "archive": "- 2020-01-01 · ~~old fact number 0~~ · superseded 2026-12-24\n- 2020-01-02 · old fact number 1 · moved 2026-12-24\n- 2020-01-01 · old fact number 28 · moved 2026-12-24\n- 2020-01-01 · old fact number 56 · moved 2026-12-24\n- 2020-01-01 · old fact number 84 · moved 2026-12-24\n- 2020-01-01 · old fact number 112 · moved 2026-12-24\n- 2020-01-01 · old fact number 140 · moved 2026-12-24\n- 2020-01-01 · old fact number 168 · moved 2026-12-24\n- 2020-01-01 · old fact number 196 · moved 2026-12-24\n- 2020-01-02 · old fact number 29 · moved 2026-12-24\n",
+    "thread": null,
+    "people": null
+   }
+  },
+  {
+   "label": "a conversation's own notes",
+   "step": [
+    "t-side",
+    {
+     "action": "append",
+     "text": "client is Acme"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "scope": "thread",
+    "truncated": false,
+    "entry": "- 2026-12-24 · from a test · client is Acme",
+    "moved": []
+   },
+   "files": {
+    "index": "# Memory\nHand-written line without a date\n- 2026-01-01 · from setup · allergic to peanuts\n- 2020-01-03 · old fact number 2\n- 2020-01-04 · old fact number 3\n- 2020-01-05 · old fact number 4\n- 2020-01-06 · old fact number 5\n- 2020-01-07 · old fact number 6\n- 2020-01-08 · old fact number 7\n- 2020-01-09 · old fact number 8\n- 2020-01-10 · old fact number 9\n- 2020-01-11 · old fact number 10\n- 2020-01-12 · old fact number 11\n- 2020-01-13 · old fact number 12\n- 2020-01-14 · old fact number 13\n- 2020-01-15 · old fact number 14\n- 2020-01-16 · old fact number 15\n- 2020-01-17 · old fact number 16\n- 2020-01-18 · old fact number 17\n- 2020-01-19 · old fact number 18\n- 2020-01-20 · old fact number 19\n- 2020-01-21 · old fact number 20\n- 2020-01-22 · old fact number 21\n- 2020-01-23 · old fact number 22\n- 2020-01-24 · old fact number 23\n- 2020-01-25 · old fact number 24\n- 2020-01-26 · old fact number 25\n- 2020-01-27 · old fact number 26\n- 2020-01-28 · old fact number 27\n- 2020-01-03 · old fact number 30\n- 2020-01-04 · old fact number 31\n- 2020-01-05 · old fact number 32\n- 2020-01-06 · old fact number 33\n- 2020-01-07 · old fact number 34\n- 2020-01-08 · old fact number 35\n- 2020-01-09 · old fact number 36\n- 2020-01-10 · old fact number 37\n- 2020-01-11 · old fact number 38\n- 2020-01-12 · old fact number 39\n- 2020-01-13 · old fact number 40\n- 2020-01-14 · old fact number 41\n- 2020-01-15 · old fact number 42\n- 2020-01-16 · old fact number 43\n- 2020-01-17 · old fact number 44\n- 2020-01-18 · old fact number 45\n- 2020-01-19 · old fact number 46\n- 2020-01-20 · old fact number 47\n- 2020-01-21 · old fact number 48\n- 2020-01-22 · old fact number 49\n- 2020-01-23 · old fact number 50\n- 2020-01-24 · old fact number 51\n- 2020-01-25 · old fact number 52\n- 2020-01-26 · old fact number 53\n- 2020-01-27 · old fact number 54\n- 2020-01-28 · old fact number 55\n- 2020-01-02 · old fact number 57\n- 2020-01-03 · old fact number 58\n- 2020-01-04 · old fact number 59\n- 2020-01-05 · old fact number 60\n- 2020-01-06 · old fact number 61\n- 2020-01-07 · old fact number 62\n- 2020-01-08 · old fact number 63\n- 2020-01-09 · old fact number 64\n- 2020-01-10 · old fact number 65\n- 2020-01-11 · old fact number 66\n- 2020-01-12 · old fact number 67\n- 2020-01-13 · old fact number 68\n- 2020-01-14 · old fact number 69\n- 2020-01-15 · old fact number 70\n- 2020-01-16 · old fact number 71\n- 2020-01-17 · old fact number 72\n- 2020-01-18 · old fact number 73\n- 2020-01-19 · old fact number 74\n- 2020-01-20 · old fact number 75\n- 2020-01-21 · old fact number 76\n- 2020-01-22 · old fact number 77\n- 2020-01-23 · old fact number 78\n- 2020-01-24 · old fact number 79\n- 2020-01-25 · old fact number 80\n- 2020-01-26 · old fact number 81\n- 2020-01-27 · old fact number 82\n- 2020-01-28 · old fact number 83\n- 2020-01-02 · old fact number 85\n- 2020-01-03 · old fact number 86\n- 2020-01-04 · old fact number 87\n- 2020-01-05 · old fact number 88\n- 2020-01-06 · old fact number 89\n- 2020-01-07 · old fact number 90\n- 2020-01-08 · old fact number 91\n- 2020-01-09 · old fact number 92\n- 2020-01-10 · old fact number 93\n- 2020-01-11 · old fact number 94\n- 2020-01-12 · old fact number 95\n- 2020-01-13 · old fact number 96\n- 2020-01-14 · old fact number 97\n- 2020-01-15 · old fact number 98\n- 2020-01-16 · old fact number 99\n- 2020-01-17 · old fact number 100\n- 2020-01-18 · old fact number 101\n- 2020-01-19 · old fact number 102\n- 2020-01-20 · old fact number 103\n- 2020-01-21 · old fact number 104\n- 2020-01-22 · old fact number 105\n- 2020-01-23 · old fact number 106\n- 2020-01-24 · old fact number 107\n- 2020-01-25 · old fact number 108\n- 2020-01-26 · old fact number 109\n- 2020-01-27 · old fact number 110\n- 2020-01-28 · old fact number 111\n- 2020-01-02 · old fact number 113\n- 2020-01-03 · old fact number 114\n- 2020-01-04 · old fact number 115\n- 2020-01-05 · old fact number 116\n- 2020-01-06 · old fact number 117\n- 2020-01-07 · old fact number 118\n- 2020-01-08 · old fact number 119\n- 2020-01-09 · old fact number 120\n- 2020-01-10 · old fact number 121\n- 2020-01-11 · old fact number 122\n- 2020-01-12 · old fact number 123\n- 2020-01-13 · old fact number 124\n- 2020-01-14 · old fact number 125\n- 2020-01-15 · old fact number 126\n- 2020-01-16 · old fact number 127\n- 2020-01-17 · old fact number 128\n- 2020-01-18 · old fact number 129\n- 2020-01-19 · old fact number 130\n- 2020-01-20 · old fact number 131\n- 2020-01-21 · old fact number 132\n- 2020-01-22 · old fact number 133\n- 2020-01-23 · old fact number 134\n- 2020-01-24 · old fact number 135\n- 2020-01-25 · old fact number 136\n- 2020-01-26 · old fact number 137\n- 2020-01-27 · old fact number 138\n- 2020-01-28 · old fact number 139\n- 2020-01-02 · old fact number 141\n- 2020-01-03 · old fact number 142\n- 2020-01-04 · old fact number 143\n- 2020-01-05 · old fact number 144\n- 2020-01-06 · old fact number 145\n- 2020-01-07 · old fact number 146\n- 2020-01-08 · old fact number 147\n- 2020-01-09 · old fact number 148\n- 2020-01-10 · old fact number 149\n- 2020-01-11 · old fact number 150\n- 2020-01-12 · old fact number 151\n- 2020-01-13 · old fact number 152\n- 2020-01-14 · old fact number 153\n- 2020-01-15 · old fact number 154\n- 2020-01-16 · old fact number 155\n- 2020-01-17 · old fact number 156\n- 2020-01-18 · old fact number 157\n- 2020-01-19 · old fact number 158\n- 2020-01-20 · old fact number 159\n- 2020-01-21 · old fact number 160\n- 2020-01-22 · old fact number 161\n- 2020-01-23 · old fact number 162\n- 2020-01-24 · old fact number 163\n- 2020-01-25 · old fact number 164\n- 2020-01-26 · old fact number 165\n- 2020-01-27 · old fact number 166\n- 2020-01-28 · old fact number 167\n- 2020-01-02 · old fact number 169\n- 2020-01-03 · old fact number 170\n- 2020-01-04 · old fact number 171\n- 2020-01-05 · old fact number 172\n- 2020-01-06 · old fact number 173\n- 2020-01-07 · old fact number 174\n- 2020-01-08 · old fact number 175\n- 2020-01-09 · old fact number 176\n- 2020-01-10 · old fact number 177\n- 2020-01-11 · old fact number 178\n- 2020-01-12 · old fact number 179\n- 2020-01-13 · old fact number 180\n- 2020-01-14 · old fact number 181\n- 2020-01-15 · old fact number 182\n- 2020-01-16 · old fact number 183\n- 2020-01-17 · old fact number 184\n- 2020-01-18 · old fact number 185\n- 2020-01-19 · old fact number 186\n- 2020-01-20 · old fact number 187\n- 2020-01-21 · old fact number 188\n- 2020-01-22 · old fact number 189\n- 2020-01-23 · old fact number 190\n- 2020-01-24 · old fact number 191\n- 2020-01-25 · old fact number 192\n- 2020-01-26 · old fact number 193\n- 2020-01-27 · old fact number 194\n- 2020-01-28 · old fact number 195\n- 2020-01-02 · old fact number 197\n- 2020-01-03 · old fact number 198\n- 2020-01-04 · old fact number 199\n- 2020-01-05 · old fact number 200\n- 2020-01-06 · old fact number 201\n- 2020-01-07 · old fact number 202\n- 2020-01-08 · old fact number 203\n- 2020-01-09 · old fact number 204\n- 2026-12-24 · from a test · newest fact\n- 2026-12-24 · from a test · fact number 0, corrected\n",
+    "archive": "- 2020-01-01 · ~~old fact number 0~~ · superseded 2026-12-24\n- 2020-01-02 · old fact number 1 · moved 2026-12-24\n- 2020-01-01 · old fact number 28 · moved 2026-12-24\n- 2020-01-01 · old fact number 56 · moved 2026-12-24\n- 2020-01-01 · old fact number 84 · moved 2026-12-24\n- 2020-01-01 · old fact number 112 · moved 2026-12-24\n- 2020-01-01 · old fact number 140 · moved 2026-12-24\n- 2020-01-01 · old fact number 168 · moved 2026-12-24\n- 2020-01-01 · old fact number 196 · moved 2026-12-24\n- 2020-01-02 · old fact number 29 · moved 2026-12-24\n",
+    "thread": "- 2026-12-24 · from a test · client is Acme\n",
+    "people": null
+   }
+  },
+  {
+   "label": "a passage only in MEMORY.md",
+   "step": [
+    "t-side",
+    {
+     "action": "replace",
+     "oldText": "newest fact",
+     "text": "newest fact, edited"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "truncated": false,
+    "entry": "- 2026-12-24 · from a test · newest fact, edited · updated 2026-12-24",
+    "moved": []
+   },
+   "files": {
+    "index": "# Memory\nHand-written line without a date\n- 2026-01-01 · from setup · allergic to peanuts\n- 2020-01-03 · old fact number 2\n- 2020-01-04 · old fact number 3\n- 2020-01-05 · old fact number 4\n- 2020-01-06 · old fact number 5\n- 2020-01-07 · old fact number 6\n- 2020-01-08 · old fact number 7\n- 2020-01-09 · old fact number 8\n- 2020-01-10 · old fact number 9\n- 2020-01-11 · old fact number 10\n- 2020-01-12 · old fact number 11\n- 2020-01-13 · old fact number 12\n- 2020-01-14 · old fact number 13\n- 2020-01-15 · old fact number 14\n- 2020-01-16 · old fact number 15\n- 2020-01-17 · old fact number 16\n- 2020-01-18 · old fact number 17\n- 2020-01-19 · old fact number 18\n- 2020-01-20 · old fact number 19\n- 2020-01-21 · old fact number 20\n- 2020-01-22 · old fact number 21\n- 2020-01-23 · old fact number 22\n- 2020-01-24 · old fact number 23\n- 2020-01-25 · old fact number 24\n- 2020-01-26 · old fact number 25\n- 2020-01-27 · old fact number 26\n- 2020-01-28 · old fact number 27\n- 2020-01-03 · old fact number 30\n- 2020-01-04 · old fact number 31\n- 2020-01-05 · old fact number 32\n- 2020-01-06 · old fact number 33\n- 2020-01-07 · old fact number 34\n- 2020-01-08 · old fact number 35\n- 2020-01-09 · old fact number 36\n- 2020-01-10 · old fact number 37\n- 2020-01-11 · old fact number 38\n- 2020-01-12 · old fact number 39\n- 2020-01-13 · old fact number 40\n- 2020-01-14 · old fact number 41\n- 2020-01-15 · old fact number 42\n- 2020-01-16 · old fact number 43\n- 2020-01-17 · old fact number 44\n- 2020-01-18 · old fact number 45\n- 2020-01-19 · old fact number 46\n- 2020-01-20 · old fact number 47\n- 2020-01-21 · old fact number 48\n- 2020-01-22 · old fact number 49\n- 2020-01-23 · old fact number 50\n- 2020-01-24 · old fact number 51\n- 2020-01-25 · old fact number 52\n- 2020-01-26 · old fact number 53\n- 2020-01-27 · old fact number 54\n- 2020-01-28 · old fact number 55\n- 2020-01-02 · old fact number 57\n- 2020-01-03 · old fact number 58\n- 2020-01-04 · old fact number 59\n- 2020-01-05 · old fact number 60\n- 2020-01-06 · old fact number 61\n- 2020-01-07 · old fact number 62\n- 2020-01-08 · old fact number 63\n- 2020-01-09 · old fact number 64\n- 2020-01-10 · old fact number 65\n- 2020-01-11 · old fact number 66\n- 2020-01-12 · old fact number 67\n- 2020-01-13 · old fact number 68\n- 2020-01-14 · old fact number 69\n- 2020-01-15 · old fact number 70\n- 2020-01-16 · old fact number 71\n- 2020-01-17 · old fact number 72\n- 2020-01-18 · old fact number 73\n- 2020-01-19 · old fact number 74\n- 2020-01-20 · old fact number 75\n- 2020-01-21 · old fact number 76\n- 2020-01-22 · old fact number 77\n- 2020-01-23 · old fact number 78\n- 2020-01-24 · old fact number 79\n- 2020-01-25 · old fact number 80\n- 2020-01-26 · old fact number 81\n- 2020-01-27 · old fact number 82\n- 2020-01-28 · old fact number 83\n- 2020-01-02 · old fact number 85\n- 2020-01-03 · old fact number 86\n- 2020-01-04 · old fact number 87\n- 2020-01-05 · old fact number 88\n- 2020-01-06 · old fact number 89\n- 2020-01-07 · old fact number 90\n- 2020-01-08 · old fact number 91\n- 2020-01-09 · old fact number 92\n- 2020-01-10 · old fact number 93\n- 2020-01-11 · old fact number 94\n- 2020-01-12 · old fact number 95\n- 2020-01-13 · old fact number 96\n- 2020-01-14 · old fact number 97\n- 2020-01-15 · old fact number 98\n- 2020-01-16 · old fact number 99\n- 2020-01-17 · old fact number 100\n- 2020-01-18 · old fact number 101\n- 2020-01-19 · old fact number 102\n- 2020-01-20 · old fact number 103\n- 2020-01-21 · old fact number 104\n- 2020-01-22 · old fact number 105\n- 2020-01-23 · old fact number 106\n- 2020-01-24 · old fact number 107\n- 2020-01-25 · old fact number 108\n- 2020-01-26 · old fact number 109\n- 2020-01-27 · old fact number 110\n- 2020-01-28 · old fact number 111\n- 2020-01-02 · old fact number 113\n- 2020-01-03 · old fact number 114\n- 2020-01-04 · old fact number 115\n- 2020-01-05 · old fact number 116\n- 2020-01-06 · old fact number 117\n- 2020-01-07 · old fact number 118\n- 2020-01-08 · old fact number 119\n- 2020-01-09 · old fact number 120\n- 2020-01-10 · old fact number 121\n- 2020-01-11 · old fact number 122\n- 2020-01-12 · old fact number 123\n- 2020-01-13 · old fact number 124\n- 2020-01-14 · old fact number 125\n- 2020-01-15 · old fact number 126\n- 2020-01-16 · old fact number 127\n- 2020-01-17 · old fact number 128\n- 2020-01-18 · old fact number 129\n- 2020-01-19 · old fact number 130\n- 2020-01-20 · old fact number 131\n- 2020-01-21 · old fact number 132\n- 2020-01-22 · old fact number 133\n- 2020-01-23 · old fact number 134\n- 2020-01-24 · old fact number 135\n- 2020-01-25 · old fact number 136\n- 2020-01-26 · old fact number 137\n- 2020-01-27 · old fact number 138\n- 2020-01-28 · old fact number 139\n- 2020-01-02 · old fact number 141\n- 2020-01-03 · old fact number 142\n- 2020-01-04 · old fact number 143\n- 2020-01-05 · old fact number 144\n- 2020-01-06 · old fact number 145\n- 2020-01-07 · old fact number 146\n- 2020-01-08 · old fact number 147\n- 2020-01-09 · old fact number 148\n- 2020-01-10 · old fact number 149\n- 2020-01-11 · old fact number 150\n- 2020-01-12 · old fact number 151\n- 2020-01-13 · old fact number 152\n- 2020-01-14 · old fact number 153\n- 2020-01-15 · old fact number 154\n- 2020-01-16 · old fact number 155\n- 2020-01-17 · old fact number 156\n- 2020-01-18 · old fact number 157\n- 2020-01-19 · old fact number 158\n- 2020-01-20 · old fact number 159\n- 2020-01-21 · old fact number 160\n- 2020-01-22 · old fact number 161\n- 2020-01-23 · old fact number 162\n- 2020-01-24 · old fact number 163\n- 2020-01-25 · old fact number 164\n- 2020-01-26 · old fact number 165\n- 2020-01-27 · old fact number 166\n- 2020-01-28 · old fact number 167\n- 2020-01-02 · old fact number 169\n- 2020-01-03 · old fact number 170\n- 2020-01-04 · old fact number 171\n- 2020-01-05 · old fact number 172\n- 2020-01-06 · old fact number 173\n- 2020-01-07 · old fact number 174\n- 2020-01-08 · old fact number 175\n- 2020-01-09 · old fact number 176\n- 2020-01-10 · old fact number 177\n- 2020-01-11 · old fact number 178\n- 2020-01-12 · old fact number 179\n- 2020-01-13 · old fact number 180\n- 2020-01-14 · old fact number 181\n- 2020-01-15 · old fact number 182\n- 2020-01-16 · old fact number 183\n- 2020-01-17 · old fact number 184\n- 2020-01-18 · old fact number 185\n- 2020-01-19 · old fact number 186\n- 2020-01-20 · old fact number 187\n- 2020-01-21 · old fact number 188\n- 2020-01-22 · old fact number 189\n- 2020-01-23 · old fact number 190\n- 2020-01-24 · old fact number 191\n- 2020-01-25 · old fact number 192\n- 2020-01-26 · old fact number 193\n- 2020-01-27 · old fact number 194\n- 2020-01-28 · old fact number 195\n- 2020-01-02 · old fact number 197\n- 2020-01-03 · old fact number 198\n- 2020-01-04 · old fact number 199\n- 2020-01-05 · old fact number 200\n- 2020-01-06 · old fact number 201\n- 2020-01-07 · old fact number 202\n- 2020-01-08 · old fact number 203\n- 2020-01-09 · old fact number 204\n- 2026-12-24 · from a test · newest fact, edited · updated 2026-12-24\n- 2026-12-24 · from a test · fact number 0, corrected\n",
+    "archive": "- 2020-01-01 · ~~old fact number 0~~ · superseded 2026-12-24\n- 2020-01-02 · old fact number 1 · moved 2026-12-24\n- 2020-01-01 · old fact number 28 · moved 2026-12-24\n- 2020-01-01 · old fact number 56 · moved 2026-12-24\n- 2020-01-01 · old fact number 84 · moved 2026-12-24\n- 2020-01-01 · old fact number 112 · moved 2026-12-24\n- 2020-01-01 · old fact number 140 · moved 2026-12-24\n- 2020-01-01 · old fact number 168 · moved 2026-12-24\n- 2020-01-01 · old fact number 196 · moved 2026-12-24\n- 2020-01-02 · old fact number 29 · moved 2026-12-24\n",
+    "thread": "- 2026-12-24 · from a test · client is Acme\n",
+    "people": null
+   }
+  },
+  {
+   "label": "a passage in the conversation's notes",
+   "step": [
+    "t-side",
+    {
+     "action": "replace",
+     "oldText": "client is Acme",
+     "text": "client is Acme Ltd"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "scope": "thread",
+    "truncated": false,
+    "entry": "- 2026-12-24 · from a test · client is Acme Ltd · updated 2026-12-24",
+    "moved": []
+   },
+   "files": {
+    "index": "# Memory\nHand-written line without a date\n- 2026-01-01 · from setup · allergic to peanuts\n- 2020-01-03 · old fact number 2\n- 2020-01-04 · old fact number 3\n- 2020-01-05 · old fact number 4\n- 2020-01-06 · old fact number 5\n- 2020-01-07 · old fact number 6\n- 2020-01-08 · old fact number 7\n- 2020-01-09 · old fact number 8\n- 2020-01-10 · old fact number 9\n- 2020-01-11 · old fact number 10\n- 2020-01-12 · old fact number 11\n- 2020-01-13 · old fact number 12\n- 2020-01-14 · old fact number 13\n- 2020-01-15 · old fact number 14\n- 2020-01-16 · old fact number 15\n- 2020-01-17 · old fact number 16\n- 2020-01-18 · old fact number 17\n- 2020-01-19 · old fact number 18\n- 2020-01-20 · old fact number 19\n- 2020-01-21 · old fact number 20\n- 2020-01-22 · old fact number 21\n- 2020-01-23 · old fact number 22\n- 2020-01-24 · old fact number 23\n- 2020-01-25 · old fact number 24\n- 2020-01-26 · old fact number 25\n- 2020-01-27 · old fact number 26\n- 2020-01-28 · old fact number 27\n- 2020-01-03 · old fact number 30\n- 2020-01-04 · old fact number 31\n- 2020-01-05 · old fact number 32\n- 2020-01-06 · old fact number 33\n- 2020-01-07 · old fact number 34\n- 2020-01-08 · old fact number 35\n- 2020-01-09 · old fact number 36\n- 2020-01-10 · old fact number 37\n- 2020-01-11 · old fact number 38\n- 2020-01-12 · old fact number 39\n- 2020-01-13 · old fact number 40\n- 2020-01-14 · old fact number 41\n- 2020-01-15 · old fact number 42\n- 2020-01-16 · old fact number 43\n- 2020-01-17 · old fact number 44\n- 2020-01-18 · old fact number 45\n- 2020-01-19 · old fact number 46\n- 2020-01-20 · old fact number 47\n- 2020-01-21 · old fact number 48\n- 2020-01-22 · old fact number 49\n- 2020-01-23 · old fact number 50\n- 2020-01-24 · old fact number 51\n- 2020-01-25 · old fact number 52\n- 2020-01-26 · old fact number 53\n- 2020-01-27 · old fact number 54\n- 2020-01-28 · old fact number 55\n- 2020-01-02 · old fact number 57\n- 2020-01-03 · old fact number 58\n- 2020-01-04 · old fact number 59\n- 2020-01-05 · old fact number 60\n- 2020-01-06 · old fact number 61\n- 2020-01-07 · old fact number 62\n- 2020-01-08 · old fact number 63\n- 2020-01-09 · old fact number 64\n- 2020-01-10 · old fact number 65\n- 2020-01-11 · old fact number 66\n- 2020-01-12 · old fact number 67\n- 2020-01-13 · old fact number 68\n- 2020-01-14 · old fact number 69\n- 2020-01-15 · old fact number 70\n- 2020-01-16 · old fact number 71\n- 2020-01-17 · old fact number 72\n- 2020-01-18 · old fact number 73\n- 2020-01-19 · old fact number 74\n- 2020-01-20 · old fact number 75\n- 2020-01-21 · old fact number 76\n- 2020-01-22 · old fact number 77\n- 2020-01-23 · old fact number 78\n- 2020-01-24 · old fact number 79\n- 2020-01-25 · old fact number 80\n- 2020-01-26 · old fact number 81\n- 2020-01-27 · old fact number 82\n- 2020-01-28 · old fact number 83\n- 2020-01-02 · old fact number 85\n- 2020-01-03 · old fact number 86\n- 2020-01-04 · old fact number 87\n- 2020-01-05 · old fact number 88\n- 2020-01-06 · old fact number 89\n- 2020-01-07 · old fact number 90\n- 2020-01-08 · old fact number 91\n- 2020-01-09 · old fact number 92\n- 2020-01-10 · old fact number 93\n- 2020-01-11 · old fact number 94\n- 2020-01-12 · old fact number 95\n- 2020-01-13 · old fact number 96\n- 2020-01-14 · old fact number 97\n- 2020-01-15 · old fact number 98\n- 2020-01-16 · old fact number 99\n- 2020-01-17 · old fact number 100\n- 2020-01-18 · old fact number 101\n- 2020-01-19 · old fact number 102\n- 2020-01-20 · old fact number 103\n- 2020-01-21 · old fact number 104\n- 2020-01-22 · old fact number 105\n- 2020-01-23 · old fact number 106\n- 2020-01-24 · old fact number 107\n- 2020-01-25 · old fact number 108\n- 2020-01-26 · old fact number 109\n- 2020-01-27 · old fact number 110\n- 2020-01-28 · old fact number 111\n- 2020-01-02 · old fact number 113\n- 2020-01-03 · old fact number 114\n- 2020-01-04 · old fact number 115\n- 2020-01-05 · old fact number 116\n- 2020-01-06 · old fact number 117\n- 2020-01-07 · old fact number 118\n- 2020-01-08 · old fact number 119\n- 2020-01-09 · old fact number 120\n- 2020-01-10 · old fact number 121\n- 2020-01-11 · old fact number 122\n- 2020-01-12 · old fact number 123\n- 2020-01-13 · old fact number 124\n- 2020-01-14 · old fact number 125\n- 2020-01-15 · old fact number 126\n- 2020-01-16 · old fact number 127\n- 2020-01-17 · old fact number 128\n- 2020-01-18 · old fact number 129\n- 2020-01-19 · old fact number 130\n- 2020-01-20 · old fact number 131\n- 2020-01-21 · old fact number 132\n- 2020-01-22 · old fact number 133\n- 2020-01-23 · old fact number 134\n- 2020-01-24 · old fact number 135\n- 2020-01-25 · old fact number 136\n- 2020-01-26 · old fact number 137\n- 2020-01-27 · old fact number 138\n- 2020-01-28 · old fact number 139\n- 2020-01-02 · old fact number 141\n- 2020-01-03 · old fact number 142\n- 2020-01-04 · old fact number 143\n- 2020-01-05 · old fact number 144\n- 2020-01-06 · old fact number 145\n- 2020-01-07 · old fact number 146\n- 2020-01-08 · old fact number 147\n- 2020-01-09 · old fact number 148\n- 2020-01-10 · old fact number 149\n- 2020-01-11 · old fact number 150\n- 2020-01-12 · old fact number 151\n- 2020-01-13 · old fact number 152\n- 2020-01-14 · old fact number 153\n- 2020-01-15 · old fact number 154\n- 2020-01-16 · old fact number 155\n- 2020-01-17 · old fact number 156\n- 2020-01-18 · old fact number 157\n- 2020-01-19 · old fact number 158\n- 2020-01-20 · old fact number 159\n- 2020-01-21 · old fact number 160\n- 2020-01-22 · old fact number 161\n- 2020-01-23 · old fact number 162\n- 2020-01-24 · old fact number 163\n- 2020-01-25 · old fact number 164\n- 2020-01-26 · old fact number 165\n- 2020-01-27 · old fact number 166\n- 2020-01-28 · old fact number 167\n- 2020-01-02 · old fact number 169\n- 2020-01-03 · old fact number 170\n- 2020-01-04 · old fact number 171\n- 2020-01-05 · old fact number 172\n- 2020-01-06 · old fact number 173\n- 2020-01-07 · old fact number 174\n- 2020-01-08 · old fact number 175\n- 2020-01-09 · old fact number 176\n- 2020-01-10 · old fact number 177\n- 2020-01-11 · old fact number 178\n- 2020-01-12 · old fact number 179\n- 2020-01-13 · old fact number 180\n- 2020-01-14 · old fact number 181\n- 2020-01-15 · old fact number 182\n- 2020-01-16 · old fact number 183\n- 2020-01-17 · old fact number 184\n- 2020-01-18 · old fact number 185\n- 2020-01-19 · old fact number 186\n- 2020-01-20 · old fact number 187\n- 2020-01-21 · old fact number 188\n- 2020-01-22 · old fact number 189\n- 2020-01-23 · old fact number 190\n- 2020-01-24 · old fact number 191\n- 2020-01-25 · old fact number 192\n- 2020-01-26 · old fact number 193\n- 2020-01-27 · old fact number 194\n- 2020-01-28 · old fact number 195\n- 2020-01-02 · old fact number 197\n- 2020-01-03 · old fact number 198\n- 2020-01-04 · old fact number 199\n- 2020-01-05 · old fact number 200\n- 2020-01-06 · old fact number 201\n- 2020-01-07 · old fact number 202\n- 2020-01-08 · old fact number 203\n- 2020-01-09 · old fact number 204\n- 2026-12-24 · from a test · newest fact, edited · updated 2026-12-24\n- 2026-12-24 · from a test · fact number 0, corrected\n",
+    "archive": "- 2020-01-01 · ~~old fact number 0~~ · superseded 2026-12-24\n- 2020-01-02 · old fact number 1 · moved 2026-12-24\n- 2020-01-01 · old fact number 28 · moved 2026-12-24\n- 2020-01-01 · old fact number 56 · moved 2026-12-24\n- 2020-01-01 · old fact number 84 · moved 2026-12-24\n- 2020-01-01 · old fact number 112 · moved 2026-12-24\n- 2020-01-01 · old fact number 140 · moved 2026-12-24\n- 2020-01-01 · old fact number 168 · moved 2026-12-24\n- 2020-01-01 · old fact number 196 · moved 2026-12-24\n- 2020-01-02 · old fact number 29 · moved 2026-12-24\n",
+    "thread": "- 2026-12-24 · from a test · client is Acme Ltd · updated 2026-12-24\n",
+    "people": null
+   }
+  },
+  {
+   "label": "everywhere",
+   "step": [
+    "t-side",
+    {
+     "action": "append",
+     "text": "the person likes short answers",
+     "scope": "everywhere"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "truncated": false,
+    "entry": "- 2026-12-24 · from a test · the person likes short answers",
+    "moved": [
+     "- 2020-01-02 · old fact number 57"
+    ],
+    "undated": [
+     "Hand-written line without a date"
+    ]
+   },
+   "files": {
+    "index": "# Memory\nHand-written line without a date\n- 2026-01-01 · from setup · allergic to peanuts\n- 2020-01-03 · old fact number 2\n- 2020-01-04 · old fact number 3\n- 2020-01-05 · old fact number 4\n- 2020-01-06 · old fact number 5\n- 2020-01-07 · old fact number 6\n- 2020-01-08 · old fact number 7\n- 2020-01-09 · old fact number 8\n- 2020-01-10 · old fact number 9\n- 2020-01-11 · old fact number 10\n- 2020-01-12 · old fact number 11\n- 2020-01-13 · old fact number 12\n- 2020-01-14 · old fact number 13\n- 2020-01-15 · old fact number 14\n- 2020-01-16 · old fact number 15\n- 2020-01-17 · old fact number 16\n- 2020-01-18 · old fact number 17\n- 2020-01-19 · old fact number 18\n- 2020-01-20 · old fact number 19\n- 2020-01-21 · old fact number 20\n- 2020-01-22 · old fact number 21\n- 2020-01-23 · old fact number 22\n- 2020-01-24 · old fact number 23\n- 2020-01-25 · old fact number 24\n- 2020-01-26 · old fact number 25\n- 2020-01-27 · old fact number 26\n- 2020-01-28 · old fact number 27\n- 2020-01-03 · old fact number 30\n- 2020-01-04 · old fact number 31\n- 2020-01-05 · old fact number 32\n- 2020-01-06 · old fact number 33\n- 2020-01-07 · old fact number 34\n- 2020-01-08 · old fact number 35\n- 2020-01-09 · old fact number 36\n- 2020-01-10 · old fact number 37\n- 2020-01-11 · old fact number 38\n- 2020-01-12 · old fact number 39\n- 2020-01-13 · old fact number 40\n- 2020-01-14 · old fact number 41\n- 2020-01-15 · old fact number 42\n- 2020-01-16 · old fact number 43\n- 2020-01-17 · old fact number 44\n- 2020-01-18 · old fact number 45\n- 2020-01-19 · old fact number 46\n- 2020-01-20 · old fact number 47\n- 2020-01-21 · old fact number 48\n- 2020-01-22 · old fact number 49\n- 2020-01-23 · old fact number 50\n- 2020-01-24 · old fact number 51\n- 2020-01-25 · old fact number 52\n- 2020-01-26 · old fact number 53\n- 2020-01-27 · old fact number 54\n- 2020-01-28 · old fact number 55\n- 2020-01-03 · old fact number 58\n- 2020-01-04 · old fact number 59\n- 2020-01-05 · old fact number 60\n- 2020-01-06 · old fact number 61\n- 2020-01-07 · old fact number 62\n- 2020-01-08 · old fact number 63\n- 2020-01-09 · old fact number 64\n- 2020-01-10 · old fact number 65\n- 2020-01-11 · old fact number 66\n- 2020-01-12 · old fact number 67\n- 2020-01-13 · old fact number 68\n- 2020-01-14 · old fact number 69\n- 2020-01-15 · old fact number 70\n- 2020-01-16 · old fact number 71\n- 2020-01-17 · old fact number 72\n- 2020-01-18 · old fact number 73\n- 2020-01-19 · old fact number 74\n- 2020-01-20 · old fact number 75\n- 2020-01-21 · old fact number 76\n- 2020-01-22 · old fact number 77\n- 2020-01-23 · old fact number 78\n- 2020-01-24 · old fact number 79\n- 2020-01-25 · old fact number 80\n- 2020-01-26 · old fact number 81\n- 2020-01-27 · old fact number 82\n- 2020-01-28 · old fact number 83\n- 2020-01-02 · old fact number 85\n- 2020-01-03 · old fact number 86\n- 2020-01-04 · old fact number 87\n- 2020-01-05 · old fact number 88\n- 2020-01-06 · old fact number 89\n- 2020-01-07 · old fact number 90\n- 2020-01-08 · old fact number 91\n- 2020-01-09 · old fact number 92\n- 2020-01-10 · old fact number 93\n- 2020-01-11 · old fact number 94\n- 2020-01-12 · old fact number 95\n- 2020-01-13 · old fact number 96\n- 2020-01-14 · old fact number 97\n- 2020-01-15 · old fact number 98\n- 2020-01-16 · old fact number 99\n- 2020-01-17 · old fact number 100\n- 2020-01-18 · old fact number 101\n- 2020-01-19 · old fact number 102\n- 2020-01-20 · old fact number 103\n- 2020-01-21 · old fact number 104\n- 2020-01-22 · old fact number 105\n- 2020-01-23 · old fact number 106\n- 2020-01-24 · old fact number 107\n- 2020-01-25 · old fact number 108\n- 2020-01-26 · old fact number 109\n- 2020-01-27 · old fact number 110\n- 2020-01-28 · old fact number 111\n- 2020-01-02 · old fact number 113\n- 2020-01-03 · old fact number 114\n- 2020-01-04 · old fact number 115\n- 2020-01-05 · old fact number 116\n- 2020-01-06 · old fact number 117\n- 2020-01-07 · old fact number 118\n- 2020-01-08 · old fact number 119\n- 2020-01-09 · old fact number 120\n- 2020-01-10 · old fact number 121\n- 2020-01-11 · old fact number 122\n- 2020-01-12 · old fact number 123\n- 2020-01-13 · old fact number 124\n- 2020-01-14 · old fact number 125\n- 2020-01-15 · old fact number 126\n- 2020-01-16 · old fact number 127\n- 2020-01-17 · old fact number 128\n- 2020-01-18 · old fact number 129\n- 2020-01-19 · old fact number 130\n- 2020-01-20 · old fact number 131\n- 2020-01-21 · old fact number 132\n- 2020-01-22 · old fact number 133\n- 2020-01-23 · old fact number 134\n- 2020-01-24 · old fact number 135\n- 2020-01-25 · old fact number 136\n- 2020-01-26 · old fact number 137\n- 2020-01-27 · old fact number 138\n- 2020-01-28 · old fact number 139\n- 2020-01-02 · old fact number 141\n- 2020-01-03 · old fact number 142\n- 2020-01-04 · old fact number 143\n- 2020-01-05 · old fact number 144\n- 2020-01-06 · old fact number 145\n- 2020-01-07 · old fact number 146\n- 2020-01-08 · old fact number 147\n- 2020-01-09 · old fact number 148\n- 2020-01-10 · old fact number 149\n- 2020-01-11 · old fact number 150\n- 2020-01-12 · old fact number 151\n- 2020-01-13 · old fact number 152\n- 2020-01-14 · old fact number 153\n- 2020-01-15 · old fact number 154\n- 2020-01-16 · old fact number 155\n- 2020-01-17 · old fact number 156\n- 2020-01-18 · old fact number 157\n- 2020-01-19 · old fact number 158\n- 2020-01-20 · old fact number 159\n- 2020-01-21 · old fact number 160\n- 2020-01-22 · old fact number 161\n- 2020-01-23 · old fact number 162\n- 2020-01-24 · old fact number 163\n- 2020-01-25 · old fact number 164\n- 2020-01-26 · old fact number 165\n- 2020-01-27 · old fact number 166\n- 2020-01-28 · old fact number 167\n- 2020-01-02 · old fact number 169\n- 2020-01-03 · old fact number 170\n- 2020-01-04 · old fact number 171\n- 2020-01-05 · old fact number 172\n- 2020-01-06 · old fact number 173\n- 2020-01-07 · old fact number 174\n- 2020-01-08 · old fact number 175\n- 2020-01-09 · old fact number 176\n- 2020-01-10 · old fact number 177\n- 2020-01-11 · old fact number 178\n- 2020-01-12 · old fact number 179\n- 2020-01-13 · old fact number 180\n- 2020-01-14 · old fact number 181\n- 2020-01-15 · old fact number 182\n- 2020-01-16 · old fact number 183\n- 2020-01-17 · old fact number 184\n- 2020-01-18 · old fact number 185\n- 2020-01-19 · old fact number 186\n- 2020-01-20 · old fact number 187\n- 2020-01-21 · old fact number 188\n- 2020-01-22 · old fact number 189\n- 2020-01-23 · old fact number 190\n- 2020-01-24 · old fact number 191\n- 2020-01-25 · old fact number 192\n- 2020-01-26 · old fact number 193\n- 2020-01-27 · old fact number 194\n- 2020-01-28 · old fact number 195\n- 2020-01-02 · old fact number 197\n- 2020-01-03 · old fact number 198\n- 2020-01-04 · old fact number 199\n- 2020-01-05 · old fact number 200\n- 2020-01-06 · old fact number 201\n- 2020-01-07 · old fact number 202\n- 2020-01-08 · old fact number 203\n- 2020-01-09 · old fact number 204\n- 2026-12-24 · from a test · newest fact, edited · updated 2026-12-24\n- 2026-12-24 · from a test · fact number 0, corrected\n- 2026-12-24 · from a test · the person likes short answers\n",
+    "archive": "- 2020-01-01 · ~~old fact number 0~~ · superseded 2026-12-24\n- 2020-01-02 · old fact number 1 · moved 2026-12-24\n- 2020-01-01 · old fact number 28 · moved 2026-12-24\n- 2020-01-01 · old fact number 56 · moved 2026-12-24\n- 2020-01-01 · old fact number 84 · moved 2026-12-24\n- 2020-01-01 · old fact number 112 · moved 2026-12-24\n- 2020-01-01 · old fact number 140 · moved 2026-12-24\n- 2020-01-01 · old fact number 168 · moved 2026-12-24\n- 2020-01-01 · old fact number 196 · moved 2026-12-24\n- 2020-01-02 · old fact number 29 · moved 2026-12-24\n- 2020-01-02 · old fact number 57 · moved 2026-12-24\n",
+    "thread": "- 2026-12-24 · from a test · client is Acme Ltd · updated 2026-12-24\n",
+    "people": null
+   }
+  },
+  {
+   "label": "scope thread, missing passage",
+   "step": [
+    "t-side",
+    {
+     "action": "replace",
+     "oldText": "not here",
+     "text": "x",
+     "scope": "thread"
+    }
+   ],
+   "status": 409,
+   "answer": {
+    "ok": false,
+    "code": "conflict",
+    "error": "old_text must match exactly once in this conversation's notes. Re-read them and retry with a current, unique passage."
+   },
+   "files": {
+    "index": "# Memory\nHand-written line without a date\n- 2026-01-01 · from setup · allergic to peanuts\n- 2020-01-03 · old fact number 2\n- 2020-01-04 · old fact number 3\n- 2020-01-05 · old fact number 4\n- 2020-01-06 · old fact number 5\n- 2020-01-07 · old fact number 6\n- 2020-01-08 · old fact number 7\n- 2020-01-09 · old fact number 8\n- 2020-01-10 · old fact number 9\n- 2020-01-11 · old fact number 10\n- 2020-01-12 · old fact number 11\n- 2020-01-13 · old fact number 12\n- 2020-01-14 · old fact number 13\n- 2020-01-15 · old fact number 14\n- 2020-01-16 · old fact number 15\n- 2020-01-17 · old fact number 16\n- 2020-01-18 · old fact number 17\n- 2020-01-19 · old fact number 18\n- 2020-01-20 · old fact number 19\n- 2020-01-21 · old fact number 20\n- 2020-01-22 · old fact number 21\n- 2020-01-23 · old fact number 22\n- 2020-01-24 · old fact number 23\n- 2020-01-25 · old fact number 24\n- 2020-01-26 · old fact number 25\n- 2020-01-27 · old fact number 26\n- 2020-01-28 · old fact number 27\n- 2020-01-03 · old fact number 30\n- 2020-01-04 · old fact number 31\n- 2020-01-05 · old fact number 32\n- 2020-01-06 · old fact number 33\n- 2020-01-07 · old fact number 34\n- 2020-01-08 · old fact number 35\n- 2020-01-09 · old fact number 36\n- 2020-01-10 · old fact number 37\n- 2020-01-11 · old fact number 38\n- 2020-01-12 · old fact number 39\n- 2020-01-13 · old fact number 40\n- 2020-01-14 · old fact number 41\n- 2020-01-15 · old fact number 42\n- 2020-01-16 · old fact number 43\n- 2020-01-17 · old fact number 44\n- 2020-01-18 · old fact number 45\n- 2020-01-19 · old fact number 46\n- 2020-01-20 · old fact number 47\n- 2020-01-21 · old fact number 48\n- 2020-01-22 · old fact number 49\n- 2020-01-23 · old fact number 50\n- 2020-01-24 · old fact number 51\n- 2020-01-25 · old fact number 52\n- 2020-01-26 · old fact number 53\n- 2020-01-27 · old fact number 54\n- 2020-01-28 · old fact number 55\n- 2020-01-03 · old fact number 58\n- 2020-01-04 · old fact number 59\n- 2020-01-05 · old fact number 60\n- 2020-01-06 · old fact number 61\n- 2020-01-07 · old fact number 62\n- 2020-01-08 · old fact number 63\n- 2020-01-09 · old fact number 64\n- 2020-01-10 · old fact number 65\n- 2020-01-11 · old fact number 66\n- 2020-01-12 · old fact number 67\n- 2020-01-13 · old fact number 68\n- 2020-01-14 · old fact number 69\n- 2020-01-15 · old fact number 70\n- 2020-01-16 · old fact number 71\n- 2020-01-17 · old fact number 72\n- 2020-01-18 · old fact number 73\n- 2020-01-19 · old fact number 74\n- 2020-01-20 · old fact number 75\n- 2020-01-21 · old fact number 76\n- 2020-01-22 · old fact number 77\n- 2020-01-23 · old fact number 78\n- 2020-01-24 · old fact number 79\n- 2020-01-25 · old fact number 80\n- 2020-01-26 · old fact number 81\n- 2020-01-27 · old fact number 82\n- 2020-01-28 · old fact number 83\n- 2020-01-02 · old fact number 85\n- 2020-01-03 · old fact number 86\n- 2020-01-04 · old fact number 87\n- 2020-01-05 · old fact number 88\n- 2020-01-06 · old fact number 89\n- 2020-01-07 · old fact number 90\n- 2020-01-08 · old fact number 91\n- 2020-01-09 · old fact number 92\n- 2020-01-10 · old fact number 93\n- 2020-01-11 · old fact number 94\n- 2020-01-12 · old fact number 95\n- 2020-01-13 · old fact number 96\n- 2020-01-14 · old fact number 97\n- 2020-01-15 · old fact number 98\n- 2020-01-16 · old fact number 99\n- 2020-01-17 · old fact number 100\n- 2020-01-18 · old fact number 101\n- 2020-01-19 · old fact number 102\n- 2020-01-20 · old fact number 103\n- 2020-01-21 · old fact number 104\n- 2020-01-22 · old fact number 105\n- 2020-01-23 · old fact number 106\n- 2020-01-24 · old fact number 107\n- 2020-01-25 · old fact number 108\n- 2020-01-26 · old fact number 109\n- 2020-01-27 · old fact number 110\n- 2020-01-28 · old fact number 111\n- 2020-01-02 · old fact number 113\n- 2020-01-03 · old fact number 114\n- 2020-01-04 · old fact number 115\n- 2020-01-05 · old fact number 116\n- 2020-01-06 · old fact number 117\n- 2020-01-07 · old fact number 118\n- 2020-01-08 · old fact number 119\n- 2020-01-09 · old fact number 120\n- 2020-01-10 · old fact number 121\n- 2020-01-11 · old fact number 122\n- 2020-01-12 · old fact number 123\n- 2020-01-13 · old fact number 124\n- 2020-01-14 · old fact number 125\n- 2020-01-15 · old fact number 126\n- 2020-01-16 · old fact number 127\n- 2020-01-17 · old fact number 128\n- 2020-01-18 · old fact number 129\n- 2020-01-19 · old fact number 130\n- 2020-01-20 · old fact number 131\n- 2020-01-21 · old fact number 132\n- 2020-01-22 · old fact number 133\n- 2020-01-23 · old fact number 134\n- 2020-01-24 · old fact number 135\n- 2020-01-25 · old fact number 136\n- 2020-01-26 · old fact number 137\n- 2020-01-27 · old fact number 138\n- 2020-01-28 · old fact number 139\n- 2020-01-02 · old fact number 141\n- 2020-01-03 · old fact number 142\n- 2020-01-04 · old fact number 143\n- 2020-01-05 · old fact number 144\n- 2020-01-06 · old fact number 145\n- 2020-01-07 · old fact number 146\n- 2020-01-08 · old fact number 147\n- 2020-01-09 · old fact number 148\n- 2020-01-10 · old fact number 149\n- 2020-01-11 · old fact number 150\n- 2020-01-12 · old fact number 151\n- 2020-01-13 · old fact number 152\n- 2020-01-14 · old fact number 153\n- 2020-01-15 · old fact number 154\n- 2020-01-16 · old fact number 155\n- 2020-01-17 · old fact number 156\n- 2020-01-18 · old fact number 157\n- 2020-01-19 · old fact number 158\n- 2020-01-20 · old fact number 159\n- 2020-01-21 · old fact number 160\n- 2020-01-22 · old fact number 161\n- 2020-01-23 · old fact number 162\n- 2020-01-24 · old fact number 163\n- 2020-01-25 · old fact number 164\n- 2020-01-26 · old fact number 165\n- 2020-01-27 · old fact number 166\n- 2020-01-28 · old fact number 167\n- 2020-01-02 · old fact number 169\n- 2020-01-03 · old fact number 170\n- 2020-01-04 · old fact number 171\n- 2020-01-05 · old fact number 172\n- 2020-01-06 · old fact number 173\n- 2020-01-07 · old fact number 174\n- 2020-01-08 · old fact number 175\n- 2020-01-09 · old fact number 176\n- 2020-01-10 · old fact number 177\n- 2020-01-11 · old fact number 178\n- 2020-01-12 · old fact number 179\n- 2020-01-13 · old fact number 180\n- 2020-01-14 · old fact number 181\n- 2020-01-15 · old fact number 182\n- 2020-01-16 · old fact number 183\n- 2020-01-17 · old fact number 184\n- 2020-01-18 · old fact number 185\n- 2020-01-19 · old fact number 186\n- 2020-01-20 · old fact number 187\n- 2020-01-21 · old fact number 188\n- 2020-01-22 · old fact number 189\n- 2020-01-23 · old fact number 190\n- 2020-01-24 · old fact number 191\n- 2020-01-25 · old fact number 192\n- 2020-01-26 · old fact number 193\n- 2020-01-27 · old fact number 194\n- 2020-01-28 · old fact number 195\n- 2020-01-02 · old fact number 197\n- 2020-01-03 · old fact number 198\n- 2020-01-04 · old fact number 199\n- 2020-01-05 · old fact number 200\n- 2020-01-06 · old fact number 201\n- 2020-01-07 · old fact number 202\n- 2020-01-08 · old fact number 203\n- 2020-01-09 · old fact number 204\n- 2026-12-24 · from a test · newest fact, edited · updated 2026-12-24\n- 2026-12-24 · from a test · fact number 0, corrected\n- 2026-12-24 · from a test · the person likes short answers\n",
+    "archive": "- 2020-01-01 · ~~old fact number 0~~ · superseded 2026-12-24\n- 2020-01-02 · old fact number 1 · moved 2026-12-24\n- 2020-01-01 · old fact number 28 · moved 2026-12-24\n- 2020-01-01 · old fact number 56 · moved 2026-12-24\n- 2020-01-01 · old fact number 84 · moved 2026-12-24\n- 2020-01-01 · old fact number 112 · moved 2026-12-24\n- 2020-01-01 · old fact number 140 · moved 2026-12-24\n- 2020-01-01 · old fact number 168 · moved 2026-12-24\n- 2020-01-01 · old fact number 196 · moved 2026-12-24\n- 2020-01-02 · old fact number 29 · moved 2026-12-24\n- 2020-01-02 · old fact number 57 · moved 2026-12-24\n",
+    "thread": "- 2026-12-24 · from a test · client is Acme Ltd · updated 2026-12-24\n",
+    "people": null
+   }
+  },
+  {
+   "label": "a topic note",
+   "step": [
+    "RAW",
+    "memory/people.md",
+    "# People\n\n- Acme's contact is Dee\n- unrelated\n"
+   ]
+  },
+  {
+   "label": "forget",
+   "step": [
+    "t-side",
+    {
+     "action": "forget",
+     "oldText": "Acme"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "forgotten": [
+     "client is Acme Ltd",
+     "Acme's contact is Dee"
+    ],
+    "aboutMe": []
+   },
+   "files": {
+    "index": "# Memory\nHand-written line without a date\n- 2026-01-01 · from setup · allergic to peanuts\n- 2020-01-03 · old fact number 2\n- 2020-01-04 · old fact number 3\n- 2020-01-05 · old fact number 4\n- 2020-01-06 · old fact number 5\n- 2020-01-07 · old fact number 6\n- 2020-01-08 · old fact number 7\n- 2020-01-09 · old fact number 8\n- 2020-01-10 · old fact number 9\n- 2020-01-11 · old fact number 10\n- 2020-01-12 · old fact number 11\n- 2020-01-13 · old fact number 12\n- 2020-01-14 · old fact number 13\n- 2020-01-15 · old fact number 14\n- 2020-01-16 · old fact number 15\n- 2020-01-17 · old fact number 16\n- 2020-01-18 · old fact number 17\n- 2020-01-19 · old fact number 18\n- 2020-01-20 · old fact number 19\n- 2020-01-21 · old fact number 20\n- 2020-01-22 · old fact number 21\n- 2020-01-23 · old fact number 22\n- 2020-01-24 · old fact number 23\n- 2020-01-25 · old fact number 24\n- 2020-01-26 · old fact number 25\n- 2020-01-27 · old fact number 26\n- 2020-01-28 · old fact number 27\n- 2020-01-03 · old fact number 30\n- 2020-01-04 · old fact number 31\n- 2020-01-05 · old fact number 32\n- 2020-01-06 · old fact number 33\n- 2020-01-07 · old fact number 34\n- 2020-01-08 · old fact number 35\n- 2020-01-09 · old fact number 36\n- 2020-01-10 · old fact number 37\n- 2020-01-11 · old fact number 38\n- 2020-01-12 · old fact number 39\n- 2020-01-13 · old fact number 40\n- 2020-01-14 · old fact number 41\n- 2020-01-15 · old fact number 42\n- 2020-01-16 · old fact number 43\n- 2020-01-17 · old fact number 44\n- 2020-01-18 · old fact number 45\n- 2020-01-19 · old fact number 46\n- 2020-01-20 · old fact number 47\n- 2020-01-21 · old fact number 48\n- 2020-01-22 · old fact number 49\n- 2020-01-23 · old fact number 50\n- 2020-01-24 · old fact number 51\n- 2020-01-25 · old fact number 52\n- 2020-01-26 · old fact number 53\n- 2020-01-27 · old fact number 54\n- 2020-01-28 · old fact number 55\n- 2020-01-03 · old fact number 58\n- 2020-01-04 · old fact number 59\n- 2020-01-05 · old fact number 60\n- 2020-01-06 · old fact number 61\n- 2020-01-07 · old fact number 62\n- 2020-01-08 · old fact number 63\n- 2020-01-09 · old fact number 64\n- 2020-01-10 · old fact number 65\n- 2020-01-11 · old fact number 66\n- 2020-01-12 · old fact number 67\n- 2020-01-13 · old fact number 68\n- 2020-01-14 · old fact number 69\n- 2020-01-15 · old fact number 70\n- 2020-01-16 · old fact number 71\n- 2020-01-17 · old fact number 72\n- 2020-01-18 · old fact number 73\n- 2020-01-19 · old fact number 74\n- 2020-01-20 · old fact number 75\n- 2020-01-21 · old fact number 76\n- 2020-01-22 · old fact number 77\n- 2020-01-23 · old fact number 78\n- 2020-01-24 · old fact number 79\n- 2020-01-25 · old fact number 80\n- 2020-01-26 · old fact number 81\n- 2020-01-27 · old fact number 82\n- 2020-01-28 · old fact number 83\n- 2020-01-02 · old fact number 85\n- 2020-01-03 · old fact number 86\n- 2020-01-04 · old fact number 87\n- 2020-01-05 · old fact number 88\n- 2020-01-06 · old fact number 89\n- 2020-01-07 · old fact number 90\n- 2020-01-08 · old fact number 91\n- 2020-01-09 · old fact number 92\n- 2020-01-10 · old fact number 93\n- 2020-01-11 · old fact number 94\n- 2020-01-12 · old fact number 95\n- 2020-01-13 · old fact number 96\n- 2020-01-14 · old fact number 97\n- 2020-01-15 · old fact number 98\n- 2020-01-16 · old fact number 99\n- 2020-01-17 · old fact number 100\n- 2020-01-18 · old fact number 101\n- 2020-01-19 · old fact number 102\n- 2020-01-20 · old fact number 103\n- 2020-01-21 · old fact number 104\n- 2020-01-22 · old fact number 105\n- 2020-01-23 · old fact number 106\n- 2020-01-24 · old fact number 107\n- 2020-01-25 · old fact number 108\n- 2020-01-26 · old fact number 109\n- 2020-01-27 · old fact number 110\n- 2020-01-28 · old fact number 111\n- 2020-01-02 · old fact number 113\n- 2020-01-03 · old fact number 114\n- 2020-01-04 · old fact number 115\n- 2020-01-05 · old fact number 116\n- 2020-01-06 · old fact number 117\n- 2020-01-07 · old fact number 118\n- 2020-01-08 · old fact number 119\n- 2020-01-09 · old fact number 120\n- 2020-01-10 · old fact number 121\n- 2020-01-11 · old fact number 122\n- 2020-01-12 · old fact number 123\n- 2020-01-13 · old fact number 124\n- 2020-01-14 · old fact number 125\n- 2020-01-15 · old fact number 126\n- 2020-01-16 · old fact number 127\n- 2020-01-17 · old fact number 128\n- 2020-01-18 · old fact number 129\n- 2020-01-19 · old fact number 130\n- 2020-01-20 · old fact number 131\n- 2020-01-21 · old fact number 132\n- 2020-01-22 · old fact number 133\n- 2020-01-23 · old fact number 134\n- 2020-01-24 · old fact number 135\n- 2020-01-25 · old fact number 136\n- 2020-01-26 · old fact number 137\n- 2020-01-27 · old fact number 138\n- 2020-01-28 · old fact number 139\n- 2020-01-02 · old fact number 141\n- 2020-01-03 · old fact number 142\n- 2020-01-04 · old fact number 143\n- 2020-01-05 · old fact number 144\n- 2020-01-06 · old fact number 145\n- 2020-01-07 · old fact number 146\n- 2020-01-08 · old fact number 147\n- 2020-01-09 · old fact number 148\n- 2020-01-10 · old fact number 149\n- 2020-01-11 · old fact number 150\n- 2020-01-12 · old fact number 151\n- 2020-01-13 · old fact number 152\n- 2020-01-14 · old fact number 153\n- 2020-01-15 · old fact number 154\n- 2020-01-16 · old fact number 155\n- 2020-01-17 · old fact number 156\n- 2020-01-18 · old fact number 157\n- 2020-01-19 · old fact number 158\n- 2020-01-20 · old fact number 159\n- 2020-01-21 · old fact number 160\n- 2020-01-22 · old fact number 161\n- 2020-01-23 · old fact number 162\n- 2020-01-24 · old fact number 163\n- 2020-01-25 · old fact number 164\n- 2020-01-26 · old fact number 165\n- 2020-01-27 · old fact number 166\n- 2020-01-28 · old fact number 167\n- 2020-01-02 · old fact number 169\n- 2020-01-03 · old fact number 170\n- 2020-01-04 · old fact number 171\n- 2020-01-05 · old fact number 172\n- 2020-01-06 · old fact number 173\n- 2020-01-07 · old fact number 174\n- 2020-01-08 · old fact number 175\n- 2020-01-09 · old fact number 176\n- 2020-01-10 · old fact number 177\n- 2020-01-11 · old fact number 178\n- 2020-01-12 · old fact number 179\n- 2020-01-13 · old fact number 180\n- 2020-01-14 · old fact number 181\n- 2020-01-15 · old fact number 182\n- 2020-01-16 · old fact number 183\n- 2020-01-17 · old fact number 184\n- 2020-01-18 · old fact number 185\n- 2020-01-19 · old fact number 186\n- 2020-01-20 · old fact number 187\n- 2020-01-21 · old fact number 188\n- 2020-01-22 · old fact number 189\n- 2020-01-23 · old fact number 190\n- 2020-01-24 · old fact number 191\n- 2020-01-25 · old fact number 192\n- 2020-01-26 · old fact number 193\n- 2020-01-27 · old fact number 194\n- 2020-01-28 · old fact number 195\n- 2020-01-02 · old fact number 197\n- 2020-01-03 · old fact number 198\n- 2020-01-04 · old fact number 199\n- 2020-01-05 · old fact number 200\n- 2020-01-06 · old fact number 201\n- 2020-01-07 · old fact number 202\n- 2020-01-08 · old fact number 203\n- 2020-01-09 · old fact number 204\n- 2026-12-24 · from a test · newest fact, edited · updated 2026-12-24\n- 2026-12-24 · from a test · fact number 0, corrected\n- 2026-12-24 · from a test · the person likes short answers\n",
+    "archive": "- 2020-01-01 · ~~old fact number 0~~ · superseded 2026-12-24\n- 2020-01-02 · old fact number 1 · moved 2026-12-24\n- 2020-01-01 · old fact number 28 · moved 2026-12-24\n- 2020-01-01 · old fact number 56 · moved 2026-12-24\n- 2020-01-01 · old fact number 84 · moved 2026-12-24\n- 2020-01-01 · old fact number 112 · moved 2026-12-24\n- 2020-01-01 · old fact number 140 · moved 2026-12-24\n- 2020-01-01 · old fact number 168 · moved 2026-12-24\n- 2020-01-01 · old fact number 196 · moved 2026-12-24\n- 2020-01-02 · old fact number 29 · moved 2026-12-24\n- 2020-01-02 · old fact number 57 · moved 2026-12-24\n",
+    "thread": "",
+    "people": "# People\n\n- unrelated\n"
+   }
+  },
+  {
+   "label": "forget too short",
+   "step": [
+    "t-side",
+    {
+     "action": "forget",
+     "oldText": "ab"
+    }
+   ],
+   "status": 400,
+   "answer": {
+    "ok": false,
+    "code": "invalid",
+    "error": "forget needs old_text: a few words that name what to forget, at least three letters."
+   },
+   "files": {
+    "index": "# Memory\nHand-written line without a date\n- 2026-01-01 · from setup · allergic to peanuts\n- 2020-01-03 · old fact number 2\n- 2020-01-04 · old fact number 3\n- 2020-01-05 · old fact number 4\n- 2020-01-06 · old fact number 5\n- 2020-01-07 · old fact number 6\n- 2020-01-08 · old fact number 7\n- 2020-01-09 · old fact number 8\n- 2020-01-10 · old fact number 9\n- 2020-01-11 · old fact number 10\n- 2020-01-12 · old fact number 11\n- 2020-01-13 · old fact number 12\n- 2020-01-14 · old fact number 13\n- 2020-01-15 · old fact number 14\n- 2020-01-16 · old fact number 15\n- 2020-01-17 · old fact number 16\n- 2020-01-18 · old fact number 17\n- 2020-01-19 · old fact number 18\n- 2020-01-20 · old fact number 19\n- 2020-01-21 · old fact number 20\n- 2020-01-22 · old fact number 21\n- 2020-01-23 · old fact number 22\n- 2020-01-24 · old fact number 23\n- 2020-01-25 · old fact number 24\n- 2020-01-26 · old fact number 25\n- 2020-01-27 · old fact number 26\n- 2020-01-28 · old fact number 27\n- 2020-01-03 · old fact number 30\n- 2020-01-04 · old fact number 31\n- 2020-01-05 · old fact number 32\n- 2020-01-06 · old fact number 33\n- 2020-01-07 · old fact number 34\n- 2020-01-08 · old fact number 35\n- 2020-01-09 · old fact number 36\n- 2020-01-10 · old fact number 37\n- 2020-01-11 · old fact number 38\n- 2020-01-12 · old fact number 39\n- 2020-01-13 · old fact number 40\n- 2020-01-14 · old fact number 41\n- 2020-01-15 · old fact number 42\n- 2020-01-16 · old fact number 43\n- 2020-01-17 · old fact number 44\n- 2020-01-18 · old fact number 45\n- 2020-01-19 · old fact number 46\n- 2020-01-20 · old fact number 47\n- 2020-01-21 · old fact number 48\n- 2020-01-22 · old fact number 49\n- 2020-01-23 · old fact number 50\n- 2020-01-24 · old fact number 51\n- 2020-01-25 · old fact number 52\n- 2020-01-26 · old fact number 53\n- 2020-01-27 · old fact number 54\n- 2020-01-28 · old fact number 55\n- 2020-01-03 · old fact number 58\n- 2020-01-04 · old fact number 59\n- 2020-01-05 · old fact number 60\n- 2020-01-06 · old fact number 61\n- 2020-01-07 · old fact number 62\n- 2020-01-08 · old fact number 63\n- 2020-01-09 · old fact number 64\n- 2020-01-10 · old fact number 65\n- 2020-01-11 · old fact number 66\n- 2020-01-12 · old fact number 67\n- 2020-01-13 · old fact number 68\n- 2020-01-14 · old fact number 69\n- 2020-01-15 · old fact number 70\n- 2020-01-16 · old fact number 71\n- 2020-01-17 · old fact number 72\n- 2020-01-18 · old fact number 73\n- 2020-01-19 · old fact number 74\n- 2020-01-20 · old fact number 75\n- 2020-01-21 · old fact number 76\n- 2020-01-22 · old fact number 77\n- 2020-01-23 · old fact number 78\n- 2020-01-24 · old fact number 79\n- 2020-01-25 · old fact number 80\n- 2020-01-26 · old fact number 81\n- 2020-01-27 · old fact number 82\n- 2020-01-28 · old fact number 83\n- 2020-01-02 · old fact number 85\n- 2020-01-03 · old fact number 86\n- 2020-01-04 · old fact number 87\n- 2020-01-05 · old fact number 88\n- 2020-01-06 · old fact number 89\n- 2020-01-07 · old fact number 90\n- 2020-01-08 · old fact number 91\n- 2020-01-09 · old fact number 92\n- 2020-01-10 · old fact number 93\n- 2020-01-11 · old fact number 94\n- 2020-01-12 · old fact number 95\n- 2020-01-13 · old fact number 96\n- 2020-01-14 · old fact number 97\n- 2020-01-15 · old fact number 98\n- 2020-01-16 · old fact number 99\n- 2020-01-17 · old fact number 100\n- 2020-01-18 · old fact number 101\n- 2020-01-19 · old fact number 102\n- 2020-01-20 · old fact number 103\n- 2020-01-21 · old fact number 104\n- 2020-01-22 · old fact number 105\n- 2020-01-23 · old fact number 106\n- 2020-01-24 · old fact number 107\n- 2020-01-25 · old fact number 108\n- 2020-01-26 · old fact number 109\n- 2020-01-27 · old fact number 110\n- 2020-01-28 · old fact number 111\n- 2020-01-02 · old fact number 113\n- 2020-01-03 · old fact number 114\n- 2020-01-04 · old fact number 115\n- 2020-01-05 · old fact number 116\n- 2020-01-06 · old fact number 117\n- 2020-01-07 · old fact number 118\n- 2020-01-08 · old fact number 119\n- 2020-01-09 · old fact number 120\n- 2020-01-10 · old fact number 121\n- 2020-01-11 · old fact number 122\n- 2020-01-12 · old fact number 123\n- 2020-01-13 · old fact number 124\n- 2020-01-14 · old fact number 125\n- 2020-01-15 · old fact number 126\n- 2020-01-16 · old fact number 127\n- 2020-01-17 · old fact number 128\n- 2020-01-18 · old fact number 129\n- 2020-01-19 · old fact number 130\n- 2020-01-20 · old fact number 131\n- 2020-01-21 · old fact number 132\n- 2020-01-22 · old fact number 133\n- 2020-01-23 · old fact number 134\n- 2020-01-24 · old fact number 135\n- 2020-01-25 · old fact number 136\n- 2020-01-26 · old fact number 137\n- 2020-01-27 · old fact number 138\n- 2020-01-28 · old fact number 139\n- 2020-01-02 · old fact number 141\n- 2020-01-03 · old fact number 142\n- 2020-01-04 · old fact number 143\n- 2020-01-05 · old fact number 144\n- 2020-01-06 · old fact number 145\n- 2020-01-07 · old fact number 146\n- 2020-01-08 · old fact number 147\n- 2020-01-09 · old fact number 148\n- 2020-01-10 · old fact number 149\n- 2020-01-11 · old fact number 150\n- 2020-01-12 · old fact number 151\n- 2020-01-13 · old fact number 152\n- 2020-01-14 · old fact number 153\n- 2020-01-15 · old fact number 154\n- 2020-01-16 · old fact number 155\n- 2020-01-17 · old fact number 156\n- 2020-01-18 · old fact number 157\n- 2020-01-19 · old fact number 158\n- 2020-01-20 · old fact number 159\n- 2020-01-21 · old fact number 160\n- 2020-01-22 · old fact number 161\n- 2020-01-23 · old fact number 162\n- 2020-01-24 · old fact number 163\n- 2020-01-25 · old fact number 164\n- 2020-01-26 · old fact number 165\n- 2020-01-27 · old fact number 166\n- 2020-01-28 · old fact number 167\n- 2020-01-02 · old fact number 169\n- 2020-01-03 · old fact number 170\n- 2020-01-04 · old fact number 171\n- 2020-01-05 · old fact number 172\n- 2020-01-06 · old fact number 173\n- 2020-01-07 · old fact number 174\n- 2020-01-08 · old fact number 175\n- 2020-01-09 · old fact number 176\n- 2020-01-10 · old fact number 177\n- 2020-01-11 · old fact number 178\n- 2020-01-12 · old fact number 179\n- 2020-01-13 · old fact number 180\n- 2020-01-14 · old fact number 181\n- 2020-01-15 · old fact number 182\n- 2020-01-16 · old fact number 183\n- 2020-01-17 · old fact number 184\n- 2020-01-18 · old fact number 185\n- 2020-01-19 · old fact number 186\n- 2020-01-20 · old fact number 187\n- 2020-01-21 · old fact number 188\n- 2020-01-22 · old fact number 189\n- 2020-01-23 · old fact number 190\n- 2020-01-24 · old fact number 191\n- 2020-01-25 · old fact number 192\n- 2020-01-26 · old fact number 193\n- 2020-01-27 · old fact number 194\n- 2020-01-28 · old fact number 195\n- 2020-01-02 · old fact number 197\n- 2020-01-03 · old fact number 198\n- 2020-01-04 · old fact number 199\n- 2020-01-05 · old fact number 200\n- 2020-01-06 · old fact number 201\n- 2020-01-07 · old fact number 202\n- 2020-01-08 · old fact number 203\n- 2020-01-09 · old fact number 204\n- 2026-12-24 · from a test · newest fact, edited · updated 2026-12-24\n- 2026-12-24 · from a test · fact number 0, corrected\n- 2026-12-24 · from a test · the person likes short answers\n",
+    "archive": "- 2020-01-01 · ~~old fact number 0~~ · superseded 2026-12-24\n- 2020-01-02 · old fact number 1 · moved 2026-12-24\n- 2020-01-01 · old fact number 28 · moved 2026-12-24\n- 2020-01-01 · old fact number 56 · moved 2026-12-24\n- 2020-01-01 · old fact number 84 · moved 2026-12-24\n- 2020-01-01 · old fact number 112 · moved 2026-12-24\n- 2020-01-01 · old fact number 140 · moved 2026-12-24\n- 2020-01-01 · old fact number 168 · moved 2026-12-24\n- 2020-01-01 · old fact number 196 · moved 2026-12-24\n- 2020-01-02 · old fact number 29 · moved 2026-12-24\n- 2020-01-02 · old fact number 57 · moved 2026-12-24\n",
+    "thread": "",
+    "people": "# People\n\n- unrelated\n"
+   }
+  },
+  {
+   "label": "forgotten before",
+   "step": [
+    "RAW",
+    "../../profile-learned.json",
+    "{\n  \"learned\": [],\n  \"removed\": [\n    \"likes green tea\"\n  ],\n  \"forgotten\": [\n    \"green tea\",\n    \"sailing\"\n  ]\n}\n"
+   ]
+  },
+  {
+   "label": "said again",
+   "step": [
+    "t-main",
+    {
+     "action": "append",
+     "text": "likes green tea"
+    }
+   ],
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "truncated": false,
+    "entry": "- 2026-12-24 · from a test · likes green tea",
+    "moved": [
+     "- 2020-01-02 · old fact number 85"
+    ],
+    "undated": [
+     "Hand-written line without a date"
+    ]
+   },
+   "files": {
+    "index": "# Memory\nHand-written line without a date\n- 2026-01-01 · from setup · allergic to peanuts\n- 2020-01-03 · old fact number 2\n- 2020-01-04 · old fact number 3\n- 2020-01-05 · old fact number 4\n- 2020-01-06 · old fact number 5\n- 2020-01-07 · old fact number 6\n- 2020-01-08 · old fact number 7\n- 2020-01-09 · old fact number 8\n- 2020-01-10 · old fact number 9\n- 2020-01-11 · old fact number 10\n- 2020-01-12 · old fact number 11\n- 2020-01-13 · old fact number 12\n- 2020-01-14 · old fact number 13\n- 2020-01-15 · old fact number 14\n- 2020-01-16 · old fact number 15\n- 2020-01-17 · old fact number 16\n- 2020-01-18 · old fact number 17\n- 2020-01-19 · old fact number 18\n- 2020-01-20 · old fact number 19\n- 2020-01-21 · old fact number 20\n- 2020-01-22 · old fact number 21\n- 2020-01-23 · old fact number 22\n- 2020-01-24 · old fact number 23\n- 2020-01-25 · old fact number 24\n- 2020-01-26 · old fact number 25\n- 2020-01-27 · old fact number 26\n- 2020-01-28 · old fact number 27\n- 2020-01-03 · old fact number 30\n- 2020-01-04 · old fact number 31\n- 2020-01-05 · old fact number 32\n- 2020-01-06 · old fact number 33\n- 2020-01-07 · old fact number 34\n- 2020-01-08 · old fact number 35\n- 2020-01-09 · old fact number 36\n- 2020-01-10 · old fact number 37\n- 2020-01-11 · old fact number 38\n- 2020-01-12 · old fact number 39\n- 2020-01-13 · old fact number 40\n- 2020-01-14 · old fact number 41\n- 2020-01-15 · old fact number 42\n- 2020-01-16 · old fact number 43\n- 2020-01-17 · old fact number 44\n- 2020-01-18 · old fact number 45\n- 2020-01-19 · old fact number 46\n- 2020-01-20 · old fact number 47\n- 2020-01-21 · old fact number 48\n- 2020-01-22 · old fact number 49\n- 2020-01-23 · old fact number 50\n- 2020-01-24 · old fact number 51\n- 2020-01-25 · old fact number 52\n- 2020-01-26 · old fact number 53\n- 2020-01-27 · old fact number 54\n- 2020-01-28 · old fact number 55\n- 2020-01-03 · old fact number 58\n- 2020-01-04 · old fact number 59\n- 2020-01-05 · old fact number 60\n- 2020-01-06 · old fact number 61\n- 2020-01-07 · old fact number 62\n- 2020-01-08 · old fact number 63\n- 2020-01-09 · old fact number 64\n- 2020-01-10 · old fact number 65\n- 2020-01-11 · old fact number 66\n- 2020-01-12 · old fact number 67\n- 2020-01-13 · old fact number 68\n- 2020-01-14 · old fact number 69\n- 2020-01-15 · old fact number 70\n- 2020-01-16 · old fact number 71\n- 2020-01-17 · old fact number 72\n- 2020-01-18 · old fact number 73\n- 2020-01-19 · old fact number 74\n- 2020-01-20 · old fact number 75\n- 2020-01-21 · old fact number 76\n- 2020-01-22 · old fact number 77\n- 2020-01-23 · old fact number 78\n- 2020-01-24 · old fact number 79\n- 2020-01-25 · old fact number 80\n- 2020-01-26 · old fact number 81\n- 2020-01-27 · old fact number 82\n- 2020-01-28 · old fact number 83\n- 2020-01-03 · old fact number 86\n- 2020-01-04 · old fact number 87\n- 2020-01-05 · old fact number 88\n- 2020-01-06 · old fact number 89\n- 2020-01-07 · old fact number 90\n- 2020-01-08 · old fact number 91\n- 2020-01-09 · old fact number 92\n- 2020-01-10 · old fact number 93\n- 2020-01-11 · old fact number 94\n- 2020-01-12 · old fact number 95\n- 2020-01-13 · old fact number 96\n- 2020-01-14 · old fact number 97\n- 2020-01-15 · old fact number 98\n- 2020-01-16 · old fact number 99\n- 2020-01-17 · old fact number 100\n- 2020-01-18 · old fact number 101\n- 2020-01-19 · old fact number 102\n- 2020-01-20 · old fact number 103\n- 2020-01-21 · old fact number 104\n- 2020-01-22 · old fact number 105\n- 2020-01-23 · old fact number 106\n- 2020-01-24 · old fact number 107\n- 2020-01-25 · old fact number 108\n- 2020-01-26 · old fact number 109\n- 2020-01-27 · old fact number 110\n- 2020-01-28 · old fact number 111\n- 2020-01-02 · old fact number 113\n- 2020-01-03 · old fact number 114\n- 2020-01-04 · old fact number 115\n- 2020-01-05 · old fact number 116\n- 2020-01-06 · old fact number 117\n- 2020-01-07 · old fact number 118\n- 2020-01-08 · old fact number 119\n- 2020-01-09 · old fact number 120\n- 2020-01-10 · old fact number 121\n- 2020-01-11 · old fact number 122\n- 2020-01-12 · old fact number 123\n- 2020-01-13 · old fact number 124\n- 2020-01-14 · old fact number 125\n- 2020-01-15 · old fact number 126\n- 2020-01-16 · old fact number 127\n- 2020-01-17 · old fact number 128\n- 2020-01-18 · old fact number 129\n- 2020-01-19 · old fact number 130\n- 2020-01-20 · old fact number 131\n- 2020-01-21 · old fact number 132\n- 2020-01-22 · old fact number 133\n- 2020-01-23 · old fact number 134\n- 2020-01-24 · old fact number 135\n- 2020-01-25 · old fact number 136\n- 2020-01-26 · old fact number 137\n- 2020-01-27 · old fact number 138\n- 2020-01-28 · old fact number 139\n- 2020-01-02 · old fact number 141\n- 2020-01-03 · old fact number 142\n- 2020-01-04 · old fact number 143\n- 2020-01-05 · old fact number 144\n- 2020-01-06 · old fact number 145\n- 2020-01-07 · old fact number 146\n- 2020-01-08 · old fact number 147\n- 2020-01-09 · old fact number 148\n- 2020-01-10 · old fact number 149\n- 2020-01-11 · old fact number 150\n- 2020-01-12 · old fact number 151\n- 2020-01-13 · old fact number 152\n- 2020-01-14 · old fact number 153\n- 2020-01-15 · old fact number 154\n- 2020-01-16 · old fact number 155\n- 2020-01-17 · old fact number 156\n- 2020-01-18 · old fact number 157\n- 2020-01-19 · old fact number 158\n- 2020-01-20 · old fact number 159\n- 2020-01-21 · old fact number 160\n- 2020-01-22 · old fact number 161\n- 2020-01-23 · old fact number 162\n- 2020-01-24 · old fact number 163\n- 2020-01-25 · old fact number 164\n- 2020-01-26 · old fact number 165\n- 2020-01-27 · old fact number 166\n- 2020-01-28 · old fact number 167\n- 2020-01-02 · old fact number 169\n- 2020-01-03 · old fact number 170\n- 2020-01-04 · old fact number 171\n- 2020-01-05 · old fact number 172\n- 2020-01-06 · old fact number 173\n- 2020-01-07 · old fact number 174\n- 2020-01-08 · old fact number 175\n- 2020-01-09 · old fact number 176\n- 2020-01-10 · old fact number 177\n- 2020-01-11 · old fact number 178\n- 2020-01-12 · old fact number 179\n- 2020-01-13 · old fact number 180\n- 2020-01-14 · old fact number 181\n- 2020-01-15 · old fact number 182\n- 2020-01-16 · old fact number 183\n- 2020-01-17 · old fact number 184\n- 2020-01-18 · old fact number 185\n- 2020-01-19 · old fact number 186\n- 2020-01-20 · old fact number 187\n- 2020-01-21 · old fact number 188\n- 2020-01-22 · old fact number 189\n- 2020-01-23 · old fact number 190\n- 2020-01-24 · old fact number 191\n- 2020-01-25 · old fact number 192\n- 2020-01-26 · old fact number 193\n- 2020-01-27 · old fact number 194\n- 2020-01-28 · old fact number 195\n- 2020-01-02 · old fact number 197\n- 2020-01-03 · old fact number 198\n- 2020-01-04 · old fact number 199\n- 2020-01-05 · old fact number 200\n- 2020-01-06 · old fact number 201\n- 2020-01-07 · old fact number 202\n- 2020-01-08 · old fact number 203\n- 2020-01-09 · old fact number 204\n- 2026-12-24 · from a test · newest fact, edited · updated 2026-12-24\n- 2026-12-24 · from a test · fact number 0, corrected\n- 2026-12-24 · from a test · the person likes short answers\n- 2026-12-24 · from a test · likes green tea\n",
+    "archive": "- 2020-01-01 · ~~old fact number 0~~ · superseded 2026-12-24\n- 2020-01-02 · old fact number 1 · moved 2026-12-24\n- 2020-01-01 · old fact number 28 · moved 2026-12-24\n- 2020-01-01 · old fact number 56 · moved 2026-12-24\n- 2020-01-01 · old fact number 84 · moved 2026-12-24\n- 2020-01-01 · old fact number 112 · moved 2026-12-24\n- 2020-01-01 · old fact number 140 · moved 2026-12-24\n- 2020-01-01 · old fact number 168 · moved 2026-12-24\n- 2020-01-01 · old fact number 196 · moved 2026-12-24\n- 2020-01-02 · old fact number 29 · moved 2026-12-24\n- 2020-01-02 · old fact number 57 · moved 2026-12-24\n- 2020-01-02 · old fact number 85 · moved 2026-12-24\n",
+    "thread": "",
+    "people": "# People\n\n- unrelated\n"
+   }
+  },
+  {
+   "label": "memory off",
+   "step": [
+    "t-off",
+    {
+     "action": "append",
+     "text": "x"
+    }
+   ],
+   "status": 403,
+   "answer": {
+    "error": "Memory is disabled for this bot."
+   },
+   "files": {
+    "index": "# Memory\nHand-written line without a date\n- 2026-01-01 · from setup · allergic to peanuts\n- 2020-01-03 · old fact number 2\n- 2020-01-04 · old fact number 3\n- 2020-01-05 · old fact number 4\n- 2020-01-06 · old fact number 5\n- 2020-01-07 · old fact number 6\n- 2020-01-08 · old fact number 7\n- 2020-01-09 · old fact number 8\n- 2020-01-10 · old fact number 9\n- 2020-01-11 · old fact number 10\n- 2020-01-12 · old fact number 11\n- 2020-01-13 · old fact number 12\n- 2020-01-14 · old fact number 13\n- 2020-01-15 · old fact number 14\n- 2020-01-16 · old fact number 15\n- 2020-01-17 · old fact number 16\n- 2020-01-18 · old fact number 17\n- 2020-01-19 · old fact number 18\n- 2020-01-20 · old fact number 19\n- 2020-01-21 · old fact number 20\n- 2020-01-22 · old fact number 21\n- 2020-01-23 · old fact number 22\n- 2020-01-24 · old fact number 23\n- 2020-01-25 · old fact number 24\n- 2020-01-26 · old fact number 25\n- 2020-01-27 · old fact number 26\n- 2020-01-28 · old fact number 27\n- 2020-01-03 · old fact number 30\n- 2020-01-04 · old fact number 31\n- 2020-01-05 · old fact number 32\n- 2020-01-06 · old fact number 33\n- 2020-01-07 · old fact number 34\n- 2020-01-08 · old fact number 35\n- 2020-01-09 · old fact number 36\n- 2020-01-10 · old fact number 37\n- 2020-01-11 · old fact number 38\n- 2020-01-12 · old fact number 39\n- 2020-01-13 · old fact number 40\n- 2020-01-14 · old fact number 41\n- 2020-01-15 · old fact number 42\n- 2020-01-16 · old fact number 43\n- 2020-01-17 · old fact number 44\n- 2020-01-18 · old fact number 45\n- 2020-01-19 · old fact number 46\n- 2020-01-20 · old fact number 47\n- 2020-01-21 · old fact number 48\n- 2020-01-22 · old fact number 49\n- 2020-01-23 · old fact number 50\n- 2020-01-24 · old fact number 51\n- 2020-01-25 · old fact number 52\n- 2020-01-26 · old fact number 53\n- 2020-01-27 · old fact number 54\n- 2020-01-28 · old fact number 55\n- 2020-01-03 · old fact number 58\n- 2020-01-04 · old fact number 59\n- 2020-01-05 · old fact number 60\n- 2020-01-06 · old fact number 61\n- 2020-01-07 · old fact number 62\n- 2020-01-08 · old fact number 63\n- 2020-01-09 · old fact number 64\n- 2020-01-10 · old fact number 65\n- 2020-01-11 · old fact number 66\n- 2020-01-12 · old fact number 67\n- 2020-01-13 · old fact number 68\n- 2020-01-14 · old fact number 69\n- 2020-01-15 · old fact number 70\n- 2020-01-16 · old fact number 71\n- 2020-01-17 · old fact number 72\n- 2020-01-18 · old fact number 73\n- 2020-01-19 · old fact number 74\n- 2020-01-20 · old fact number 75\n- 2020-01-21 · old fact number 76\n- 2020-01-22 · old fact number 77\n- 2020-01-23 · old fact number 78\n- 2020-01-24 · old fact number 79\n- 2020-01-25 · old fact number 80\n- 2020-01-26 · old fact number 81\n- 2020-01-27 · old fact number 82\n- 2020-01-28 · old fact number 83\n- 2020-01-03 · old fact number 86\n- 2020-01-04 · old fact number 87\n- 2020-01-05 · old fact number 88\n- 2020-01-06 · old fact number 89\n- 2020-01-07 · old fact number 90\n- 2020-01-08 · old fact number 91\n- 2020-01-09 · old fact number 92\n- 2020-01-10 · old fact number 93\n- 2020-01-11 · old fact number 94\n- 2020-01-12 · old fact number 95\n- 2020-01-13 · old fact number 96\n- 2020-01-14 · old fact number 97\n- 2020-01-15 · old fact number 98\n- 2020-01-16 · old fact number 99\n- 2020-01-17 · old fact number 100\n- 2020-01-18 · old fact number 101\n- 2020-01-19 · old fact number 102\n- 2020-01-20 · old fact number 103\n- 2020-01-21 · old fact number 104\n- 2020-01-22 · old fact number 105\n- 2020-01-23 · old fact number 106\n- 2020-01-24 · old fact number 107\n- 2020-01-25 · old fact number 108\n- 2020-01-26 · old fact number 109\n- 2020-01-27 · old fact number 110\n- 2020-01-28 · old fact number 111\n- 2020-01-02 · old fact number 113\n- 2020-01-03 · old fact number 114\n- 2020-01-04 · old fact number 115\n- 2020-01-05 · old fact number 116\n- 2020-01-06 · old fact number 117\n- 2020-01-07 · old fact number 118\n- 2020-01-08 · old fact number 119\n- 2020-01-09 · old fact number 120\n- 2020-01-10 · old fact number 121\n- 2020-01-11 · old fact number 122\n- 2020-01-12 · old fact number 123\n- 2020-01-13 · old fact number 124\n- 2020-01-14 · old fact number 125\n- 2020-01-15 · old fact number 126\n- 2020-01-16 · old fact number 127\n- 2020-01-17 · old fact number 128\n- 2020-01-18 · old fact number 129\n- 2020-01-19 · old fact number 130\n- 2020-01-20 · old fact number 131\n- 2020-01-21 · old fact number 132\n- 2020-01-22 · old fact number 133\n- 2020-01-23 · old fact number 134\n- 2020-01-24 · old fact number 135\n- 2020-01-25 · old fact number 136\n- 2020-01-26 · old fact number 137\n- 2020-01-27 · old fact number 138\n- 2020-01-28 · old fact number 139\n- 2020-01-02 · old fact number 141\n- 2020-01-03 · old fact number 142\n- 2020-01-04 · old fact number 143\n- 2020-01-05 · old fact number 144\n- 2020-01-06 · old fact number 145\n- 2020-01-07 · old fact number 146\n- 2020-01-08 · old fact number 147\n- 2020-01-09 · old fact number 148\n- 2020-01-10 · old fact number 149\n- 2020-01-11 · old fact number 150\n- 2020-01-12 · old fact number 151\n- 2020-01-13 · old fact number 152\n- 2020-01-14 · old fact number 153\n- 2020-01-15 · old fact number 154\n- 2020-01-16 · old fact number 155\n- 2020-01-17 · old fact number 156\n- 2020-01-18 · old fact number 157\n- 2020-01-19 · old fact number 158\n- 2020-01-20 · old fact number 159\n- 2020-01-21 · old fact number 160\n- 2020-01-22 · old fact number 161\n- 2020-01-23 · old fact number 162\n- 2020-01-24 · old fact number 163\n- 2020-01-25 · old fact number 164\n- 2020-01-26 · old fact number 165\n- 2020-01-27 · old fact number 166\n- 2020-01-28 · old fact number 167\n- 2020-01-02 · old fact number 169\n- 2020-01-03 · old fact number 170\n- 2020-01-04 · old fact number 171\n- 2020-01-05 · old fact number 172\n- 2020-01-06 · old fact number 173\n- 2020-01-07 · old fact number 174\n- 2020-01-08 · old fact number 175\n- 2020-01-09 · old fact number 176\n- 2020-01-10 · old fact number 177\n- 2020-01-11 · old fact number 178\n- 2020-01-12 · old fact number 179\n- 2020-01-13 · old fact number 180\n- 2020-01-14 · old fact number 181\n- 2020-01-15 · old fact number 182\n- 2020-01-16 · old fact number 183\n- 2020-01-17 · old fact number 184\n- 2020-01-18 · old fact number 185\n- 2020-01-19 · old fact number 186\n- 2020-01-20 · old fact number 187\n- 2020-01-21 · old fact number 188\n- 2020-01-22 · old fact number 189\n- 2020-01-23 · old fact number 190\n- 2020-01-24 · old fact number 191\n- 2020-01-25 · old fact number 192\n- 2020-01-26 · old fact number 193\n- 2020-01-27 · old fact number 194\n- 2020-01-28 · old fact number 195\n- 2020-01-02 · old fact number 197\n- 2020-01-03 · old fact number 198\n- 2020-01-04 · old fact number 199\n- 2020-01-05 · old fact number 200\n- 2020-01-06 · old fact number 201\n- 2020-01-07 · old fact number 202\n- 2020-01-08 · old fact number 203\n- 2020-01-09 · old fact number 204\n- 2026-12-24 · from a test · newest fact, edited · updated 2026-12-24\n- 2026-12-24 · from a test · fact number 0, corrected\n- 2026-12-24 · from a test · the person likes short answers\n- 2026-12-24 · from a test · likes green tea\n",
+    "archive": "- 2020-01-01 · ~~old fact number 0~~ · superseded 2026-12-24\n- 2020-01-02 · old fact number 1 · moved 2026-12-24\n- 2020-01-01 · old fact number 28 · moved 2026-12-24\n- 2020-01-01 · old fact number 56 · moved 2026-12-24\n- 2020-01-01 · old fact number 84 · moved 2026-12-24\n- 2020-01-01 · old fact number 112 · moved 2026-12-24\n- 2020-01-01 · old fact number 140 · moved 2026-12-24\n- 2020-01-01 · old fact number 168 · moved 2026-12-24\n- 2020-01-01 · old fact number 196 · moved 2026-12-24\n- 2020-01-02 · old fact number 29 · moved 2026-12-24\n- 2020-01-02 · old fact number 57 · moved 2026-12-24\n- 2020-01-02 · old fact number 85 · moved 2026-12-24\n",
+    "thread": "",
+    "people": "# People\n\n- unrelated\n"
+   }
+  }
+ ],
+ "learned": "{\n  \"learned\": [],\n  \"removed\": [],\n  \"forgotten\": [\n    \"sailing\"\n  ]\n}\n"
+}

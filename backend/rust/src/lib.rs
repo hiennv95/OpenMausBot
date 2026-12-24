@@ -1,6 +1,7 @@
 pub mod bot_link;
 #[cfg(unix)]
 pub mod bot_move_files;
+pub mod brand;
 pub mod cloud_send;
 pub mod companion;
 pub mod data;
@@ -11,15 +12,22 @@ pub mod events;
 pub mod harness_mcp;
 pub mod js_data;
 pub mod json_input;
+#[cfg(unix)]
+pub mod launch_timings;
+pub mod memory;
 pub mod registry;
 pub mod runtime_record;
 #[cfg(unix)]
 pub mod settings_credentials;
 #[cfg(unix)]
 pub mod settings_status;
+pub mod skill_burger;
+pub mod skills;
 pub mod template_privacy;
+pub mod themes;
 #[cfg(unix)]
 pub mod thread_link;
+pub mod usage;
 #[cfg(unix)]
 pub mod workspace_backup;
 #[cfg(unix)]
@@ -32,5 +40,4 @@ mod test_upstream;
 
 pub mod announcements;
 pub mod caches;
-#[cfg(test)]
 pub mod perf_diagnostics;

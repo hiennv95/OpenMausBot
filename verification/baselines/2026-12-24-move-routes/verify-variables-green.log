@@ -1,0 +1,41 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 381
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+▶ the fingerprints of saved credentials, when none is saved, format 2, one owner
+  ✔ every kind of caller is answered alike, on every method (45.012542ms)
+  ✔ a nonce is taken or refused as Node does, and nothing is answered but an empty list (29.166958ms)
+  ✔ a vault file is a credential that may be held, and Rust refuses whole where it cannot say (5.089166ms)
+✔ the fingerprints of saved credentials, when none is saved, format 2, one owner (3179.377125ms)
+▶ the fingerprints of saved credentials, when none is saved, format 2, two admins
+  ✔ every kind of caller is answered alike, on every method (76.554667ms)
+✔ the fingerprints of saved credentials, when none is saved, format 2, two admins (2691.43075ms)
+▶ the fingerprints of saved credentials, when none is saved, format 2, a member
+  ✔ every kind of caller is answered alike, on every method (80.26275ms)
+✔ the fingerprints of saved credentials, when none is saved, format 2, a member (2666.039875ms)
+▶ the fingerprints of saved credentials, when none is saved, format 3, one owner
+  ✔ every kind of caller is answered alike, on every method (149.753833ms)
+  ✔ a nonce is taken or refused as Node does, and nothing is answered but an empty list (75.166959ms)
+  ✔ a vault file is a credential that may be held, and Rust refuses whole where it cannot say (3.223709ms)
+✔ the fingerprints of saved credentials, when none is saved, format 3, one owner (3095.388209ms)
+▶ the fingerprints of saved credentials, when none is saved, format 3, two admins
+  ✔ every kind of caller is answered alike, on every method (73.930958ms)
+✔ the fingerprints of saved credentials, when none is saved, format 3, two admins (3478.180167ms)
+▶ the fingerprints of saved credentials, when none is saved, format 3, a member
+  ✔ every kind of caller is answered alike, on every method (95.957875ms)
+✔ the fingerprints of saved credentials, when none is saved, format 3, a member (3518.333ms)
+✔ a credential in the settings is fingerprinted by Node and refused whole by Rust, which says nothing of it, format 2 (13454.789917ms)
+✔ a credential in the settings is fingerprinted by Node and refused whole by Rust, which says nothing of it, format 3 (12883.419ms)
+✔ a credential Node takes from its environment is refused whole by Rust (12108.038708ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 57463.959875

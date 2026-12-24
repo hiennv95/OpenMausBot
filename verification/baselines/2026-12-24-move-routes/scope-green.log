@@ -1,0 +1,32 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 378
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.4s using pnpm v10.33.0
+▶ a move names its bots once and Rust answers as Node does, format 2
+  ✔ every kind of caller asks the same and is answered the same (67.468292ms)
+  ✔ a body is taken or refused as the schema says, with a cap on its size (104.216084ms)
+  ✔ an unknown or forgotten scope is 409 on every route, and only the last eight are kept (50.340208ms)
+  ✔ the conversations and rooms of a scope are those that go with its bots (34.230833ms)
+  ✔ the bot files listed are those of the scope's bots, and a part is read as without one (16.926125ms)
+  ✔ what is scoped does not change what another caller of the same scope may do (15.897542ms)
+✔ a move names its bots once and Rust answers as Node does, format 2 (2985.680708ms)
+▶ a move names its bots once and Rust answers as Node does, format 3
+  ✔ every kind of caller asks the same and is answered the same (59.535584ms)
+  ✔ a body is taken or refused as the schema says, with a cap on its size (119.100209ms)
+  ✔ an unknown or forgotten scope is 409 on every route, and only the last eight are kept (28.325ms)
+  ✔ the conversations and rooms of a scope are those that go with its bots (49.88375ms)
+  ✔ the bot files listed are those of the scope's bots, and a part is read as without one (22.447583ms)
+  ✔ what is scoped does not change what another caller of the same scope may do (16.141834ms)
+✔ a move names its bots once and Rust answers as Node does, format 3 (3094.915667ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6468.145417

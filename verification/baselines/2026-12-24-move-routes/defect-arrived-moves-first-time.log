@@ -1,0 +1,150 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 336
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.9s using pnpm v10.33.0
+▶ what a move keeps of where its bots came from, format 2, one owner
+  ✔ every kind of caller, every method, on both routes (212.111292ms)
+  ✖ an arrival is kept once, with its first time, and a later one changes only the name (17.895792ms)
+  ✔ a body is taken or refused as the schema says, and a refusal writes nothing (116.957417ms)
+  ✔ what a file says is read as Node reads it (150.9235ms)
+  ✖ each opens the file the other wrote, and a repeat adds nothing (26.4995ms)
+  ✔ a link or a folder in the file's place is refused whole by Rust, which writes and removes nothing (10.229084ms)
+✖ what a move keeps of where its bots came from, format 2, one owner (3187.989667ms)
+▶ what a move keeps of where its bots came from, format 2, two admins
+  ✔ every kind of caller, every method, on both routes (204.977208ms)
+✔ what a move keeps of where its bots came from, format 2, two admins (2807.373167ms)
+▶ what a move keeps of where its bots came from, format 2, a member
+  ✔ every kind of caller, every method, on both routes (152.735875ms)
+✔ what a move keeps of where its bots came from, format 2, a member (2902.853334ms)
+▶ what a move keeps of where its bots came from, format 3, one owner
+  ✔ every kind of caller, every method, on both routes (191.813667ms)
+  ✖ an arrival is kept once, with its first time, and a later one changes only the name (19.357459ms)
+  ✔ a body is taken or refused as the schema says, and a refusal writes nothing (118.062625ms)
+  ✔ what a file says is read as Node reads it (143.756916ms)
+  ✖ each opens the file the other wrote, and a repeat adds nothing (25.4915ms)
+  ✔ a link or a folder in the file's place is refused whole by Rust, which writes and removes nothing (10.237375ms)
+✖ what a move keeps of where its bots came from, format 3, one owner (3137.342875ms)
+▶ what a move keeps of where its bots came from, format 3, two admins
+  ✔ every kind of caller, every method, on both routes (138.754292ms)
+✔ what a move keeps of where its bots came from, format 3, two admins (2721.754834ms)
+▶ what a move keeps of where its bots came from, format 3, a member
+  ✔ every kind of caller, every method, on both routes (138.960166ms)
+✔ what a move keeps of where its bots came from, format 3, a member (2736.284667ms)
+▶ a webhook a bot would be told about is refused whole, and nothing else, format 2
+  ✔ a webhook that is not named is arrived as Node does (10.996709ms)
+  ✔ a webhook that exists is told by Node and refused by Rust, which keeps nothing (27.520458ms)
+  ✔ a record that names a webhook is kept by a refused home (2.982375ms)
+✔ a webhook a bot would be told about is refused whole, and nothing else, format 2 (2618.932458ms)
+▶ a webhook a bot would be told about is refused whole, and nothing else, format 3
+  ✔ a webhook that is not named is arrived as Node does (14.949917ms)
+  ✔ a webhook that exists is told by Node and refused by Rust, which keeps nothing (19.551667ms)
+  ✔ a record that names a webhook is kept by a refused home (2.694417ms)
+✔ a webhook a bot would be told about is refused whole, and nothing else, format 3 (2651.202667ms)
+✔ a kill -9 leaves the record whole or not changed, and the next request finishes, format 2 (2851.634583ms)
+✔ a kill -9 leaves the record whole or not changed, and the next request finishes, format 3 (3009.723625ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 26
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29009.747583
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:51:13
+✖ an arrival is kept once, with its first time, and a later one changes only the name (17.895792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 1798098442786
+  - 1798098442778
+               ^
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:59:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:51:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1798098442786,
+    expected: 1798098442778,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:107:13
+✖ each opens the file the other wrote, and a repeat adds nothing (26.4995ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 1798098443081
+  - 1798098443072
+               ^
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:119:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:107:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1798098443081,
+    expected: 1798098443072,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:51:13
+✖ an arrival is kept once, with its first time, and a later one changes only the name (19.357459ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 1798098451640
+  - 1798098451632
+               ^
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:59:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:51:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1798098451640,
+    expected: 1798098451632,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-arrived.test.mjs:107:13
+✖ each opens the file the other wrote, and a repeat adds nothing (25.4915ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 1798098451929
+  - 1798098451921
+                ^
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:119:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-arrived.test.mjs:107:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1798098451929,
+    expected: 1798098451921,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

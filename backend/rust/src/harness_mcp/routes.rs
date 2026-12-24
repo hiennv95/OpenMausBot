@@ -31,9 +31,55 @@ pub struct Harness {
     tool_results: ToolResults,
     history: Option<Arc<dyn HistorySource>>,
     handoffs: Option<Arc<dyn HandoffSource>>,
+    memory: Option<Arc<dyn MemorySource>>,
+    skills: Option<Arc<dyn SkillToolSource>>,
+    burgers: Option<Arc<dyn BurgerSource>>,
     #[cfg(feature = "data")]
     data: Option<Arc<crate::data::tools::DataService>>,
 }
+
+/// What `memory_log` needs to know of a bot and its conversation.
+pub trait MemorySource: Send + Sync {
+    fn files(&self) -> &crate::memory::MemoryFiles;
+    fn memory_enabled(&self, bot_id: &str) -> bool;
+    /// Driven by a Cloud guest or from outside: its notes stay in the conversation.
+    fn outside_driven(&self, thread_id: &str) -> bool;
+    /// A room visible to fewer people than the bot's owner cannot feed the bot's memory.
+    fn room_can_feed(&self, bot_id: &str, thread_id: &str) -> bool;
+    /// `memorySourceLabel`: `room "<name>"`, `chat "<title>"` or `thread <id>`.
+    fn source_label(&self, bot_id: &str, thread_id: &str) -> String;
+    /// `threadScoped`: a 1:1 conversation other than the bot's main one keeps its saves in its own notes.
+    fn thread_scoped(&self, bot_id: &str, thread_id: &str) -> bool;
+    /// The person's own words began this work, so a forget reaches their About me, which this backend does not hold.
+    fn owners_own_ask(&self, bot_id: &str, thread_id: &str) -> bool;
+}
+
+/// What `skills_list` and `skill_manage` need beyond the bot's skills.
+pub trait SkillToolSource: Send + Sync {
+    fn skills(&self) -> &crate::skills::bot::BotSkills;
+    /// Settings → skill authoring (`features.skillAuthoring`, on unless switched off).
+    fn authoring_enabled(&self) -> bool;
+    /// This turn was started with the right to list and write skills.
+    fn turn_writes_skills(&self, capability: &Capability) -> bool;
+    /// In a room: Some(whether the turn is a teammate's hand-off).
+    fn room_turn(&self, capability: &Capability) -> Option<bool>;
+    /// `connectorThread`: the conversation is the bot's own, one of its tasks, or a room it is in.
+    fn owns_thread(&self, bot_id: &str, thread_id: &str) -> bool;
+    /// MCP servers mounted for the bot, whose skill offers a search would ask for.
+    fn has_mcp_servers(&self, bot_id: &str) -> bool;
+    /// The conversation's cards, the owner's rule and its language; without them `skill_manage` answers not ported.
+    fn cards(&self) -> Option<&dyn crate::skills::manage::SkillCards> {
+        None
+    }
+}
+
+/// What `run_workflow` needs: the saved burgers' runs, and the calling turn with the doors its steps go through.
+pub trait BurgerSource: Send + Sync {
+    fn runs(&self) -> &crate::skill_burger::runs::SkillBurgerRuns;
+    fn turn(&self, capability: &Capability) -> Arc<dyn crate::skill_burger::runs::BurgerTurn>;
+}
+
+pub const OUTSIDE_STAYS_HERE: &str = "This work came in from outside, so it stays in this conversation and can't reach that one. Finish it here and say plainly what a person would need to do.";
 
 impl Harness {
     pub fn new(bot_exists: impl Fn(&str) -> bool + Send + Sync + 'static) -> Self {
@@ -51,9 +97,30 @@ impl Harness {
             tool_results: ToolResults::default(),
             history: None,
             handoffs: None,
+            memory: None,
+            skills: None,
+            burgers: None,
             #[cfg(feature = "data")]
             data: None,
         }
+    }
+
+    /// The bots' memory files; without them `memory_log` answers not ported.
+    pub fn with_memory(mut self, memory: impl MemorySource + 'static) -> Self {
+        self.memory = Some(Arc::new(memory));
+        self
+    }
+
+    /// The bots' skills behind `skills_list`; without them it answers not ported.
+    pub fn with_skills(mut self, skills: impl SkillToolSource + 'static) -> Self {
+        self.skills = Some(Arc::new(skills));
+        self
+    }
+
+    /// Saved Skill Burgers' runs behind `run_workflow`; without them it answers not ported.
+    pub fn with_burgers(mut self, burgers: impl BurgerSource + 'static) -> Self {
+        self.burgers = Some(Arc::new(burgers));
+        self
     }
 
     /// The bots and department rule behind the agents server's reads; without it they answer not ported.
@@ -228,12 +295,221 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
             assignment_status(&harness, &capability, &query).await
         }
         (&Method::POST, "/api/internal/data/mcp") => data_mcp(&harness, &capability, body).await,
+        (&Method::POST, "/api/internal/memory/log") => {
+            memory_log(&harness, &capability, body).await
+        }
+        (&Method::POST, "/api/internal/memory") => memory_update(&harness, &capability, body).await,
+        (&Method::GET, "/api/internal/skills") => skills_list(&harness, &capability, &query).await,
+        (&Method::POST, "/api/internal/skills/stage") => {
+            skill_stage(&harness, &capability, body).await
+        }
+        (
+            &Method::POST,
+            path @ (crate::skill_burger::runs::RUN_PATH | crate::skill_burger::runs::RESUME_PATH),
+        ) => burger_run(&harness, &capability, path, body).await,
         (&Method::POST, "/api/internal/hook") => {
             hook_event(&harness, &capability, authorization, body).await
         }
         (method, path) => error(
             StatusCode::NOT_IMPLEMENTED,
             &format!("not ported to the Rust backend: {method} {path}"),
+        ),
+    }
+}
+
+const SKILL_AUTHORING_OFF: &str = "skill authoring is not enabled in Settings";
+
+/// `roomSkillsRefusal`.
+fn room_skills_refusal(handoff: bool) -> String {
+    format!(
+        "In a room, only the first bot answering a person's message, and a bot it @mentions in that answer, can list or write skills. {}, so carry on without changing skills.",
+        if handoff {
+            "This turn is a teammate's hand-off"
+        } else {
+            "This turn is a follow-up"
+        }
+    )
+}
+
+/// The gates `GET /api/internal/skills` and `POST /api/internal/skills/stage` share, in pinned Node's order.
+fn skill_gate(source: &dyn SkillToolSource, capability: &Capability) -> Option<Response> {
+    if !source.authoring_enabled() {
+        return Some(error(StatusCode::FORBIDDEN, SKILL_AUTHORING_OFF));
+    }
+    if !source.turn_writes_skills(capability) {
+        let refusal = source.room_turn(capability).map_or_else(
+            || "skill authoring is not enabled for this turn".to_owned(),
+            room_skills_refusal,
+        );
+        return Some(error(StatusCode::FORBIDDEN, &refusal));
+    }
+    None
+}
+
+/// `GET /api/internal/skills`: the bot's skills a model may use, and its staged writes.
+async fn skills_list(
+    harness: &Harness,
+    capability: &Capability,
+    query: &[(String, String)],
+) -> Response {
+    let Some(source) = harness.skills.clone() else {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: GET /api/internal/skills",
+        );
+    };
+    if let Some(refused) = skill_gate(source.as_ref(), capability) {
+        return refused;
+    }
+    if !source.owns_thread(&capability.bot_id, &capability.thread_id) {
+        return error(
+            StatusCode::FORBIDDEN,
+            "source conversation does not belong to sender",
+        );
+    }
+    let searched = query
+        .iter()
+        .any(|(key, value)| key == "query" && !crate::js_data::trim(value).is_empty());
+    if searched && source.has_mcp_servers(&capability.bot_id) {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "the skills a bot's MCP servers offer are not ported to the Rust backend, so this search was not answered",
+        );
+    }
+    let bot = capability.bot_id.clone();
+    let answered = tokio::task::spawn_blocking(move || {
+        let skills = source.skills();
+        let record = skills.source().bot(&bot)?;
+        let listed: Vec<serde_json::Value> = skills
+            .list_with(&record, &record.thread_id, false)
+            .into_iter()
+            .filter(|skill| skill.get("disableModelInvocation") != Some(&serde_json::Value::Bool(true)))
+            .collect();
+        let mut body = serde_json::json!({ "skills": listed, "staged": skills.staged.listing(&bot, &skills.own) });
+        if searched {
+            body["offered"] = serde_json::json!([]);
+        }
+        Some(body)
+    })
+    .await;
+    match answered {
+        Ok(Some(body)) => (
+            StatusCode::OK,
+            [(header::CONTENT_TYPE, "application/json")],
+            body.to_string(),
+        )
+            .into_response(),
+        Ok(None) => error(StatusCode::UNAUTHORIZED, "unauthorized"),
+        Err(_) => error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "The bot's skills could not be read",
+        ),
+    }
+}
+
+/// `POST /api/internal/skills/stage`: skill_manage from the bot's turn.
+async fn skill_stage(harness: &Arc<Harness>, capability: &Capability, body: Body) -> Response {
+    let Some(source) = harness.skills.clone() else {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: POST /api/internal/skills/stage",
+        );
+    };
+    if source.cards().is_none() {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: POST /api/internal/skills/stage",
+        );
+    }
+    if let Some(refused) = skill_gate(source.as_ref(), capability) {
+        return refused;
+    }
+    let body = match read_body(body).await {
+        Ok(body) => body,
+        Err((status, message)) => return error(status, message),
+    };
+    if !harness.capabilities.is_active(capability) {
+        return error(StatusCode::UNAUTHORIZED, TURN_ENDED_REFUSAL);
+    }
+    if let Some(refusal) = body_identity_refusal(&body, capability) {
+        return error(StatusCode::FORBIDDEN, refusal);
+    }
+    let body = serde_json::to_value(&body).unwrap_or_default();
+    let (harness, capability) = (harness.clone(), capability.clone());
+    let answered = tokio::task::spawn_blocking(move || {
+        let skills = source.skills();
+        let Some(from) = skills.source().bot(&capability.bot_id) else {
+            return (403, serde_json::json!({ "error": "unknown sender" }));
+        };
+        let cards = source.cards().expect("checked above");
+        let owns = source.owns_thread(&capability.bot_id, &capability.thread_id);
+        let active = || harness.capabilities.is_active(&capability);
+        crate::skills::manage::SkillManage { skills, cards }.stage(
+            &crate::skills::manage::Turn {
+                from: &from,
+                thread_id: &capability.thread_id,
+                owns_thread: owns,
+                active: &active,
+            },
+            &body,
+        )
+    })
+    .await;
+    match answered {
+        Ok((status, body)) => (
+            StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            [(header::CONTENT_TYPE, "application/json")],
+            body.to_string(),
+        )
+            .into_response(),
+        Err(_) => error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "The bot's skills could not be changed",
+        ),
+    }
+}
+
+/// `POST /api/internal/skill-burgers/run` and `/resume`: run_workflow from the bot's turn.
+async fn burger_run(
+    harness: &Arc<Harness>,
+    capability: &Capability,
+    path: &str,
+    body: Body,
+) -> Response {
+    let Some(source) = harness.burgers.clone() else {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            &format!("not ported to the Rust backend: POST {path}"),
+        );
+    };
+    let body = match read_body(body).await {
+        Ok(body) => serde_json::to_value(&body).unwrap_or_default(),
+        Err((status, message)) => return error(status, message),
+    };
+    let (capability, resume) = (
+        capability.clone(),
+        path == crate::skill_burger::runs::RESUME_PATH,
+    );
+    let answered = tokio::task::spawn_blocking(move || {
+        let turn = source.turn(&capability);
+        let stop = crate::skill_burger::runner::Stop::default();
+        if resume {
+            source.runs().resume(turn.as_ref(), &body, stop)
+        } else {
+            source.runs().run(turn.as_ref(), &body, stop)
+        }
+    })
+    .await;
+    match answered {
+        Ok((status, body)) => (
+            StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            [(header::CONTENT_TYPE, "application/json")],
+            body.to_string(),
+        )
+            .into_response(),
+        Err(_) => error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "The Skill Burger couldn't run.",
         ),
     }
 }
@@ -320,6 +596,154 @@ const SAVED_RESULT_UNAVAILABLE: &str = "Saved result unavailable in this bot's c
 
 fn number(value: usize) -> Json {
     Json::Number(serde_json::Number::from(value as u64))
+}
+
+/// `createInternalMemoryRoutes`'s guards, in its order, then the turn's body. A conversation driven from outside may
+/// not log; its memory_update becomes a proposal on Node, which this backend has not ported.
+async fn memory_request(
+    harness: &Harness,
+    capability: &Capability,
+    body: Body,
+    path: &str,
+) -> Result<(Arc<dyn MemorySource>, Json), Box<Response>> {
+    let Some(memory) = harness.memory.clone() else {
+        return Err(Box::new(error(
+            StatusCode::NOT_IMPLEMENTED,
+            &format!("not ported to the Rust backend: POST {path}"),
+        )));
+    };
+    let (bot, thread) = (&capability.bot_id, &capability.thread_id);
+    if !memory.memory_enabled(bot) {
+        return Err(Box::new(error(
+            StatusCode::FORBIDDEN,
+            "Memory is disabled for this bot.",
+        )));
+    }
+    if memory.outside_driven(thread) {
+        return Err(Box::new(if path.ends_with("/log") {
+            error(StatusCode::FORBIDDEN, OUTSIDE_STAYS_HERE)
+        } else {
+            error(
+                StatusCode::NOT_IMPLEMENTED,
+                "not ported to the Rust backend: a memory proposal from a conversation driven from outside",
+            )
+        }));
+    }
+    if !memory.room_can_feed(bot, thread) {
+        return Err(Box::new(error(
+            StatusCode::FORBIDDEN,
+            "This room is visible to fewer people than you are, so notes from it can't go into your memory. Keep them in the room.",
+        )));
+    }
+    let body = match read_body(body).await {
+        Ok(body) => body,
+        Err((status, message)) => return Err(Box::new(error(status, message))),
+    };
+    if !harness.capabilities.is_active(capability) {
+        return Err(Box::new(error(
+            StatusCode::UNAUTHORIZED,
+            TURN_ENDED_REFUSAL,
+        )));
+    }
+    if let Some(refusal) = body_identity_refusal(&body, capability) {
+        return Err(Box::new(error(StatusCode::FORBIDDEN, refusal)));
+    }
+    Ok((memory, body))
+}
+
+fn local_now() -> jiff::civil::DateTime {
+    jiff::tz::TimeZone::system().to_datetime(jiff::Timestamp::now())
+}
+
+type MemoryAnswer = Result<serde_json::Value, crate::memory::store::Failure>;
+
+fn memory_answer(answered: Result<MemoryAnswer, tokio::task::JoinError>) -> Response {
+    match answered {
+        Ok(Ok(answer)) => {
+            let status = if answer["ok"] == true {
+                StatusCode::OK
+            } else if answer["code"] == "conflict" {
+                StatusCode::CONFLICT
+            } else {
+                StatusCode::BAD_REQUEST
+            };
+            (
+                status,
+                [(header::CONTENT_TYPE, "application/json")],
+                answer.to_string(),
+            )
+                .into_response()
+        }
+        Ok(Err(crate::memory::store::Failure::Store(refused))) => (
+            StatusCode::from_u16(refused.status).unwrap_or(StatusCode::BAD_REQUEST),
+            [(header::CONTENT_TYPE, "application/json")],
+            refused.body().to_string(),
+        )
+            .into_response(),
+        Ok(Err(crate::memory::store::Failure::Io(failed))) => {
+            error(StatusCode::INTERNAL_SERVER_ERROR, &failed.to_string())
+        }
+        Err(failed) => error(StatusCode::INTERNAL_SERVER_ERROR, &failed.to_string()),
+    }
+}
+
+/// `POST /api/internal/memory`: memory_update from the bot's turn.
+async fn memory_update(harness: &Harness, capability: &Capability, body: Body) -> Response {
+    let (memory, body) =
+        match memory_request(harness, capability, body, "/api/internal/memory").await {
+            Ok(found) => found,
+            Err(refused) => return *refused,
+        };
+    let (bot, thread) = (capability.bot_id.clone(), capability.thread_id.clone());
+    let body: serde_json::Value = serde_json::to_value(&body).unwrap_or_default();
+    let action = body.get("action").and_then(serde_json::Value::as_str);
+    if action == Some("prefer") {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: saving a preference in the person's About me",
+        );
+    }
+    if action == Some("forget") && memory.owners_own_ask(&bot, &thread) {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: forgetting from the person's About me",
+        );
+    }
+    let answered = tokio::task::spawn_blocking(move || {
+        let today = local_now().strftime("%Y-%m-%d").to_string();
+        let source = memory.source_label(&bot, &thread);
+        let scoped = memory
+            .thread_scoped(&bot, &thread)
+            .then_some(thread.as_str());
+        let stamp = crate::memory::update::Stamp {
+            today: &today,
+            source: &source,
+        };
+        memory
+            .files()
+            .scoped_memory_update(&bot, &body, &stamp, scoped)
+    })
+    .await;
+    memory_answer(answered)
+}
+
+/// `POST /api/internal/memory/log`.
+async fn memory_log(harness: &Harness, capability: &Capability, body: Body) -> Response {
+    let (memory, body) =
+        match memory_request(harness, capability, body, "/api/internal/memory/log").await {
+            Ok(found) => found,
+            Err(refused) => return *refused,
+        };
+    let (bot, thread) = (capability.bot_id.clone(), capability.thread_id.clone());
+    let text = body.get("text").and_then(Json::as_str).map(str::to_owned);
+    let answered = tokio::task::spawn_blocking(move || {
+        let source = memory.source_label(&bot, &thread);
+        memory
+            .files()
+            .append_log(&bot, text.as_deref(), &source, local_now())
+    })
+    .await;
+    memory_answer(answered)
 }
 
 async fn save_tool_result(harness: &Harness, capability: &Capability, body: Body) -> Response {

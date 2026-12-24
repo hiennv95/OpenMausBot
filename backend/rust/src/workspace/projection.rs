@@ -23,7 +23,7 @@ mod startup;
 
 #[cfg(unix)]
 pub(super) use js::{js_trim, truthy};
-pub(super) use startup::{StoredBots, same_model, wire_bot, wired_new_task};
+pub(super) use startup::{StoredBots, loaded_bots, same_model, wire_bot, wired_new_task};
 
 const BOT_FIELDS: &[&str] = &[
     "id",

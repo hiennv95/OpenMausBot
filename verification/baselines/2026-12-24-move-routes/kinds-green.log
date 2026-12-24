@@ -1,0 +1,58 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 237
+Progress: resolved 613, reused 613, downloaded 0, added 604
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.8s using pnpm v10.33.0
+▶ what only a move carries, asked by key, format 2, one owner
+  ✔ every kind of caller is answered alike, on every method (99.818875ms)
+  ✔ a bot's own fields are what a move carries, as Node keeps them (4.374667ms)
+  ✔ a key is taken or refused as Node does (25.467625ms)
+  ✔ a store that holds the id is refused whole by Rust, and nothing is read or removed (5.240584ms)
+  ✔ a body that is not Node's schema is refused as Node refuses it, and a good one is refused whole by Rust (22.650666ms)
+✔ what only a move carries, asked by key, format 2, one owner (3977.941625ms)
+▶ what only a move carries, asked by key, format 2, two admins
+  ✔ every kind of caller is answered alike, on every method (185.315791ms)
+  ✔ a bot's own fields are what a move carries, as Node keeps them (7.551333ms)
+  ✔ a key is taken or refused as Node does (46.066833ms)
+  ✔ a store that holds the id is refused whole by Rust, and nothing is read or removed (13.639334ms)
+  ✔ a body that is not Node's schema is refused as Node refuses it, and a good one is refused whole by Rust (26.0095ms)
+✔ what only a move carries, asked by key, format 2, two admins (3179.576791ms)
+▶ what only a move carries, asked by key, format 2, a member
+  ✔ every kind of caller is answered alike, on every method (176.387292ms)
+  ✔ a bot's own fields are what a move carries, as Node keeps them (3.63875ms)
+  ✔ a key is taken or refused as Node does (15.326666ms)
+  ✔ a store that holds the id is refused whole by Rust, and nothing is read or removed (7.176208ms)
+  ✔ a body that is not Node's schema is refused as Node refuses it, and a good one is refused whole by Rust (21.040791ms)
+✔ what only a move carries, asked by key, format 2, a member (3119.38275ms)
+▶ what only a move carries, asked by key, format 3, one owner
+  ✔ every kind of caller is answered alike, on every method (169.324292ms)
+  ✔ a bot's own fields are what a move carries, as Node keeps them (11.737208ms)
+  ✔ a key is taken or refused as Node does (55.13ms)
+  ✔ a store that holds the id is refused whole by Rust, and nothing is read or removed (7.712958ms)
+  ✔ a body that is not Node's schema is refused as Node refuses it, and a good one is refused whole by Rust (18.734666ms)
+✔ what only a move carries, asked by key, format 3, one owner (3305.128ms)
+▶ what only a move carries, asked by key, format 3, two admins
+  ✔ every kind of caller is answered alike, on every method (153.620083ms)
+  ✔ a bot's own fields are what a move carries, as Node keeps them (8.836791ms)
+  ✔ a key is taken or refused as Node does (14.995458ms)
+  ✔ a store that holds the id is refused whole by Rust, and nothing is read or removed (7.310917ms)
+  ✔ a body that is not Node's schema is refused as Node refuses it, and a good one is refused whole by Rust (14.07225ms)
+✔ what only a move carries, asked by key, format 3, two admins (3089.225958ms)
+▶ what only a move carries, asked by key, format 3, a member
+  ✔ every kind of caller is answered alike, on every method (175.543959ms)
+  ✔ a bot's own fields are what a move carries, as Node keeps them (10.071875ms)
+  ✔ a key is taken or refused as Node does (53.685334ms)
+  ✔ a store that holds the id is refused whole by Rust, and nothing is read or removed (11.176667ms)
+  ✔ a body that is not Node's schema is refused as Node refuses it, and a good one is refused whole by Rust (15.761166ms)
+✔ what only a move carries, asked by key, format 3, a member (3126.757ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20212.940541

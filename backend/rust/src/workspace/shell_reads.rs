@@ -20,7 +20,7 @@ struct Shell {
 }
 
 pub(super) fn router(desktop: Arc<Desktop>, directory: PathBuf) -> Router {
-    let reads: [(&str, Body); 13] = [
+    let reads: [(&str, Body); 12] = [
         (
             "/api/routines",
             |_| json!({ "routines": [], "runs": [], "runLimits": { "runMinutes": 180, "goalMinutes": 720 } }),
@@ -30,15 +30,12 @@ pub(super) fn router(desktop: Arc<Desktop>, directory: PathBuf) -> Router {
             |_| json!({ "webhooks": [], "attempts": [], "ingress": { "available": false } }),
         ),
         ("/api/brand", |shell| {
-            json!({
-                "brand": { "name": "OpenMausBot" }, "source": "default",
-                "file": shell.directory.join("brand.json"),
-            })
+            let configured = std::env::var("OMB_BRAND_FILE").ok();
+            omb_backend::brand::brand_status(&omb_backend::brand::brand_file(
+                &shell.directory,
+                configured.as_deref(),
+            ))
         }),
-        (
-            "/api/themes/active",
-            |_| json!({ "id": null, "theme": null }),
-        ),
         (
             "/api/app-triggers",
             |_| json!({ "triggers": [], "attempts": [], "service": { "available": false, "reason": "unavailable" } }),
