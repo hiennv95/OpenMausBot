@@ -331,8 +331,23 @@ const splitScenarios = {
   "split prompt, mention turn": { setup: [receipt("codex-thread-resume", { instructions: sha(keyed(stable)), volatile: sha("\n\nToday: Monday."), roster: sha(rosterText), injected: 100, sections: sections(rules) })], turn: { ...split({ mentionTurn: true }), resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
 };
 
+
+const big = "You are a long test bot. ".repeat(60);
+const moved = big + reply + rules;
+const movedLayout = [["persona", big.length, "Identity"], ["reply", reply.length, "Reply"], ["rules", rules.length, "Rules"]];
+const flat = { systemRoster: "", systemStableLayout: movedLayout };
+const three = big + oldRules + reply;
+const threeSections = { persona: slice16(big), rules: slice16(oldRules), reply: slice16(reply) };
+const second = "\n\nExtra: keep.";
+const fourSections = { persona: slice16(big), reply: slice16(reply), rules: slice16(oldRules), extra: slice16(second) };
+const orderScenarios = {
+  "split prompt, sections reordered and one changed": { setup: [receipt("codex-thread-resume", { instructions: sha(three), volatile: sha("v"), injected: 100, sections: threeSections, openings: { [slice16(oldRules)]: ["Rules", "Rules: be long."] } })], turn: { ...split(flat), system: moved, systemStable: moved, systemVolatile: "v", resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+  "split prompt, two sections withdrawn out of prompt order": { setup: [receipt("codex-thread-resume", { instructions: sha(big + reply + oldRules + second), volatile: sha("v"), injected: 100, sections: fourSections, openings: { [slice16(oldRules)]: ["Rules", "Rules: be long."], [slice16(second)]: ["Extra", "Extra: keep."] } })], turn: { ...split({ systemRoster: "", system: big + reply, systemStable: big + reply, systemVolatile: "v", systemStableLayout: [["persona", big.length, "Identity"], ["reply", reply.length, "Reply"]] }), resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+};
+
 const scenarios = {
   ...splitScenarios,
+  ...orderScenarios,
   ...rebuilds,
   ...elicitations,
   ...turnExtras,

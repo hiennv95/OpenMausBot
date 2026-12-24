@@ -85,7 +85,49 @@ pub(super) fn limit(chatgpt_login: bool, provider: Option<&str>) -> u64 {
     }
 }
 
-type Sections = std::collections::BTreeMap<String, String>;
+/// Section digests in prompt order, as a JavaScript object keeps them.
+#[derive(Clone, Default, PartialEq)]
+struct Sections(Vec<(String, String)>);
+
+impl Sections {
+    fn insert(&mut self, key: String, digest: String) {
+        match self.0.iter_mut().find(|(id, _)| *id == key) {
+            Some(entry) => entry.1 = digest,
+            None => self.0.push((key, digest)),
+        }
+    }
+    fn get(&self, key: &str) -> Option<&String> {
+        self.0
+            .iter()
+            .find(|(id, _)| id == key)
+            .map(|(_, digest)| digest)
+    }
+    fn contains_key(&self, key: &str) -> bool {
+        self.get(key).is_some()
+    }
+    fn keys(&self) -> impl Iterator<Item = &String> {
+        self.0.iter().map(|(id, _)| id)
+    }
+    fn values(&self) -> impl Iterator<Item = &String> {
+        self.0.iter().map(|(_, digest)| digest)
+    }
+}
+
+impl FromIterator<(String, String)> for Sections {
+    fn from_iter<I: IntoIterator<Item = (String, String)>>(items: I) -> Self {
+        let mut sections = Self::default();
+        for (key, digest) in items {
+            sections.insert(key, digest);
+        }
+        sections
+    }
+}
+
+impl serde::Serialize for Sections {
+    fn serialize<S: serde::Serializer>(&self, out: S) -> Result<S::Ok, S::Error> {
+        out.collect_map(self.0.iter().map(|(key, digest)| (key, digest)))
+    }
+}
 type Openings = std::collections::BTreeMap<String, [String; 2]>;
 
 /// The stable prompt's sections, in order: id, length in UTF-16 units, and the label people read.
@@ -333,7 +375,7 @@ fn section_digests_without_roster(
     roster: &str,
 ) -> Option<Sections> {
     let layout = layout.filter(|layout| !layout.is_empty())?;
-    let mut sections = Sections::new();
+    let mut sections = Sections::default();
     let mut offset = 0;
     for (id, length, _) in layout {
         let text = slice(instructions, offset, offset + length);
@@ -413,7 +455,7 @@ fn sections_update(
             parts.push(format!("## {name} section is withdrawn: the earlier text that began \"{}\" no longer applies. Disregard it.", earlier[1]));
         }
     }
-    for (id, was) in before {
+    for (id, was) in &before.0 {
         if after.contains_key(id) || id == "native-rules" || *was == empty {
             continue;
         }
