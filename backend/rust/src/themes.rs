@@ -972,7 +972,7 @@ impl Themes {
         })
     }
 
-    fn remove(&self, id: &str) -> io::Result<()> {
+    pub fn remove(&self, id: &str) -> io::Result<()> {
         if !valid_id(id) {
             return Ok(());
         }
@@ -1003,6 +1003,253 @@ impl Themes {
             .collect();
         json!({ "active": self.active(), "themes": themes })
     }
+}
+
+const ASSET_BYTES: usize = 10 * 1024 * 1024;
+const THEME_BYTES: u64 = 40 * 1024 * 1024;
+const ASSETS_PER_THEME: usize = 40;
+const ASSET_ADDRESS_CHARS: usize = 14_680_064;
+
+static DATA_ADDRESS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+$").expect("data address"));
+
+/// `themeAssetType` of pinned Node.
+pub fn asset_type(name: &str) -> Option<&'static str> {
+    let ext = name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+    Some(match ext.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "webp" => "image/webp",
+        "gif" => "image/gif",
+        "avif" => "image/avif",
+        "svg" => "image/svg+xml",
+        "woff" => "font/woff",
+        "woff2" => "font/woff2",
+        "ttf" => "font/ttf",
+        "otf" => "font/otf",
+        _ => return None,
+    })
+}
+
+/// The `assets` of an exported theme as `themeExportSchema` reads them, decoded; None when out of shape.
+fn import_assets(value: Option<&Value>) -> Option<Vec<(String, Vec<u8>)>> {
+    use base64::Engine;
+    let Some(value) = value else {
+        return Some(Vec::new());
+    };
+    let mut files = Vec::new();
+    for (name, address) in value.as_object()? {
+        let address = address.as_str()?;
+        if !ASSET_NAME.is_match(name)
+            || address.encode_utf16().count() > ASSET_ADDRESS_CHARS
+            || !DATA_ADDRESS.is_match(address)
+        {
+            return None;
+        }
+        let encoded = &address[address.find(',')? + 1..];
+        let lenient = base64::engine::GeneralPurpose::new(
+            &base64::alphabet::STANDARD,
+            base64::engine::GeneralPurposeConfig::new()
+                .with_decode_padding_mode(base64::engine::DecodePaddingMode::Indifferent)
+                .with_decode_allow_trailing_bits(true),
+        );
+        let bytes = lenient
+            .decode(encoded.trim_end_matches('='))
+            .unwrap_or_default();
+        files.push((name.clone(), bytes));
+    }
+    Some(files)
+}
+
+fn ftyp_brands(bytes: &[u8]) -> Option<Vec<&[u8]>> {
+    if bytes.len() < 16 || &bytes[4..8] != b"ftyp" {
+        return None;
+    }
+    let declared = u32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]) as usize;
+    let end = bytes.len().min(declared.max(16));
+    let mut brands = vec![&bytes[8..12]];
+    let mut at = 16;
+    while at + 4 <= end {
+        brands.push(&bytes[at..at + 4]);
+        at += 4;
+    }
+    Some(brands)
+}
+
+fn svg_document(head: &str) -> bool {
+    let lower = head.to_lowercase();
+    let mut i = 0;
+    let space = |i: &mut usize| {
+        while let Some(c) = head[*i..].chars().next() {
+            if !c.is_whitespace() {
+                break;
+            }
+            *i += c.len_utf8();
+        }
+    };
+    let opens = |i: usize, text: &str| lower.get(i..).is_some_and(|rest| rest.starts_with(text));
+    space(&mut i);
+    if opens(i, "<?xml") {
+        let Some(end) = head[i..].find('>') else {
+            return false;
+        };
+        i += end + 1;
+        space(&mut i);
+    }
+    while opens(i, "<!--") {
+        let Some(end) = head[i + 4..].find("-->") else {
+            return false;
+        };
+        i += 4 + end + 3;
+        space(&mut i);
+    }
+    if opens(i, "<!doctype") {
+        let Some(end) = head[i..].find('>') else {
+            return false;
+        };
+        if !lower[i..i + end].starts_with("<!doctype svg") {
+            return false;
+        }
+        i += end + 1;
+        space(&mut i);
+    }
+    lower[i..].starts_with("<svg")
+        && lower[i + 4..]
+            .chars()
+            .next()
+            .is_some_and(|c| c == '>' || c.is_whitespace())
+}
+
+fn svg_head(bytes: &[u8]) -> String {
+    let head = String::from_utf8_lossy(&bytes[..bytes.len().min(4096)]).into_owned();
+    head.strip_prefix('\u{feff}')
+        .unwrap_or(&head)
+        .trim_start()
+        .to_owned()
+}
+
+/// Pinned Node's `looksLike`: a theme file's first bytes match its extension.
+fn looks_like(name: &str, bytes: &[u8]) -> bool {
+    let ext = name.rsplit('.').next().unwrap_or("");
+    let starts = |prefix: &[u8]| bytes.starts_with(prefix);
+    match ext {
+        "png" => starts(&[0x89, 0x50, 0x4e, 0x47]),
+        "jpg" | "jpeg" => starts(&[0xff, 0xd8, 0xff]),
+        "gif" => starts(b"GIF8"),
+        "webp" => starts(b"RIFF") && bytes.get(8..12) == Some(b"WEBP"),
+        "avif" => ftyp_brands(bytes).is_some_and(|brands| {
+            brands
+                .iter()
+                .any(|brand| *brand == b"avif" || *brand == b"avis")
+        }),
+        "woff" => starts(b"wOFF"),
+        "woff2" => starts(b"wOF2"),
+        "ttf" => starts(&[0, 1, 0, 0]) || starts(b"true"),
+        "otf" => starts(b"OTTO"),
+        "svg" => svg_document(&svg_head(bytes)),
+        _ => false,
+    }
+}
+
+impl Themes {
+    /// Pinned Node's `addAsset`.
+    pub fn add_asset(
+        &self,
+        id: &str,
+        name: &str,
+        bytes: &[u8],
+    ) -> io::Result<Result<String, String>> {
+        let clean = name.to_lowercase();
+        if self.read(id).is_none() {
+            return Ok(Err(format!(
+                "Save the theme {id} first, then add files to it."
+            )));
+        }
+        if !ASSET_NAME.is_match(&clean) {
+            return Ok(Err("A theme file name is lowercase letters, digits, - and _, ending in .png, .jpg, .webp, .gif, .avif, .svg, .woff2, .woff, .ttf or .otf.".into()));
+        }
+        if bytes.is_empty() {
+            return Ok(Err("The file is empty.".into()));
+        }
+        if bytes.len() > ASSET_BYTES {
+            return Ok(Err("A theme file may be up to 10 MB.".into()));
+        }
+        if !looks_like(&clean, bytes) {
+            return Ok(Err(format!(
+                "{clean} is not the kind of file its name says."
+            )));
+        }
+        let folder = self.folder(id).join("assets");
+        let others: Vec<String> = self
+            .assets(id)
+            .into_iter()
+            .filter(|existing| *existing != clean)
+            .collect();
+        if others.len() >= ASSETS_PER_THEME {
+            return Ok(Err(format!(
+                "A theme holds up to {ASSETS_PER_THEME} files."
+            )));
+        }
+        let mut kept = 0;
+        for existing in &others {
+            kept += std::fs::metadata(folder.join(existing))?.len();
+        }
+        if kept + bytes.len() as u64 > THEME_BYTES {
+            return Ok(Err("A theme's files may total up to 40 MB.".into()));
+        }
+        std::fs::create_dir_all(&folder)?;
+        write_atomic(&folder.join(&clean), bytes)?;
+        Ok(Ok(format!("{ASSET_PREFIX}{id}/{clean}")))
+    }
+
+    fn export_assets(&self, id: &str) -> io::Result<Map<String, Value>> {
+        use base64::Engine;
+        let mut files = Map::new();
+        for name in self.assets(id) {
+            let bytes = std::fs::read(self.folder(id).join("assets").join(&name))?;
+            let address = format!(
+                "data:{};base64,{}",
+                asset_type(&name).unwrap_or(""),
+                base64::engine::general_purpose::STANDARD.encode(bytes)
+            );
+            files.insert(name, json!(address));
+        }
+        Ok(files)
+    }
+
+    /// A theme file to serve: its path, type, size and modification time in milliseconds.
+    pub fn asset(&self, id: &str, name: &str) -> Option<(PathBuf, &'static str, u64, f64)> {
+        if !valid_id(id) || !ASSET_NAME.is_match(name) {
+            return None;
+        }
+        let path = self.folder(id).join("assets").join(name);
+        let kind = asset_type(name)?;
+        let metadata = std::fs::metadata(&path)
+            .ok()
+            .filter(|metadata| metadata.is_file())?;
+        let modified = metadata
+            .modified()
+            .ok()?
+            .duration_since(std::time::UNIX_EPOCH)
+            .ok()?
+            .as_secs_f64()
+            * 1000.0;
+        Some((path, kind, metadata.len(), modified))
+    }
+}
+
+/// JavaScript's `Number.prototype.toString(36)` for a whole number.
+pub fn base36(mut value: u64) -> String {
+    if value == 0 {
+        return "0".into();
+    }
+    let mut out = Vec::new();
+    while value > 0 {
+        out.push(b"0123456789abcdefghijklmnopqrstuvwxyz"[(value % 36) as usize]);
+        value /= 36;
+    }
+    out.reverse();
+    String::from_utf8(out).expect("ascii")
 }
 
 fn strict_name(body: &Value) -> Option<String> {
@@ -1136,15 +1383,9 @@ pub fn handle(themes: &Themes, method: &str, path: &str, body: &Value) -> io::Re
         let (Some(map), Some(theme)) = (parsed, theme) else {
             return Ok(error(400, "This is not a MausBot theme file."));
         };
-        if map
-            .get("assets")
-            .is_some_and(|assets| assets.as_object().is_none_or(|assets| !assets.is_empty()))
-        {
-            return Ok(error(
-                422,
-                "Theme files cannot be imported on this server yet.",
-            ));
-        }
+        let Some(files) = import_assets(map.get("assets")) else {
+            return Ok(error(400, "This is not a MausBot theme file."));
+        };
         let from = map.get("id").and_then(Value::as_str);
         let id = themes.free_id(from.unwrap_or_else(|| theme["name"].as_str().unwrap_or("")));
         let mut theme = theme;
@@ -1157,10 +1398,16 @@ pub fn handle(themes: &Themes, method: &str, path: &str, body: &Value) -> io::Re
             let css = rehome(css, from, &id);
             theme.insert("css".to_owned(), json!(css));
         }
-        return Ok(match themes.save(&id, &theme)? {
-            Some(problem) => error(400, problem),
-            None => reply(200, json!({ "id": id })),
-        });
+        if let Some(problem) = themes.save(&id, &theme)? {
+            return Ok(error(400, problem));
+        }
+        for (name, bytes) in files {
+            if let Err(refusal) = themes.add_asset(&id, &name, &bytes)? {
+                themes.remove(&id)?;
+                return Ok(error(400, refusal));
+            }
+        }
+        return Ok(reply(200, json!({ "id": id })));
     }
     let Some(found) = THEME_PATH.captures(path) else {
         return Ok(error(404, "No such theme route."));
@@ -1171,10 +1418,12 @@ pub fn handle(themes: &Themes, method: &str, path: &str, body: &Value) -> io::Re
             let Some(theme) = themes.read(id) else {
                 return Ok(error(404, "No such theme."));
             };
-            return Ok(reply(
-                200,
-                json!({ "mausbotTheme": 1, "id": id, "theme": theme }),
-            ));
+            let mut export = json!({ "mausbotTheme": 1, "id": id, "theme": theme });
+            let files = themes.export_assets(id)?;
+            if !files.is_empty() {
+                export["assets"] = Value::Object(files);
+            }
+            return Ok(reply(200, export));
         }
         (Some("/duplicate"), "POST") => {
             let Some(name) = strict_name(body) else {
