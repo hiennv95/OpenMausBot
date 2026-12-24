@@ -50,6 +50,7 @@ Chỗ nào trong roadmap hoặc file thực thi ghi khác thì theo phần này.
 5. **Luôn hỏi khi [#9726](../verification/sandbox-decision.md) còn mở:** bot cài từ gói luôn ở mức `ask`, kể cả khi người dùng đã đặt mức mặc định khác cho bot mới. Bot thường cũng luôn hỏi trước khi chạy lệnh, dù Node mặc định `full`. Mức quyền sau khi #9726 đóng chưa được quyết.
 6. **Thứ tự provider (`A2`):** sau Claude, Rust chạy được Codex trước. Thứ tự các provider còn lại chưa quyết.
 7. **Không chạy lại test đã đạt:** commit đã test đạt thì không chạy lại. Code đổi hoặc vừa gộp thì vẫn phải test.
+8. **Nguồn dữ liệu của `E9`:** tạm chặn Excel, SQLite và URL cho tới khi milind-soni/OpenMausBot#9726 xong. Rust giữ nguyên việc từ chối như hiện tại.
 
 ### Kiến trúc tổng thể
 
