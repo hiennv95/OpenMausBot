@@ -44,7 +44,16 @@ for (const format of [2, 3]) {
   test(`diagnostics answer like pinned Node and keep the launch record, on format ${format}`, { timeout: 240_000 }, async () => {
     const [node, rust] = await Promise.all([play("node", format), play("rust", format)]);
     assert.deepEqual(rust.answers, node.answers);
-    assert.deepEqual(rust.saved, node.saved);
+    // Node under the desktop app adds its own part (what it spawned, when it started and booted); Rust keeps none.
+    const [nodeLaunch] = node.saved.ring;
+    assert.ok(nodeLaunch.parts.includes("server"), JSON.stringify(nodeLaunch.parts));
+    const withoutServer = structuredClone(node.saved);
+    const [launch] = withoutServer.ring;
+    launch.parts = launch.parts.filter((part) => part !== "server");
+    launch.children = launch.children.filter((child) => child.where !== "server");
+    delete launch.ms.serverStarted;
+    delete launch.spans.serverBoot;
+    assert.deepEqual(rust.saved, withoutServer);
     assert.equal(node.saved.ring.length, 1);
     assert.ok([401, 403].includes(rust.unsigned), String(rust.unsigned));
     assert.equal(node.performance, 200);
