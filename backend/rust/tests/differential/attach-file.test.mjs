@@ -69,6 +69,8 @@ for (const format of [2, 3]) {
           await prepare(s.place.root, s.place.seeded, s.place.project);
           await s.sendTo("walk", thread, ASK);
           await s.until(async () => (await s.messages(thread)).some((row) => row.kind === "digest"), 120_000);
+          await s.sendTo("walk", thread, "And another turn after the files");
+          await s.until(async () => (await s.messages(thread)).filter((row) => row.kind === "digest").length === 2, 120_000);
         },
       });
       results[kind] = { seen: JSON.parse(JSON.stringify(seen, toolRows).replaceAll("/private<", "<").replaceAll("/private/", "/").replace(UUID, "<id>")), store: await store(s.place.dir), frames: frames(s.heard, s.place) };

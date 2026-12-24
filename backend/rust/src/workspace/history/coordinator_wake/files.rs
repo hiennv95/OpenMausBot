@@ -103,7 +103,12 @@ impl Coordinator {
         }
         let opened = bot_files::source::open(requested, &places)
             .map_err(|refused| (refused, folder.clone()))?;
-        store::save(data, opened, name, by_content).map_err(|refused| (refused, folder))
+        let shown = reads
+            .lease
+            .blocking_lock()
+            .configured_directory()
+            .to_owned();
+        store::save((data, &shown), opened, name, by_content).map_err(|refused| (refused, folder))
     }
 
     /// A stored copy nothing came to use: gone, unless a hand-off still carries it or a message names it.
@@ -386,6 +391,15 @@ impl Coordinator {
                 .iter()
                 .map(|file| file["bytes"].as_u64().unwrap_or(0))
                 .sum();
+            if files.iter().any(|file| file["kind"] == "image") {
+                return Err((
+                    error(
+                        409,
+                        "not ported to the Rust backend: coordinate_bots with pictures (a receiver's turn cannot take native image input here). Send the picture inside a document or archive.",
+                    ),
+                    fresh,
+                ));
+            }
             if total > BYTES_PER_MESSAGE {
                 return Err((error(413, too_big_together(total)), fresh));
             }
@@ -498,10 +512,11 @@ impl Coordinator {
 /// `deleteAttachment`: a stored file this module made, removed by its name in the store.
 pub(super) fn discard(data: &Path, path: &str) {
     let store: PathBuf = data.join("attachments");
-    if Path::new(path).parent() != Some(store.as_path()) {
+    let path = crate::workspace::bot_files::ledger::real(path);
+    if path.parent() != Some(store.as_path()) {
         return;
     }
     if let Ok(directory) = ensure_dir(&store) {
-        remove_upload(&directory, Path::new(path));
+        remove_upload(&directory, &path);
     }
 }

@@ -660,9 +660,10 @@ impl Page {
                         && !handoff_line(&message)
                         && !handoff_request(&message)
                 })
-                || message["attachments"]
+                || (message["attachments"]
                     .as_array()
                     .is_some_and(|items| !items.is_empty())
+                    && !chips_only(&message))
             {
                 return Err(io::Error::new(
                     io::ErrorKind::Unsupported,
@@ -686,6 +687,14 @@ impl Page {
         history.bound_transcript(rebuild_bytes);
         Ok(history)
     }
+}
+
+/// Attachments that only show the chat what a hand-off carried or a bot attached: the replay holds the row's words, not the files
+/// (pinned Node's `transcriptText` adds nothing for them).
+fn chips_only(message: &Value) -> bool {
+    handoff_line(message)
+        || handoff_request(message)
+        || (message["sentInTurn"].is_string() && message["text"].as_str().is_none_or(str::is_empty))
 }
 
 /// The request a teammate was handed opens its work thread and reads as what the person said there.

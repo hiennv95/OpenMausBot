@@ -335,7 +335,7 @@ impl Ledger {
     }
 
     fn stored(path: &str, attachments: &Path) -> bool {
-        let path = Path::new(path);
+        let path = real(path);
         path.parent() == Some(attachments) && path.exists()
     }
 
@@ -402,7 +402,7 @@ impl Ledger {
                 if same {
                     return Some(target);
                 }
-                let placed = crate::workspace::attachments::open_attachment(Path::new(path))
+                let placed = crate::workspace::attachments::open_attachment(&real(path))
                     .map_err(|cause| cause.to_string())
                     .and_then(|mut source| {
                         inbox::place(
@@ -689,6 +689,20 @@ impl Ledger {
 }
 
 use std::os::unix::fs::PermissionsExt as _;
+
+/// A stored file's path as the data folder is configured (what rows and the ledger keep, as pinned Node does) is the same folder
+/// as its resolved one; this is the resolved path.
+pub(crate) fn real(path: &str) -> PathBuf {
+    let path = Path::new(path);
+    match (
+        path.parent()
+            .and_then(|parent| std::fs::canonicalize(parent).ok()),
+        path.file_name(),
+    ) {
+        (Some(parent), Some(name)) => parent.join(name),
+        _ => path.to_owned(),
+    }
+}
 
 /// The receiving conversation's own folder, made if need be; none when it cannot be.
 pub(crate) fn own_task_folder(data: &Path, bot: &str, thread: &str) -> Option<PathBuf> {

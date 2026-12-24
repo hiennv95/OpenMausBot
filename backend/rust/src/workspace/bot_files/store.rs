@@ -186,7 +186,7 @@ fn spool(
 /// Copies an opened file into the store. `by_content` names the copy by its bytes, so the same file passed again is the same
 /// stored file.
 pub(crate) fn save(
-    data_dir: &Path,
+    (data_dir, shown_dir): (&Path, &Path),
     mut opened: Opened,
     requested: Option<&str>,
     by_content: bool,
@@ -317,7 +317,11 @@ pub(crate) fn save(
         }
     };
     remove_upload(&directory, Path::new(&partial));
-    let stored = store.join(&target).to_string_lossy().into_owned();
+    let stored = shown_dir
+        .join("attachments")
+        .join(&target)
+        .to_string_lossy()
+        .into_owned();
     let attachment = json!({
         "kind": if image.is_some() { "image" } else { "file" },
         "path": stored, "mime": plain, "name": shown, "source": opened.path,
