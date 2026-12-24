@@ -41,8 +41,11 @@ pub fn data_tools() -> Vec<serde_json::Value> {
         .collect()
 }
 pub use roster::{Roster, RosterSource, Unsupported, live_block};
-pub use routes::{Harness, MAX_BODY_BYTES, TURN_ENDED_REFUSAL, router};
+pub use routes::{
+    Harness, MAX_BODY_BYTES, MemorySource, OUTSIDE_STAYS_HERE, TURN_ENDED_REFUSAL, router,
+};
 pub use session::{
-    HistorySource, Hit, Message, Range, Refusal, Room, RoomList, Scope, peer_author, tidy_snippet,
+    HistorySource, Hit, Message, Range, Refusal, Room, RoomList, Scope, fts_query, peer_author,
+    tidy_snippet,
 };
 pub use stdio::{MAX_LINE_BYTES, StdioServer, serve};
