@@ -1,0 +1,61 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 358
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.4s using pnpm v10.33.0
+▶ the fingerprints of saved credentials, when none is saved, format 2, one owner
+  ✔ every kind of caller is answered alike, on every method (166.149417ms)
+  ✔ a nonce is taken or refused as Node does, and nothing is answered but an empty list (30.166708ms)
+  ✔ a vault file is a credential that may be held, and Rust refuses whole where it cannot say (2.0515ms)
+✔ the fingerprints of saved credentials, when none is saved, format 2, one owner (3943.252666ms)
+▶ the fingerprints of saved credentials, when none is saved, format 2, two admins
+  ✔ every kind of caller is answered alike, on every method (79.328708ms)
+✔ the fingerprints of saved credentials, when none is saved, format 2, two admins (2673.450375ms)
+▶ the fingerprints of saved credentials, when none is saved, format 2, a member
+  ✔ every kind of caller is answered alike, on every method (62.44725ms)
+✔ the fingerprints of saved credentials, when none is saved, format 2, a member (2668.039875ms)
+▶ the fingerprints of saved credentials, when none is saved, format 3, one owner
+  ✔ every kind of caller is answered alike, on every method (96.482583ms)
+  ✔ a nonce is taken or refused as Node does, and nothing is answered but an empty list (92.597ms)
+  ✔ a vault file is a credential that may be held, and Rust refuses whole where it cannot say (5.013167ms)
+✔ the fingerprints of saved credentials, when none is saved, format 3, one owner (2854.516ms)
+▶ the fingerprints of saved credentials, when none is saved, format 3, two admins
+  ✔ every kind of caller is answered alike, on every method (105.622875ms)
+✔ the fingerprints of saved credentials, when none is saved, format 3, two admins (2885.688041ms)
+▶ the fingerprints of saved credentials, when none is saved, format 3, a member
+  ✔ every kind of caller is answered alike, on every method (99.865792ms)
+✔ the fingerprints of saved credentials, when none is saved, format 3, a member (2853.43975ms)
+✔ a credential in the settings is fingerprinted by Node and refused whole by Rust, which says nothing of it, format 2 (11119.630583ms)
+✔ a credential in the settings is fingerprinted by Node and refused whole by Rust, which says nothing of it, format 3 (10799.277042ms)
+✖ a credential Node takes from its environment is refused whole by Rust (11692.336667ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 18
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51900.567458
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-verify-secrets.test.mjs:113:1
+✖ a credential Node takes from its environment is refused whole by Rust (11692.336667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 501
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/move-verify-secrets.test.mjs:121:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 501,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

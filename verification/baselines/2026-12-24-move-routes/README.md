@@ -62,3 +62,6 @@ Scope tokens and other UUIDs (random); lease `until` (checked about ten minutes 
 ## Scrubbing
 
 Logs are scrubbed of home paths, temp paths and host names by a script before they are written here.
+
+Added in review: `verify-secrets` also answers 501 when a credential comes from a variable that Node reads (`OMB_GROQ_API_KEY` and
+the others in `CREDENTIAL_VARIABLES`); before, Rust answered that there was none. `verify-variables-red.log`, `verify-variables-green.log`.

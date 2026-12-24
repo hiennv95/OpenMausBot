@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
-import { existsSync, writeFileSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { promisify } from "node:util";
+import { upstreamPath } from "../../../../verification/upstream-source.mjs";
 import { SERVERS, callers, fetchBoth, view } from "./cloud-send-callers.mjs";
 
 const VERIFY = "/api/cloud-send/verify-secrets";
@@ -90,3 +94,30 @@ for (const format of [2, 3]) {
     }
   });
 }
+
+/** Which credentials pinned Node fingerprints with only this variable set and nothing saved. The fixture server drops such
+ * variables on purpose, so Node's own functions are asked. */
+async function fingerprinted(t, name) {
+  const dir = mkdtempSync(join(tmpdir(), "omb-variables-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, "config.json"), JSON.stringify(name === "COMPOSIO_API_KEY" ? { composio: { userId: "user-1" } } : {}));
+  const script = `
+    const { loadConfig } = await import(${JSON.stringify(upstreamPath("server/config.ts"))});
+    const { connectionFingerprints } = await import(${JSON.stringify(upstreamPath("server/cloud-connections.ts"))});
+    process.stdout.write(JSON.stringify(Object.keys(connectionFingerprints(${JSON.stringify(NONCE)}, { config: loadConfig() }))));`;
+  const { stdout } = await promisify(execFile)(process.execPath, ["--experimental-strip-types", "--input-type=module", "--eval", script],
+    { env: { PATH: process.env.PATH, HOME: dir, OMB_DATA_DIR: dir, ...(name ? { [name]: fake("variable") } : {}) }, timeout: 30_000 });
+  return JSON.parse(stdout);
+}
+
+test("a credential Node takes from its environment is refused whole by Rust", { timeout: 900_000 }, async (t) => {
+  const variables = [...readFileSync(new URL("../../src/cloud_send/kinds.rs", import.meta.url), "utf8").match(/CREDENTIAL_VARIABLES: [^=]+= \[([^\]]+)\]/u)[1].matchAll(/"([A-Z_]+)"/gu)].map((found) => found[1]);
+  assert.deepEqual(await fingerprinted(t, null), []);
+  for (const name of variables) assert.equal((await fingerprinted(t, name)).length, 1, name);
+  const read = [...readFileSync(upstreamPath("server/config.ts"), "utf8").matchAll(/process\.env\.([A-Z][A-Z0-9_]*(?:KEY|TOKEN)) !== undefined|\["\w+", "([A-Z][A-Z0-9_]*KEY)"\]/gu)].map((found) => found[1] ?? found[2]);
+  for (const name of new Set(read)) if (!variables.includes(name)) assert.deepEqual(await fingerprinted(t, name), [], `${name} is missing from CREDENTIAL_VARIABLES`);
+  const found = await callers(t, 3, { names: ["one"], rustEnv: { OMB_GROQ_API_KEY: fake("variable") } });
+  const { got } = await ask(found, owner, { nonce: NONCE });
+  assert.equal(got.status, 501);
+  assert.equal(JSON.stringify(got).includes(fake("variable")), false);
+});

@@ -191,11 +191,33 @@ const CREDENTIAL_SETTINGS: [&str; 14] = [
     "openaiCompat",
     "opencodeGo",
 ];
+/// Where Node's `loadConfig` takes the same credentials from its environment.
+const CREDENTIAL_VARIABLES: [&str; 13] = [
+    "COMPOSIO_API_KEY",
+    "OMB_OPENAI_API_KEY",
+    "OMB_OPENROUTER_API_KEY",
+    "OMB_ANTHROPIC_API_KEY",
+    "XAI_API_KEY",
+    "MISTRAL_API_KEY",
+    "CEREBRAS_API_KEY",
+    "OMB_GROQ_API_KEY",
+    "OMB_GREENFERENCE_API_KEY",
+    "OMB_MODELGO_API_KEY",
+    "OMB_META_API_KEY",
+    "OPENAI_COMPAT_API_KEY",
+    "OPENCODE_API_KEY",
+];
 const VAULT_FILES: [&str; 2] = ["logins.json.enc", "member-secrets.json.enc"];
 
-/// Whether this server may hold a credential Node would fingerprint: a vault file, or a setting that names one. A file that
+/// Whether this server may hold a credential Node would fingerprint: a vault file, or a setting or variable that names one. A file that
 /// cannot be read as Node reads it counts as holding one.
 pub fn credentials_may_be_held(root: &File) -> io::Result<bool> {
+    if CREDENTIAL_VARIABLES
+        .iter()
+        .any(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
+    {
+        return Ok(true);
+    }
     for name in VAULT_FILES {
         if statat(root, name, AtFlags::SYMLINK_NOFOLLOW).is_ok() {
             return Ok(true);

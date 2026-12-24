@@ -72,7 +72,7 @@ export function seedFixture(root, format, names, arrange) {
 }
 
 /** Pinned Node and Rust on two copies of one seeded folder, with the helpers a comparison needs. */
-export async function fixture(t, format, { names, arrange = "", config = () => ({}), files = () => ({}), nodeFiles = true, companionToken }) {
+export async function fixture(t, format, { names, arrange = "", config = () => ({}), files = () => ({}), nodeFiles = true, companionToken, rustEnv = {} }) {
   const root = await mkdtemp(join(tmpdir(), "omb-bot-move-rest-"));
   const owner = randomBytes(32).toString("base64url");
   const live = { node: null, rust: null, streams: [] };
@@ -95,7 +95,7 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
 
   const ownerHeaders = (origin) => ({ origin, [ownerHeader]: owner });
   const startRust = async (dir) => {
-    const child = spawn(binary, [], { stdio: ["pipe", "pipe", "inherit"], env: { OMB_DATA_DIR: dir, OMB_DESKTOP_PARENT: "1" } });
+    const child = spawn(binary, [], { stdio: ["pipe", "pipe", "inherit"], env: { ...rustEnv, OMB_DATA_DIR: dir, OMB_DESKTOP_PARENT: "1" } });
     child.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner, companionToken }) + "\n");
     const lines = createInterface({ input: child.stdout });
     const [line] = await once(lines, "line", { signal: AbortSignal.timeout(15_000) });
