@@ -1162,6 +1162,22 @@ pub fn adopt_room_turn_timeout(
     })
 }
 
+/// A room's audience floor, narrowed by a send's settings as Node's `patchGroup` does.
+pub fn adopt_room_audience_floor(
+    lease: &WorkspaceLease,
+    room: &str,
+    floor: &Value,
+) -> io::Result<()> {
+    lease.ensure_current()?;
+    lifecycle::edit_groups(lease, |group| {
+        let wanted = group["id"] == room;
+        if wanted {
+            group["audienceFloor"] = floor.clone();
+        }
+        wanted
+    })
+}
+
 fn edit_room_task(
     lease: &WorkspaceLease,
     room: &str,

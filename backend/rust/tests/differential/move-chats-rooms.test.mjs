@@ -203,11 +203,6 @@ for (const format of [2, 3]) {
     await agree("the same again", [[second.threadId, { turnTimeoutMinutes: 20 }]], 0);
     await agree("a thread nobody has, and a bot's conversation beside a room's", [["nothing-here", { turnTimeoutMinutes: 5 }], [main.threadId, { snoozedUntil: 7 }]], 1);
 
-    const before = await state(found, 1, format);
-    const [theirs, ours] = await set([[second.threadId, { turnTimeoutMinutes: 3 }], [first.threadId, { audienceFloor: { people: ["a@b.co"] } }]]);
-    assert.equal(theirs.status, 200);
-    assert.equal(ours.status, 501);
-    assert.match(answered(ours).body.error, /audience.*Nothing was changed/);
-    assert.deepEqual(await state(found, 1, format), before, "nothing written");
+    await agree("a floor that narrows, beside a limit the conversation has", [[second.threadId, { turnTimeoutMinutes: 3 }], [first.threadId, { audienceFloor: { people: ["a@b.co"] } }]], 1);
   });
 }

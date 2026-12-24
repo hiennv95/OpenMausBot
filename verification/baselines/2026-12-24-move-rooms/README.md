@@ -54,3 +54,31 @@ Logs here are the output of `node verification/with-upstream.mjs node --test <fi
 After slice 2 `move-rooms-made.test.mjs` has 30 tests (the "second conversation of the room the same send makes" refusal became an equality
 test, `green-rooms-made-after-slice-2.log`, 30 of 30). `move-chats-send.test.mjs` "what would add a room is refused" now sends a room with an
 audience floor, which stays refused until slice 3.
+
+## Slice 3: an audience floor that narrows a room
+
+- `cloud_send/audience.rs` is `storedVisibility`/`parseVisibility`, `audienceWithin`, `intersectAudience`, `narrowestAudience`, `sameAudience` and
+  `entryMatches` as pinned Node has them, applied the way Node applies them: every operation reads its inputs through `storedVisibility`
+  again, so an intersection of more than 500 entries is `admins` the next time it is read. An entry is cut by JavaScript's `trim()` and tested
+  with JavaScript's `\s` (U+FEFF is a space, U+0085 is not), not Rust's whitespace. The address rule is the two alternatives of Node's pattern, written without a regular-expression crate.
+- A room a send makes keeps `audienceFloor` as sent, whatever truthy value it is (Node's `patchGroup` takes it unchecked), after `setupSkippedAt`;
+  the first `group` frame leaves it out, the second carries it, as in Node. `POST /chats/settings` computes
+  `narrowestAudience([room.audienceFloor, sent])`, writes it when it differs by `audienceEquals` (`registry::adopt_room_audience_floor`, a
+  roster-only change, journalled in format 3), and tells open apps with one `group` frame after any time-limit frame. A floor equal to what the
+  room holds, `null`, or `"everyone"` changes nothing and counts for nothing.
+- `move-rooms-floor.test.mjs` (20 tests): 7 held floors (none, admins, two-address list, a domain, one address, a damaged string, three addresses) times
+  33 sent ones (null, "everyone", "admins", empty and normalised and duplicated lists, domains, upper case, non-addresses, an extra key, non-objects,
+  320- and 321-unit entries, 500 and 501 entries, no-break space, U+0085, `a@@x`, `@.test`, `a@b.c`, `a@b.`) on 231 rooms: answer, rows, records, bots, listing and
+  frames equal to Node's on formats 2 and 3; a floor beside a time limit; the same floor again; a thread nobody has; 15 raw floors on made rooms
+  (including `true`, `5`, `[1]`, `{x:1}`, which Node stores as sent); every caller of three server shapes narrowing, sending a room with a floor, and then
+  reading `/api/bots` and `/chats`; restart, `kill -9`, each server opening the other's folder, the same send again changing nothing; `kill -9` while 231
+  rooms are narrowed (polled on `groups.json`, no sleep): each room old or new, the send again finishes as Node's does.
+- Masked: as in slice 1 for made rooms; `cursor` of `GET /api/bots` (per-server event cursor) is replaced on both sides. Nothing else.
+- One difference found and **not** fixed (not a room's floor, outside this task): a caller with `x-openmausbot-companion` gets 403 from Rust and 200
+  from Node on `GET /api/bots?messages=0`. The test asserts exactly this and nothing more, so a change either way is noticed.
+- Red: `red-rooms-floor.log` (16 of 16 fail: 501, frames never come). Green: `green-rooms-floor.log`, 20 of 20. Planted defects:
+  `defect-std-trim-rooms-floor.log` (Rust's `trim()` for JavaScript's: 8 fail), `defect-floor-in-first-frame-rooms-floor.log` (floor in the
+  `createGroup` frame: 2 fail). A third, dropping `address.len() > entry.len()` from `entryMatches`, was not caught: the check is
+  unreachable there (`audienceWithin` only asks it about entries that do not start with `@`), so it is an equivalent change.
+- `move-chats-rooms`, `move-chats-settings` and `move-chats-send` each had a case that expected the refusal of a floor; they now expect Node's answer
+  (settings) or use a still-refused room (a short conversation ID).

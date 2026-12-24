@@ -1,0 +1,290 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 392
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+✖ a room a send makes holds the floor as sent, on format 2 (12748.145292ms)
+✖ a room a send makes holds the floor as sent, on format 3 (12774.228333ms)
+▶ a conversation's settings narrow a room as Node narrows it, on format 2
+  ✖ every floor a send may say, on a room that holds each kind (10056.380291ms)
+  ✖ a floor beside a time limit, the same floor again, and a floor the room has (10034.134917ms)
+  ✖ a thread of nobody's, and a bot's conversation beside a room's (10017.505709ms)
+✖ a conversation's settings narrow a room as Node narrows it, on format 2 (35516.981459ms)
+▶ a conversation's settings narrow a room as Node narrows it, on format 3
+  ✖ every floor a send may say, on a room that holds each kind (10130.492833ms)
+  ✖ a floor beside a time limit, the same floor again, and a floor the room has (10034.154917ms)
+  ✖ a thread of nobody's, and a bot's conversation beside a room's (10024.58725ms)
+✖ a conversation's settings narrow a room as Node narrows it, on format 3 (41768.855166ms)
+✖ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 2, one owner (5525.549958ms)
+✖ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 2, two admins (5206.319417ms)
+✖ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 2, a member (5887.585292ms)
+✖ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 3, one owner (11861.288833ms)
+✖ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 3, two admins (11791.821125ms)
+✖ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 3, a member (11792.198083ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 0
+ℹ fail 16
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 155327.028709
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:35:3
+✖ a room a send makes holds the floor as sent, on format 2 (12748.145292ms)
+  Error: no matching frame within 10000ms; saw: (none)
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:35:3
+✖ a room a send makes holds the floor as sent, on format 3 (12774.228333ms)
+  Error: no matching frame within 10000ms; saw: (none)
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:77:13
+✖ every floor a send may say, on a room that holds each kind (10056.380291ms)
+  Error: no matching frame within 10000ms; saw: (none)
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:82:13
+✖ a floor beside a time limit, the same floor again, and a floor the room has (10034.134917ms)
+  Error: no matching frame within 10000ms; saw: ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:86:13
+✖ a thread of nobody's, and a bot's conversation beside a room's (10017.505709ms)
+  Error: no matching frame within 10000ms; saw: ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:77:13
+✖ every floor a send may say, on a room that holds each kind (10130.492833ms)
+  Error: no matching frame within 10000ms; saw: (none)
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:82:13
+✖ a floor beside a time limit, the same floor again, and a floor the room has (10034.154917ms)
+  Error: no matching frame within 10000ms; saw: ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:86:13
+✖ a thread of nobody's, and a bot's conversation beside a room's (10024.58725ms)
+  Error: no matching frame within 10000ms; saw: ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:93:3
+✖ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 2, one owner (5525.549958ms)
+  AssertionError [ERR_ASSERTION]: owner narrows
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot narrow a room's audience floor from a send yet: it has not the rules that say who a narrower audience leaves out. Nothing was changed."
+  -     changed: 1,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: "This server cannot narrow a room's audience floor from a send yet: it has not the rules that say who a narrower audience leaves out. Nothing was changed." } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, changed: 1 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:93:3
+✖ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 2, two admins (5206.319417ms)
+  AssertionError [ERR_ASSERTION]: owner narrows
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot narrow a room's audience floor from a send yet: it has not the rules that say who a narrower audience leaves out. Nothing was changed."
+  -     changed: 1,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: "This server cannot narrow a room's audience floor from a send yet: it has not the rules that say who a narrower audience leaves out. Nothing was changed." } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, changed: 1 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:93:3
+✖ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 2, a member (5887.585292ms)
+  AssertionError [ERR_ASSERTION]: owner narrows
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot narrow a room's audience floor from a send yet: it has not the rules that say who a narrower audience leaves out. Nothing was changed."
+  -     changed: 1,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: "This server cannot narrow a room's audience floor from a send yet: it has not the rules that say who a narrower audience leaves out. Nothing was changed." } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, changed: 1 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:93:3
+✖ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 3, one owner (11861.288833ms)
+  AssertionError [ERR_ASSERTION]: owner narrows
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot narrow a room's audience floor from a send yet: it has not the rules that say who a narrower audience leaves out. Nothing was changed."
+  -     changed: 1,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: "This server cannot narrow a room's audience floor from a send yet: it has not the rules that say who a narrower audience leaves out. Nothing was changed." } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, changed: 1 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:93:3
+✖ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 3, two admins (11791.821125ms)
+  AssertionError [ERR_ASSERTION]: owner narrows
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot narrow a room's audience floor from a send yet: it has not the rules that say who a narrower audience leaves out. Nothing was changed."
+  -     changed: 1,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: "This server cannot narrow a room's audience floor from a send yet: it has not the rules that say who a narrower audience leaves out. Nothing was changed." } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, changed: 1 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:93:3
+✖ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 3, a member (11792.198083ms)
+  AssertionError [ERR_ASSERTION]: owner narrows
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot narrow a room's audience floor from a send yet: it has not the rules that say who a narrower audience leaves out. Nothing was changed."
+  -     changed: 1,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: "This server cannot narrow a room's audience floor from a send yet: it has not the rules that say who a narrower audience leaves out. Nothing was changed." } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, changed: 1 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

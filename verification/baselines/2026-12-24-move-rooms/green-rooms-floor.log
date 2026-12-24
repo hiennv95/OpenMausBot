@@ -1,0 +1,38 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 392
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+✔ a room a send makes holds the floor as sent, on format 2 (3229.499ms)
+✔ a room a send makes holds the floor as sent, on format 3 (4032.665416ms)
+▶ a conversation's settings narrow a room as Node narrows it, on format 2
+  ✔ every floor a send may say, on a room that holds each kind (2427.938625ms)
+  ✔ a floor beside a time limit, the same floor again, and a floor the room has (67.834208ms)
+  ✔ a thread of nobody's, and a bot's conversation beside a room's (25.39425ms)
+✔ a conversation's settings narrow a room as Node narrows it, on format 2 (7886.256083ms)
+▶ a conversation's settings narrow a room as Node narrows it, on format 3
+  ✔ every floor a send may say, on a room that holds each kind (6841.730667ms)
+  ✔ a floor beside a time limit, the same floor again, and a floor the room has (133.438ms)
+  ✔ a thread of nobody's, and a bot's conversation beside a room's (54.582875ms)
+✔ a conversation's settings narrow a room as Node narrows it, on format 3 (18335.72825ms)
+✔ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 2, one owner (5845.448958ms)
+✔ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 2, two admins (5824.862375ms)
+✔ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 2, a member (5797.780375ms)
+✔ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 3, one owner (11775.270459ms)
+✔ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 3, two admins (11786.481417ms)
+✔ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 3, a member (11750.9715ms)
+✔ a floor is whole after a restart, a kill -9 and each opening the other's folder, and sent again adds nothing, format 2 (8610.994292ms)
+✔ a floor is whole after a restart, a kill -9 and each opening the other's folder, and sent again adds nothing, format 3 (14242.49925ms)
+✔ a send killed while it narrows many rooms leaves each room whole, and the send again finishes it, format 2 (7119.608084ms)
+✔ a send killed while it narrows many rooms leaves each room whole, and the send again finishes it, format 3 (18806.356042ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 135431.41

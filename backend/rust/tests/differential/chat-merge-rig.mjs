@@ -72,3 +72,18 @@ export async function frames(found, run, until = (frame) => frame.kind === "bot"
   if (until) await Promise.all(streams.map((stream) => stream.until(until, 10_000)));
   return { result, frames: streams.map((stream, i) => dirless(found.sides[i], stream.frames.filter(quiet).map(({ seq: _seq, ...frame }) => frame))) };
 }
+
+/** As `frames`, for a run whose answer says how many `group` or `bot` frames follow: each server's stream is waited on for that many. */
+export async function framesCounted(found, run, count) {
+  const streams = found.live.live.streams;
+  for (const stream of streams) stream.frames.length = 0;
+  const result = await run();
+  const want = count(result);
+  if (want > 0) {
+    await Promise.all(streams.map((stream) => {
+      let seen = 0;
+      return stream.until((frame) => ["group", "bot"].includes(frame.kind) && ++seen >= want, 10_000);
+    }));
+  }
+  return { result, frames: streams.map((stream, i) => dirless(found.sides[i], stream.frames.filter(quiet).map(({ seq: _seq, ...frame }) => frame))) };
+}

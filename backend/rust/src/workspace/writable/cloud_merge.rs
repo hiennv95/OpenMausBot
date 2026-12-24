@@ -8,9 +8,9 @@ use crate::workspace::{SNAPSHOT_TAIL, history};
 use omb_backend::cloud_send::made::Made;
 use omb_backend::cloud_send::sends::Merge;
 use omb_backend::registry::{
-    Part, adopt_room_turn_timeout, adopt_task_settings, append_carried_room_task,
-    append_carried_task, create_room, note_bot_thread_activity, note_room_thread_activity,
-    read_leased_part, register_department,
+    Part, adopt_room_audience_floor, adopt_room_turn_timeout, adopt_task_settings,
+    append_carried_room_task, append_carried_task, create_room, note_bot_thread_activity,
+    note_room_thread_activity, read_leased_part, register_department,
 };
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::json;
@@ -84,9 +84,14 @@ fn add_task(
 fn remembered(
     made: &Made,
     task: &serde_json::Map<String, serde_json::Value>,
+    floor: bool,
 ) -> serde_json::Map<String, serde_json::Value> {
     let mut room = serde_json::Map::new();
-    for (key, value) in &made.room {
+    for (key, value) in made
+        .room
+        .iter()
+        .filter(|(key, _)| floor || *key != "audienceFloor")
+    {
         room.insert(key.clone(), value.clone());
         if key == "createdAt" {
             room.insert("busyBotId".into(), serde_json::Value::Null);
@@ -110,20 +115,23 @@ fn make_room(
         None => None,
     };
     create_room(lease, &made.room, &made.task)?;
-    let wire = |task: &serde_json::Map<String, serde_json::Value>| match writes.writable.stored() {
-        Some(stored) => stored.wire_room(&remembered(made, task), Default::default()),
+    let wire = |task: &serde_json::Map<String, serde_json::Value>, floor: bool| match writes
+        .writable
+        .stored()
+    {
+        Some(stored) => stored.wire_room(&remembered(made, task, floor), Default::default()),
         None => {
             let bots = read_leased_part(lease, Part::Bots)
                 .map_err(|cause| io::Error::other(format!("{cause:?}")))?;
             StoredBots::wire_room_among(
                 bots.as_array().map_or(&[], Vec::as_slice),
-                &remembered(made, task),
+                &remembered(made, task, floor),
                 Default::default(),
             )
         }
     };
-    let first = wire(&made.untitled)?;
-    let shown = wire(&made.task)?;
+    let first = wire(&made.untitled, false)?;
+    let shown = wire(&made.task, true)?;
     let mut state = workspace.state.lock().expect("workspace lock");
     state.snapshot["groups"]
         .as_array_mut()
@@ -426,24 +434,36 @@ pub(in crate::workspace) fn adopt(
     adoptions: &[omb_backend::cloud_send::settings::Adoption],
 ) -> io::Result<()> {
     for one in adoptions {
-        if let Some(minutes) = one.turn_timeout {
-            adopt_room_turn_timeout(lease, &one.bot, &one.thread, minutes)?;
-            let mut state = workspace.state.lock().expect("workspace lock");
-            let room = state.snapshot["groups"]
-                .as_array_mut()
-                .expect("projected rooms")
-                .iter_mut()
-                .find(|room| room["id"] == one.bot.as_str())
-                .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such room"))?;
-            room["tasks"]
-                .as_array_mut()
-                .expect("projected room tasks")
-                .iter_mut()
-                .find(|task| task["threadId"] == one.thread.as_str())
-                .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such room task"))?["turnTimeoutMinutes"] =
-                json!(minutes);
-            let shown = settings(room);
-            workspace.publish_frame(&mut state, "group", json!({ "group": shown }));
+        if one.room {
+            let announce = |change: &dyn Fn(&mut serde_json::Value)| -> io::Result<()> {
+                let mut state = workspace.state.lock().expect("workspace lock");
+                let room = state.snapshot["groups"]
+                    .as_array_mut()
+                    .expect("projected rooms")
+                    .iter_mut()
+                    .find(|room| room["id"] == one.bot.as_str())
+                    .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such room"))?;
+                change(room);
+                let shown = settings(room);
+                workspace.publish_frame(&mut state, "group", json!({ "group": shown }));
+                Ok(())
+            };
+            if let Some(minutes) = one.turn_timeout {
+                adopt_room_turn_timeout(lease, &one.bot, &one.thread, minutes)?;
+                announce(&|room| {
+                    if let Some(task) = room["tasks"].as_array_mut().and_then(|tasks| {
+                        tasks
+                            .iter_mut()
+                            .find(|task| task["threadId"] == one.thread.as_str())
+                    }) {
+                        task["turnTimeoutMinutes"] = json!(minutes);
+                    }
+                })?;
+            }
+            if let Some(floor) = &one.audience_floor {
+                adopt_room_audience_floor(lease, &one.bot, floor)?;
+                announce(&|room| room["audienceFloor"] = floor.clone())?;
+            }
             continue;
         }
         adopt_task_settings(

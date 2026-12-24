@@ -1,0 +1,609 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 398
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+✔ a room a send makes holds the floor as sent, on format 2 (3839.379042ms)
+✔ a room a send makes holds the floor as sent, on format 3 (3891.700625ms)
+▶ a conversation's settings narrow a room as Node narrows it, on format 2
+  ✖ every floor a send may say, on a room that holds each kind (11792.113208ms)
+  ✖ a floor beside a time limit, the same floor again, and a floor the room has (77.885625ms)
+  ✖ a thread of nobody's, and a bot's conversation beside a room's (48.851667ms)
+✖ a conversation's settings narrow a room as Node narrows it, on format 2 (17075.612167ms)
+▶ a conversation's settings narrow a room as Node narrows it, on format 3
+  ✖ every floor a send may say, on a room that holds each kind (15122.085667ms)
+  ✖ a floor beside a time limit, the same floor again, and a floor the room has (128.486333ms)
+  ✖ a thread of nobody's, and a bot's conversation beside a room's (60.06975ms)
+✖ a conversation's settings narrow a room as Node narrows it, on format 3 (26147.432833ms)
+✔ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 2, one owner (6345.315167ms)
+✔ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 2, two admins (5826.351833ms)
+✔ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 2, a member (5817.707875ms)
+✔ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 3, one owner (11898.026625ms)
+✔ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 3, two admins (11792.146958ms)
+✔ every caller is answered as Node answers it when it narrows a room or sends one with a floor, format 3, a member (11974.707958ms)
+✔ a floor is whole after a restart, a kill -9 and each opening the other's folder, and sent again adds nothing, format 2 (8371.480417ms)
+✔ a floor is whole after a restart, a kill -9 and each opening the other's folder, and sent again adds nothing, format 3 (14319.8055ms)
+✔ a send killed while it narrows many rooms leaves each room whole, and the send again finishes it, format 2 (6808.747833ms)
+✔ a send killed while it narrows many rooms leaves each room whole, and the send again finishes it, format 3 (17368.69075ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 12
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 151863.672667
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:78:13
+✖ every floor a send may say, on a room that holds each kind (11792.113208ms)
+  Error: no matching frame within 10000ms; saw: group, group, group, group
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:83:13
+✖ a floor beside a time limit, the same floor again, and a floor the room has (77.885625ms)
+  AssertionError [ERR_ASSERTION]: both: registry
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798089105468,
+  ...
+        {
+  +       audienceFloor: {
+  +         people: [
+  +           'a@x.test'
+  +         ]
+  +       },
+  -       audienceFloor: 'admins',
+          bulletin: '',
+          createdAt: 1798089107599,
+          defaultResponder: {
+            botId: '4c0e0264-88bf-48db-a22c-c9ab57b7ad20',
+            kind: 'member'
+  ...
+        {
+  +       audienceFloor: {
+  +         people: [
+  +           'a@x.test'
+  +         ]
+  +       },
+  -       audienceFloor: 'admins',
+          bulletin: '',
+          createdAt: 1798089106874,
+          defaultResponder: {
+            botId: '4c0e0264-88bf-48db-a22c-c9ab57b7ad20',
+            kind: 'member'
+  ...
+        {
+  +       audienceFloor: {
+  +         people: [
+  +           'a@x.test'
+  +         ]
+  +       },
+  -       audienceFloor: 'admins',
+          bulletin: '',
+          createdAt: 1798089106182,
+          defaultResponder: {
+            botId: '4c0e0264-88bf-48db-a22c-c9ab57b7ad20',
+            kind: 'member'
+  ...
+            people: [
+  +           'a@x.test'
+  -           '\x85a@x.test'
+            ]
+          },
+          bulletin: '',
+          createdAt: 1798089105580,
+          defaultResponder: {
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:73:70)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:84:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:83:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object],
+        ... 131 more items
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object],
+        ... 131 more items
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:87:13
+✖ a thread of nobody's, and a bot's conversation beside a room's (48.851667ms)
+  AssertionError [ERR_ASSERTION]: beside: registry
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798089105468,
+  ...
+        {
+  +       audienceFloor: {
+  +         people: [
+  +           'a@x.test'
+  +         ]
+  +       },
+  -       audienceFloor: 'admins',
+          bulletin: '',
+          createdAt: 1798089107599,
+          defaultResponder: {
+            botId: '4c0e0264-88bf-48db-a22c-c9ab57b7ad20',
+            kind: 'member'
+  ...
+        {
+  +       audienceFloor: {
+  +         people: [
+  +           'a@x.test'
+  +         ]
+  +       },
+  -       audienceFloor: 'admins',
+          bulletin: '',
+          createdAt: 1798089106874,
+          defaultResponder: {
+            botId: '4c0e0264-88bf-48db-a22c-c9ab57b7ad20',
+            kind: 'member'
+  ...
+        {
+  +       audienceFloor: {
+  +         people: [
+  +           'a@x.test'
+  +         ]
+  +       },
+  -       audienceFloor: 'admins',
+          bulletin: '',
+          createdAt: 1798089106182,
+          defaultResponder: {
+            botId: '4c0e0264-88bf-48db-a22c-c9ab57b7ad20',
+            kind: 'member'
+  ...
+            people: [
+  +           'a@x.test'
+  -           '\x85a@x.test'
+            ]
+          },
+          bulletin: '',
+          createdAt: 1798089105580,
+          defaultResponder: {
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:73:70)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:88:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:87:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object],
+        ... 131 more items
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object],
+        ... 131 more items
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:78:13
+✖ every floor a send may say, on a room that holds each kind (15122.085667ms)
+  Error: no matching frame within 10000ms; saw: group, group, group, group, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:83:13
+✖ a floor beside a time limit, the same floor again, and a floor the room has (128.486333ms)
+  AssertionError [ERR_ASSERTION]: both: registry
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798089122826,
+  ...
+        {
+  +       audienceFloor: {
+  +         people: [
+  +           'a@x.test'
+  +         ]
+  +       },
+  -       audienceFloor: 'admins',
+          bulletin: '',
+          createdAt: 1798089129386,
+          defaultResponder: {
+            botId: '265f5f66-27dd-4388-b5b9-e1ee82d0a95e',
+            kind: 'member'
+  ...
+        {
+  +       audienceFloor: {
+  +         people: [
+  +           'a@x.test'
+  +         ]
+  +       },
+  -       audienceFloor: 'admins',
+          bulletin: '',
+          createdAt: 1798089127259,
+          defaultResponder: {
+            botId: '265f5f66-27dd-4388-b5b9-e1ee82d0a95e',
+            kind: 'member'
+  ...
+        {
+  +       audienceFloor: {
+  +         people: [
+  +           'a@x.test'
+  +         ]
+  +       },
+  -       audienceFloor: 'admins',
+          bulletin: '',
+          createdAt: 1798089125189,
+          defaultResponder: {
+            botId: '265f5f66-27dd-4388-b5b9-e1ee82d0a95e',
+            kind: 'member'
+  ...
+            people: [
+  +           'a@x.test'
+  -           '\x85a@x.test'
+            ]
+          },
+          bulletin: '',
+          createdAt: 1798089123266,
+          defaultResponder: {
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:73:70)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:84:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:83:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object],
+        ... 131 more items
+      ],
+      threads: [
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object],
+        ... 139 more items
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object],
+        ... 131 more items
+      ],
+      threads: [
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object],
+        ... 139 more items
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-floor.test.mjs:87:13
+✖ a thread of nobody's, and a bot's conversation beside a room's (60.06975ms)
+  AssertionError [ERR_ASSERTION]: beside: registry
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798089122826,
+  ...
+        {
+  +       audienceFloor: {
+  +         people: [
+  +           'a@x.test'
+  +         ]
+  +       },
+  -       audienceFloor: 'admins',
+          bulletin: '',
+          createdAt: 1798089129386,
+          defaultResponder: {
+            botId: '265f5f66-27dd-4388-b5b9-e1ee82d0a95e',
+            kind: 'member'
+  ...
+        {
+  +       audienceFloor: {
+  +         people: [
+  +           'a@x.test'
+  +         ]
+  +       },
+  -       audienceFloor: 'admins',
+          bulletin: '',
+          createdAt: 1798089127259,
+          defaultResponder: {
+            botId: '265f5f66-27dd-4388-b5b9-e1ee82d0a95e',
+            kind: 'member'
+  ...
+        {
+  +       audienceFloor: {
+  +         people: [
+  +           'a@x.test'
+  +         ]
+  +       },
+  -       audienceFloor: 'admins',
+          bulletin: '',
+          createdAt: 1798089125189,
+          defaultResponder: {
+            botId: '265f5f66-27dd-4388-b5b9-e1ee82d0a95e',
+            kind: 'member'
+  ...
+            people: [
+  +           'a@x.test'
+  -           '\x85a@x.test'
+            ]
+          },
+          bulletin: '',
+          createdAt: 1798089123266,
+          defaultResponder: {
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:73:70)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:88:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:87:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object],
+        ... 131 more items
+      ],
+      threads: [
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object],
+        ... 139 more items
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object],
+        ... 131 more items
+      ],
+      threads: [
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object], [Object], [Object],
+        [Object], [Object], [Object], [Object],
+        ... 139 more items
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

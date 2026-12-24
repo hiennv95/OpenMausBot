@@ -1,5 +1,6 @@
 //! `POST /api/cloud-send/chats/settings` and `/chats/owner`: their bodies, and whether a request changes anything.
 
+use super::audience;
 use super::bodies::VERIFY_IDS;
 use super::chats::{Owner, Roster, array};
 use crate::engine::provider_fleet::ProviderFleet;
@@ -155,13 +156,14 @@ pub struct Adoption {
     pub bot: String,
     pub room: bool,
     pub turn_timeout: Option<u64>,
+    /// A room's floor after the sender's narrows it, when that differs from the room's.
+    pub audience_floor: Option<Value>,
     pub thread: String,
     pub project: Option<String>,
     pub approval: Option<String>,
     pub snooze: Option<Value>,
 }
 
-const FLOOR: &str = "This server cannot narrow a room's audience floor from a send yet: it has not the rules that say who a narrower audience leaves out.";
 const MODEL: &str = "This server cannot tell whether it runs the model instance a conversation names: it has no list of the engines it started, only of those configured. A send that names a model this server does not configure is answered.";
 const FLEET: &str = "This server cannot read its configured model instances.";
 const EDITS: [&str; 6] = [
@@ -234,6 +236,7 @@ pub fn adoptions(
                         bot: bot["id"].as_str().unwrap_or("").to_owned(),
                         room: false,
                         turn_timeout: None,
+                        audience_floor: None,
                         thread: one.thread.clone(),
                         project,
                         approval,
@@ -242,27 +245,28 @@ pub fn adoptions(
                 }
             }
             Some(Owner::Room(room)) => {
-                let kept = |value: &Value| {
-                    value.is_null() || value == "everyone" || *value == room["audienceFloor"]
-                };
-                if one
-                    .audience_floor
-                    .as_ref()
-                    .is_some_and(|floor| !kept(floor))
-                {
-                    return Err(FLOOR);
-                }
+                let floor = one.audience_floor.as_ref().and_then(|said| {
+                    let held = room.get("audienceFloor").unwrap_or(&Value::Null);
+                    let next = audience::narrowest(&[held, said]).to_value();
+                    let held = if held.is_null() {
+                        Value::from("everyone")
+                    } else {
+                        held.clone()
+                    };
+                    (!audience::same(&next, &held)).then_some(next)
+                });
                 let minutes = one.turn_timeout.filter(|_| {
                     array(room, "tasks")
                         .iter()
                         .find(|task| task["threadId"] == one.thread.as_str())
                         .is_some_and(|task| lacks(task, "turnTimeoutMinutes"))
                 });
-                if minutes.is_some() {
+                if minutes.is_some() || floor.is_some() {
                     out.push(Adoption {
                         bot: room["id"].as_str().unwrap_or("").to_owned(),
                         room: true,
                         turn_timeout: minutes,
+                        audience_floor: floor,
                         thread: one.thread.clone(),
                         project: None,
                         approval: None,
@@ -340,7 +344,7 @@ mod tests {
     }
 
     #[test]
-    fn a_room_takes_a_time_limit_it_lacks_and_refuses_a_floor_that_could_narrow() {
+    fn a_room_takes_a_time_limit_it_lacks_and_a_floor_that_narrows_it() {
         let rooms = vec![
             json!({"id": "r1", "threadId": "rt", "audienceFloor": "admins", "tasks": [{"threadId": "rt"}, {"threadId": "rs", "turnTimeoutMinutes": 5}]}),
         ];
@@ -367,7 +371,20 @@ mod tests {
                     .is_empty()
             );
         }
-        assert!(taken("rt", json!({"audienceFloor": {"people": ["a@b.co"]}})).is_err());
+        let narrowed = taken("rt", json!({"audienceFloor": {"people": ["a@b.co"]}})).unwrap();
+        assert!(narrowed.is_empty(), "admins only is already narrower");
+        let rooms = vec![json!({"id": "r2", "threadId": "rt", "tasks": [{"threadId": "rt"}]})];
+        let roster = Roster {
+            bots: &[],
+            rooms: &rooms,
+        };
+        let mut one = asked(json!({"audienceFloor": {"people": ["A@B.co "]}}));
+        one[0].thread = "rt".into();
+        let adopted = adoptions(&roster, &one, None).unwrap();
+        assert_eq!(
+            adopted[0].audience_floor,
+            Some(json!({"people": ["a@b.co"]}))
+        );
     }
 
     #[test]

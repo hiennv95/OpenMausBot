@@ -163,6 +163,9 @@ pub fn make(
         if info.set_up { json!(now) } else { Value::Null },
     );
     room.insert("setupSkippedAt".into(), Value::Null);
+    if let Some(floor) = &info.floor {
+        room.insert("audienceFloor".into(), floor.clone());
+    }
     Ok(Made {
         room,
         task: first,

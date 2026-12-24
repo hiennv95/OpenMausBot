@@ -236,7 +236,6 @@ fn held_ids(db: &Connection, thread: &str) -> io::Result<HashSet<String>> {
     ids.collect::<Result<_, _>>().map_err(io::Error::other)
 }
 
-const FLOOR: &str = "This server cannot make a room whose sender narrows its audience yet.";
 const SECTIONS: &str =
     "This server cannot read which departments it has, so it cannot make a room in one.";
 const SHORT_THREAD: &str = "This server cannot make a room whose conversation has an ID of fewer than 8 or more than 128 characters.";
@@ -460,9 +459,6 @@ pub fn decide(
                     {
                         waiting.push(thread);
                         continue;
-                    }
-                    if info.floor.is_some() {
-                        return Ok(Verdict::Unserved(FLOOR));
                     }
                     if !(8..=128).contains(&thread.len()) {
                         return Ok(Verdict::Unserved(SHORT_THREAD));
