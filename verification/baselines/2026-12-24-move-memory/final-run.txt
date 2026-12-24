@@ -1,0 +1,37 @@
+cloud-send-chats.test.mjs :: ℹ tests 15 ℹ pass 15 ℹ fail 0 
+cloud-send-files.test.mjs :: ℹ tests 8 ℹ pass 8 ℹ fail 0 
+cloud-send-gate.test.mjs :: ℹ tests 6 ℹ pass 6 ℹ fail 0 
+desktop-readiness.test.mjs :: ℹ tests 11 ℹ pass 11 ℹ fail 0 
+move-arrived.test.mjs :: ✖ what a move keeps of where its bots came from, format 2, one owner (5089.171375ms) ℹ tests 32 ℹ pass 30 ℹ fail 2 ✖ failing tests: ✖ each opens the file the other wrote, and a repeat
+move-changes.test.mjs :: ℹ tests 22 ℹ pass 22 ℹ fail 0 
+move-chats-adopt.test.mjs :: ℹ tests 14 ℹ pass 14 ℹ fail 0 
+move-chats-attachment.test.mjs :: ℹ tests 22 ℹ pass 22 ℹ fail 0 
+move-chats-busy.test.mjs :: ℹ tests 2 ℹ pass 2 ℹ fail 0 
+move-chats-fresh.test.mjs :: ℹ tests 32 ℹ pass 32 ℹ fail 0 
+move-chats-merge.test.mjs :: ℹ tests 30 ℹ pass 30 ℹ fail 0 
+move-chats-owner.test.mjs :: ℹ tests 24 ℹ pass 24 ℹ fail 0 
+move-chats-rooms.test.mjs :: ℹ tests 26 ℹ pass 26 ℹ fail 0 
+move-chats-send.test.mjs :: ℹ tests 18 ℹ pass 18 ℹ fail 0 
+move-chats-settings.test.mjs :: ℹ tests 18 ℹ pass 18 ℹ fail 0 
+move-copied.test.mjs :: ℹ tests 18 ℹ pass 18 ℹ fail 0 
+move-files-write.test.mjs :: ℹ tests 26 ℹ pass 26 ℹ fail 0 
+move-freeze.test.mjs :: ℹ tests 24 ℹ pass 24 ℹ fail 0 
+move-frozen.test.mjs :: ℹ tests 2 ℹ pass 2 ℹ fail 0 
+move-kinds.test.mjs :: ℹ tests 36 ℹ pass 36 ℹ fail 0 
+move-lease.test.mjs :: ℹ tests 16 ℹ pass 16 ℹ fail 0 
+move-manifest.test.mjs :: ✖ the manifest of a move, format 2, one owner (5045.068417ms) ✖ the manifest of a move, format 3, one owner (5864.746166ms) ℹ tests 38 ℹ pass 34 ℹ fail 4 ✖ failing tests: ✖ what Ru
+move-memory-merge.test.mjs :: ℹ tests 18 ℹ pass 18 ℹ fail 0 
+move-memory-read.test.mjs :: ℹ tests 22 ℹ pass 22 ℹ fail 0 
+move-memory.test.mjs :: ℹ tests 16 ℹ pass 16 ℹ fail 0 
+move-rooms-added.test.mjs :: ℹ tests 26 ℹ pass 26 ℹ fail 0 
+move-rooms-empty.test.mjs :: ℹ tests 2 ℹ pass 2 ℹ fail 0 
+move-rooms-floor.test.mjs :: ℹ tests 20 ℹ pass 20 ℹ fail 0 
+move-rooms-made.test.mjs :: ℹ tests 30 ℹ pass 30 ℹ fail 0 
+move-rooms-paths.test.mjs :: ℹ tests 6 ℹ pass 6 ℹ fail 0 
+move-rooms-windows.test.mjs :: ℹ tests 4 ℹ pass 4 ℹ fail 0 
+move-routes-list.test.mjs :: ℹ tests 7 ℹ pass 7 ℹ fail 0 
+move-scope.test.mjs :: ℹ tests 14 ℹ pass 14 ℹ fail 0 
+move-size.test.mjs :: ℹ tests 1 ℹ pass 1 ℹ fail 0 
+move-state.test.mjs :: ℹ tests 1 ℹ pass 1 ℹ fail 0 
+move-summary.test.mjs :: ℹ tests 20 ℹ pass 20 ℹ fail 0 
+move-verify-secrets.test.mjs :: ℹ tests 19 ℹ pass 19 ℹ fail 0 

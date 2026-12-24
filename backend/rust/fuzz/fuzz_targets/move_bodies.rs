@@ -12,6 +12,17 @@ fuzz_target!(|data: &[u8]| {
         let _ = arrived::home_asked(&value);
         let _ = kinds::put_asked(&value);
         let _ = kinds::verify_asked(&value);
-        let _ = memory::merge_asked(&value);
+        if let Some(merge) = memory::merge_asked(&value) {
+            for (_, text) in &merge.files {
+                let _ = memory::memory_lines(text);
+                let _ = memory::merge_memory_text(text, text);
+            }
+        }
+    }
+    if let Ok(text) = std::str::from_utf8(data) {
+        let middle = (0..=text.len() / 2).rev().find(|at| text.is_char_boundary(*at)).unwrap_or(0);
+        let (here, incoming) = text.split_at(middle);
+        let _ = memory::memory_lines(text);
+        let _ = memory::merge_memory_text(here, incoming);
     }
 });

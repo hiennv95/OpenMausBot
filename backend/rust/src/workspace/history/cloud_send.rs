@@ -8,7 +8,7 @@ use axum::http::{HeaderValue, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
 use omb_backend::cloud_send::chats::{self, Person, Roster};
-use omb_backend::cloud_send::{arrived, copied, file_writes, files, kinds, memory, moves};
+use omb_backend::cloud_send::{arrived, copied, file_writes, files, kinds, moves};
 use omb_backend::cloud_send::{bodies, transcript::stored_name};
 use omb_backend::cloud_send::{sends, settings};
 use omb_backend::js_data;
@@ -20,7 +20,9 @@ use std::path::PathBuf;
 
 mod attachment;
 mod changes;
+mod config_save;
 mod manifest;
+mod memory_route;
 mod summary;
 
 const PREFIX: &str = "/api/cloud-send";
@@ -160,8 +162,8 @@ pub(super) async fn serve(
         "/kind" if method == Method::PUT => kind_put(&caller, body).await,
         "/copied" if get => copied_get(&reads).await,
         "/copied" if post => copied_post(&reads, &caller, body).await,
-        "/memory" if get => memory_get(&reads, &uri).await,
-        "/memory" if post => memory_post(&reads, &caller, body).await,
+        "/memory" if get => memory_route::memory_get(&reads, &uri).await,
+        "/memory" if post => memory_route::memory_post(&reads, &caller, body).await,
         "/kind" | "/copied" | "/memory" => not_allowed(),
         "/lease" if caller.home && post => lease_route(&reads, &caller, body).await,
         "/arrived" if caller.home && post => arrived_route(&reads, &caller, body).await,
@@ -1118,86 +1120,6 @@ async fn verify_route(reads: &Reads, body: Body) -> Response {
         Ok(false) => answer(StatusCode::OK, json!({"v": 1, "vault": 1, "secrets": {}})),
         Ok(true) => unserved(),
         Err(cause) => io_failed("credentials", &cause),
-    }
-}
-
-async fn memory_get(reads: &Reads, uri: &Uri) -> Response {
-    let asked = query(uri, "bot");
-    let bot = asked.as_deref();
-    let kept = async {
-        let (bots, _, _) = roster(reads).await?;
-        let known = bot
-            .is_none_or(|bot| memory::bot_id(bot) && bots.iter().any(|record| record["id"] == bot));
-        if !known {
-            return Ok(None);
-        }
-        let root = data_root(reads).await?;
-        let bot = bot.map(str::to_owned);
-        tokio::task::spawn_blocking(move || {
-            Some(match &bot {
-                None => memory::globals_kept(&root),
-                Some(bot) => memory::bot_kept(&root, bot),
-            })
-        })
-        .await
-        .map_err(io::Error::other)
-    }
-    .await;
-    match (kept, bot) {
-        (Err(cause), _) => io_failed("memory", &cause),
-        (Ok(None), _) => say(StatusCode::NOT_FOUND, "no such bot"),
-        (Ok(Some(true)), _) => unserved(),
-        (Ok(Some(false)), None) => answer(
-            StatusCode::OK,
-            json!({"v": 1, "about": {"learned": [], "removed": []}, "teams": []}),
-        ),
-        (Ok(Some(false)), Some(_)) => {
-            answer(StatusCode::OK, json!({"v": 1, "files": [], "journal": []}))
-        }
-    }
-}
-
-async fn memory_post(reads: &Reads, caller: &Caller, body: Body) -> Response {
-    if !caller.owner {
-        return say(
-            StatusCode::FORBIDDEN,
-            "Only My Cloud's owner can move memory into it.",
-        );
-    }
-    let sent = match read_body(body, memory::BODY_MAX).await {
-        Ok(sent) => sent,
-        Err(refusal) => return *refusal,
-    };
-    let Some(merge) = memory::merge_asked(&sent) else {
-        return say(
-            StatusCode::BAD_REQUEST,
-            "send { v: 1, bot, files, journal } or { v: 1, about, teams }",
-        );
-    };
-    let checked = async {
-        if let Some(bot) = &merge.bot {
-            let (bots, _, _) = roster(reads).await?;
-            if !bots.iter().any(|record| record["id"] == bot.as_str()) {
-                return Ok(Some(true));
-            }
-        }
-        let root = data_root(reads).await?;
-        let about = merge.about;
-        tokio::task::spawn_blocking(move || about && memory::learned_kept(&root))
-            .await
-            .map(|kept| (!kept).then_some(false))
-            .map_err(io::Error::other)
-    }
-    .await;
-    match checked {
-        Err(cause) => io_failed("memory", &cause),
-        Ok(Some(true)) => say(StatusCode::CONFLICT, "This bot is not on My Cloud yet."),
-        Ok(None) => unserved(),
-        Ok(Some(false)) if merge.adds => unserved(),
-        Ok(Some(false)) => answer(
-            StatusCode::OK,
-            json!({"v": 1, "files": 0, "journal": 0, "about": 0, "teams": 0, "failed": []}),
-        ),
     }
 }
 
