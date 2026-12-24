@@ -55,7 +55,7 @@ for (const format of [2, 3]) {
     delete launch.spans.serverBoot;
     assert.deepEqual(rust.saved, withoutServer);
     assert.equal(node.saved.ring.length, 1);
-    assert.ok([401, 403].includes(rust.unsigned), String(rust.unsigned));
+    assert.equal(rust.unsigned, node.unsigned);
     assert.equal(node.performance, 200);
     assert.equal(rust.performance, 404);
     assert.deepEqual(rust.after, { status: 200, body: { ok: true, complete: true } });
