@@ -334,6 +334,7 @@ impl Coordinator {
             .into_iter()
             .flatten()
             .filter(opened_here)
+            .filter(|task| !task["archivedAt"].is_number() || archived_on_result(task))
             .collect();
         let existing = match tasks.first() {
             Some(standing) => {
@@ -346,11 +347,6 @@ impl Coordinator {
                     &recipient,
                 )?;
                 let chosen = beside.unwrap_or(Some(*standing));
-                if let Some(task) = chosen
-                    && (task["archivedAt"].is_number() || task["closedBy"].is_object())
-                {
-                    return Err("not ported to the Rust backend: coordinate_bots to a work thread that was closed".to_owned());
-                }
                 chosen
                     .and_then(|task| task["threadId"].as_str())
                     .map(str::to_owned)
@@ -359,6 +355,7 @@ impl Coordinator {
         };
         let now = crate::workspace::now_ms().unwrap_or(0);
         let fresh = existing.is_none().then(|| uuid::Uuid::new_v4().to_string());
+        let fresh_thread = fresh.is_some();
         let thread = existing.or_else(|| fresh.clone()).unwrap_or_default();
         let planned = fresh.as_deref().map(|thread| (target, thread));
         let queued = reads.app.workspace.records.with_planned(
@@ -430,6 +427,15 @@ impl Coordinator {
             }
         }
         let thread = thread_of(&queued.node).to_owned();
+        if !queued.duplicate && !call.rework && !fresh_thread {
+            reopen_handed(
+                &reads.app.workspace,
+                &mut reads.app.workspace.state.lock().expect("workspace lock"),
+                lease,
+                turns.writes.writable.stored(),
+                (target, &thread),
+            );
+        }
         let node = queued.node;
         let id = text(&node, "id").to_owned();
         let title = recipient["tasks"]
@@ -1006,10 +1012,12 @@ impl Coordinator {
             eprintln!("coordinator: a task was not saved: {cause}");
             return;
         }
+        if let Some(mut stored) = turns.writes.writable.stored() {
+            stored.set_task_fields(bot, thread, &fields);
+        }
         let workspace = &reads.app.workspace;
         let mut state = workspace.state.lock().expect("workspace lock");
         edit_task(workspace, &mut state, (bot, thread), fields);
-        let _ = turns;
     }
 
     fn track(
@@ -1225,12 +1233,22 @@ fn edit_task(
     }
 }
 
+/// The thread went to the archive because its work ended, not because the person archived it (pinned Node `archivedOnResult`).
+fn archived_on_result(task: &Value) -> bool {
+    let (opened, closed) = (&task["openedBy"], &task["closedBy"]);
+    (opened["oneShot"] == true || opened["kind"] == "work")
+        && task["archivedAt"].is_number()
+        && closed["botId"] == opened["botId"]
+        && closed["at"] == task["archivedAt"]
+}
+
 /// A person's message into a hand-off thread that went to the archive because its work ended brings it back out and drops
 /// that close, so the work it runs shows (pinned Node `reopenHandedThread`). A thread the person archived stays there.
 pub(in crate::workspace) fn reopen_handed(
     workspace: &crate::workspace::Workspace,
     state: &mut crate::workspace::OrderedState,
     held: &WorkspaceLease,
+    stored: Option<std::sync::MutexGuard<'_, crate::workspace::projection::StoredBots>>,
     (bot, thread): (&str, &str),
 ) {
     let Some(task) = state.snapshot["bots"]
@@ -1243,13 +1261,7 @@ pub(in crate::workspace) fn reopen_handed(
     else {
         return;
     };
-    let opened = &task["openedBy"];
-    let closed = &task["closedBy"];
-    let ended_with_work = (opened["oneShot"] == true || opened["kind"] == "work")
-        && task["archivedAt"].is_number()
-        && closed["botId"] == opened["botId"]
-        && closed["at"] == task["archivedAt"];
-    if !ended_with_work {
+    if !archived_on_result(task) {
         return;
     }
     let fields: serde_json::Map<String, Value> =
@@ -1260,6 +1272,9 @@ pub(in crate::workspace) fn reopen_handed(
     if let Err(cause) = omb_backend::registry::patch_bot_thread(held, bot, thread, &fields) {
         eprintln!("coordinator: a task was not saved: {cause}");
         return;
+    }
+    if let Some(mut stored) = stored {
+        stored.set_task_fields(bot, thread, &fields);
     }
     edit_task(workspace, state, (bot, thread), fields);
 }

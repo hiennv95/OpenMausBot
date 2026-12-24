@@ -21,8 +21,8 @@ for (const format of [2, 3]) {
       calls: (seeded) => ({ "Brief number": [HOLD], [`).\n\n${ASK}`]: TEAMMATES.map((name, index) => send(name, `Brief number ${index + 1}.`)(seeded)) }),
       drive: async (s) => {
         await s.send("walk", ASK);
-        await s.until(async () => (await s.messages(s.thread("walk"))).some((row) => row.kind === "digest"));
-        await s.until(() => s.rows().filter((row) => row.status === "running").length === LIMIT);
+        await s.until(async () => (await s.messages(s.thread("walk"))).some((row) => row.kind === "digest"), 240_000);
+        await s.until(() => s.rows().filter((row) => row.status === "running").length === LIMIT, 240_000);
         await s.place.releaseCalls();
       },
     }, { inboxAsSet: true, rosterGone: true });

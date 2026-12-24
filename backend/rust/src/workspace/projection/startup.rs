@@ -241,6 +241,26 @@ impl StoredBots {
         }
     }
 
+    /// Fields the server's own bookkeeping put on a task (a null removes one), so a later edit of the task does not lose them.
+    pub(in crate::workspace) fn set_task_fields(
+        &mut self,
+        id: &str,
+        thread: &str,
+        fields: &Record,
+    ) {
+        if let Some(bot) = self.bots.iter_mut().find(|bot| bot["id"] == id)
+            && let Some(task) = tasks_mut(bot).find(|task| task["threadId"] == thread)
+        {
+            for (key, value) in fields {
+                if value.is_null() {
+                    task.shift_remove(key);
+                } else {
+                    task.insert(key.clone(), value.clone());
+                }
+            }
+        }
+    }
+
     pub(in crate::workspace) fn apply_thread_read(
         &mut self,
         id: &str,

@@ -103,3 +103,33 @@ Neighbouring set after slice 3 (`s3-affected.log`): 425 tests, 411 pass, 9 fail;
 main conversation, owned SQLite snapshot, one SSE stream under load). `s3-baseline-failures.log` runs them on a binary built from the tree before this
 work: eight fail there too (the ninth, "long streamed reply", failed once under load, passes alone twice and on the baseline). The final-gate run in the last section says
 whether the contract-fixture build changes the eight.
+
+## Slice 4: rework after done, failed and stopped; a thread archived on its result, a thread the person archived
+
+`coordinate-rework.test.mjs`, five scenes on data formats 2 and 3, Node against Rust: rework=true after the first request was done, failed
+and stopped by the person (the same message is sent again and runs again, in the same work thread); a new request after the work thread closed itself
+on its result (the thread is used again and opens again); a new request after the person archived the work thread (a new thread opens).
+
+Rust's red: a work thread that was closed was refused "not ported … was closed" (`s4-red.log` is that run: the scene timed out waiting for the
+second row; the refusal is in the asker's conversation). Now a thread that went to the archive on its result is used again and reopened, as
+in Node's `reopenHandedThread`; one the person archived is skipped (Node's `workThread` does not return it). Planted defect: rework sent to the
+record as false: all 6 rework scenes fail (`s4-defect.log`).
+
+Found by these scenes and fixed:
+- On data format 3 a later edit of a task (the person archives it) rebuilt it from a copy that did not have what the coordinator had put on it (`closedBy`,
+  `handoff`), so the thread lost its "closed by" and its hand-off state. `StoredBots::set_task_fields` keeps that copy in step.
+- The evidence a bot's turn leaves (tool calls, errors) no longer counts the teammate's result row written into its conversation: Rust sometimes wrote the
+  result before reading the evidence, which showed a failed teammate as an error of the asker's own turn.
+
+Masked (all in `coordinate-many-rig.mjs`, each documented there): the asker's count of wakes in the scenes where a teammate failed or was stopped;
+for the retried turn after a failure, the replay of the thread's earlier request and the one sentence of the assignment note that tells it how to ask the person.
+
+**Differences left, recorded:**
+- A teammate whose turn fails in the engine (a result with `is_error`) is shown in Node with the engine's own words ("No conversation found…") and the
+  sentence "No tool calls were seen before it stopped."; Rust says "Claude turn failed.". The failed scene therefore fails the teammate by holding it for a
+  move (both servers word that the same way) and not by the engine. Making the engine failure equal is not done.
+- A turn that retries a thread whose first turn failed gets the earlier lines again: Node quotes the request as it was delivered, Rust gives the row's text (masked above).
+- The scenes failed unmasked, on pinned Node's side, in about one run in forty (a root's budget differing); not found, not masked beyond the wake count.
+
+`s4-affected.log`: 226 tests, 224 pass; the two failures are `coordinate-limits` timing out at its 60 second wait (65 teammates; the test then took 68 seconds
+alone, `s4-limits-alone.log` passes); its waits are now 240 seconds.

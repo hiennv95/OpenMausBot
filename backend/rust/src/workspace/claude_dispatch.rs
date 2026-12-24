@@ -1198,6 +1198,7 @@ impl RunningTurn {
                 workspace,
                 &mut state,
                 held,
+                self.conversations.writable.stored(),
                 (&self.target.bot_id, &self.target.thread),
             );
         }

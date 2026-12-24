@@ -61,7 +61,7 @@ export function seedFixture(root, format, names = BOT_NAMES) {
 }
 
 /** The engine both sides run: the repository's fake, answering `reply`, held at `hold` (a file that is made to let it end).
- * `failure`: true fails every turn; a string fails the first turn whose working folder holds it, and no other. */
+ * `failure`: true fails every turn; a string (or a function of the seeded fixture that returns one) fails the first turn whose working folder holds it, and no other. */
 async function engine(root, { reply, hold, failure, start, calls, capture, release }) {
   const cli = join(root, "claude-fake");
   const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
@@ -97,7 +97,7 @@ export async function startPlace(kind, format, { reply = "Counted 42 orders.", h
   if (start) await run("mkfifo", [start.gate]);
   const callsFile = calls ? join(root, "tool-calls.json") : undefined;
   if (calls) await writeFile(callsFile, JSON.stringify(calls(seeded)));
-  const instances = await engine(root, { reply, hold: gate, failure, start, calls: callsFile, capture, release: releasable ? join(root, "release") : undefined });
+  const instances = await engine(root, { reply, hold: gate, failure: typeof failure === "function" ? failure(seeded) : failure, start, calls: callsFile, capture, release: releasable ? join(root, "release") : undefined });
   const place = { kind, root, owner, environment, format, seeded, gate, started: start?.started, bot: (name) => seeded.bots[name] };
   place.letStart = async () => { const handle = await open(start.gate, "r+"); await handle.write("go\n"); await handle.close(); };
   if (kind === "node") {
