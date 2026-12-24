@@ -1782,19 +1782,12 @@ impl RunningTurn {
                     &self.target,
                     &self.turn_id,
                     &self.request_id,
-                    if cut {
-                        RESTART_INTERRUPTED
-                    } else {
-                        self.reason
-                            .get()
-                            .map_or("Claude turn failed.", |(cause, _)| cause.as_str())
+                    match self.reason.get() {
+                        _ if cut => (RESTART_INTERRUPTED, &Value::Null),
+                        Some((cause, facts)) => (cause.as_str(), facts),
+                        None => ("Claude turn failed.", &Value::Null),
                     },
                     failed_result.as_ref().map(|result| &result.completion),
-                    if cut {
-                        &Value::Null
-                    } else {
-                        self.reason.get().map_or(&Value::Null, |(_, facts)| facts)
-                    },
                 );
                 match stored {
                     Ok((partial, failure, digest)) => (partial, failure, Some(digest)),
@@ -1947,7 +1940,15 @@ impl RunningTurn {
         let Some(bot) = self.bot(state) else { return };
         let busy = started.is_some();
         let waiting = self.left_question.load(Ordering::Relaxed);
-        let resting = if waiting { "waiting-on-you" } else { "idle" };
+        let unusable = self
+            .reason
+            .get()
+            .is_some_and(|(_, facts)| facts["setup"] == true);
+        let resting = if waiting || unusable {
+            "waiting-on-you"
+        } else {
+            "idle"
+        };
         let activity = if busy { "working" } else { resting };
         if let Some(task) = bot["tasks"]
             .as_array_mut()

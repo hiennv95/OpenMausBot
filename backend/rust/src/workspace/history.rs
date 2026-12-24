@@ -273,9 +273,8 @@ impl MessageWriter {
         target: &super::turn_target::TurnTarget,
         turn: &str,
         user_id: &str,
-        public_cause: &str,
+        (public_cause, facts): (&str, &Value),
         completion: Option<&Completion>,
-        facts: &Value,
     ) -> io::Result<(Option<Value>, Value, Value)> {
         held.ensure_current()?;
         self.write(held, |tx| {
@@ -484,15 +483,16 @@ impl MessageWriter {
     pub(super) fn complete_tool(
         &self,
         held: &WorkspaceLease,
-        thread: &str,
+        (thread, turn): (&str, &str),
         item: &str,
         done: (bool, Option<&str>),
     ) -> io::Result<Option<Value>> {
         self.write(held, |tx| {
             let Some(raw) = sql(tx
                 .query_row(
-                    "SELECT json FROM messages WHERE thread_id = ?1 AND json_extract(json, '$.tool.itemId') = ?2",
-                    params![thread, item],
+                    "SELECT json FROM messages WHERE thread_id = ?1 AND json_extract(json, '$.tool.itemId') = ?2
+                     AND json_extract(json, '$.turnId') = ?3",
+                    params![thread, item, turn],
                     |row| row.get::<_, String>(0),
                 )
                 .optional())?
@@ -540,6 +540,9 @@ impl MessageWriter {
             });
             if let (Some(row), Value::Object(body)) = (row.as_object_mut(), body) {
                 row.extend(body);
+                if row.get("turnId") == Some(&Value::Null) {
+                    row.remove("turnId");
+                }
             }
             insert_live_summary(tx, thread, &row)?;
             set_leaf(tx, thread, &id)?;
@@ -3792,9 +3795,8 @@ mod tests {
                 &failed_target,
                 "failed-turn",
                 request_id,
-                "Engine exited.",
+                ("Engine exited.", &Value::Null),
                 None,
-                &Value::Null,
             )
         };
         sql(fault.execute_batch(

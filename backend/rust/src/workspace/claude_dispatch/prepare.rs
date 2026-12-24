@@ -598,6 +598,15 @@ fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
 }
 
+/// Node's `botEngineImageTool` for Codex, taking the sign-in as the plain Codex login a turn needs to run at all.
+fn engine_makes_pictures(config: &Value, instance: &str, bot: &Value) -> bool {
+    let entry = &config["instances"][instance];
+    let custom_provider = bot["modelSelection"]["model"]
+        .as_str()
+        .is_some_and(|model| model.contains("::"));
+    !matches!(entry["access"].as_str(), Some("api" | "custom")) && !custom_provider
+}
+
 #[cfg(test)]
 mod tests {
     use super::{engine_run_tag, host_environment, launch_roster};
@@ -816,13 +825,4 @@ mod tests {
             launch_roster(updated, "bot", "background")
         );
     }
-}
-
-/// Node's `botEngineImageTool` for Codex, taking the sign-in as the plain Codex login a turn needs to run at all.
-fn engine_makes_pictures(config: &Value, instance: &str, bot: &Value) -> bool {
-    let entry = &config["instances"][instance];
-    let custom_provider = bot["modelSelection"]["model"]
-        .as_str()
-        .is_some_and(|model| model.contains("::"));
-    !matches!(entry["access"].as_str(), Some("api" | "custom")) && !custom_provider
 }

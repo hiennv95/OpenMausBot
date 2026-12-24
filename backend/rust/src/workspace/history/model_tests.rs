@@ -202,9 +202,8 @@ impl World {
                                 &self.target,
                                 &turn.id,
                                 user,
-                                "Claude turn failed.",
+                                ("Claude turn failed.", &Value::Null),
                                 None,
-                                &Value::Null,
                             )
                             .map_err(told)?;
                     }

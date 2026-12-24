@@ -410,7 +410,7 @@ fn sections_update(
     }
     let kept = |from: &Sections, other: &Sections| {
         from.keys()
-            .filter(|id| other.contains_key(*id))
+            .filter(|id| other.contains_key(id))
             .cloned()
             .collect::<Vec<_>>()
     };

@@ -7,8 +7,8 @@ import { test } from "node:test";
 import { DatabaseSync, settledMessages, startCodexPlace } from "./codex-chat-rig.mjs";
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
-// Times are real clocks (durationMs is the wall time a tool call took); ids are random. Both are replaced by what they stand for, in order of first appearance.
-const TIME_KEYS = new Set(["at", "createdAt", "turnStartedAt", "turnCompletedAt", "updatedAt", "lastThreadOrderAt", "askedAt", "lastTurn", "completedAt", "durationMs"]);
+// Times are real clocks (durationMs is the wall time a tool call took, delayMs a retry's jittered backoff); ids are random. Both are replaced by what they stand for, in order of first appearance.
+const TIME_KEYS = new Set(["at", "createdAt", "turnStartedAt", "turnCompletedAt", "updatedAt", "lastThreadOrderAt", "askedAt", "lastTurn", "completedAt", "durationMs", "delayMs"]);
 
 function normalizer(place) {
   const labels = new Map();
@@ -20,7 +20,9 @@ function normalizer(place) {
     .replaceAll(realpathSync(place.dir), "<root>").replaceAll(place.dir, "<root>").replaceAll(realpathSync(place.root), "<root>").replaceAll(`/private${place.root}`, "<root>").replaceAll(place.root, "<root>")
     .replace(UUID, label)
     .replace(/codex-thread-\d+-/g, "codex-thread-<pid>-")
-    .replace(/ev-[0-9a-z]+-\d+/g, "<event>");
+    .replace(/ev-[0-9a-z]+-\d+/g, "<event>")
+    // The prompt tells the bot the minute it is; the two runs are a few seconds apart and can straddle one.
+    .replace(/Current time when this message was sent: [^\n]*/g, "Current time when this message was sent: <now>");
   const walk = (value, key) => {
     if (typeof value === "string") return TIME_KEYS.has(key) ? "<time>" : text(value);
     if (typeof value === "number" && TIME_KEYS.has(key)) return "<time>";
@@ -56,7 +58,7 @@ async function capture(kind, format, steps, options = {}) {
     const answers = [];
     const send = async (text, extra) => answers.push(await place.send(text, extra));
     await steps({ place, feed, send, answers });
-    await settledMessages(place);
+    await settledMessages(place, "chat", options.rests);
     const bots = await place.bots();
     const task = bots.find((bot) => bot.id === place.bot())?.tasks.find((one) => one.threadId === place.thread());
     const rows = storedRows(place);
@@ -88,9 +90,9 @@ for (const format of [2, 3]) {
   });
 }
 
-const equalToNode = (title, steps, options) => {
+const equalToNode = (title, steps, options, todo) => {
   for (const format of [2, 3]) {
-    test(`Codex ${title} on a format ${format} directory matches Node`, { timeout: 240_000 }, async () => {
+    test(`Codex ${title} on a format ${format} directory matches Node`, { timeout: 240_000, ...(todo ? { todo } : {}) }, async () => {
       const { node, rust } = await both(format, steps, options);
       assert.equal(node.answers[0].status, 202, JSON.stringify(node.answers));
       assert.deepEqual(rust, node);
@@ -103,6 +105,13 @@ equalToNode("second send resuming the session", async ({ place, send }) => {
   await settledMessages(place);
   await send("And again");
 });
+equalToNode("second send resuming a session the app-server still has", async ({ place, send }) => {
+  await send("Say hello");
+  await settledMessages(place);
+  await send("And again");
+}, { fake: { FAKE_CODEX_MODE: "resume" } });
+equalToNode("signed-out", async ({ send }) => { await send("Say hello"); }, { fake: { FAKE_CODEX_MODE: "logged-out" }, rests: ["waiting-on-you"] },
+  "Node also marks the request unsent and writes a sign-in notice row first (limit-notices.ts); the Rust server does neither yet");
 equalToNode("usage limit", async ({ send }) => { await send("Say hello"); }, { fake: { FAKE_CODEX_MODE: "usage-limit" } });
 equalToNode("app-server crash with a retry", async ({ send }) => { await send("Say hello"); }, { fake: { FAKE_CODEX_LAUNCH_CRASHES: "1" } });
 equalToNode("app-server crash on every try", async ({ send }) => { await send("Say hello"); }, { fake: { FAKE_CODEX_LAUNCH_CRASHES: "9" } });

@@ -576,13 +576,12 @@ async fn observe(
     let mut event = event;
     let text_item = (kind == "content.delta" && event["streamKind"] == "assistant_text")
         || (kind == "item.completed" && event["itemType"] == "assistant_text");
-    if text_item {
-        if let Some(item) = event["itemId"]
+    if text_item
+        && let Some(item) = event["itemId"]
             .as_str()
             .filter(|item| !item.starts_with(&scope))
-        {
-            event["itemId"] = json!(format!("{scope}{item}"));
-        }
+    {
+        event["itemId"] = json!(format!("{scope}{item}"));
     }
     match kind {
         "turn.progress" => offer(turn, provider, &seen.gate, event),
@@ -594,7 +593,20 @@ async fn observe(
                 event["reason"].as_str().unwrap_or_default(),
             );
             turn.runtime(provider, &turn.created_at, event);
-            activity_row(turn, json!({"name": name, "ok": true})).await?;
+            activity_row(turn, json!({"name": name, "ok": true}), false).await?;
+        }
+        "runtime.notice" => {
+            let message = event["message"].as_str().unwrap_or_default();
+            let kept: String = message.chars().take(400).collect();
+            let mut tool = json!({"name": format!("notice: {kept}"), "ok": true});
+            if let Some(key) = event["text"]["key"].as_str() {
+                tool["nameCode"] = json!(key);
+                if event["text"]["params"].is_object() {
+                    tool["nameParams"] = event["text"]["params"].clone();
+                }
+            }
+            turn.runtime(provider, &turn.created_at, event);
+            activity_row(turn, tool, false).await?;
         }
         "runtime.error" => {
             if let Some(message) = event["message"].as_str() {
@@ -682,7 +694,8 @@ async fn observe(
 
 const RETRY_MAX_ATTEMPTS: u64 = 3;
 
-async fn activity_row(turn: &Arc<RunningTurn>, tool: Value) -> io::Result<()> {
+/// `turn_id`: a retry line is not tied to its turn, as Node leaves it.
+async fn activity_row(turn: &Arc<RunningTurn>, tool: Value, tied: bool) -> io::Result<()> {
     let owner = turn.clone();
     tokio::task::spawn_blocking(move || {
         let held = owner.conversations.writable.lease.blocking_lock();
@@ -691,7 +704,7 @@ async fn activity_row(turn: &Arc<RunningTurn>, tool: Value) -> io::Result<()> {
             &owner.target,
             &owner.turn_id,
             &owner.request_id,
-            json!({"kind": "activity", "tool": tool}),
+            json!({"kind": "activity", "tool": tool, "turnId": if tied { json!(owner.turn_id) } else { Value::Null }}),
         )?;
         let mut state = owner
             .conversations
@@ -746,7 +759,7 @@ async fn tool_started(
     ))?;
     let progress = event["itemId"].clone();
     turn.runtime(provider, &turn.created_at, event);
-    activity_row(turn, tool).await?;
+    activity_row(turn, tool, true).await?;
     if let Some(step) = step {
         let mut shown = json!({"type": "turn.progress", "itemId": progress});
         for key in ["activity", "target", "detail"] {
@@ -776,7 +789,7 @@ async fn tool_completed(
         let held = owner.conversations.writable.lease.blocking_lock();
         let row = owner.conversations.writable.messages.complete_tool(
             &held,
-            &owner.target.thread,
+            (&owner.target.thread, &owner.turn_id),
             &item,
             (ok, output.as_deref()),
         )?;

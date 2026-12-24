@@ -84,10 +84,11 @@ export async function startCodexPlace(kind, format, { fake = {}, level = "ask", 
   return place;
 }
 
-export const settledMessages = async (place, name = "chat") => {
+/** `rests`: the activities a finished turn may leave the conversation in ("waiting-on-you": the engine needs setting up). */
+export const settledMessages = async (place, name = "chat", rests = ["idle"]) => {
   await waitFor(async () => {
     const task = (await place.bots()).find((bot) => bot.id === place.bot(name))?.tasks.find((one) => one.threadId === place.thread(name));
-    return task && !task.busy && (task.activity ?? "idle") === "idle";
+    return task && !task.busy && rests.includes(task.activity ?? "idle");
   }, 60_000);
   return place.messages(name);
 };
