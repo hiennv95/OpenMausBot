@@ -55,6 +55,10 @@ Planted defects, both caught and reverted (`planted-defects.txt`): a manifest li
 - Node's `saveConfig` re-reads the file; Rust's backup name uses UTC, Node's local time.
 - `config.json` with `browserProfiles` is refused (501): Node rewrites those on save.
 
+- An index, a journal or a `profile-learned.json` that is there but cannot be read: Node takes it for an empty one and writes over it, so
+  what it held is lost. Rust answers 500 before it writes anything and leaves every file as it was (`a memory file that is there but
+  cannot be read is not written over`: red before the check with 200, green after).
+
 ## Final runs (tree of the last commit)
 
 `final-run.txt`: one line per file of `cloud-send-*`, `move-*`, `desktop-readiness`. In that run

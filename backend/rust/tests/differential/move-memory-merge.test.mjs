@@ -186,3 +186,30 @@ for (const format of [2, 3]) {
     assert.equal(twice.files, 0, "and a repeat adds nothing");
   });
 }
+
+test("a memory file that is there but cannot be read is not written over", { timeout: 600_000 }, async (t) => {
+  const found = await start(t, 2);
+  const bot = found.live.ids.one;
+  const rust = found.sides[1];
+  const send = (body) => found.ask(rust, 1, owner, "POST", MEMORY, JSON.stringify({ v: 1, ...body }));
+  const about = (id, text) => ({ about: { learned: [learnedFact(id, text)], removed: [] } });
+  const full = (n) => ({ bot, files: [{ path: "MEMORY.md", text: `- 2026-11-0${n} · Fact ${n}\n` }], journal: [row(`k${n}`, n)] });
+  assert.equal((await send(full(1))).status, 200);
+  assert.equal((await send(about("f1", "Likes tea"))).status, 200);
+  const files = {
+    note: join(rust.dir, "workspaces", bot, "MEMORY.md"),
+    journal: join(rust.dir, "memory-journal", `${bot}.ndjson`),
+    learned: join(rust.dir, "profile-learned.json"),
+  };
+  const all = () => [...Object.values(files), join(rust.dir, "config.json")].map((path) => readFileSync(path, "utf8"));
+  for (const [name, body] of [["note", full(2)], ["journal", full(2)], ["learned", about("f2", "Has a dog")]]) {
+    const before = all();
+    chmodSync(files[name], 0o000);
+    const answer = await send(body);
+    chmodSync(files[name], 0o600);
+    assert.ok(answer.status >= 500, `${name}: ${answer.status}`);
+    assert.deepEqual(all(), before, name);
+  }
+  assert.equal((await send(full(2))).body.files, 1);
+  assert.equal((await send(about("f2", "Has a dog"))).body.about, 1);
+});

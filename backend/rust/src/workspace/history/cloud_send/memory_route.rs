@@ -92,6 +92,14 @@ enum Merged {
     Refused(String),
 }
 
+/// Pinned Node takes a file it cannot read for an empty one and then writes over it. Here the merge fails before it writes anything.
+fn readable(path: &Path) -> io::Result<()> {
+    match std::fs::File::open(path) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
+}
+
 fn utf8_held(path: &Path) -> bool {
     std::fs::read(path).is_ok_and(|bytes| std::str::from_utf8(&bytes).is_err())
 }
@@ -131,6 +139,17 @@ fn merged(
         return Ok(Merged::Unserved);
     }
     let journal = MemoryJournal::new(files.clone());
+    if let Some(bot) = &merge.bot {
+        if merge.files.iter().any(|(path, _)| path == MEMORY_INDEX) {
+            readable(&files.workspace_dir(bot).join(MEMORY_INDEX))?;
+        }
+        if !merge.journal.is_empty() {
+            readable(&journal.file(bot))?;
+        }
+    }
+    if merge.about.is_some() {
+        readable(&dir.join("profile-learned.json"))?;
+    }
     let (mut changed, mut rows, mut learned) = (0, 0, 0);
     let mut failed: Vec<String> = Vec::new();
     if let Some(bot) = &merge.bot {
