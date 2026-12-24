@@ -1,6 +1,8 @@
-use super::{Config, Turn, args, errors, replay_output};
+use super::{Config, Driver, Host, Sink, Timing, Turn, args, errors, replay_output};
+use crate::engine::claude_invocation::Entries;
 use errors::Route;
 use serde_json::{Value, json};
+use std::sync::Arc;
 
 fn lines(messages: &[Value]) -> String {
     messages
@@ -168,4 +170,95 @@ fn a_reset_time_that_javascript_would_roll_over_is_not_read() {
     assert!(
         errors::limit_resets_at("usage limit. try again at Feb 3rd, 2027 5:23 PM.", now).is_some()
     );
+}
+
+/// A driver whose `codex` is a script that fails at once with a passing server error.
+fn failing_driver(home: &std::path::Path) -> Driver {
+    use std::os::unix::fs::PermissionsExt;
+    let cli = home.join("codex");
+    std::fs::write(
+        &cli,
+        "#!/bin/sh\necho 'HTTP 503: service unavailable' >&2\nexit 1\n",
+    )
+    .expect("script");
+    std::fs::set_permissions(&cli, std::fs::Permissions::from_mode(0o700)).expect("mode");
+    let env = [
+        ("HOME", home.to_str().expect("path")),
+        ("PATH", "/usr/bin:/bin"),
+    ]
+    .into_iter()
+    .map(|(key, value)| (key.to_owned(), value.to_owned()))
+    .collect();
+    Driver::new(
+        Host {
+            instance_id: "codex".into(),
+            data_dir: home.join("data"),
+            home: home.to_owned(),
+            env,
+            instance_env: Entries::default(),
+            augmented_path: "/usr/bin:/bin".into(),
+            engine_tag: None,
+            version: "test".into(),
+            notice_plan: true,
+            timing: Timing {
+                retry_scale: 0.001,
+                ..Timing::default()
+            },
+        },
+        Config {
+            cli: cli.to_str().expect("path").to_owned(),
+            full_auto: false,
+        },
+    )
+}
+
+fn turn(thread: &str) -> Turn {
+    Turn::parse(&json!({"threadId": thread, "text": "hi"}).to_string()).expect("turn")
+}
+
+#[tokio::test]
+async fn two_turns_sent_at_once_on_one_thread_do_not_both_start() {
+    let home = tempfile::tempdir().expect("home");
+    let driver = failing_driver(home.path());
+    let sink: Sink = Arc::new(|_| {});
+    let (one, two) = tokio::join!(
+        driver.send_turn(turn("t"), sink.clone()),
+        driver.send_turn(turn("t"), sink.clone())
+    );
+    assert!(one.is_ok() != two.is_ok(), "exactly one of them starts");
+    one.or(two)
+        .unwrap_or_else(|refusal| panic!("{refusal}"))
+        .join()
+        .await;
+    assert!(driver.running().is_empty());
+    assert!(driver.send_turn(turn("t"), sink).await.is_ok());
+}
+
+#[tokio::test]
+async fn a_turn_whose_handle_was_dropped_still_retries_and_ends() {
+    let home = tempfile::tempdir().expect("home");
+    let driver = failing_driver(home.path());
+    let (tx, mut events) = tokio::sync::mpsc::unbounded_channel();
+    let sink: Sink = Arc::new(move |event| drop(tx.send(event)));
+    drop(
+        driver
+            .send_turn(turn("t"), sink)
+            .await
+            .unwrap_or_else(|refusal| panic!("{refusal}")),
+    );
+    let ended = async {
+        let mut retries = 0;
+        while let Some(event) = events.recv().await {
+            match event["type"].as_str() {
+                Some("turn.retrying") => retries += 1,
+                Some("turn.completed") => return retries,
+                _ => {}
+            }
+        }
+        panic!("the turn ended without its last event");
+    };
+    let retries = tokio::time::timeout(std::time::Duration::from_secs(30), ended)
+        .await
+        .expect("the turn ends");
+    assert_eq!(retries, 2);
 }

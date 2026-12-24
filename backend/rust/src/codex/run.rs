@@ -70,6 +70,39 @@ impl Shared {
     }
 }
 
+/// A conversation's one running turn, held from before the turn's first wait until it ends.
+struct Running {
+    shared: Arc<Shared>,
+    thread: String,
+}
+
+impl Running {
+    fn claim(shared: &Arc<Shared>, thread: &str) -> Result<Self, String> {
+        let claimed = shared
+            .active
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .insert(thread.to_owned());
+        if !claimed {
+            return Err("a turn is already running on this thread".into());
+        }
+        Ok(Self {
+            shared: shared.clone(),
+            thread: thread.to_owned(),
+        })
+    }
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        self.shared
+            .active
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .remove(&self.thread);
+    }
+}
+
 fn base36(mut value: u64) -> String {
     if value == 0 {
         return "0".into();
@@ -234,15 +267,7 @@ pub(super) async fn send_turn(
             "A Codex home that holds a sign-in file is not supported by this driver yet.".into(),
         );
     }
-    {
-        let active = shared
-            .active
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if active.contains(&turn.thread_id) {
-            return Err("a turn is already running on this thread".into());
-        }
-    }
+    let running = Running::claim(shared, &turn.thread_id)?;
     let signed_out = route == Route::Own && login_missing(shared, &env).await;
     let turn_id = uuid::Uuid::new_v4().to_string();
     let (control, ctl) = mpsc::unbounded_channel();
@@ -289,20 +314,9 @@ pub(super) async fn send_turn(
         let _ = done_tx.send(());
         return Ok(handle);
     }
-    shared
-        .active
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-        .insert(runner.turn.thread_id.clone());
     tokio::spawn(async move {
-        let thread = runner.turn.thread_id.clone();
-        let shared = runner.shared.clone();
         runner.run().await;
-        shared
-            .active
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .remove(&thread);
+        drop(running);
         let _ = done_tx.send(());
     });
     Ok(handle)
@@ -738,13 +752,13 @@ impl Runner {
         let Some(process) = run.process.as_mut() else {
             return;
         };
-        process.line.extend_from_slice(chunk);
         let mut complete = Vec::new();
-        while let Some(at) = process.line.iter().position(|byte| *byte == b'\n') {
-            let rest = process.line.split_off(at + 1);
-            let mut line = std::mem::replace(&mut process.line, rest);
-            line.pop();
-            complete.push(line);
+        let mut parts = chunk.split(|byte| *byte == b'\n');
+        process
+            .line
+            .extend_from_slice(parts.next().unwrap_or_default());
+        for part in parts {
+            complete.push(std::mem::replace(&mut process.line, part.to_vec()));
         }
         let oversized = process.line.len() > MAX_LINE;
         if oversized {
@@ -1101,14 +1115,13 @@ impl Runner {
         while !self.stop_requested {
             tokio::select! {
                 () = tokio::time::sleep_until(wake) => break,
-                control = self.ctl.recv() => match control {
-                    Some(Control::Interrupt(tx)) => {
+                Some(control) = self.ctl.recv() => match control {
+                    Control::Interrupt(tx) => {
                         self.stop_requested = true;
                         self.waiters.push(tx);
                     }
-                    Some(Control::Steer(_, tx)) => drop(tx.send(SteerOutcome::Refused)),
-                    Some(Control::Respond { tx, .. }) => drop(tx.send(Respond::Unavailable)),
-                    None => std::future::pending().await,
+                    Control::Steer(_, tx) => drop(tx.send(SteerOutcome::Refused)),
+                    Control::Respond { tx, .. } => drop(tx.send(Respond::Unavailable)),
                 },
             }
         }
