@@ -130,7 +130,7 @@ const server = createServer(async (req, res) => {
 await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
 const base = `http://127.0.0.1:${server.address().port}`;
 const call = async (method, path, body) => {
-  const response = await fetch(base + path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+  const response = await fetch(base + path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   return { status: response.status, answer: await response.json() };
 };
 

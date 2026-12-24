@@ -35,7 +35,7 @@ function openEvents(place, cursor) {
             buffer = buffer.slice(end + 2);
             if (!data) continue;
             frames.push(JSON.parse(data.slice(6)));
-            for (const waiter of [...waiters]) waiter();
+            for (const waiter of waiters) waiter();
           }
         }
       } catch { /* closed by the test */ }
