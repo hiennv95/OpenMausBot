@@ -337,19 +337,19 @@ pub(in crate::workspace) fn apply(
             add_task(workspace, writes, lease, merge, task)?;
             continue;
         }
-        writes.writable.messages().merge_rows(
-            lease,
-            &merge.thread,
-            &merge.added,
-            &merge.relinked,
-            merge.leaf.as_deref(),
-        )?;
         note_bot_thread_activity(
             lease,
             &merge.bot,
             &merge.thread,
             (merge.newest, merge.order),
             merge.outside,
+        )?;
+        writes.writable.messages().merge_rows(
+            lease,
+            &merge.thread,
+            &merge.added,
+            &merge.relinked,
+            merge.leaf.as_deref(),
         )?;
         let page = writes
             .history

@@ -1,0 +1,114 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 378
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.4s using pnpm v10.33.0
+served 605 of 1500, of which Node changed the text of 259 (it changed 471 in all); refused 895
+✔ attachment tags in a sent row's text are moved as Node moves them or refused whole, every kind of line, format 2 (18680.7285ms)
+served 1680 of 2500, of which Node changed the text of 1221 (it changed 1445 in all); refused 820
+✔ attachment tags in a sent row's text are moved as Node moves them or refused whole, lines this server reads, in longer messages, format 2 (37041.814791ms)
+served 605 of 1500, of which Node changed the text of 259 (it changed 471 in all); refused 895
+✔ attachment tags in a sent row's text are moved as Node moves them or refused whole, every kind of line, format 3 (23694.007666ms)
+served 1680 of 2500, of which Node changed the text of 1221 (it changed 1445 in all); refused 820
+✔ attachment tags in a sent row's text are moved as Node moves them or refused whole, lines this server reads, in longer messages, format 3 (57094.696667ms)
+✖ rows whose text holds tags stay whole after a restart, a kill -9 and each opening the other's folder, and sent again add nothing, format 2 (4479.201333ms)
+✖ rows whose text holds tags stay whole after a restart, a kill -9 and each opening the other's folder, and sent again add nothing, format 3 (4539.414708ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 4
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 145926.771625
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-rooms-paths.test.mjs:114:3
+✖ rows whose text holds tags stay whole after a restart, a kill -9 and each opening the other's folder, and sent again add nothing, format 2 (4479.201333ms)
+  AssertionError [ERR_ASSERTION]: after the kill and the send again: registry
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798092894788,
+  ...
+              createdAt: 1798092894802,
+  +           lastThreadOrderAt: 60029,
+  -           lastThreadOrderAt: 60999,
+              resumeCursors: {},
+              threadId: 'ab7866fd-9d68-4832-b1a1-d4993a532bf4',
+              title: 'side',
+              unread: false,
+              updatedAt: 1798092894802
+  
+      at held (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-paths.test.mjs:133:61)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-paths.test.mjs:170:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], groups: [] },
+    expected: { bots: [ [Object], [Object], [Object] ], groups: [] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-paths.test.mjs:114:3
+✖ rows whose text holds tags stay whole after a restart, a kill -9 and each opening the other's folder, and sent again add nothing, format 3 (4539.414708ms)
+  AssertionError [ERR_ASSERTION]: after the kill and the send again: registry
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798092899239,
+  ...
+            createdAt: 1798092899249,
+  +         lastThreadOrderAt: 60029,
+  -         lastThreadOrderAt: 60999,
+            resumeCursors: {},
+            threadId: '904724a4-9112-4661-b06b-b47631781d50',
+            title: 'side',
+            unread: false,
+            updatedAt: 1798092899249
+  
+      at held (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-paths.test.mjs:133:61)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-paths.test.mjs:170:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

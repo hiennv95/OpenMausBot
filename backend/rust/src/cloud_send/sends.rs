@@ -240,7 +240,7 @@ const SECTIONS: &str =
     "This server cannot read which departments it has, so it cannot make a room in one.";
 const SHORT_THREAD: &str = "This server cannot make a room whose conversation has an ID of fewer than 8 or more than 128 characters.";
 const ROOMS: &str = "This server cannot add rows to a room's conversation yet unless the room lists its conversations.";
-const PATHS: &str = "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text, which Node reads as Markdown, or a folder is a Windows one.";
+const PATHS: &str = "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text in a way this server cannot tell from what Node's Markdown parser reads, or a folder is a Windows one.";
 const REPEATED: &str =
     "This server cannot add a send that names a conversation or a row twice yet.";
 const NUMBERS: &str =

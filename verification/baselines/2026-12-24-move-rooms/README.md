@@ -101,3 +101,39 @@ Not ported; what was found, and what stays refused.
   Planted defect (the empty-tasks refusal removed, `defect-starts-rooms-empty.log`): the format 2 test fails (1 of 2; on format 3 Rust still refuses for
   its own reason, so that test does not notice this particular defect).
 - No red log: the behaviour tested exists before this slice.
+
+## Slice 5: `<attached-…>` tags in a sent row's text
+
+- Node moves the paths in a row's text with `restorePaths(...).message(row)`: `fromMarkdown` finds HTML nodes (a top-level HTML block, or HTML inside a
+  top-level paragraph) that begin in column 1 and end their line, and only when `splitTranscriptAttachments` finds nothing in them but attachment tags
+  does it rewrite each tag's `path` attribute (`escapeAttribute(rebase(path))`, and only a path that round-trips through that escape).
+- `cloud_send/restore.rs` (`Paths::tags`) does not read Markdown. It does two things that are exact:
+  1. A text with no tag whose path would change (found with the same pattern Node replaces with, the same entity decoding and round-trip rule, and
+     `rebase`) is returned as it is: Node's edits are a subset of those tags, so it cannot change it either.
+  2. A text that has a tag to change is read by a small line machine over only the lines whose Markdown meaning is certain (`classify`): blank,
+     the tag alone in column 1, a line of letters, digits and `" .,;:!?'-"` that starts with a letter or digit and is no list marker, and a
+     back-tick or tilde fence with an alphanumeric info string. A tag after a text line is a paragraph's inline HTML and is moved on its own; a tag
+     after a blank line, a fence or the start begins an HTML block (type 7) that runs to the next blank line and is moved only if every line in it is a tag
+     with a path; a fence inside such a block, a block quote, list, heading, indented or HTML line, a link definition, a `\r` or a NUL anywhere is **refused
+     whole with 501**, nothing written.
+- Proof is a generated corpus against pinned Node over the real route, not a hand-picked list: `move-rooms-paths.test.mjs` sends, one row per send,
+  1500 messages made from 140 kinds of lines (tags of 30 shapes — inside the folder, outside, entity-encoded, raw `&` `<` `'`, empty, indented, wrong case,
+  unclosed — and block quotes, lists, fences, HTML blocks of every CommonMark type, comments, `<pasted-text>`, link definitions, emphasis, back-ticks, blank
+  lines) and 2500 longer messages made only of lines the machine reads, on formats 2 and 3 (seeded, the same on every run). Each is answered 200 by Node; Rust
+  answers 200 with the row as Node stores it (compared column for column and as parsed JSON, `parentId` aside because it names the newest row before it, which
+  differs where the other side refused one), or 501 with nothing written. Result: all four runs pass; 605 of 1500 and 1680 of 2500 served, Node changed
+  the text of 471 and 1445 of them and Rust served and matched 259 and 1221; every refused text names a tag with the sender's folder in it. The 501s are the cost
+  of not shipping a Markdown parser.
+- Also tested in the file: the rows of a send whose text holds tags stay whole after a restart, `kill -9` while 1000 rows (2 KB each) go in (polled on
+  `messages.db`, no sleep) and each server opening the other's folder, with the send again adding nothing. **That test found a defect in the earlier
+  step, now fixed:** for a bot's conversation Rust wrote the rows and then the conversation's `updatedAt`/`lastThreadOrderAt`; a kill between the two left the
+  rows in and the order out, and sending again added no row so nothing ever noted the order. The order is now noted first, as it is for a room.
+  `defect-kill-order-rooms-paths.log` is that old order put back (2 of 6 fail).
+- Not masked: nothing but each side's own folder, which is written `<dir>` as everywhere; after a restart or a cross-open, rows written before it name the
+  folder the server then had, so the test scrubs every earlier folder of both sides.
+- Red: `red-rooms-paths.log` (the build before: 136 of 1500 served, none of them changed). Green: `green-rooms-paths.log`, 6 of 6. Planted defects:
+  a tag after a text line left alone (`defect-paragraph-tag-rooms-paths.log`, 2 of 4 corpus tests fail), a block moved when any line is a tag
+  rather than all (`defect-block-any-rooms-paths.log`, 4 of 4).
+- Found, not mine to change: `workspace_backup/paths.rs` (`RestorePaths::tags`, for restoring a backup) rewrites a tag that stands between blank lines
+  without tracking HTML blocks that run across blank lines (`<pre>`, `<script>`, `<style>`, `<textarea>`, a comment); for `"<pre>\n\n<attached-image path=\"<source>/…\" />\n\n</pre>"` Node
+  moves nothing and that code moves the path. This slice's machine refuses any such line. Not run against Node.

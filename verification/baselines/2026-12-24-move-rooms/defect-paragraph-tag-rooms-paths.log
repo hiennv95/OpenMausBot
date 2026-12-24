@@ -1,0 +1,92 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 236
+Progress: resolved 613, reused 613, downloaded 0, added 555
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3s using pnpm v10.33.0
+served 605 of 1500, of which Node changed the text of 259 (it changed 471 in all); refused 895
+✔ attachment tags in a sent row's text are moved as Node moves them or refused whole, every kind of line, format 2 (25678.637958ms)
+✖ attachment tags in a sent row's text are moved as Node moves them or refused whole, lines this server reads, in longer messages, format 2 (44782.226916ms)
+served 605 of 1500, of which Node changed the text of 259 (it changed 471 in all); refused 895
+✔ attachment tags in a sent row's text are moved as Node moves them or refused whole, every kind of line, format 3 (29205.784541ms)
+✖ attachment tags in a sent row's text are moved as Node moves them or refused whole, lines this server reads, in longer messages, format 3 (65803.488ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 165877.417042
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-rooms-paths.test.mjs:63:3
+✖ attachment tags in a sent row's text are moved as Node moves them or refused whole, lines this server reads, in longer messages, format 2 (44782.226916ms)
+  AssertionError [ERR_ASSERTION]: tag-446: the row as stored
+  + actual - expected
+  
+    {
+      at: 50446,
+      id: 'tag-446',
+  +   json: '{"id":"tag-446","at":50446,"role":"user","kind":"text","text":"Some text, and more.\\n<attached-image path=\\"/sender/data/attachments/a&#9;b.png\\"/>\\n<attached-image path=\\"/sender/data/attachments/a&lt;b&gt;.png\\"/>"}',
+  -   json: '{"id":"tag-446","at":50446,"role":"user","kind":"text","text":"Some text, and more.\\n<attached-image path=\\"<dir>/attachments/a&#9;b.png\\"/>\\n<attached-image path=\\"<dir>/attachments/a&lt;b&gt;.png\\"/>"}',
+      kind: 'text',
+      role: 'user',
+      rowid: 0,
+      search_text: null,
+      text: 'Some text, and more.\n' +
+  +     '<attached-image path="/sender/data/attachments/a&#9;b.png"/>\n' +
+  +     '<attached-image path="/sender/data/attachments/a&lt;b&gt;.png"/>',
+  -     '<attached-image path="<dir>/attachments/a&#9;b.png"/>\n' +
+  -     '<attached-image path="<dir>/attachments/a&lt;b&gt;.png"/>',
+      thread_id: '224a0ac1-0054-467e-a90e-10c999686dea'
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-paths.test.mjs:91:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { rowid: 0, thread_id: '224a0ac1-0054-467e-a90e-10c999686dea', id: 'tag-446', at: 50446, role: 'user', kind: 'text', text: 'Some text, and more.\n<attached-image path="/sender/data/attachments/a&#9;b.png"/>\n<attached-image path="/sender/data/attachments/a&lt;b&gt;.png"/>', json: '{"id":"tag-446","at":50446,"role":"user","kind":"text","text":"Some text, and more.\\n<attached-image path=\\"/sender/data/attachments/a&#9;b.png\\"/>\\n<attached-image path=\\"/sender/data/attachments/a&lt;b&gt;.png\\"/>"}', search_text: null },
+    expected: { rowid: 0, thread_id: '224a0ac1-0054-467e-a90e-10c999686dea', id: 'tag-446', at: 50446, role: 'user', kind: 'text', text: 'Some text, and more.\n<attached-image path="<dir>/attachments/a&#9;b.png"/>\n<attached-image path="<dir>/attachments/a&lt;b&gt;.png"/>', json: '{"id":"tag-446","at":50446,"role":"user","kind":"text","text":"Some text, and more.\\n<attached-image path=\\"<dir>/attachments/a&#9;b.png\\"/>\\n<attached-image path=\\"<dir>/attachments/a&lt;b&gt;.png\\"/>"}', search_text: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-paths.test.mjs:63:3
+✖ attachment tags in a sent row's text are moved as Node moves them or refused whole, lines this server reads, in longer messages, format 3 (65803.488ms)
+  AssertionError [ERR_ASSERTION]: tag-446: the row as stored
+  + actual - expected
+  
+    {
+      at: 50446,
+      id: 'tag-446',
+  +   json: '{"id":"tag-446","at":50446,"role":"user","kind":"text","text":"Some text, and more.\\n<attached-image path=\\"/sender/data/attachments/a&#9;b.png\\"/>\\n<attached-image path=\\"/sender/data/attachments/a&lt;b&gt;.png\\"/>"}',
+  -   json: '{"id":"tag-446","at":50446,"role":"user","kind":"text","text":"Some text, and more.\\n<attached-image path=\\"<dir>/attachments/a&#9;b.png\\"/>\\n<attached-image path=\\"<dir>/attachments/a&lt;b&gt;.png\\"/>"}',
+      kind: 'text',
+      role: 'user',
+      rowid: 0,
+      search_text: null,
+      text: 'Some text, and more.\n' +
+  +     '<attached-image path="/sender/data/attachments/a&#9;b.png"/>\n' +
+  +     '<attached-image path="/sender/data/attachments/a&lt;b&gt;.png"/>',
+  -     '<attached-image path="<dir>/attachments/a&#9;b.png"/>\n' +
+  -     '<attached-image path="<dir>/attachments/a&lt;b&gt;.png"/>',
+      thread_id: 'be8dcd7a-2307-4bfc-aa86-75be8b31c3d0'
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-paths.test.mjs:91:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { rowid: 0, thread_id: 'be8dcd7a-2307-4bfc-aa86-75be8b31c3d0', id: 'tag-446', at: 50446, role: 'user', kind: 'text', text: 'Some text, and more.\n<attached-image path="/sender/data/attachments/a&#9;b.png"/>\n<attached-image path="/sender/data/attachments/a&lt;b&gt;.png"/>', json: '{"id":"tag-446","at":50446,"role":"user","kind":"text","text":"Some text, and more.\\n<attached-image path=\\"/sender/data/attachments/a&#9;b.png\\"/>\\n<attached-image path=\\"/sender/data/attachments/a&lt;b&gt;.png\\"/>"}', search_text: null },
+    expected: { rowid: 0, thread_id: 'be8dcd7a-2307-4bfc-aa86-75be8b31c3d0', id: 'tag-446', at: 50446, role: 'user', kind: 'text', text: 'Some text, and more.\n<attached-image path="<dir>/attachments/a&#9;b.png"/>\n<attached-image path="<dir>/attachments/a&lt;b&gt;.png"/>', json: '{"id":"tag-446","at":50446,"role":"user","kind":"text","text":"Some text, and more.\\n<attached-image path=\\"<dir>/attachments/a&#9;b.png\\"/>\\n<attached-image path=\\"<dir>/attachments/a&lt;b&gt;.png\\"/>"}', search_text: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

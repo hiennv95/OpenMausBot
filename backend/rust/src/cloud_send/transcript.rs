@@ -4,7 +4,7 @@ use regex::Regex;
 use serde_json::Value;
 use std::sync::LazyLock;
 
-static TAG: LazyLock<Regex> = LazyLock::new(|| {
+pub(super) static TAG: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#"^<attached-(image|file)[\t ]+path="([^"\r\n]*)"(?:[\t ]+name="[^"\r\n]*")?[\t ]*/>[\t ]*$"#)
         .expect("attached tag")
 });
@@ -38,7 +38,7 @@ fn blank(text: &str) -> bool {
     text.bytes().all(|byte| matches!(byte, b'\t' | b' '))
 }
 
-fn decode(value: &str) -> String {
+pub(super) fn decode(value: &str) -> String {
     ENTITY
         .replace_all(value, |caps: &regex::Captures| {
             match (

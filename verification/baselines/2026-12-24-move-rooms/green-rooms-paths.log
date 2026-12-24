@@ -1,0 +1,26 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 346
+Progress: resolved 613, reused 613, downloaded 0, added 610
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.7s using pnpm v10.33.0
+served 605 of 1500, of which Node changed the text of 259 (it changed 471 in all); refused 895
+✔ attachment tags in a sent row's text are moved as Node moves them or refused whole, every kind of line, format 2 (19448.730917ms)
+served 1680 of 2500, of which Node changed the text of 1221 (it changed 1445 in all); refused 820
+✔ attachment tags in a sent row's text are moved as Node moves them or refused whole, lines this server reads, in longer messages, format 2 (39950.27975ms)
+served 605 of 1500, of which Node changed the text of 259 (it changed 471 in all); refused 895
+✔ attachment tags in a sent row's text are moved as Node moves them or refused whole, every kind of line, format 3 (23032.547042ms)
+served 1680 of 2500, of which Node changed the text of 1221 (it changed 1445 in all); refused 820
+✔ attachment tags in a sent row's text are moved as Node moves them or refused whole, lines this server reads, in longer messages, format 3 (52100.402625ms)
+✔ rows whose text holds tags stay whole after a restart, a kill -9 and each opening the other's folder, and sent again add nothing, format 2 (6268.528875ms)
+✔ rows whose text holds tags stay whole after a restart, a kill -9 and each opening the other's folder, and sent again add nothing, format 3 (6300.081417ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 147496.794625
