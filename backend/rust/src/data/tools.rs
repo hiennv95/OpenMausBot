@@ -5,7 +5,9 @@ use std::time::Instant;
 
 use serde_json::{Map, Value, json};
 
+use super::cards::{CardInput, show_card};
 use super::engine::{self, BotDb, Watch, js_len, js_slice};
+use super::export::{ExportInput, export_data};
 use super::load::{LoadScope, load_data};
 pub use super::service::DataService;
 use super::service::{Bot, Lane, supervised};
@@ -66,11 +68,41 @@ impl DataService {
             return Err(RpcRefusal::TurnEnded);
         }
         let name = name.as_str().unwrap_or_default().to_owned();
+        let export_roots = self.export_roots(bot_id);
         let result = supervised(is_active.clone(), move |call| {
             let sql = args.get("sql").and_then(Value::as_str);
-            let outcome = bot.with_db(Lane::Bot, &roots, call, |database| {
-                run_tool(database, &bot, scope.as_ref(), &name, &args, &call.watch)
-            });
+            let text = |key: &str| args.get(key).and_then(Value::as_str).map(str::to_owned);
+            let outcome = match name.as_str() {
+                "data_show" => {
+                    let input = CardInput {
+                        id: text("id"),
+                        title: text("title"),
+                        sql: text("sql"),
+                        table: text("table"),
+                        kind: text("kind"),
+                        chart: args.get("chart").cloned(),
+                        vega_lite: args.get("vegaLite").cloned(),
+                        limit: args.get("limit").and_then(Value::as_f64),
+                        live: false,
+                        by: "bot",
+                        lane: Lane::Bot,
+                    };
+                    show_card(&bot, &roots, call, input).map(|shown| shown["result"].clone())
+                }
+                "data_export" => {
+                    let input = ExportInput {
+                        id: text("id"),
+                        table: text("table"),
+                        sql: text("sql"),
+                        format: text("format").unwrap_or_default(),
+                        path: text("path"),
+                    };
+                    export_data(&bot, &roots, &export_roots, call, Lane::Bot, &input)
+                }
+                _ => bot.with_db(Lane::Bot, &roots, call, |database| {
+                    run_tool(database, &bot, scope.as_ref(), &name, &args, &call.watch)
+                }),
+            };
             match outcome {
                 Ok(structured) => ok_result(structured),
                 Err(error) => to_data_error(error, sql).tool_result(),
@@ -85,7 +117,7 @@ impl DataService {
     }
 }
 
-const NOT_PORTED: &str = "This Data tool has not been ported to the Rust backend, so nothing was loaded, shown or written. data_describe and data_sql work here.";
+const NOT_PORTED: &str = "data_load needs the conversation's folders, which this backend was not given, so nothing was loaded.";
 
 fn run_tool(
     database: &BotDb,
@@ -121,7 +153,6 @@ fn run_tool(
             Some(scope) => load_data(database, bot, scope, args, watch),
             None => Err(DataError::new("engine_unavailable", NOT_PORTED)),
         },
-        "data_show" | "data_export" => Err(DataError::new("engine_unavailable", NOT_PORTED)),
         _ => Err(DataError::new("invalid_input", "Unknown Data tool.")),
     }
 }

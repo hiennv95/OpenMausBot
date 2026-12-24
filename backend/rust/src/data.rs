@@ -2,17 +2,21 @@
 //! `server/data/`. The SQL judge and the sheet are always built; the DuckDB engine behind them only with the `data`
 //! feature, which bundles DuckDB 1.5.6, the version pinned Node ships.
 //!
-//! Ported: `data_describe` (saved results, table catalog, table/SELECT profiles) and `data_sql` (reads kept as
-//! `omb_results.q_<n>`, CREATE … AS, refusals). `data_load` reads local files when the service knows the conversation's
-//! folders (`DataService::with_load_scope`); without them it, `data_show` and `data_export` answer an explicit tool error
-//! and change nothing.
+//! Ported: `data_describe`, `data_sql`, `data_show` (tables and charts from the small spec) and `data_export` (csv and
+//! parquet). `data_load` reads local files when the service knows the conversation's folders
+//! (`DataService::with_load_scope`). Raw Vega-Lite charts, chart pictures and xlsx answer an explicit tool error and change
+//! nothing.
 
 #[cfg(feature = "data")]
 mod cards;
 #[cfg(feature = "data")]
+pub mod chart;
+#[cfg(feature = "data")]
 pub mod engine;
 #[cfg(feature = "data")]
 mod explore;
+#[cfg(feature = "data")]
+mod export;
 #[cfg(feature = "data")]
 pub mod load;
 #[cfg(feature = "data")]

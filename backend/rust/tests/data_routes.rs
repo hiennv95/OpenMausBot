@@ -266,24 +266,27 @@ async fn a_persons_sql_reads_no_file_outside_the_bots_folders() {
 }
 
 #[tokio::test]
-async fn charts_pictures_and_exports_are_refused_and_change_nothing() {
+async fn raw_vega_lite_and_exports_without_folders_are_refused_and_change_nothing() {
     let at = fixture(&["CREATE TABLE orders AS SELECT 1 AS id"]);
     at.run(json!({"sql": "SELECT * FROM orders"})).await;
     let before = at.stored();
-    for (rest, body) in [
-        (
-            "/run",
-            json!({"sql": "SELECT * FROM orders", "chart": {"type": "bar", "x": "id"}}),
-        ),
+    for (rest, body, status, code) in [
         (
             "/run",
             json!({"cardId": "c_1", "sql": "SELECT 1", "vegaLite": {"mark": "bar"}}),
+            503,
+            "engine_unavailable",
         ),
-        ("/export", json!({"cardId": "c_1", "format": "csv"})),
+        (
+            "/export",
+            json!({"cardId": "c_1", "format": "csv"}),
+            400,
+            "invalid_input",
+        ),
     ] {
         let refused = at.call("POST", rest, body.clone()).await;
-        assert_eq!(refused.status, 503, "{body}");
-        assert_eq!(refused.body["error"]["code"], "engine_unavailable");
+        assert_eq!(refused.status, status, "{body}");
+        assert_eq!(refused.body["error"]["code"], code);
     }
     assert_eq!(at.stored(), before);
     assert_eq!(fs::read_dir(at.dir.path().join("work")).unwrap().count(), 0);

@@ -1,0 +1,6190 @@
+{
+ "reference": "verification/upstream.lock",
+ "columns": [
+  {
+   "name": "region",
+   "type": "VARCHAR"
+  },
+  {
+   "name": "amount",
+   "type": "DOUBLE"
+  },
+  {
+   "name": "qty",
+   "type": "INTEGER"
+  },
+  {
+   "name": "day",
+   "type": "DATE"
+  },
+  {
+   "name": "at",
+   "type": "TIMESTAMP"
+  },
+  {
+   "name": "ok",
+   "type": "BOOLEAN"
+  },
+  {
+   "name": "tags",
+   "type": "VARCHAR[]"
+  },
+  {
+   "name": "Region Name",
+   "type": "VARCHAR"
+  },
+  {
+   "name": "price",
+   "type": "DECIMAL(10,2)"
+  }
+ ],
+ "seed": [
+  "CREATE TABLE sales AS SELECT * FROM (VALUES ('north', 10.5::DOUBLE, 1, DATE '2026-01-02', TIMESTAMP '2026-01-02 03:00:00', true), ('south', 20, 2, DATE '2026-01-09', TIMESTAMP '2026-01-09 04:00:00', false), ('north', 7.25, 3, DATE '2026-02-01', TIMESTAMP '2026-02-01 05:00:00', true), ('east', 3, 2, DATE '2026-03-15', TIMESTAMP '2026-03-15 06:30:00', NULL), ('west', NULL, 5, NULL, NULL, false), ('south', 1, 1, DATE '2026-03-16', TIMESTAMP '2026-03-16 07:00:00', true)) t(region, amount, qty, day, seen, ok)",
+  "CREATE TABLE dense AS SELECT range AS a, (range * 7919) % 300000 AS b FROM range(300000)"
+ ],
+ "compiled": [
+  {
+   "label": "bar by category",
+   "spec": {
+    "type": "bar",
+    "x": "region",
+    "y": "amount"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nkept AS (\n  SELECT CAST(src.\"region\" AS VARCHAR) AS x\n  FROM src\n  GROUP BY ALL\n  ORDER BY sum(src.\"amount\") DESC NULLS LAST, x\n  LIMIT 20\n),\nother_bucket AS (\n  SELECT label\n  FROM (\n    SELECT i, CASE WHEN i = 0 THEN 'other' ELSE 'other (' || CAST(i + 1 AS VARCHAR) || ')' END AS label\n    FROM range(21) candidates(i)\n  ) labels\n  WHERE NOT EXISTS (SELECT 1 FROM kept WHERE x = label)\n  ORDER BY i\n  LIMIT 1\n)\nSELECT CASE WHEN CAST(src.\"region\" AS VARCHAR) IN (SELECT x FROM kept) THEN CAST(src.\"region\" AS VARCHAR) ELSE (SELECT label FROM other_bucket) END AS x,\n       sum(src.\"amount\") AS y\nFROM src\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "bar"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "nominal",
+       "title": "region"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "sum(amount)"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "sum(amount)",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "topN",
+     "note": "top 20 of region by sum(amount), the rest grouped separately"
+    }
+   }
+  },
+  {
+   "label": "bar counted",
+   "spec": {
+    "type": "bar",
+    "x": "region"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nkept AS (\n  SELECT CAST(src.\"region\" AS VARCHAR) AS x\n  FROM src\n  GROUP BY ALL\n  ORDER BY count(*) DESC NULLS LAST, x\n  LIMIT 20\n),\nother_bucket AS (\n  SELECT label\n  FROM (\n    SELECT i, CASE WHEN i = 0 THEN 'other' ELSE 'other (' || CAST(i + 1 AS VARCHAR) || ')' END AS label\n    FROM range(21) candidates(i)\n  ) labels\n  WHERE NOT EXISTS (SELECT 1 FROM kept WHERE x = label)\n  ORDER BY i\n  LIMIT 1\n)\nSELECT CASE WHEN CAST(src.\"region\" AS VARCHAR) IN (SELECT x FROM kept) THEN CAST(src.\"region\" AS VARCHAR) ELSE (SELECT label FROM other_bucket) END AS x,\n       count(*) AS y\nFROM src\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "bar"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "nominal",
+       "title": "region"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "count"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "count",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "topN",
+     "note": "top 20 of region by count, the rest grouped separately"
+    }
+   }
+  },
+  {
+   "label": "bar sorted down by y, limit",
+   "spec": {
+    "type": "bar",
+    "x": "Region Name",
+    "y": "amount",
+    "agg": "avg",
+    "sort": "-y",
+    "limit": 5
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nkept AS (\n  SELECT CAST(src.\"Region Name\" AS VARCHAR) AS x\n  FROM src\n  GROUP BY ALL\n  ORDER BY avg(src.\"amount\") DESC NULLS LAST, x\n  LIMIT 5\n),\nother_bucket AS (\n  SELECT label\n  FROM (\n    SELECT i, CASE WHEN i = 0 THEN 'other' ELSE 'other (' || CAST(i + 1 AS VARCHAR) || ')' END AS label\n    FROM range(6) candidates(i)\n  ) labels\n  WHERE NOT EXISTS (SELECT 1 FROM kept WHERE x = label)\n  ORDER BY i\n  LIMIT 1\n)\nSELECT CASE WHEN CAST(src.\"Region Name\" AS VARCHAR) IN (SELECT x FROM kept) THEN CAST(src.\"Region Name\" AS VARCHAR) ELSE (SELECT label FROM other_bucket) END AS x,\n       avg(src.\"amount\") AS y\nFROM src\nGROUP BY ALL\nORDER BY y DESC\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "bar"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "nominal",
+       "title": "Region Name",
+       "sort": "-y"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "avg(amount)"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "Region Name"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "avg(amount)",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "topN",
+     "note": "top 5 of Region Name by avg(amount), the rest grouped separately"
+    }
+   }
+  },
+  {
+   "label": "bar sorted down by x",
+   "spec": {
+    "type": "bar",
+    "x": "region",
+    "sort": "-x"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nkept AS (\n  SELECT CAST(src.\"region\" AS VARCHAR) AS x\n  FROM src\n  GROUP BY ALL\n  ORDER BY count(*) DESC NULLS LAST, x\n  LIMIT 20\n),\nother_bucket AS (\n  SELECT label\n  FROM (\n    SELECT i, CASE WHEN i = 0 THEN 'other' ELSE 'other (' || CAST(i + 1 AS VARCHAR) || ')' END AS label\n    FROM range(21) candidates(i)\n  ) labels\n  WHERE NOT EXISTS (SELECT 1 FROM kept WHERE x = label)\n  ORDER BY i\n  LIMIT 1\n)\nSELECT CASE WHEN CAST(src.\"region\" AS VARCHAR) IN (SELECT x FROM kept) THEN CAST(src.\"region\" AS VARCHAR) ELSE (SELECT label FROM other_bucket) END AS x,\n       count(*) AS y\nFROM src\nGROUP BY ALL\nORDER BY x DESC\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "bar"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "nominal",
+       "title": "region",
+       "sort": "descending"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "count"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "count",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "topN",
+     "note": "top 20 of region by count, the rest grouped separately"
+    }
+   }
+  },
+  {
+   "label": "bar stacked by color",
+   "spec": {
+    "type": "bar",
+    "x": "region",
+    "y": "qty",
+    "color": "ok"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nkept AS (\n  SELECT CAST(src.\"region\" AS VARCHAR) AS x\n  FROM src\n  GROUP BY ALL\n  ORDER BY sum(src.\"qty\") DESC NULLS LAST, x\n  LIMIT 20\n),\nother_bucket AS (\n  SELECT label\n  FROM (\n    SELECT i, CASE WHEN i = 0 THEN 'other' ELSE 'other (' || CAST(i + 1 AS VARCHAR) || ')' END AS label\n    FROM range(21) candidates(i)\n  ) labels\n  WHERE NOT EXISTS (SELECT 1 FROM kept WHERE x = label)\n  ORDER BY i\n  LIMIT 1\n)\nSELECT CASE WHEN CAST(src.\"region\" AS VARCHAR) IN (SELECT x FROM kept) THEN CAST(src.\"region\" AS VARCHAR) ELSE (SELECT label FROM other_bucket) END AS x,\n       CAST(src.\"ok\" AS VARCHAR) AS color,\n       sum(src.\"qty\") AS y\nFROM src\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "bar"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "nominal",
+       "title": "region"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "sum(qty)"
+      },
+      "color": {
+       "field": "color",
+       "type": "nominal",
+       "title": "ok"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       {
+        "field": "color",
+        "type": "nominal",
+        "title": "ok"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "sum(qty)",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "topN",
+     "note": "top 20 of region by sum(qty), the rest grouped separately, by ok"
+    }
+   }
+  },
+  {
+   "label": "bar side by side",
+   "spec": {
+    "type": "bar",
+    "x": "region",
+    "y": "qty",
+    "color": "ok",
+    "stack": false
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nkept AS (\n  SELECT CAST(src.\"region\" AS VARCHAR) AS x\n  FROM src\n  GROUP BY ALL\n  ORDER BY sum(src.\"qty\") DESC NULLS LAST, x\n  LIMIT 20\n),\nother_bucket AS (\n  SELECT label\n  FROM (\n    SELECT i, CASE WHEN i = 0 THEN 'other' ELSE 'other (' || CAST(i + 1 AS VARCHAR) || ')' END AS label\n    FROM range(21) candidates(i)\n  ) labels\n  WHERE NOT EXISTS (SELECT 1 FROM kept WHERE x = label)\n  ORDER BY i\n  LIMIT 1\n)\nSELECT CASE WHEN CAST(src.\"region\" AS VARCHAR) IN (SELECT x FROM kept) THEN CAST(src.\"region\" AS VARCHAR) ELSE (SELECT label FROM other_bucket) END AS x,\n       CAST(src.\"ok\" AS VARCHAR) AS color,\n       sum(src.\"qty\") AS y\nFROM src\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "bar"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "nominal",
+       "title": "region"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "sum(qty)",
+       "stack": null
+      },
+      "color": {
+       "field": "color",
+       "type": "nominal",
+       "title": "ok"
+      },
+      "xOffset": {
+       "field": "color"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       {
+        "field": "color",
+        "type": "nominal",
+        "title": "ok"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "sum(qty)",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "topN",
+     "note": "top 20 of region by sum(qty), the rest grouped separately, by ok"
+    }
+   }
+  },
+  {
+   "label": "bar over a number",
+   "spec": {
+    "type": "bar",
+    "x": "amount",
+    "bins": 12
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nbins_x AS (\n  SELECT min(CAST(src.\"amount\" AS DOUBLE)) AS lo,\n         CASE WHEN max(CAST(src.\"amount\" AS DOUBLE)) = min(CAST(src.\"amount\" AS DOUBLE)) THEN 1 ELSE (max(CAST(src.\"amount\" AS DOUBLE)) - min(CAST(src.\"amount\" AS DOUBLE))) / 12 END AS width\n  FROM src\n  WHERE isfinite(CAST(src.\"amount\" AS DOUBLE))\n)\nSELECT bins_x.lo + CASE WHEN isfinite(CAST(src.\"amount\" AS DOUBLE)) THEN least(floor((CAST(src.\"amount\" AS DOUBLE) - bins_x.lo) / bins_x.width), 11) ELSE NULL END * bins_x.width AS x,\n       bins_x.lo + (CASE WHEN isfinite(CAST(src.\"amount\" AS DOUBLE)) THEN least(floor((CAST(src.\"amount\" AS DOUBLE) - bins_x.lo) / bins_x.width), 11) ELSE NULL END + 1) * bins_x.width AS x2,\n       count(*) AS y\nFROM src, bins_x\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "bar",
+      "orient": "vertical"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "quantitative",
+       "title": "amount",
+       "bin": "binned"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "count"
+      },
+      "x2": {
+       "field": "x2"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "quantitative",
+        "title": "amount from",
+        "format": ".4~g"
+       },
+       {
+        "field": "x2",
+        "type": "quantitative",
+        "title": "to",
+        "format": ".4~g"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "count",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "bins",
+     "note": "12 equal-width bins of amount"
+    }
+   }
+  },
+  {
+   "label": "bar over whole numbers",
+   "spec": {
+    "type": "bar",
+    "x": "qty",
+    "y": "amount",
+    "agg": "max"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nbins_x AS (\n  SELECT min(CAST(src.\"qty\" AS DOUBLE)) AS lo,\n         greatest(1, ceil((max(CAST(src.\"qty\" AS DOUBLE)) - min(CAST(src.\"qty\" AS DOUBLE)) + 1) / 30)) AS width\n  FROM src\n  WHERE isfinite(CAST(src.\"qty\" AS DOUBLE))\n)\nSELECT bins_x.lo + CASE WHEN isfinite(CAST(src.\"qty\" AS DOUBLE)) THEN least(floor((CAST(src.\"qty\" AS DOUBLE) - bins_x.lo) / bins_x.width), 29) ELSE NULL END * bins_x.width AS x,\n       bins_x.lo + (CASE WHEN isfinite(CAST(src.\"qty\" AS DOUBLE)) THEN least(floor((CAST(src.\"qty\" AS DOUBLE) - bins_x.lo) / bins_x.width), 29) ELSE NULL END + 1) * bins_x.width AS x2,\n       max(src.\"amount\") AS y\nFROM src, bins_x\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "bar",
+      "orient": "vertical"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "quantitative",
+       "title": "qty",
+       "bin": "binned",
+       "axis": {
+        "format": "d"
+       }
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "max(amount)"
+      },
+      "x2": {
+       "field": "x2"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "quantitative",
+        "title": "qty from",
+        "format": ".4~g"
+       },
+       {
+        "field": "x2",
+        "type": "quantitative",
+        "title": "to",
+        "format": ".4~g"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "max(amount)",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "bins",
+     "note": "30 equal-width bins of qty"
+    }
+   }
+  },
+  {
+   "label": "bar over days",
+   "spec": {
+    "type": "bar",
+    "x": "day",
+    "y": "amount",
+    "timeUnit": "month"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales)\nSELECT time_bucket(INTERVAL 1 MONTH, src.\"day\") AS x,\n       time_bucket(INTERVAL 1 MONTH, src.\"day\") + INTERVAL 1 MONTH AS x2,\n       sum(src.\"amount\") AS y\nFROM src\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "bar",
+      "orient": "vertical"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "temporal",
+       "title": "day",
+       "axis": {
+        "formatType": "time",
+        "format": {
+         "year": "%Y",
+         "quarter": "%b",
+         "month": "%b",
+         "week": "%b %-d",
+         "date": "%b %-d",
+         "hours": "%-I %p",
+         "minutes": "%-I:%M %p",
+         "seconds": "%-I:%M:%S",
+         "milliseconds": "%-I:%M:%S.%L"
+        }
+       }
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "sum(amount)"
+      },
+      "x2": {
+       "field": "x2"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "temporal",
+        "title": "day"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "sum(amount)",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "timeBucket",
+     "note": "day bucketed by month"
+    }
+   }
+  },
+  {
+   "label": "bar over times, unit chosen",
+   "spec": {
+    "type": "bar",
+    "x": "at"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nspan_x AS (\n  SELECT CASE\n    WHEN span <= 1800000 AND step < 86400 THEN INTERVAL 1 HOUR\n    WHEN span <= 43200000 AND step < 604800 THEN INTERVAL 1 DAY\n    WHEN span <= 302400000 AND step < 2419200 THEN INTERVAL 1 WEEK\n    WHEN span <= 1314900000 AND step < 7689600 THEN INTERVAL 1 MONTH\n    WHEN span <= 3944700000 AND step < 31536000 THEN INTERVAL 3 MONTH\n    ELSE INTERVAL 1 YEAR END AS unit\n  FROM (\n    SELECT epoch(max(v) - min(v)) AS span, coalesce(min(gap), 0) AS step\n    FROM (\n      SELECT v, epoch(v - lag(v) OVER (ORDER BY v)) AS gap\n      FROM (SELECT DISTINCT CAST(src.\"at\" AS TIMESTAMP) AS v FROM src WHERE src.\"at\" IS NOT NULL)\n    )\n  )\n)\nSELECT time_bucket(span_x.unit, src.\"at\") AS x,\n       time_bucket(span_x.unit, src.\"at\") + span_x.unit AS x2,\n       count(*) AS y\nFROM src, span_x\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "bar",
+      "orient": "vertical"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "temporal",
+       "title": "at",
+       "axis": {
+        "formatType": "time",
+        "format": {
+         "year": "%Y",
+         "quarter": "%b",
+         "month": "%b",
+         "week": "%b %-d",
+         "date": "%b %-d",
+         "hours": "%-I %p",
+         "minutes": "%-I:%M %p",
+         "seconds": "%-I:%M:%S",
+         "milliseconds": "%-I:%M:%S.%L"
+        }
+       }
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "count"
+      },
+      "x2": {
+       "field": "x2"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "temporal",
+        "title": "at"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "count",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "timeBucket",
+     "note": "at bucketed by hour, day, week, month, quarter or year, whichever keeps under 500 buckets"
+    }
+   }
+  },
+  {
+   "label": "bar over booleans",
+   "spec": {
+    "type": "bar",
+    "x": "ok",
+    "agg": "median",
+    "y": "price"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nkept AS (\n  SELECT CAST(src.\"ok\" AS VARCHAR) AS x\n  FROM src\n  GROUP BY ALL\n  ORDER BY median(src.\"price\") DESC NULLS LAST, x\n  LIMIT 20\n),\nother_bucket AS (\n  SELECT label\n  FROM (\n    SELECT i, CASE WHEN i = 0 THEN 'other' ELSE 'other (' || CAST(i + 1 AS VARCHAR) || ')' END AS label\n    FROM range(21) candidates(i)\n  ) labels\n  WHERE NOT EXISTS (SELECT 1 FROM kept WHERE x = label)\n  ORDER BY i\n  LIMIT 1\n)\nSELECT CASE WHEN CAST(src.\"ok\" AS VARCHAR) IN (SELECT x FROM kept) THEN CAST(src.\"ok\" AS VARCHAR) ELSE (SELECT label FROM other_bucket) END AS x,\n       median(src.\"price\") AS y\nFROM src\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "bar"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "nominal",
+       "title": "ok"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "median(price)"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "ok"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "median(price)",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "topN",
+     "note": "top 20 of ok by median(price), the rest grouped separately"
+    }
+   }
+  },
+  {
+   "label": "bar over a list",
+   "spec": {
+    "type": "bar",
+    "x": "tags"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nkept AS (\n  SELECT CAST(src.\"tags\" AS VARCHAR) AS x\n  FROM src\n  GROUP BY ALL\n  ORDER BY count(*) DESC NULLS LAST, x\n  LIMIT 20\n),\nother_bucket AS (\n  SELECT label\n  FROM (\n    SELECT i, CASE WHEN i = 0 THEN 'other' ELSE 'other (' || CAST(i + 1 AS VARCHAR) || ')' END AS label\n    FROM range(21) candidates(i)\n  ) labels\n  WHERE NOT EXISTS (SELECT 1 FROM kept WHERE x = label)\n  ORDER BY i\n  LIMIT 1\n)\nSELECT CASE WHEN CAST(src.\"tags\" AS VARCHAR) IN (SELECT x FROM kept) THEN CAST(src.\"tags\" AS VARCHAR) ELSE (SELECT label FROM other_bucket) END AS x,\n       count(*) AS y\nFROM src\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "bar"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "nominal",
+       "title": "tags"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "count"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "tags"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "count",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "topN",
+     "note": "top 20 of tags by count, the rest grouped separately"
+    }
+   }
+  },
+  {
+   "label": "histogram",
+   "spec": {
+    "type": "histogram",
+    "x": "amount"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nbins_x AS (\n  SELECT min(CAST(src.\"amount\" AS DOUBLE)) AS lo,\n         CASE WHEN max(CAST(src.\"amount\" AS DOUBLE)) = min(CAST(src.\"amount\" AS DOUBLE)) THEN 1 ELSE (max(CAST(src.\"amount\" AS DOUBLE)) - min(CAST(src.\"amount\" AS DOUBLE))) / 30 END AS width\n  FROM src\n  WHERE isfinite(CAST(src.\"amount\" AS DOUBLE))\n)\nSELECT bins_x.lo + CASE WHEN isfinite(CAST(src.\"amount\" AS DOUBLE)) THEN least(floor((CAST(src.\"amount\" AS DOUBLE) - bins_x.lo) / bins_x.width), 29) ELSE NULL END * bins_x.width AS x,\n       bins_x.lo + (CASE WHEN isfinite(CAST(src.\"amount\" AS DOUBLE)) THEN least(floor((CAST(src.\"amount\" AS DOUBLE) - bins_x.lo) / bins_x.width), 29) ELSE NULL END + 1) * bins_x.width AS x2,\n       count(*) AS y\nFROM src, bins_x\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "bar",
+      "orient": "vertical"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "quantitative",
+       "title": "amount",
+       "bin": "binned"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "count"
+      },
+      "x2": {
+       "field": "x2"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "quantitative",
+        "title": "amount from",
+        "format": ".4~g"
+       },
+       {
+        "field": "x2",
+        "type": "quantitative",
+        "title": "to",
+        "format": ".4~g"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "count",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "bins",
+     "note": "30 equal-width bins of amount"
+    }
+   }
+  },
+  {
+   "label": "line raw series",
+   "spec": {
+    "type": "line",
+    "x": "at",
+    "y": "amount"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nspan AS (\n  SELECT min(epoch_ms(CAST(src.\"at\" AS TIMESTAMP))) AS t0, max(epoch_ms(CAST(src.\"at\" AS TIMESTAMP))) AS t1\n  FROM src\n  WHERE src.\"at\" IS NOT NULL AND src.\"amount\" IS NOT NULL\n),\npx AS (\n  SELECT least(floor(800 * (epoch_ms(CAST(src.\"at\" AS TIMESTAMP)) - span.t0) / greatest(span.t1 - span.t0, 1)), 799) AS px,\n         src.\"at\" AS x,\n         CAST(src.\"amount\" AS DOUBLE) AS y\n  FROM src, span\n  WHERE src.\"at\" IS NOT NULL AND src.\"amount\" IS NOT NULL\n)\nSELECT x, y\nFROM px\nQUALIFY row_number() OVER (PARTITION BY px ORDER BY x) = 1\n     OR row_number() OVER (PARTITION BY px ORDER BY x DESC) = 1\n     OR row_number() OVER (PARTITION BY px ORDER BY y, x) = 1\n     OR row_number() OVER (PARTITION BY px ORDER BY y DESC, x) = 1\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "line"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "temporal",
+       "title": "at",
+       "axis": {
+        "formatType": "time",
+        "format": {
+         "year": "%Y",
+         "quarter": "%b",
+         "month": "%b",
+         "week": "%b %-d",
+         "date": "%b %-d",
+         "hours": "%-I %p",
+         "minutes": "%-I:%M %p",
+         "seconds": "%-I:%M:%S",
+         "milliseconds": "%-I:%M:%S.%L"
+        }
+       }
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "amount"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "temporal",
+        "title": "at"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "amount",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "m4",
+     "note": "M4: first, last, lowest and highest amount per pixel column at 800 px"
+    }
+   }
+  },
+  {
+   "label": "line raw series by color",
+   "spec": {
+    "type": "line",
+    "x": "day",
+    "y": "qty",
+    "color": "region"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nspan AS (\n  SELECT min(epoch_ms(CAST(src.\"day\" AS TIMESTAMP))) AS t0, max(epoch_ms(CAST(src.\"day\" AS TIMESTAMP))) AS t1\n  FROM src\n  WHERE src.\"day\" IS NOT NULL AND src.\"qty\" IS NOT NULL\n),\npx AS (\n  SELECT least(floor(800 * (epoch_ms(CAST(src.\"day\" AS TIMESTAMP)) - span.t0) / greatest(span.t1 - span.t0, 1)), 799) AS px,\n         src.\"day\" AS x,\n         CAST(src.\"qty\" AS DOUBLE) AS y,\n         CAST(src.\"region\" AS VARCHAR) AS color\n  FROM src, span\n  WHERE src.\"day\" IS NOT NULL AND src.\"qty\" IS NOT NULL\n)\nSELECT x, y, color\nFROM px\nQUALIFY row_number() OVER (PARTITION BY px, color ORDER BY x) = 1\n     OR row_number() OVER (PARTITION BY px, color ORDER BY x DESC) = 1\n     OR row_number() OVER (PARTITION BY px, color ORDER BY y, x) = 1\n     OR row_number() OVER (PARTITION BY px, color ORDER BY y DESC, x) = 1\nORDER BY color, x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "line"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "temporal",
+       "title": "day",
+       "axis": {
+        "formatType": "time",
+        "format": {
+         "year": "%Y",
+         "quarter": "%b",
+         "month": "%b",
+         "week": "%b %-d",
+         "date": "%b %-d",
+         "hours": "%-I %p",
+         "minutes": "%-I:%M %p",
+         "seconds": "%-I:%M:%S",
+         "milliseconds": "%-I:%M:%S.%L"
+        }
+       }
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "qty"
+      },
+      "color": {
+       "field": "color",
+       "type": "nominal",
+       "title": "region"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "temporal",
+        "title": "day"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "qty",
+        "format": ",.4~g"
+       },
+       {
+        "field": "color",
+        "type": "nominal",
+        "title": "region"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "m4",
+     "note": "M4: first, last, lowest and highest qty per pixel column at 800 px, by region"
+    }
+   }
+  },
+  {
+   "label": "area raw series",
+   "spec": {
+    "type": "area",
+    "x": "at",
+    "y": "amount"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nspan AS (\n  SELECT min(epoch_ms(CAST(src.\"at\" AS TIMESTAMP))) AS t0, max(epoch_ms(CAST(src.\"at\" AS TIMESTAMP))) AS t1\n  FROM src\n  WHERE src.\"at\" IS NOT NULL AND src.\"amount\" IS NOT NULL\n),\npx AS (\n  SELECT least(floor(800 * (epoch_ms(CAST(src.\"at\" AS TIMESTAMP)) - span.t0) / greatest(span.t1 - span.t0, 1)), 799) AS px,\n         src.\"at\" AS x,\n         CAST(src.\"amount\" AS DOUBLE) AS y\n  FROM src, span\n  WHERE src.\"at\" IS NOT NULL AND src.\"amount\" IS NOT NULL\n)\nSELECT x, y\nFROM px\nQUALIFY row_number() OVER (PARTITION BY px ORDER BY x) = 1\n     OR row_number() OVER (PARTITION BY px ORDER BY x DESC) = 1\n     OR row_number() OVER (PARTITION BY px ORDER BY y, x) = 1\n     OR row_number() OVER (PARTITION BY px ORDER BY y DESC, x) = 1\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "area"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "temporal",
+       "title": "at",
+       "axis": {
+        "formatType": "time",
+        "format": {
+         "year": "%Y",
+         "quarter": "%b",
+         "month": "%b",
+         "week": "%b %-d",
+         "date": "%b %-d",
+         "hours": "%-I %p",
+         "minutes": "%-I:%M %p",
+         "seconds": "%-I:%M:%S",
+         "milliseconds": "%-I:%M:%S.%L"
+        }
+       }
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "amount",
+       "stack": null
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "temporal",
+        "title": "at"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "amount",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "m4",
+     "note": "M4: first, last, lowest and highest amount per pixel column at 800 px"
+    }
+   }
+  },
+  {
+   "label": "line by week",
+   "spec": {
+    "type": "line",
+    "x": "at",
+    "y": "amount",
+    "timeUnit": "week"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales)\nSELECT time_bucket(INTERVAL 1 WEEK, src.\"at\") AS x,\n       sum(src.\"amount\") AS y\nFROM src\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "line"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "temporal",
+       "title": "at",
+       "axis": {
+        "formatType": "time",
+        "format": {
+         "year": "%Y",
+         "quarter": "%b",
+         "month": "%b",
+         "week": "%b %-d",
+         "date": "%b %-d",
+         "hours": "%-I %p",
+         "minutes": "%-I:%M %p",
+         "seconds": "%-I:%M:%S",
+         "milliseconds": "%-I:%M:%S.%L"
+        }
+       }
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "sum(amount)"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "temporal",
+        "title": "at"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "sum(amount)",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "timeBucket",
+     "note": "at bucketed by week"
+    }
+   }
+  },
+  {
+   "label": "line summed by day",
+   "spec": {
+    "type": "line",
+    "x": "day",
+    "y": "amount",
+    "agg": "sum"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nspan_x AS (\n  SELECT CASE\n    WHEN span <= 43200000 AND step < 604800 THEN INTERVAL 1 DAY\n    WHEN span <= 302400000 AND step < 2419200 THEN INTERVAL 1 WEEK\n    WHEN span <= 1314900000 AND step < 7689600 THEN INTERVAL 1 MONTH\n    WHEN span <= 3944700000 AND step < 31536000 THEN INTERVAL 3 MONTH\n    ELSE INTERVAL 1 YEAR END AS unit\n  FROM (\n    SELECT epoch(max(v) - min(v)) AS span, coalesce(min(gap), 0) AS step\n    FROM (\n      SELECT v, epoch(v - lag(v) OVER (ORDER BY v)) AS gap\n      FROM (SELECT DISTINCT CAST(src.\"day\" AS TIMESTAMP) AS v FROM src WHERE src.\"day\" IS NOT NULL)\n    )\n  )\n)\nSELECT time_bucket(span_x.unit, src.\"day\") AS x,\n       sum(src.\"amount\") AS y\nFROM src, span_x\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "line"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "temporal",
+       "title": "day",
+       "axis": {
+        "formatType": "time",
+        "format": {
+         "year": "%Y",
+         "quarter": "%b",
+         "month": "%b",
+         "week": "%b %-d",
+         "date": "%b %-d",
+         "hours": "%-I %p",
+         "minutes": "%-I:%M %p",
+         "seconds": "%-I:%M:%S",
+         "milliseconds": "%-I:%M:%S.%L"
+        }
+       }
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "sum(amount)"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "temporal",
+        "title": "day"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "sum(amount)",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "timeBucket",
+     "note": "day bucketed by hour, day, week, month, quarter or year, whichever keeps under 500 buckets"
+    }
+   }
+  },
+  {
+   "label": "line over numbers",
+   "spec": {
+    "type": "line",
+    "x": "amount",
+    "y": "qty"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nbins_x AS (\n  SELECT min(CAST(src.\"amount\" AS DOUBLE)) AS lo,\n         CASE WHEN max(CAST(src.\"amount\" AS DOUBLE)) = min(CAST(src.\"amount\" AS DOUBLE)) THEN 1 ELSE (max(CAST(src.\"amount\" AS DOUBLE)) - min(CAST(src.\"amount\" AS DOUBLE))) / 30 END AS width\n  FROM src\n  WHERE isfinite(CAST(src.\"amount\" AS DOUBLE))\n)\nSELECT bins_x.lo + CASE WHEN isfinite(CAST(src.\"amount\" AS DOUBLE)) THEN least(floor((CAST(src.\"amount\" AS DOUBLE) - bins_x.lo) / bins_x.width), 29) ELSE NULL END * bins_x.width + bins_x.width / 2 AS x,\n       sum(src.\"qty\") AS y\nFROM src, bins_x\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "line"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "quantitative",
+       "title": "amount"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "sum(qty)"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "quantitative",
+        "title": "amount",
+        "format": ".4~g"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "sum(qty)",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "bins",
+     "note": "30 equal-width bins of amount"
+    }
+   }
+  },
+  {
+   "label": "area unstacked",
+   "spec": {
+    "type": "area",
+    "x": "region",
+    "y": "qty",
+    "color": "ok",
+    "stack": false
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nkept AS (\n  SELECT CAST(src.\"region\" AS VARCHAR) AS x\n  FROM src\n  GROUP BY ALL\n  ORDER BY sum(src.\"qty\") DESC NULLS LAST, x\n  LIMIT 20\n),\nother_bucket AS (\n  SELECT label\n  FROM (\n    SELECT i, CASE WHEN i = 0 THEN 'other' ELSE 'other (' || CAST(i + 1 AS VARCHAR) || ')' END AS label\n    FROM range(21) candidates(i)\n  ) labels\n  WHERE NOT EXISTS (SELECT 1 FROM kept WHERE x = label)\n  ORDER BY i\n  LIMIT 1\n)\nSELECT CASE WHEN CAST(src.\"region\" AS VARCHAR) IN (SELECT x FROM kept) THEN CAST(src.\"region\" AS VARCHAR) ELSE (SELECT label FROM other_bucket) END AS x,\n       CAST(src.\"ok\" AS VARCHAR) AS color,\n       sum(src.\"qty\") AS y\nFROM src\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "area"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "nominal",
+       "title": "region"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "sum(qty)",
+       "stack": null
+      },
+      "color": {
+       "field": "color",
+       "type": "nominal",
+       "title": "ok"
+      },
+      "opacity": {
+       "value": 0.6
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       {
+        "field": "color",
+        "type": "nominal",
+        "title": "ok"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "sum(qty)",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "topN",
+     "note": "top 20 of region by sum(qty), the rest grouped separately, by ok"
+    }
+   }
+  },
+  {
+   "label": "line unstacked",
+   "spec": {
+    "type": "line",
+    "x": "region",
+    "y": "qty",
+    "color": "ok",
+    "stack": false
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nkept AS (\n  SELECT CAST(src.\"region\" AS VARCHAR) AS x\n  FROM src\n  GROUP BY ALL\n  ORDER BY sum(src.\"qty\") DESC NULLS LAST, x\n  LIMIT 20\n),\nother_bucket AS (\n  SELECT label\n  FROM (\n    SELECT i, CASE WHEN i = 0 THEN 'other' ELSE 'other (' || CAST(i + 1 AS VARCHAR) || ')' END AS label\n    FROM range(21) candidates(i)\n  ) labels\n  WHERE NOT EXISTS (SELECT 1 FROM kept WHERE x = label)\n  ORDER BY i\n  LIMIT 1\n)\nSELECT CASE WHEN CAST(src.\"region\" AS VARCHAR) IN (SELECT x FROM kept) THEN CAST(src.\"region\" AS VARCHAR) ELSE (SELECT label FROM other_bucket) END AS x,\n       CAST(src.\"ok\" AS VARCHAR) AS color,\n       sum(src.\"qty\") AS y\nFROM src\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "line"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "nominal",
+       "title": "region"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "sum(qty)",
+       "stack": null
+      },
+      "color": {
+       "field": "color",
+       "type": "nominal",
+       "title": "ok"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       {
+        "field": "color",
+        "type": "nominal",
+        "title": "ok"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "sum(qty)",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "topN",
+     "note": "top 20 of region by sum(qty), the rest grouped separately, by ok"
+    }
+   }
+  },
+  {
+   "label": "pie",
+   "spec": {
+    "type": "pie",
+    "x": "region",
+    "y": "amount"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nkept AS (\n  SELECT CAST(src.\"region\" AS VARCHAR) AS x\n  FROM src\n  GROUP BY ALL\n  ORDER BY sum(src.\"amount\") DESC NULLS LAST, x\n  LIMIT 20\n),\nother_bucket AS (\n  SELECT label\n  FROM (\n    SELECT i, CASE WHEN i = 0 THEN 'other' ELSE 'other (' || CAST(i + 1 AS VARCHAR) || ')' END AS label\n    FROM range(21) candidates(i)\n  ) labels\n  WHERE NOT EXISTS (SELECT 1 FROM kept WHERE x = label)\n  ORDER BY i\n  LIMIT 1\n)\nSELECT CASE WHEN CAST(src.\"region\" AS VARCHAR) IN (SELECT x FROM kept) THEN CAST(src.\"region\" AS VARCHAR) ELSE (SELECT label FROM other_bucket) END AS x,\n       sum(src.\"amount\") AS y\nFROM src\nGROUP BY ALL\nORDER BY y DESC\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "arc"
+     },
+     "encoding": {
+      "theta": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "sum(amount)"
+      },
+      "color": {
+       "field": "x",
+       "type": "nominal",
+       "title": "region"
+      },
+      "order": {
+       "field": "y",
+       "type": "quantitative",
+       "sort": "descending"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "sum(amount)",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "topN",
+     "note": "top 20 of region by sum(amount), the rest grouped separately"
+    }
+   }
+  },
+  {
+   "label": "pie by name",
+   "spec": {
+    "type": "pie",
+    "x": "region",
+    "sort": "x"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nkept AS (\n  SELECT CAST(src.\"region\" AS VARCHAR) AS x\n  FROM src\n  GROUP BY ALL\n  ORDER BY count(*) DESC NULLS LAST, x\n  LIMIT 20\n),\nother_bucket AS (\n  SELECT label\n  FROM (\n    SELECT i, CASE WHEN i = 0 THEN 'other' ELSE 'other (' || CAST(i + 1 AS VARCHAR) || ')' END AS label\n    FROM range(21) candidates(i)\n  ) labels\n  WHERE NOT EXISTS (SELECT 1 FROM kept WHERE x = label)\n  ORDER BY i\n  LIMIT 1\n)\nSELECT CASE WHEN CAST(src.\"region\" AS VARCHAR) IN (SELECT x FROM kept) THEN CAST(src.\"region\" AS VARCHAR) ELSE (SELECT label FROM other_bucket) END AS x,\n       count(*) AS y\nFROM src\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "arc"
+     },
+     "encoding": {
+      "theta": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "count"
+      },
+      "color": {
+       "field": "x",
+       "type": "nominal",
+       "title": "region"
+      },
+      "order": {
+       "field": "x",
+       "type": "nominal",
+       "sort": "ascending"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "count",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "topN",
+     "note": "top 20 of region by count, the rest grouped separately"
+    }
+   }
+  },
+  {
+   "label": "pie sorted up",
+   "spec": {
+    "type": "pie",
+    "x": "region",
+    "y": "qty",
+    "sort": "y",
+    "limit": 3
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nkept AS (\n  SELECT CAST(src.\"region\" AS VARCHAR) AS x\n  FROM src\n  GROUP BY ALL\n  ORDER BY sum(src.\"qty\") DESC NULLS LAST, x\n  LIMIT 3\n),\nother_bucket AS (\n  SELECT label\n  FROM (\n    SELECT i, CASE WHEN i = 0 THEN 'other' ELSE 'other (' || CAST(i + 1 AS VARCHAR) || ')' END AS label\n    FROM range(4) candidates(i)\n  ) labels\n  WHERE NOT EXISTS (SELECT 1 FROM kept WHERE x = label)\n  ORDER BY i\n  LIMIT 1\n)\nSELECT CASE WHEN CAST(src.\"region\" AS VARCHAR) IN (SELECT x FROM kept) THEN CAST(src.\"region\" AS VARCHAR) ELSE (SELECT label FROM other_bucket) END AS x,\n       sum(src.\"qty\") AS y\nFROM src\nGROUP BY ALL\nORDER BY y\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "arc"
+     },
+     "encoding": {
+      "theta": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "sum(qty)"
+      },
+      "color": {
+       "field": "x",
+       "type": "nominal",
+       "title": "region"
+      },
+      "order": {
+       "field": "y",
+       "type": "quantitative",
+       "sort": "ascending"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "sum(qty)",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "topN",
+     "note": "top 3 of region by sum(qty), the rest grouped separately"
+    }
+   }
+  },
+  {
+   "label": "pie sorted by name down",
+   "spec": {
+    "type": "pie",
+    "x": "ok",
+    "sort": "-x",
+    "agg": "count",
+    "y": "qty"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nkept AS (\n  SELECT CAST(src.\"ok\" AS VARCHAR) AS x\n  FROM src\n  GROUP BY ALL\n  ORDER BY count(src.\"qty\") DESC NULLS LAST, x\n  LIMIT 20\n),\nother_bucket AS (\n  SELECT label\n  FROM (\n    SELECT i, CASE WHEN i = 0 THEN 'other' ELSE 'other (' || CAST(i + 1 AS VARCHAR) || ')' END AS label\n    FROM range(21) candidates(i)\n  ) labels\n  WHERE NOT EXISTS (SELECT 1 FROM kept WHERE x = label)\n  ORDER BY i\n  LIMIT 1\n)\nSELECT CASE WHEN CAST(src.\"ok\" AS VARCHAR) IN (SELECT x FROM kept) THEN CAST(src.\"ok\" AS VARCHAR) ELSE (SELECT label FROM other_bucket) END AS x,\n       count(src.\"qty\") AS y\nFROM src\nGROUP BY ALL\nORDER BY x DESC\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "arc"
+     },
+     "encoding": {
+      "theta": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "count of qty"
+      },
+      "color": {
+       "field": "x",
+       "type": "nominal",
+       "title": "ok"
+      },
+      "order": {
+       "field": "x",
+       "type": "nominal",
+       "sort": "descending"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "ok"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "count of qty",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "topN",
+     "note": "top 20 of ok by count of qty, the rest grouped separately"
+    }
+   }
+  },
+  {
+   "label": "scatter",
+   "spec": {
+    "type": "scatter",
+    "x": "amount",
+    "y": "qty"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales)\nSELECT src.\"amount\" AS x,\n       src.\"qty\" AS y\nFROM (SELECT * FROM src WHERE src.\"amount\" IS NOT NULL AND src.\"qty\" IS NOT NULL) AS src USING SAMPLE reservoir(10000 ROWS) REPEATABLE (42)\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "point"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "quantitative",
+       "title": "amount"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "qty"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "quantitative",
+        "title": "amount"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "qty"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "sample",
+     "note": "reservoir sample of up to 10,000 rows (seed 42)"
+    }
+   }
+  },
+  {
+   "label": "scatter with color and size",
+   "spec": {
+    "type": "scatter",
+    "x": "day",
+    "y": "amount",
+    "color": "region",
+    "size": "qty"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales)\nSELECT src.\"day\" AS x,\n       src.\"amount\" AS y,\n       src.\"region\" AS color,\n       src.\"qty\" AS size\nFROM (SELECT * FROM src WHERE src.\"day\" IS NOT NULL AND src.\"amount\" IS NOT NULL) AS src USING SAMPLE reservoir(10000 ROWS) REPEATABLE (42)\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "point"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "temporal",
+       "title": "day"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "amount"
+      },
+      "color": {
+       "field": "color",
+       "type": "nominal",
+       "title": "region"
+      },
+      "size": {
+       "field": "size",
+       "type": "quantitative",
+       "title": "qty"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "temporal",
+        "title": "day"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "amount"
+       },
+       {
+        "field": "color",
+        "type": "nominal",
+        "title": "region"
+       },
+       {
+        "field": "size",
+        "type": "quantitative",
+        "title": "qty"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "sample",
+     "note": "reservoir sample of up to 10,000 rows (seed 42)"
+    }
+   }
+  },
+  {
+   "label": "scatter of text",
+   "spec": {
+    "type": "scatter",
+    "x": "region",
+    "y": "Region Name"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales)\nSELECT src.\"region\" AS x,\n       src.\"Region Name\" AS y\nFROM src USING SAMPLE reservoir(10000 ROWS) REPEATABLE (42)\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "point"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "nominal",
+       "title": "region"
+      },
+      "y": {
+       "field": "y",
+       "type": "nominal",
+       "title": "Region Name"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       {
+        "field": "y",
+        "type": "nominal",
+        "title": "Region Name"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "sample",
+     "note": "reservoir sample of up to 10,000 rows (seed 42)"
+    }
+   }
+  },
+  {
+   "label": "heatmap",
+   "spec": {
+    "type": "heatmap",
+    "x": "region",
+    "color": "day"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nspan_y AS (\n  SELECT CASE\n    WHEN span <= 43200000 AND step < 604800 THEN INTERVAL 1 DAY\n    WHEN span <= 302400000 AND step < 2419200 THEN INTERVAL 1 WEEK\n    WHEN span <= 1314900000 AND step < 7689600 THEN INTERVAL 1 MONTH\n    WHEN span <= 3944700000 AND step < 31536000 THEN INTERVAL 3 MONTH\n    ELSE INTERVAL 1 YEAR END AS unit\n  FROM (\n    SELECT epoch(max(v) - min(v)) AS span, coalesce(min(gap), 0) AS step\n    FROM (\n      SELECT v, epoch(v - lag(v) OVER (ORDER BY v)) AS gap\n      FROM (SELECT DISTINCT CAST(src.\"day\" AS TIMESTAMP) AS v FROM src WHERE src.\"day\" IS NOT NULL)\n    )\n  )\n)\nSELECT CAST(src.\"region\" AS VARCHAR) AS x,\n       time_bucket(span_y.unit, src.\"day\") AS y,\n       time_bucket(span_y.unit, src.\"day\") + span_y.unit AS y2,\n       count(*) AS color\nFROM src, span_y\nGROUP BY ALL\nORDER BY x, y\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "rect"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "nominal",
+       "title": "region"
+      },
+      "y": {
+       "field": "y",
+       "type": "temporal",
+       "title": "day",
+       "axis": {
+        "formatType": "time",
+        "format": {
+         "year": "%Y",
+         "quarter": "%b",
+         "month": "%b",
+         "week": "%b %-d",
+         "date": "%b %-d",
+         "hours": "%-I %p",
+         "minutes": "%-I:%M %p",
+         "seconds": "%-I:%M:%S",
+         "milliseconds": "%-I:%M:%S.%L"
+        }
+       }
+      },
+      "color": {
+       "field": "color",
+       "type": "quantitative",
+       "title": "count"
+      },
+      "y2": {
+       "field": "y2"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       {
+        "field": "y",
+        "type": "temporal",
+        "title": "day"
+       },
+       {
+        "field": "color",
+        "type": "quantitative",
+        "title": "count",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "group",
+     "note": "count by region and day"
+    }
+   }
+  },
+  {
+   "label": "heatmap of numbers",
+   "spec": {
+    "type": "heatmap",
+    "x": "amount",
+    "color": "qty",
+    "y": "price",
+    "agg": "avg",
+    "bins": 4,
+    "sort": "y"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nbins_x AS (\n  SELECT min(CAST(src.\"amount\" AS DOUBLE)) AS lo,\n         CASE WHEN max(CAST(src.\"amount\" AS DOUBLE)) = min(CAST(src.\"amount\" AS DOUBLE)) THEN 1 ELSE (max(CAST(src.\"amount\" AS DOUBLE)) - min(CAST(src.\"amount\" AS DOUBLE))) / 4 END AS width\n  FROM src\n  WHERE isfinite(CAST(src.\"amount\" AS DOUBLE))\n),\nbins_y AS (\n  SELECT min(CAST(src.\"qty\" AS DOUBLE)) AS lo,\n         greatest(1, ceil((max(CAST(src.\"qty\" AS DOUBLE)) - min(CAST(src.\"qty\" AS DOUBLE)) + 1) / 4)) AS width\n  FROM src\n  WHERE isfinite(CAST(src.\"qty\" AS DOUBLE))\n)\nSELECT bins_x.lo + CASE WHEN isfinite(CAST(src.\"amount\" AS DOUBLE)) THEN least(floor((CAST(src.\"amount\" AS DOUBLE) - bins_x.lo) / bins_x.width), 3) ELSE NULL END * bins_x.width AS x,\n       bins_x.lo + (CASE WHEN isfinite(CAST(src.\"amount\" AS DOUBLE)) THEN least(floor((CAST(src.\"amount\" AS DOUBLE) - bins_x.lo) / bins_x.width), 3) ELSE NULL END + 1) * bins_x.width AS x2,\n       bins_y.lo + CASE WHEN isfinite(CAST(src.\"qty\" AS DOUBLE)) THEN least(floor((CAST(src.\"qty\" AS DOUBLE) - bins_y.lo) / bins_y.width), 3) ELSE NULL END * bins_y.width AS y,\n       bins_y.lo + (CASE WHEN isfinite(CAST(src.\"qty\" AS DOUBLE)) THEN least(floor((CAST(src.\"qty\" AS DOUBLE) - bins_y.lo) / bins_y.width), 3) ELSE NULL END + 1) * bins_y.width AS y2,\n       avg(src.\"price\") AS color\nFROM src, bins_x, bins_y\nGROUP BY ALL\nORDER BY x, y\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "rect"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "quantitative",
+       "title": "amount",
+       "bin": "binned"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "qty",
+       "bin": "binned",
+       "axis": {
+        "format": "d"
+       }
+      },
+      "color": {
+       "field": "color",
+       "type": "quantitative",
+       "title": "avg(price)"
+      },
+      "x2": {
+       "field": "x2"
+      },
+      "y2": {
+       "field": "y2"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "quantitative",
+        "title": "amount from",
+        "format": ".4~g"
+       },
+       {
+        "field": "x2",
+        "type": "quantitative",
+        "title": "to",
+        "format": ".4~g"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "qty from",
+        "format": ".4~g"
+       },
+       {
+        "field": "y2",
+        "type": "quantitative",
+        "title": "to",
+        "format": ".4~g"
+       },
+       {
+        "field": "color",
+        "type": "quantitative",
+        "title": "avg(price)",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "group",
+     "note": "avg(price) by amount and qty"
+    }
+   }
+  },
+  {
+   "label": "min of a date",
+   "spec": {
+    "type": "bar",
+    "x": "region",
+    "y": "day",
+    "agg": "min"
+   },
+   "from": "sales",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM sales),\nkept AS (\n  SELECT CAST(src.\"region\" AS VARCHAR) AS x\n  FROM src\n  GROUP BY ALL\n  ORDER BY min(src.\"day\") DESC NULLS LAST, x\n  LIMIT 20\n),\nother_bucket AS (\n  SELECT label\n  FROM (\n    SELECT i, CASE WHEN i = 0 THEN 'other' ELSE 'other (' || CAST(i + 1 AS VARCHAR) || ')' END AS label\n    FROM range(21) candidates(i)\n  ) labels\n  WHERE NOT EXISTS (SELECT 1 FROM kept WHERE x = label)\n  ORDER BY i\n  LIMIT 1\n)\nSELECT CASE WHEN CAST(src.\"region\" AS VARCHAR) IN (SELECT x FROM kept) THEN CAST(src.\"region\" AS VARCHAR) ELSE (SELECT label FROM other_bucket) END AS x,\n       min(src.\"day\") AS y\nFROM src\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "bar"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "nominal",
+       "title": "region"
+      },
+      "y": {
+       "field": "y",
+       "type": "temporal",
+       "title": "min(day)"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       {
+        "field": "y",
+        "type": "temporal",
+        "title": "min(day)"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "topN",
+     "note": "top 20 of region by min(day), the rest grouped separately"
+    }
+   }
+  },
+  {
+   "label": "subquery source",
+   "spec": {
+    "type": "bar",
+    "x": "region"
+   },
+   "from": " (SELECT * FROM sales WHERE qty > 1) ",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM (SELECT * FROM sales WHERE qty > 1)),\nkept AS (\n  SELECT CAST(src.\"region\" AS VARCHAR) AS x\n  FROM src\n  GROUP BY ALL\n  ORDER BY count(*) DESC NULLS LAST, x\n  LIMIT 20\n),\nother_bucket AS (\n  SELECT label\n  FROM (\n    SELECT i, CASE WHEN i = 0 THEN 'other' ELSE 'other (' || CAST(i + 1 AS VARCHAR) || ')' END AS label\n    FROM range(21) candidates(i)\n  ) labels\n  WHERE NOT EXISTS (SELECT 1 FROM kept WHERE x = label)\n  ORDER BY i\n  LIMIT 1\n)\nSELECT CASE WHEN CAST(src.\"region\" AS VARCHAR) IN (SELECT x FROM kept) THEN CAST(src.\"region\" AS VARCHAR) ELSE (SELECT label FROM other_bucket) END AS x,\n       count(*) AS y\nFROM src\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "bar"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "nominal",
+       "title": "region"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "count"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "count",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "topN",
+     "note": "top 20 of region by count, the rest grouped separately"
+    }
+   }
+  },
+  {
+   "label": "qualified source",
+   "spec": {
+    "type": "bar",
+    "x": "region"
+   },
+   "from": "main.\"sales\"",
+   "compiled": {
+    "sql": "WITH src AS (SELECT * FROM main.\"sales\"),\nkept AS (\n  SELECT CAST(src.\"region\" AS VARCHAR) AS x\n  FROM src\n  GROUP BY ALL\n  ORDER BY count(*) DESC NULLS LAST, x\n  LIMIT 20\n),\nother_bucket AS (\n  SELECT label\n  FROM (\n    SELECT i, CASE WHEN i = 0 THEN 'other' ELSE 'other (' || CAST(i + 1 AS VARCHAR) || ')' END AS label\n    FROM range(21) candidates(i)\n  ) labels\n  WHERE NOT EXISTS (SELECT 1 FROM kept WHERE x = label)\n  ORDER BY i\n  LIMIT 1\n)\nSELECT CASE WHEN CAST(src.\"region\" AS VARCHAR) IN (SELECT x FROM kept) THEN CAST(src.\"region\" AS VARCHAR) ELSE (SELECT label FROM other_bucket) END AS x,\n       count(*) AS y\nFROM src\nGROUP BY ALL\nORDER BY x\nLIMIT 10001",
+    "vegaLite": {
+     "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+     "width": "container",
+     "height": 280,
+     "data": {
+      "name": "table"
+     },
+     "mark": {
+      "type": "bar"
+     },
+     "encoding": {
+      "x": {
+       "field": "x",
+       "type": "nominal",
+       "title": "region"
+      },
+      "y": {
+       "field": "y",
+       "type": "quantitative",
+       "title": "count"
+      },
+      "tooltip": [
+       {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       {
+        "field": "y",
+        "type": "quantitative",
+        "title": "count",
+        "format": ",.4~g"
+       }
+      ]
+     }
+    },
+    "reduction": {
+     "method": "topN",
+     "note": "top 20 of region by count, the rest grouped separately"
+    }
+   }
+  },
+  {
+   "label": "bad source",
+   "spec": {
+    "type": "bar",
+    "x": "region"
+   },
+   "from": "sales; DROP TABLE sales",
+   "error": {
+    "code": "invalid_input",
+    "message": "from must be a table name or a parenthesised subquery"
+   }
+  },
+  {
+   "label": "missing column",
+   "spec": {
+    "type": "bar",
+    "x": "regon"
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "Column \"regon\" (x) is not in the result",
+    "hint": "Columns: region, Region Name, amount, at, day, ok, price, qty",
+    "candidates": [
+     "region",
+     "Region Name",
+     "amount",
+     "at",
+     "day",
+     "ok",
+     "price",
+     "qty"
+    ]
+   }
+  },
+  {
+   "label": "missing y",
+   "spec": {
+    "type": "bar",
+    "x": "region",
+    "y": "Amount"
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "Column \"Amount\" (y) is not in the result",
+    "hint": "Columns: amount, at, day, ok, price, qty, region, Region Name",
+    "candidates": [
+     "amount",
+     "at",
+     "day",
+     "ok",
+     "price",
+     "qty",
+     "region",
+     "Region Name"
+    ]
+   }
+  },
+  {
+   "label": "empty x",
+   "spec": {
+    "type": "bar",
+    "x": ""
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "x must name a column"
+   }
+  },
+  {
+   "label": "agg needs y",
+   "spec": {
+    "type": "bar",
+    "x": "region",
+    "agg": "sum"
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "agg \"sum\" needs y",
+    "hint": "Name the column to aggregate in y, or drop agg to count rows"
+   }
+  },
+  {
+   "label": "avg of text",
+   "spec": {
+    "type": "bar",
+    "x": "region",
+    "y": "region",
+    "agg": "avg"
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "agg \"avg\" needs a numeric y; \"region\" is VARCHAR",
+    "hint": "Use count, min or max, or pick a numeric column"
+   }
+  },
+  {
+   "label": "max of text",
+   "spec": {
+    "type": "bar",
+    "x": "region",
+    "y": "tags",
+    "agg": "max"
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "agg \"max\" needs a numeric or date y; \"tags\" is VARCHAR[]",
+    "hint": "Use count, or pick a numeric or date column"
+   }
+  },
+  {
+   "label": "size on a bar",
+   "spec": {
+    "type": "bar",
+    "x": "region",
+    "size": "qty"
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "size applies to scatter only, not bar"
+   }
+  },
+  {
+   "label": "pie with color",
+   "spec": {
+    "type": "pie",
+    "x": "region",
+    "color": "ok"
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "pie takes x (slices) and y (size) only; drop color",
+    "hint": "For a series per colour use bar"
+   }
+  },
+  {
+   "label": "scatter without y",
+   "spec": {
+    "type": "scatter",
+    "x": "amount"
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "scatter needs y",
+    "hint": "Name the column for the y axis"
+   }
+  },
+  {
+   "label": "scatter with text size",
+   "spec": {
+    "type": "scatter",
+    "x": "amount",
+    "y": "qty",
+    "size": "region"
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "size needs a numeric column; \"region\" is VARCHAR"
+   }
+  },
+  {
+   "label": "heatmap without color",
+   "spec": {
+    "type": "heatmap",
+    "x": "region"
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "heatmap needs color: the column for the second axis",
+    "hint": "x and color are the two axes; y (or count) colours the cells"
+   }
+  },
+  {
+   "label": "unknown type",
+   "spec": {
+    "type": "donut",
+    "x": "region"
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "chart.type must be one of bar, line, area, scatter, histogram, pie, heatmap"
+   }
+  },
+  {
+   "label": "bad agg",
+   "spec": {
+    "type": "bar",
+    "x": "region",
+    "agg": "mean"
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "chart.agg must be one of count, sum, avg, min, max, median"
+   }
+  },
+  {
+   "label": "bad sort",
+   "spec": {
+    "type": "bar",
+    "x": "region",
+    "sort": "z"
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "chart.sort must be one of x, -x, y, -y"
+   }
+  },
+  {
+   "label": "bad time unit",
+   "spec": {
+    "type": "bar",
+    "x": "day",
+    "timeUnit": "decade"
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "chart.timeUnit must be one of hour, day, week, month, quarter, year"
+   }
+  },
+  {
+   "label": "fractional limit",
+   "spec": {
+    "type": "bar",
+    "x": "region",
+    "limit": 2.5
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "chart.limit must be a whole number from 1 to 10000"
+   }
+  },
+  {
+   "label": "limit too big",
+   "spec": {
+    "type": "bar",
+    "x": "region",
+    "limit": 10001
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "chart.limit must be a whole number from 1 to 10000"
+   }
+  },
+  {
+   "label": "bins zero",
+   "spec": {
+    "type": "bar",
+    "x": "amount",
+    "bins": 0
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "chart.bins must be a whole number from 1 to 10000"
+   }
+  },
+  {
+   "label": "stack not a flag",
+   "spec": {
+    "type": "bar",
+    "x": "region",
+    "stack": "no"
+   },
+   "from": "sales",
+   "error": {
+    "code": "spec_invalid",
+    "message": "chart.stack must be true or false"
+   }
+  }
+ ],
+ "tools": [
+  {
+   "label": "show: table from SQL",
+   "name": "data_show",
+   "args": {
+    "kind": "table",
+    "sql": "SELECT region, amount FROM sales ORDER BY ALL",
+    "title": "Sales"
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"id\":\"c_1\",\"sheet\":[{\"id\":\"c_1\",\"title\":\"Sales\",\"kind\":\"table\"}],\"rowCount\":6,\"warnings\":[],\"elapsedMs\":11}"
+     }
+    ],
+    "structuredContent": {
+     "id": "c_1",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "table"
+      }
+     ],
+     "rowCount": 6,
+     "warnings": [],
+     "elapsedMs": 11
+    }
+   },
+   "file": null,
+   "frames": 2
+  },
+  {
+   "label": "show: table from a table",
+   "name": "data_show",
+   "args": {
+    "kind": "table",
+    "table": "SALES"
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"id\":\"c_2\",\"sheet\":[{\"id\":\"c_1\",\"title\":\"Sales\",\"kind\":\"table\"},{\"id\":\"c_2\",\"title\":\"SALES\",\"kind\":\"table\"}],\"rowCount\":6,\"warnings\":[],\"elapsedMs\":9}"
+     }
+    ],
+    "structuredContent": {
+     "id": "c_2",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "table"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table"
+      }
+     ],
+     "rowCount": 6,
+     "warnings": [],
+     "elapsedMs": 9
+    }
+   },
+   "file": null,
+   "frames": 2
+  },
+  {
+   "label": "show: table with a row limit",
+   "name": "data_show",
+   "args": {
+    "kind": "table",
+    "sql": "SELECT * FROM range(10)",
+    "limit": 3
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"id\":\"c_3\",\"sheet\":[{\"id\":\"c_1\",\"title\":\"Sales\",\"kind\":\"table\"},{\"id\":\"c_2\",\"title\":\"SALES\",\"kind\":\"table\"},{\"id\":\"c_3\",\"title\":\"Query\",\"kind\":\"table\"}],\"rowCount\":3,\"truncated\":true,\"warnings\":[\"The card keeps the first 3 rows.\"],\"elapsedMs\":8}"
+     }
+    ],
+    "structuredContent": {
+     "id": "c_3",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "table"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table"
+      }
+     ],
+     "rowCount": 3,
+     "truncated": true,
+     "warnings": [
+      "The card keeps the first 3 rows."
+     ],
+     "elapsedMs": 8
+    }
+   },
+   "file": null,
+   "frames": 2
+  },
+  {
+   "label": "show: bar chart",
+   "name": "data_show",
+   "args": {
+    "kind": "chart",
+    "table": "sales",
+    "chart": {
+     "type": "bar",
+     "x": "region",
+     "y": "amount"
+    }
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"id\":\"c_4\",\"sheet\":[{\"id\":\"c_1\",\"title\":\"Sales\",\"kind\":\"table\"},{\"id\":\"c_2\",\"title\":\"SALES\",\"kind\":\"table\"},{\"id\":\"c_3\",\"title\":\"Query\",\"kind\":\"table\"},{\"id\":\"c_4\",\"title\":\"sales\",\"kind\":\"chart\"}],\"rowCount\":4,\"reduction\":{\"method\":\"topN\",\"note\":\"top 20 of region by sum(amount), the rest grouped separately\",\"inputRows\":6,\"outputRows\":4},\"warnings\":[],\"elapsedMs\":9}"
+     }
+    ],
+    "structuredContent": {
+     "id": "c_4",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "table"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table"
+      },
+      {
+       "id": "c_4",
+       "title": "sales",
+       "kind": "chart"
+      }
+     ],
+     "rowCount": 4,
+     "reduction": {
+      "method": "topN",
+      "note": "top 20 of region by sum(amount), the rest grouped separately",
+      "inputRows": 6,
+      "outputRows": 4
+     },
+     "warnings": [],
+     "elapsedMs": 9
+    }
+   },
+   "file": null,
+   "frames": 2
+  },
+  {
+   "label": "show: line chart from SQL",
+   "name": "data_show",
+   "args": {
+    "kind": "chart",
+    "sql": "SELECT * FROM sales",
+    "chart": {
+     "type": "line",
+     "x": "seen",
+     "y": "amount"
+    },
+    "title": "Over time"
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"id\":\"c_5\",\"sheet\":[{\"id\":\"c_1\",\"title\":\"Sales\",\"kind\":\"table\"},{\"id\":\"c_2\",\"title\":\"SALES\",\"kind\":\"table\"},{\"id\":\"c_3\",\"title\":\"Query\",\"kind\":\"table\"},{\"id\":\"c_4\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_5\",\"title\":\"Over time\",\"kind\":\"chart\"}],\"rowCount\":5,\"reduction\":{\"method\":\"m4\",\"note\":\"M4: first, last, lowest and highest amount per pixel column at 800 px\",\"inputRows\":6,\"outputRows\":5},\"warnings\":[],\"elapsedMs\":7}"
+     }
+    ],
+    "structuredContent": {
+     "id": "c_5",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "table"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table"
+      },
+      {
+       "id": "c_4",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_5",
+       "title": "Over time",
+       "kind": "chart"
+      }
+     ],
+     "rowCount": 5,
+     "reduction": {
+      "method": "m4",
+      "note": "M4: first, last, lowest and highest amount per pixel column at 800 px",
+      "inputRows": 6,
+      "outputRows": 5
+     },
+     "warnings": [],
+     "elapsedMs": 7
+    }
+   },
+   "file": null,
+   "frames": 2
+  },
+  {
+   "label": "show: pie",
+   "name": "data_show",
+   "args": {
+    "kind": "chart",
+    "table": "sales",
+    "chart": {
+     "type": "pie",
+     "x": "region"
+    }
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"id\":\"c_6\",\"sheet\":[{\"id\":\"c_1\",\"title\":\"Sales\",\"kind\":\"table\"},{\"id\":\"c_2\",\"title\":\"SALES\",\"kind\":\"table\"},{\"id\":\"c_3\",\"title\":\"Query\",\"kind\":\"table\"},{\"id\":\"c_4\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_5\",\"title\":\"Over time\",\"kind\":\"chart\"},{\"id\":\"c_6\",\"title\":\"sales\",\"kind\":\"chart\"}],\"rowCount\":4,\"reduction\":{\"method\":\"topN\",\"note\":\"top 20 of region by count, the rest grouped separately\",\"inputRows\":6,\"outputRows\":4},\"warnings\":[],\"elapsedMs\":9}"
+     }
+    ],
+    "structuredContent": {
+     "id": "c_6",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "table"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table"
+      },
+      {
+       "id": "c_4",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_5",
+       "title": "Over time",
+       "kind": "chart"
+      },
+      {
+       "id": "c_6",
+       "title": "sales",
+       "kind": "chart"
+      }
+     ],
+     "rowCount": 4,
+     "reduction": {
+      "method": "topN",
+      "note": "top 20 of region by count, the rest grouped separately",
+      "inputRows": 6,
+      "outputRows": 4
+     },
+     "warnings": [],
+     "elapsedMs": 9
+    }
+   },
+   "file": null,
+   "frames": 2
+  },
+  {
+   "label": "show: scatter",
+   "name": "data_show",
+   "args": {
+    "kind": "chart",
+    "table": "sales",
+    "chart": {
+     "type": "scatter",
+     "x": "amount",
+     "y": "qty",
+     "color": "region"
+    }
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"id\":\"c_7\",\"sheet\":[{\"id\":\"c_1\",\"title\":\"Sales\",\"kind\":\"table\"},{\"id\":\"c_2\",\"title\":\"SALES\",\"kind\":\"table\"},{\"id\":\"c_3\",\"title\":\"Query\",\"kind\":\"table\"},{\"id\":\"c_4\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_5\",\"title\":\"Over time\",\"kind\":\"chart\"},{\"id\":\"c_6\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_7\",\"title\":\"sales\",\"kind\":\"chart\"}],\"rowCount\":5,\"reduction\":{\"method\":\"sample\",\"note\":\"reservoir sample of up to 10,000 rows (seed 42)\",\"inputRows\":6,\"outputRows\":5},\"warnings\":[],\"elapsedMs\":8}"
+     }
+    ],
+    "structuredContent": {
+     "id": "c_7",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "table"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table"
+      },
+      {
+       "id": "c_4",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_5",
+       "title": "Over time",
+       "kind": "chart"
+      },
+      {
+       "id": "c_6",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_7",
+       "title": "sales",
+       "kind": "chart"
+      }
+     ],
+     "rowCount": 5,
+     "reduction": {
+      "method": "sample",
+      "note": "reservoir sample of up to 10,000 rows (seed 42)",
+      "inputRows": 6,
+      "outputRows": 5
+     },
+     "warnings": [],
+     "elapsedMs": 8
+    }
+   },
+   "file": null,
+   "frames": 2
+  },
+  {
+   "label": "show: heatmap",
+   "name": "data_show",
+   "args": {
+    "kind": "chart",
+    "table": "sales",
+    "chart": {
+     "type": "heatmap",
+     "x": "region",
+     "color": "qty"
+    }
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"id\":\"c_8\",\"sheet\":[{\"id\":\"c_1\",\"title\":\"Sales\",\"kind\":\"table\"},{\"id\":\"c_2\",\"title\":\"SALES\",\"kind\":\"table\"},{\"id\":\"c_3\",\"title\":\"Query\",\"kind\":\"table\"},{\"id\":\"c_4\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_5\",\"title\":\"Over time\",\"kind\":\"chart\"},{\"id\":\"c_6\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_7\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_8\",\"title\":\"sales\",\"kind\":\"chart\"}],\"rowCount\":6,\"reduction\":{\"method\":\"none\",\"note\":\"count by region and qty\",\"inputRows\":6,\"outputRows\":6},\"warnings\":[],\"elapsedMs\":8}"
+     }
+    ],
+    "structuredContent": {
+     "id": "c_8",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "table"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table"
+      },
+      {
+       "id": "c_4",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_5",
+       "title": "Over time",
+       "kind": "chart"
+      },
+      {
+       "id": "c_6",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_7",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_8",
+       "title": "sales",
+       "kind": "chart"
+      }
+     ],
+     "rowCount": 6,
+     "reduction": {
+      "method": "none",
+      "note": "count by region and qty",
+      "inputRows": 6,
+      "outputRows": 6
+     },
+     "warnings": [],
+     "elapsedMs": 8
+    }
+   },
+   "file": null,
+   "frames": 2
+  },
+  {
+   "label": "show: histogram",
+   "name": "data_show",
+   "args": {
+    "kind": "chart",
+    "sql": "SELECT range::DOUBLE AS v FROM range(100)",
+    "chart": {
+     "type": "histogram",
+     "x": "v",
+     "bins": 10
+    }
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"id\":\"c_9\",\"sheet\":[{\"id\":\"c_1\",\"title\":\"Sales\",\"kind\":\"table\"},{\"id\":\"c_2\",\"title\":\"SALES\",\"kind\":\"table\"},{\"id\":\"c_3\",\"title\":\"Query\",\"kind\":\"table\"},{\"id\":\"c_4\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_5\",\"title\":\"Over time\",\"kind\":\"chart\"},{\"id\":\"c_6\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_7\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_8\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_9\",\"title\":\"histogram of count by v\",\"kind\":\"chart\"}],\"rowCount\":10,\"reduction\":{\"method\":\"bins\",\"note\":\"10 equal-width bins of v\",\"inputRows\":100,\"outputRows\":10},\"warnings\":[],\"elapsedMs\":8}"
+     }
+    ],
+    "structuredContent": {
+     "id": "c_9",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "table"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table"
+      },
+      {
+       "id": "c_4",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_5",
+       "title": "Over time",
+       "kind": "chart"
+      },
+      {
+       "id": "c_6",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_7",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_8",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_9",
+       "title": "histogram of count by v",
+       "kind": "chart"
+      }
+     ],
+     "rowCount": 10,
+     "reduction": {
+      "method": "bins",
+      "note": "10 equal-width bins of v",
+      "inputRows": 100,
+      "outputRows": 10
+     },
+     "warnings": [],
+     "elapsedMs": 8
+    }
+   },
+   "file": null,
+   "frames": 2
+  },
+  {
+   "label": "show: no reduction needed",
+   "name": "data_show",
+   "args": {
+    "kind": "chart",
+    "sql": "SELECT 'a' AS k, 1 AS n",
+    "chart": {
+     "type": "bar",
+     "x": "k",
+     "y": "n"
+    }
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"id\":\"c_10\",\"sheet\":[{\"id\":\"c_1\",\"title\":\"Sales\",\"kind\":\"table\"},{\"id\":\"c_2\",\"title\":\"SALES\",\"kind\":\"table\"},{\"id\":\"c_3\",\"title\":\"Query\",\"kind\":\"table\"},{\"id\":\"c_4\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_5\",\"title\":\"Over time\",\"kind\":\"chart\"},{\"id\":\"c_6\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_7\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_8\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_9\",\"title\":\"histogram of count by v\",\"kind\":\"chart\"},{\"id\":\"c_10\",\"title\":\"bar of n by k\",\"kind\":\"chart\"}],\"rowCount\":1,\"reduction\":{\"method\":\"none\",\"note\":\"top 20 of k by sum(n), the rest grouped separately\",\"inputRows\":1,\"outputRows\":1},\"warnings\":[],\"elapsedMs\":9}"
+     }
+    ],
+    "structuredContent": {
+     "id": "c_10",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "table"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table"
+      },
+      {
+       "id": "c_4",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_5",
+       "title": "Over time",
+       "kind": "chart"
+      },
+      {
+       "id": "c_6",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_7",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_8",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_9",
+       "title": "histogram of count by v",
+       "kind": "chart"
+      },
+      {
+       "id": "c_10",
+       "title": "bar of n by k",
+       "kind": "chart"
+      }
+     ],
+     "rowCount": 1,
+     "reduction": {
+      "method": "none",
+      "note": "top 20 of k by sum(n), the rest grouped separately",
+      "inputRows": 1,
+      "outputRows": 1
+     },
+     "warnings": [],
+     "elapsedMs": 9
+    }
+   },
+   "file": null,
+   "frames": 2
+  },
+  {
+   "label": "show: edit a chart's SQL",
+   "name": "data_show",
+   "args": {
+    "id": "c_4",
+    "sql": "SELECT * FROM sales WHERE region <> 'west'"
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"id\":\"c_4\",\"sheet\":[{\"id\":\"c_1\",\"title\":\"Sales\",\"kind\":\"table\"},{\"id\":\"c_2\",\"title\":\"SALES\",\"kind\":\"table\"},{\"id\":\"c_3\",\"title\":\"Query\",\"kind\":\"table\"},{\"id\":\"c_4\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_5\",\"title\":\"Over time\",\"kind\":\"chart\"},{\"id\":\"c_6\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_7\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_8\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_9\",\"title\":\"histogram of count by v\",\"kind\":\"chart\"},{\"id\":\"c_10\",\"title\":\"bar of n by k\",\"kind\":\"chart\"}],\"rowCount\":3,\"reduction\":{\"method\":\"topN\",\"note\":\"top 20 of region by sum(amount), the rest grouped separately\",\"inputRows\":5,\"outputRows\":3},\"warnings\":[],\"elapsedMs\":4}"
+     }
+    ],
+    "structuredContent": {
+     "id": "c_4",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "table"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table"
+      },
+      {
+       "id": "c_4",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_5",
+       "title": "Over time",
+       "kind": "chart"
+      },
+      {
+       "id": "c_6",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_7",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_8",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_9",
+       "title": "histogram of count by v",
+       "kind": "chart"
+      },
+      {
+       "id": "c_10",
+       "title": "bar of n by k",
+       "kind": "chart"
+      }
+     ],
+     "rowCount": 3,
+     "reduction": {
+      "method": "topN",
+      "note": "top 20 of region by sum(amount), the rest grouped separately",
+      "inputRows": 5,
+      "outputRows": 3
+     },
+     "warnings": [],
+     "elapsedMs": 4
+    }
+   },
+   "file": null,
+   "frames": 1
+  },
+  {
+   "label": "show: edit a chart's spec",
+   "name": "data_show",
+   "args": {
+    "id": "c_4",
+    "table": "sales",
+    "chart": {
+     "type": "bar",
+     "x": "region",
+     "agg": "count"
+    }
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"id\":\"c_4\",\"sheet\":[{\"id\":\"c_1\",\"title\":\"Sales\",\"kind\":\"table\"},{\"id\":\"c_2\",\"title\":\"SALES\",\"kind\":\"table\"},{\"id\":\"c_3\",\"title\":\"Query\",\"kind\":\"table\"},{\"id\":\"c_4\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_5\",\"title\":\"Over time\",\"kind\":\"chart\"},{\"id\":\"c_6\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_7\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_8\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_9\",\"title\":\"histogram of count by v\",\"kind\":\"chart\"},{\"id\":\"c_10\",\"title\":\"bar of n by k\",\"kind\":\"chart\"}],\"rowCount\":4,\"reduction\":{\"method\":\"topN\",\"note\":\"top 20 of region by count, the rest grouped separately\",\"inputRows\":6,\"outputRows\":4},\"warnings\":[],\"elapsedMs\":5}"
+     }
+    ],
+    "structuredContent": {
+     "id": "c_4",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "table"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table"
+      },
+      {
+       "id": "c_4",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_5",
+       "title": "Over time",
+       "kind": "chart"
+      },
+      {
+       "id": "c_6",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_7",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_8",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_9",
+       "title": "histogram of count by v",
+       "kind": "chart"
+      },
+      {
+       "id": "c_10",
+       "title": "bar of n by k",
+       "kind": "chart"
+      }
+     ],
+     "rowCount": 4,
+     "reduction": {
+      "method": "topN",
+      "note": "top 20 of region by count, the rest grouped separately",
+      "inputRows": 6,
+      "outputRows": 4
+     },
+     "warnings": [],
+     "elapsedMs": 5
+    }
+   },
+   "file": null,
+   "frames": 1
+  },
+  {
+   "label": "show: chart becomes a table",
+   "name": "data_show",
+   "args": {
+    "id": "c_5",
+    "kind": "table",
+    "sql": "SELECT * FROM sales WHERE qty < 3"
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"id\":\"c_5\",\"sheet\":[{\"id\":\"c_1\",\"title\":\"Sales\",\"kind\":\"table\"},{\"id\":\"c_2\",\"title\":\"SALES\",\"kind\":\"table\"},{\"id\":\"c_3\",\"title\":\"Query\",\"kind\":\"table\"},{\"id\":\"c_4\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_5\",\"title\":\"Over time\",\"kind\":\"table\"},{\"id\":\"c_6\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_7\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_8\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_9\",\"title\":\"histogram of count by v\",\"kind\":\"chart\"},{\"id\":\"c_10\",\"title\":\"bar of n by k\",\"kind\":\"chart\"}],\"rowCount\":4,\"warnings\":[],\"elapsedMs\":4}"
+     }
+    ],
+    "structuredContent": {
+     "id": "c_5",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "table"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table"
+      },
+      {
+       "id": "c_4",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_5",
+       "title": "Over time",
+       "kind": "table"
+      },
+      {
+       "id": "c_6",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_7",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_8",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_9",
+       "title": "histogram of count by v",
+       "kind": "chart"
+      },
+      {
+       "id": "c_10",
+       "title": "bar of n by k",
+       "kind": "chart"
+      }
+     ],
+     "rowCount": 4,
+     "warnings": [],
+     "elapsedMs": 4
+    }
+   },
+   "file": null,
+   "frames": 1
+  },
+  {
+   "label": "show: table becomes a chart",
+   "name": "data_show",
+   "args": {
+    "id": "c_1",
+    "kind": "chart",
+    "sql": "SELECT * FROM sales",
+    "chart": {
+     "type": "bar",
+     "x": "region",
+     "y": "amount"
+    }
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"id\":\"c_1\",\"sheet\":[{\"id\":\"c_1\",\"title\":\"Sales\",\"kind\":\"chart\"},{\"id\":\"c_2\",\"title\":\"SALES\",\"kind\":\"table\"},{\"id\":\"c_3\",\"title\":\"Query\",\"kind\":\"table\"},{\"id\":\"c_4\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_5\",\"title\":\"Over time\",\"kind\":\"table\"},{\"id\":\"c_6\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_7\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_8\",\"title\":\"sales\",\"kind\":\"chart\"},{\"id\":\"c_9\",\"title\":\"histogram of count by v\",\"kind\":\"chart\"},{\"id\":\"c_10\",\"title\":\"bar of n by k\",\"kind\":\"chart\"}],\"rowCount\":4,\"reduction\":{\"method\":\"topN\",\"note\":\"top 20 of region by sum(amount), the rest grouped separately\",\"inputRows\":6,\"outputRows\":4},\"warnings\":[],\"elapsedMs\":5}"
+     }
+    ],
+    "structuredContent": {
+     "id": "c_1",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table"
+      },
+      {
+       "id": "c_4",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_5",
+       "title": "Over time",
+       "kind": "table"
+      },
+      {
+       "id": "c_6",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_7",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_8",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_9",
+       "title": "histogram of count by v",
+       "kind": "chart"
+      },
+      {
+       "id": "c_10",
+       "title": "bar of n by k",
+       "kind": "chart"
+      }
+     ],
+     "rowCount": 4,
+     "reduction": {
+      "method": "topN",
+      "note": "top 20 of region by sum(amount), the rest grouped separately",
+      "inputRows": 6,
+      "outputRows": 4
+     },
+     "warnings": [],
+     "elapsedMs": 5
+    }
+   },
+   "file": null,
+   "frames": 1
+  },
+  {
+   "label": "show: too many marks",
+   "name": "data_show",
+   "args": {
+    "kind": "chart",
+    "table": "dense",
+    "chart": {
+     "type": "heatmap",
+     "x": "a",
+     "color": "b",
+     "bins": 500
+    }
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "output_too_large: The chart would draw 10,001 marks; the limit is 10,000. Hint: Aggregate or filter in SQL (GROUP BY, date_trunc, LIMIT) so the chart draws fewer marks."
+     }
+    ],
+    "structuredContent": {
+     "code": "output_too_large",
+     "message": "The chart would draw 10,001 marks; the limit is 10,000.",
+     "sql": "WITH src AS (SELECT * FROM main.dense),\nbins_x AS (\n  SELECT min(CAST(src.\"a\" AS DOUBLE)) AS lo,\n         greatest(1, ceil((max(CAST(src.\"a\" AS DOUBLE)) - min(CAST(src.\"a\" AS DOUBLE)) + 1) / 500)) AS width\n  FROM src\n  WHERE isfinite(CAST(src.\"a\" AS DOUBLE))\n),\nbins_y AS (\n  SELECT min(CAST(src.\"b\" AS DOUBLE)) AS lo,\n         greatest(1, ceil((max(CAST(src.\"b\" AS DOUBLE)) - min(CAST(src.\"b\" AS DOUBLE)) + 1) / 500)) AS width\n  FROM src\n  WHERE isfinite(CAST(src.\"b\" AS DOUBLE))\n)\nSELECT bins_x.lo + CASE WHEN isfinite(CAST(src.\"a\" AS DOUBLE)) THEN least(floor((CAST(src.\"a\" AS DOUBLE) - bins_x.lo) / bins_x.width), 499) ELSE NULL END * bins_x.width AS x,\n       bins_x.lo + (CASE WHEN isfinite(CAST(src.\"a\" AS DOUBLE)) THEN least(floor((CAST(src.\"a\" AS DOUBLE) - bins_x.lo) / bins_x.width), 499) ELSE NULL END + 1) * bins_x.width AS x2,\n       bins_y.lo + CASE WHEN isfinite(CAST(src.\"b\" AS DOUBLE)) THEN least(floor((CAST(src.\"b\" AS DOUBLE) - bins_y.lo) / bins_y.width), 499) ELSE NULL END * bins_y.width AS y,\n       bins_y.lo + (CASE WHEN isfinite(CAST(src.\"b\" AS DOUBLE)) THEN least(floor((CAST(src.\"b\" AS DOUBLE) - bins_y.lo) / bins_y.width), 499) ELSE NULL END + 1) * bins_y.width AS y2,\n       count(*) AS color\nFROM src, bins_x, bins_y\nGROUP BY ALL\nORDER BY x, y\nLIMIT 10001",
+     "hint": "Aggregate or filter in SQL (GROUP BY, date_trunc, LIMIT) so the chart draws fewer marks."
+    }
+   },
+   "file": null,
+   "frames": 2
+  },
+  {
+   "label": "show: missing column",
+   "name": "data_show",
+   "args": {
+    "kind": "chart",
+    "table": "sales",
+    "chart": {
+     "type": "bar",
+     "x": "regon"
+    }
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "spec_invalid: Column \"regon\" (x) is not in the result Hint: Columns: region, amount, day, ok, qty, seen Did you mean: region, amount, day, ok, qty, seen?"
+     }
+    ],
+    "structuredContent": {
+     "code": "spec_invalid",
+     "message": "Column \"regon\" (x) is not in the result",
+     "hint": "Columns: region, amount, day, ok, qty, seen",
+     "candidates": [
+      "region",
+      "amount",
+      "day",
+      "ok",
+      "qty",
+      "seen"
+     ],
+     "sql": "SELECT * FROM main.sales"
+    }
+   },
+   "file": null,
+   "frames": 2
+  },
+  {
+   "label": "show: failed edit keeps the chart",
+   "name": "data_show",
+   "args": {
+    "id": "c_6",
+    "table": "sales",
+    "chart": {
+     "type": "pie",
+     "x": "region",
+     "color": "ok"
+    }
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "spec_invalid: pie takes x (slices) and y (size) only; drop color Hint: For a series per colour use bar"
+     }
+    ],
+    "structuredContent": {
+     "code": "spec_invalid",
+     "message": "pie takes x (slices) and y (size) only; drop color",
+     "hint": "For a series per colour use bar",
+     "sql": "SELECT * FROM main.sales"
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "show: no kind",
+   "name": "data_show",
+   "args": {
+    "sql": "SELECT 1"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "invalid_input: A new result needs kind \"table\" or \"chart\"."
+     }
+    ],
+    "structuredContent": {
+     "code": "invalid_input",
+     "message": "A new result needs kind \"table\" or \"chart\".",
+     "sql": "SELECT 1"
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "show: both sql and table",
+   "name": "data_show",
+   "args": {
+    "kind": "table",
+    "sql": "SELECT 1",
+    "table": "sales"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "invalid_input: Give exactly one of sql or table."
+     }
+    ],
+    "structuredContent": {
+     "code": "invalid_input",
+     "message": "Give exactly one of sql or table.",
+     "sql": "SELECT 1"
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "show: neither",
+   "name": "data_show",
+   "args": {
+    "kind": "table"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "invalid_input: Give exactly one of sql or table."
+     }
+    ],
+    "structuredContent": {
+     "code": "invalid_input",
+     "message": "Give exactly one of sql or table."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "show: chart without a spec",
+   "name": "data_show",
+   "args": {
+    "kind": "chart",
+    "table": "sales"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "invalid_input: A chart card takes chart (the small spec) or vegaLite, not both and not neither."
+     }
+    ],
+    "structuredContent": {
+     "code": "invalid_input",
+     "message": "A chart card takes chart (the small spec) or vegaLite, not both and not neither."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "show: table with a spec",
+   "name": "data_show",
+   "args": {
+    "kind": "table",
+    "table": "sales",
+    "chart": {
+     "type": "bar",
+     "x": "region"
+    }
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "invalid_input: A table card takes no chart spec; use kind \"chart\"."
+     }
+    ],
+    "structuredContent": {
+     "code": "invalid_input",
+     "message": "A table card takes no chart spec; use kind \"chart\"."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "show: write",
+   "name": "data_show",
+   "args": {
+    "kind": "table",
+    "sql": "DELETE FROM sales"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "write_refused: DELETE is not allowed here. Hint: Only SELECT-like statements run here."
+     }
+    ],
+    "structuredContent": {
+     "code": "write_refused",
+     "message": "DELETE is not allowed here.",
+     "sql": "DELETE FROM sales",
+     "hint": "Only SELECT-like statements run here."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "show: missing table",
+   "name": "data_show",
+   "args": {
+    "kind": "table",
+    "table": "sails"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "table_not_found: Table sails does not exist. Did you mean: sales?"
+     }
+    ],
+    "structuredContent": {
+     "code": "table_not_found",
+     "message": "Table sails does not exist.",
+     "candidates": [
+      "sales"
+     ]
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "show: missing card",
+   "name": "data_show",
+   "args": {
+    "id": "c_99",
+    "sql": "SELECT 1"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "card_not_found: No card c_99 on the sheet."
+     }
+    ],
+    "structuredContent": {
+     "code": "card_not_found",
+     "message": "No card c_99 on the sheet.",
+     "sql": "SELECT 1"
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "show: edit without a source",
+   "name": "data_show",
+   "args": {
+    "id": "c_4"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "invalid_input: Give exactly one of sql or table."
+     }
+    ],
+    "structuredContent": {
+     "code": "invalid_input",
+     "message": "Give exactly one of sql or table."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "show: bad spec shape",
+   "name": "data_show",
+   "args": {
+    "kind": "chart",
+    "table": "sales",
+    "chart": {
+     "type": "bar"
+    }
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "invalid_input: Tool arguments do not match the advertised input schema: chart: must have required property 'x'."
+     }
+    ],
+    "structuredContent": {
+     "code": "invalid_input",
+     "message": "Tool arguments do not match the advertised input schema: chart: must have required property 'x'."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "describe: latest",
+   "name": "data_describe",
+   "args": {},
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"card\":{\"id\":\"c_12\",\"title\":\"sales\",\"kind\":\"chart\",\"status\":\"failed\",\"updatedAt\":\"2026-12-24T03:46:06.869Z\",\"by\":\"bot\",\"sql\":\"SELECT * FROM main.sales\",\"chart\":{\"type\":\"bar\",\"x\":\"regon\"}},\"cards\":[{\"id\":\"c_12\",\"title\":\"sales\",\"kind\":\"chart\",\"status\":\"failed\",\"updatedAt\":\"2026-12-24T03:46:06.869Z\",\"by\":\"bot\"},{\"id\":\"c_11\",\"title\":\"dense\",\"kind\":\"chart\",\"status\":\"failed\",\"updatedAt\":\"2026-12-24T03:46:06.861Z\",\"by\":\"bot\"},{\"id\":\"c_1\",\"title\":\"Sales\",\"kind\":\"chart\",\"status\":\"ready\",\"rowCount\":4,\"updatedAt\":\"2026-12-24T03:46:06.833Z\",\"by\":\"bot\"},{\"id\":\"c_5\",\"title\":\"Over time\",\"kind\":\"table\",\"status\":\"ready\",\"rowCount\":4,\"updatedAt\":\"2026-12-24T03:46:06.828Z\",\"by\":\"bot\"},{\"id\":\"c_4\",\"title\":\"sales\",\"kind\":\"chart\",\"status\":\"ready\",\"rowCount\":4,\"updatedAt\":\"2026-12-24T03:46:06.824Z\",\"by\":\"bot\"},{\"id\":\"c_10\",\"title\":\"bar of n by k\",\"kind\":\"chart\",\"status\":\"ready\",\"rowCount\":1,\"updatedAt\":\"2026-12-24T03:46:06.815Z\",\"by\":\"bot\"},{\"id\":\"c_9\",\"title\":\"histogram of count by v\",\"kind\":\"chart\",\"status\":\"ready\",\"rowCount\":10,\"updatedAt\":\"2026-12-24T03:46:06.805Z\",\"by\":\"bot\"},{\"id\":\"c_8\",\"title\":\"sales\",\"kind\":\"chart\",\"status\":\"ready\",\"rowCount\":6,\"updatedAt\":\"2026-12-24T03:46:06.799Z\",\"by\":\"bot\"},{\"id\":\"c_7\",\"title\":\"sales\",\"kind\":\"chart\",\"status\":\"ready\",\"rowCount\":5,\"updatedAt\":\"2026-12-24T03:46:06.790Z\",\"by\":\"bot\"},{\"id\":\"c_6\",\"title\":\"sales\",\"kind\":\"chart\",\"status\":\"ready\",\"rowCount\":4,\"updatedAt\":\"2026-12-24T03:46:06.782Z\",\"by\":\"bot\"},{\"id\":\"c_3\",\"title\":\"Query\",\"kind\":\"table\",\"status\":\"ready\",\"rowCount\":3,\"updatedAt\":\"2026-12-24T03:46:06.757Z\",\"by\":\"bot\"},{\"id\":\"c_2\",\"title\":\"SALES\",\"kind\":\"table\",\"status\":\"ready\",\"rowCount\":6,\"updatedAt\":\"2026-12-24T03:46:06.749Z\",\"by\":\"bot\"}],\"tables\":[{\"name\":\"dense\",\"sqlName\":\"dense\",\"rowCount\":300000},{\"name\":\"sales\",\"sqlName\":\"sales\",\"rowCount\":6}],\"truncated\":false,\"omitted\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "card": {
+      "id": "c_12",
+      "title": "sales",
+      "kind": "chart",
+      "status": "failed",
+      "updatedAt": "2026-12-24T03:46:06.869Z",
+      "by": "bot",
+      "sql": "SELECT * FROM main.sales",
+      "chart": {
+       "type": "bar",
+       "x": "regon"
+      }
+     },
+     "cards": [
+      {
+       "id": "c_12",
+       "title": "sales",
+       "kind": "chart",
+       "status": "failed",
+       "updatedAt": "2026-12-24T03:46:06.869Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_11",
+       "title": "dense",
+       "kind": "chart",
+       "status": "failed",
+       "updatedAt": "2026-12-24T03:46:06.861Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "chart",
+       "status": "ready",
+       "rowCount": 4,
+       "updatedAt": "2026-12-24T03:46:06.833Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_5",
+       "title": "Over time",
+       "kind": "table",
+       "status": "ready",
+       "rowCount": 4,
+       "updatedAt": "2026-12-24T03:46:06.828Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_4",
+       "title": "sales",
+       "kind": "chart",
+       "status": "ready",
+       "rowCount": 4,
+       "updatedAt": "2026-12-24T03:46:06.824Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_10",
+       "title": "bar of n by k",
+       "kind": "chart",
+       "status": "ready",
+       "rowCount": 1,
+       "updatedAt": "2026-12-24T03:46:06.815Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_9",
+       "title": "histogram of count by v",
+       "kind": "chart",
+       "status": "ready",
+       "rowCount": 10,
+       "updatedAt": "2026-12-24T03:46:06.805Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_8",
+       "title": "sales",
+       "kind": "chart",
+       "status": "ready",
+       "rowCount": 6,
+       "updatedAt": "2026-12-24T03:46:06.799Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_7",
+       "title": "sales",
+       "kind": "chart",
+       "status": "ready",
+       "rowCount": 5,
+       "updatedAt": "2026-12-24T03:46:06.790Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_6",
+       "title": "sales",
+       "kind": "chart",
+       "status": "ready",
+       "rowCount": 4,
+       "updatedAt": "2026-12-24T03:46:06.782Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table",
+       "status": "ready",
+       "rowCount": 3,
+       "updatedAt": "2026-12-24T03:46:06.757Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table",
+       "status": "ready",
+       "rowCount": 6,
+       "updatedAt": "2026-12-24T03:46:06.749Z",
+       "by": "bot"
+      }
+     ],
+     "tables": [
+      {
+       "name": "dense",
+       "sqlName": "dense",
+       "rowCount": 300000
+      },
+      {
+       "name": "sales",
+       "sqlName": "sales",
+       "rowCount": 6
+      }
+     ],
+     "truncated": false,
+     "omitted": []
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "describe: a chart",
+   "name": "data_describe",
+   "args": {
+    "id": "c_4"
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"card\":{\"id\":\"c_4\",\"title\":\"sales\",\"kind\":\"chart\",\"status\":\"ready\",\"rowCount\":4,\"updatedAt\":\"2026-12-24T03:46:06.824Z\",\"by\":\"bot\",\"sql\":\"SELECT * FROM main.sales\",\"chart\":{\"type\":\"bar\",\"x\":\"region\",\"agg\":\"count\"}},\"cards\":[{\"id\":\"c_12\",\"title\":\"sales\",\"kind\":\"chart\",\"status\":\"failed\",\"updatedAt\":\"2026-12-24T03:46:06.869Z\",\"by\":\"bot\"},{\"id\":\"c_11\",\"title\":\"dense\",\"kind\":\"chart\",\"status\":\"failed\",\"updatedAt\":\"2026-12-24T03:46:06.861Z\",\"by\":\"bot\"},{\"id\":\"c_1\",\"title\":\"Sales\",\"kind\":\"chart\",\"status\":\"ready\",\"rowCount\":4,\"updatedAt\":\"2026-12-24T03:46:06.833Z\",\"by\":\"bot\"},{\"id\":\"c_5\",\"title\":\"Over time\",\"kind\":\"table\",\"status\":\"ready\",\"rowCount\":4,\"updatedAt\":\"2026-12-24T03:46:06.828Z\",\"by\":\"bot\"},{\"id\":\"c_4\",\"title\":\"sales\",\"kind\":\"chart\",\"status\":\"ready\",\"rowCount\":4,\"updatedAt\":\"2026-12-24T03:46:06.824Z\",\"by\":\"bot\"},{\"id\":\"c_10\",\"title\":\"bar of n by k\",\"kind\":\"chart\",\"status\":\"ready\",\"rowCount\":1,\"updatedAt\":\"2026-12-24T03:46:06.815Z\",\"by\":\"bot\"},{\"id\":\"c_9\",\"title\":\"histogram of count by v\",\"kind\":\"chart\",\"status\":\"ready\",\"rowCount\":10,\"updatedAt\":\"2026-12-24T03:46:06.805Z\",\"by\":\"bot\"},{\"id\":\"c_8\",\"title\":\"sales\",\"kind\":\"chart\",\"status\":\"ready\",\"rowCount\":6,\"updatedAt\":\"2026-12-24T03:46:06.799Z\",\"by\":\"bot\"},{\"id\":\"c_7\",\"title\":\"sales\",\"kind\":\"chart\",\"status\":\"ready\",\"rowCount\":5,\"updatedAt\":\"2026-12-24T03:46:06.790Z\",\"by\":\"bot\"},{\"id\":\"c_6\",\"title\":\"sales\",\"kind\":\"chart\",\"status\":\"ready\",\"rowCount\":4,\"updatedAt\":\"2026-12-24T03:46:06.782Z\",\"by\":\"bot\"},{\"id\":\"c_3\",\"title\":\"Query\",\"kind\":\"table\",\"status\":\"ready\",\"rowCount\":3,\"updatedAt\":\"2026-12-24T03:46:06.757Z\",\"by\":\"bot\"},{\"id\":\"c_2\",\"title\":\"SALES\",\"kind\":\"table\",\"status\":\"ready\",\"rowCount\":6,\"updatedAt\":\"2026-12-24T03:46:06.749Z\",\"by\":\"bot\"}],\"tables\":[{\"name\":\"dense\",\"sqlName\":\"dense\",\"rowCount\":300000},{\"name\":\"sales\",\"sqlName\":\"sales\",\"rowCount\":6}],\"truncated\":false,\"omitted\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "card": {
+      "id": "c_4",
+      "title": "sales",
+      "kind": "chart",
+      "status": "ready",
+      "rowCount": 4,
+      "updatedAt": "2026-12-24T03:46:06.824Z",
+      "by": "bot",
+      "sql": "SELECT * FROM main.sales",
+      "chart": {
+       "type": "bar",
+       "x": "region",
+       "agg": "count"
+      }
+     },
+     "cards": [
+      {
+       "id": "c_12",
+       "title": "sales",
+       "kind": "chart",
+       "status": "failed",
+       "updatedAt": "2026-12-24T03:46:06.869Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_11",
+       "title": "dense",
+       "kind": "chart",
+       "status": "failed",
+       "updatedAt": "2026-12-24T03:46:06.861Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "chart",
+       "status": "ready",
+       "rowCount": 4,
+       "updatedAt": "2026-12-24T03:46:06.833Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_5",
+       "title": "Over time",
+       "kind": "table",
+       "status": "ready",
+       "rowCount": 4,
+       "updatedAt": "2026-12-24T03:46:06.828Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_4",
+       "title": "sales",
+       "kind": "chart",
+       "status": "ready",
+       "rowCount": 4,
+       "updatedAt": "2026-12-24T03:46:06.824Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_10",
+       "title": "bar of n by k",
+       "kind": "chart",
+       "status": "ready",
+       "rowCount": 1,
+       "updatedAt": "2026-12-24T03:46:06.815Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_9",
+       "title": "histogram of count by v",
+       "kind": "chart",
+       "status": "ready",
+       "rowCount": 10,
+       "updatedAt": "2026-12-24T03:46:06.805Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_8",
+       "title": "sales",
+       "kind": "chart",
+       "status": "ready",
+       "rowCount": 6,
+       "updatedAt": "2026-12-24T03:46:06.799Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_7",
+       "title": "sales",
+       "kind": "chart",
+       "status": "ready",
+       "rowCount": 5,
+       "updatedAt": "2026-12-24T03:46:06.790Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_6",
+       "title": "sales",
+       "kind": "chart",
+       "status": "ready",
+       "rowCount": 4,
+       "updatedAt": "2026-12-24T03:46:06.782Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table",
+       "status": "ready",
+       "rowCount": 3,
+       "updatedAt": "2026-12-24T03:46:06.757Z",
+       "by": "bot"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table",
+       "status": "ready",
+       "rowCount": 6,
+       "updatedAt": "2026-12-24T03:46:06.749Z",
+       "by": "bot"
+      }
+     ],
+     "tables": [
+      {
+       "name": "dense",
+       "sqlName": "dense",
+       "rowCount": 300000
+      },
+      {
+       "name": "sales",
+       "sqlName": "sales",
+       "rowCount": 6
+      }
+     ],
+     "truncated": false,
+     "omitted": []
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "export: table as csv",
+   "name": "data_export",
+   "args": {
+    "table": "sales",
+    "format": "csv"
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"path\":\"<root>/exports/sales.csv\",\"bytes\":285,\"rowCount\":6}"
+     }
+    ],
+    "structuredContent": {
+     "path": "<root>/exports/sales.csv",
+     "bytes": 285,
+     "rowCount": 6
+    }
+   },
+   "file": "region,amount,qty,day,seen,ok\nnorth,10.5,1,2026-01-02,2026-01-02 03:00:00,true\nsouth,20.0,2,2026-01-09,2026-01-09 04:00:00,false\nnorth,7.25,3,2026-02-01,2026-02-01 05:00:00,true\neast,3.0,2,2026-03-15,2026-03-15 06:30:00,\nwest,,5,,,false\nsouth,1.0,1,2026-03-16,2026-03-16 07:00:00,true\n",
+   "frames": 0
+  },
+  {
+   "label": "export: same name again",
+   "name": "data_export",
+   "args": {
+    "table": "sales",
+    "format": "csv"
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"path\":\"<root>/exports/sales-2.csv\",\"bytes\":285,\"rowCount\":6}"
+     }
+    ],
+    "structuredContent": {
+     "path": "<root>/exports/sales-2.csv",
+     "bytes": 285,
+     "rowCount": 6
+    }
+   },
+   "file": "region,amount,qty,day,seen,ok\nnorth,10.5,1,2026-01-02,2026-01-02 03:00:00,true\nsouth,20.0,2,2026-01-09,2026-01-09 04:00:00,false\nnorth,7.25,3,2026-02-01,2026-02-01 05:00:00,true\neast,3.0,2,2026-03-15,2026-03-15 06:30:00,\nwest,,5,,,false\nsouth,1.0,1,2026-03-16,2026-03-16 07:00:00,true\n",
+   "frames": 0
+  },
+  {
+   "label": "export: card as parquet",
+   "name": "data_export",
+   "args": {
+    "id": "c_4",
+    "format": "parquet"
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"path\":\"<root>/exports/sales.parquet\",\"bytes\":350,\"rowCount\":4}"
+     }
+    ],
+    "structuredContent": {
+     "path": "<root>/exports/sales.parquet",
+     "bytes": 350,
+     "rowCount": 4
+    }
+   },
+   "file": [
+    [
+     "east",
+     "1"
+    ],
+    [
+     "north",
+     "2"
+    ],
+    [
+     "south",
+     "2"
+    ],
+    [
+     "west",
+     "1"
+    ]
+   ],
+   "frames": 0
+  },
+  {
+   "label": "export: SELECT into a folder",
+   "name": "data_export",
+   "args": {
+    "sql": "SELECT region, count(*) AS n FROM sales GROUP BY ALL ORDER BY ALL",
+    "format": "csv",
+    "path": "sub"
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"path\":\"<root>/exports/sub.csv\",\"bytes\":39,\"rowCount\":4}"
+     }
+    ],
+    "structuredContent": {
+     "path": "<root>/exports/sub.csv",
+     "bytes": 39,
+     "rowCount": 4
+    }
+   },
+   "file": "region,n\neast,1\nnorth,2\nsouth,2\nwest,1\n",
+   "frames": 0
+  },
+  {
+   "label": "export: SELECT to a named file",
+   "name": "data_export",
+   "args": {
+    "sql": "SELECT 1 AS one",
+    "format": "csv",
+    "path": "named-file"
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"path\":\"<root>/exports/named-file.csv\",\"bytes\":6,\"rowCount\":1}"
+     }
+    ],
+    "structuredContent": {
+     "path": "<root>/exports/named-file.csv",
+     "bytes": 6,
+     "rowCount": 1
+    }
+   },
+   "file": "one\n1\n",
+   "frames": 0
+  },
+  {
+   "label": "export: into the second folder",
+   "name": "data_export",
+   "args": {
+    "sql": "SELECT 2 AS two",
+    "format": "csv",
+    "path": "<work>/out.csv"
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"path\":\"<root>/work/out.csv\",\"bytes\":6,\"rowCount\":1}"
+     }
+    ],
+    "structuredContent": {
+     "path": "<root>/work/out.csv",
+     "bytes": 6,
+     "rowCount": 1
+    }
+   },
+   "file": "two\n2\n",
+   "frames": 0
+  },
+  {
+   "label": "export: outside the folders",
+   "name": "data_export",
+   "args": {
+    "table": "sales",
+    "format": "csv",
+    "path": "<root>/elsewhere.csv"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "invalid_input: <root>/elsewhere.csv is outside the folders an export may use. Hint: Export into <root>/exports or <root>/work."
+     }
+    ],
+    "structuredContent": {
+     "code": "invalid_input",
+     "message": "<root>/elsewhere.csv is outside the folders an export may use.",
+     "hint": "Export into <root>/exports or <root>/work."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "export: through ..",
+   "name": "data_export",
+   "args": {
+    "table": "sales",
+    "format": "csv",
+    "path": "../escape.csv"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "invalid_input: ../escape.csv is outside the folders an export may use. Hint: Export into <root>/exports or <root>/work."
+     }
+    ],
+    "structuredContent": {
+     "code": "invalid_input",
+     "message": "../escape.csv is outside the folders an export may use.",
+     "hint": "Export into <root>/exports or <root>/work."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "export: a write",
+   "name": "data_export",
+   "args": {
+    "sql": "DROP TABLE sales",
+    "format": "csv"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "write_refused: DROP is not allowed here. Hint: Only SELECT-like statements run here."
+     }
+    ],
+    "structuredContent": {
+     "code": "write_refused",
+     "message": "DROP is not allowed here.",
+     "sql": "DROP TABLE sales",
+     "hint": "Only SELECT-like statements run here."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "export: two sources",
+   "name": "data_export",
+   "args": {
+    "table": "sales",
+    "id": "c_1",
+    "format": "csv"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "invalid_input: Give exactly one of id, table or sql."
+     }
+    ],
+    "structuredContent": {
+     "code": "invalid_input",
+     "message": "Give exactly one of id, table or sql."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "export: no source",
+   "name": "data_export",
+   "args": {
+    "format": "csv"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "invalid_input: Give exactly one of id, table or sql."
+     }
+    ],
+    "structuredContent": {
+     "code": "invalid_input",
+     "message": "Give exactly one of id, table or sql."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "export: missing card",
+   "name": "data_export",
+   "args": {
+    "id": "c_99",
+    "format": "csv"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "card_not_found: No card c_99 on the sheet."
+     }
+    ],
+    "structuredContent": {
+     "code": "card_not_found",
+     "message": "No card c_99 on the sheet."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "export: missing table",
+   "name": "data_export",
+   "args": {
+    "table": "sails",
+    "format": "parquet"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "table_not_found: Table sails does not exist. Did you mean: sales?"
+     }
+    ],
+    "structuredContent": {
+     "code": "table_not_found",
+     "message": "Table sails does not exist.",
+     "candidates": [
+      "sales"
+     ]
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "export: png of a table card",
+   "name": "data_export",
+   "args": {
+    "id": "c_2",
+    "format": "png"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "invalid_input: c_2 is not a rendered chart card. Hint: png and svg export a chart card; export data as csv, parquet or xlsx."
+     }
+    ],
+    "structuredContent": {
+     "code": "invalid_input",
+     "message": "c_2 is not a rendered chart card.",
+     "hint": "png and svg export a chart card; export data as csv, parquet or xlsx."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "export: svg without a card",
+   "name": "data_export",
+   "args": {
+    "table": "sales",
+    "format": "svg"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "invalid_input: png and svg render a chart card: pass its id."
+     }
+    ],
+    "structuredContent": {
+     "code": "invalid_input",
+     "message": "png and svg render a chart card: pass its id."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "export: bad format",
+   "name": "data_export",
+   "args": {
+    "table": "sales",
+    "format": "pdf"
+   },
+   "result": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "invalid_input: Tool arguments do not match the advertised input schema: format: must be equal to one of the allowed values: [\"csv\",\"parquet\",\"xlsx\",\"png\",\"svg\"]."
+     }
+    ],
+    "structuredContent": {
+     "code": "invalid_input",
+     "message": "Tool arguments do not match the advertised input schema: format: must be equal to one of the allowed values: [\"csv\",\"parquet\",\"xlsx\",\"png\",\"svg\"]."
+    }
+   },
+   "file": null,
+   "frames": 0
+  }
+ ],
+ "outcomes": [
+  {
+   "label": "run: new chart",
+   "method": "POST",
+   "path": "/run",
+   "body": {
+    "sql": "SELECT * FROM sales",
+    "chart": {
+     "type": "bar",
+     "x": "region",
+     "y": "qty"
+    },
+    "title": "Qty"
+   },
+   "status": 200,
+   "answer": {
+    "card": {
+     "kind": "chart",
+     "title": "Qty",
+     "sql": "SELECT * FROM sales",
+     "chart": {
+      "type": "bar",
+      "x": "region",
+      "y": "qty"
+     },
+     "by": "person",
+     "id": "c_13",
+     "status": "ready",
+     "createdAt": "2026-12-24T03:46:06.894Z",
+     "updatedAt": "2026-12-24T03:46:06.900Z",
+     "result": "c_13",
+     "columns": [
+      {
+       "name": "x",
+       "type": "VARCHAR"
+      },
+      {
+       "name": "y",
+       "type": "HUGEINT"
+      }
+     ],
+     "rowCount": 4,
+     "truncated": false,
+     "vegaLite": {
+      "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+      "width": "container",
+      "height": 280,
+      "data": {
+       "name": "table"
+      },
+      "mark": {
+       "type": "bar"
+      },
+      "encoding": {
+       "x": {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       "y": {
+        "field": "y",
+        "type": "quantitative",
+        "title": "sum(qty)"
+       },
+       "tooltip": [
+        {
+         "field": "x",
+         "type": "nominal",
+         "title": "region"
+        },
+        {
+         "field": "y",
+         "type": "quantitative",
+         "title": "sum(qty)",
+         "format": ",.4~g"
+        }
+       ]
+      }
+     },
+     "reduction": {
+      "method": "topN",
+      "note": "top 20 of region by sum(qty), the rest grouped separately",
+      "inputRows": 6,
+      "outputRows": 4
+     },
+     "elapsedMs": 6
+    },
+    "result": {
+     "id": "c_13",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table"
+      },
+      {
+       "id": "c_4",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_5",
+       "title": "Over time",
+       "kind": "table"
+      },
+      {
+       "id": "c_6",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_7",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_8",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_9",
+       "title": "histogram of count by v",
+       "kind": "chart"
+      },
+      {
+       "id": "c_10",
+       "title": "bar of n by k",
+       "kind": "chart"
+      },
+      {
+       "id": "c_11",
+       "title": "dense",
+       "kind": "chart"
+      },
+      {
+       "id": "c_12",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_13",
+       "title": "Qty",
+       "kind": "chart"
+      }
+     ],
+     "rowCount": 4,
+     "reduction": {
+      "method": "topN",
+      "note": "top 20 of region by sum(qty), the rest grouped separately",
+      "inputRows": 6,
+      "outputRows": 4
+     },
+     "warnings": [],
+     "elapsedMs": 10
+    }
+   },
+   "file": null,
+   "frames": 2
+  },
+  {
+   "label": "page: chart card",
+   "method": "POST",
+   "path": "/page",
+   "body": {
+    "cardId": "c_13",
+    "offset": 0,
+    "limit": 10
+   },
+   "status": 200,
+   "answer": {
+    "columns": [
+     {
+      "name": "x",
+      "type": "VARCHAR"
+     },
+     {
+      "name": "y",
+      "type": "HUGEINT"
+     }
+    ],
+    "rows": [
+     [
+      "east",
+      "2"
+     ],
+     [
+      "north",
+      "4"
+     ],
+     [
+      "south",
+      "3"
+     ],
+     [
+      "west",
+      "5"
+     ]
+    ],
+    "rowCount": 4,
+    "offset": 0
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "run: chart card keeps its spec",
+   "method": "POST",
+   "path": "/run",
+   "body": {
+    "cardId": "c_13",
+    "sql": "SELECT * FROM sales WHERE qty > 1"
+   },
+   "status": 200,
+   "answer": {
+    "card": {
+     "kind": "chart",
+     "title": "Qty",
+     "sql": "SELECT * FROM sales WHERE qty > 1",
+     "chart": {
+      "type": "bar",
+      "x": "region",
+      "y": "qty"
+     },
+     "by": "person",
+     "id": "c_13",
+     "status": "ready",
+     "createdAt": "2026-12-24T03:46:06.894Z",
+     "updatedAt": "2026-12-24T03:46:06.917Z",
+     "result": "c_13_e8189ce081f248089eb89212ae4b1a0c",
+     "columns": [
+      {
+       "name": "x",
+       "type": "VARCHAR"
+      },
+      {
+       "name": "y",
+       "type": "HUGEINT"
+      }
+     ],
+     "rowCount": 4,
+     "truncated": false,
+     "vegaLite": {
+      "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+      "width": "container",
+      "height": 280,
+      "data": {
+       "name": "table"
+      },
+      "mark": {
+       "type": "bar"
+      },
+      "encoding": {
+       "x": {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       "y": {
+        "field": "y",
+        "type": "quantitative",
+        "title": "sum(qty)"
+       },
+       "tooltip": [
+        {
+         "field": "x",
+         "type": "nominal",
+         "title": "region"
+        },
+        {
+         "field": "y",
+         "type": "quantitative",
+         "title": "sum(qty)",
+         "format": ",.4~g"
+        }
+       ]
+      }
+     },
+     "reduction": {
+      "method": "none",
+      "note": "top 20 of region by sum(qty), the rest grouped separately",
+      "inputRows": 4,
+      "outputRows": 4
+     },
+     "elapsedMs": 6
+    },
+    "result": {
+     "id": "c_13",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table"
+      },
+      {
+       "id": "c_4",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_5",
+       "title": "Over time",
+       "kind": "table"
+      },
+      {
+       "id": "c_6",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_7",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_8",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_9",
+       "title": "histogram of count by v",
+       "kind": "chart"
+      },
+      {
+       "id": "c_10",
+       "title": "bar of n by k",
+       "kind": "chart"
+      },
+      {
+       "id": "c_11",
+       "title": "dense",
+       "kind": "chart"
+      },
+      {
+       "id": "c_12",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_13",
+       "title": "Qty",
+       "kind": "chart"
+      }
+     ],
+     "rowCount": 4,
+     "reduction": {
+      "method": "none",
+      "note": "top 20 of region by sum(qty), the rest grouped separately",
+      "inputRows": 4,
+      "outputRows": 4
+     },
+     "warnings": [],
+     "elapsedMs": 9
+    }
+   },
+   "file": null,
+   "frames": 2
+  },
+  {
+   "label": "run: live chart edit",
+   "method": "POST",
+   "path": "/run",
+   "body": {
+    "cardId": "c_13",
+    "sql": "SELECT * FROM sales",
+    "live": true,
+    "chart": {
+     "type": "pie",
+     "x": "region",
+     "y": "qty"
+    }
+   },
+   "status": 200,
+   "answer": {
+    "card": {
+     "kind": "chart",
+     "title": "Qty",
+     "sql": "SELECT * FROM sales",
+     "chart": {
+      "type": "pie",
+      "x": "region",
+      "y": "qty"
+     },
+     "by": "person",
+     "id": "c_13",
+     "status": "ready",
+     "createdAt": "2026-12-24T03:46:06.894Z",
+     "updatedAt": "2026-12-24T03:46:06.923Z",
+     "result": "c_13_fd80fb8fddd3412dbab9456665b1ed2a",
+     "columns": [
+      {
+       "name": "x",
+       "type": "VARCHAR"
+      },
+      {
+       "name": "y",
+       "type": "HUGEINT"
+      }
+     ],
+     "rowCount": 4,
+     "truncated": false,
+     "vegaLite": {
+      "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+      "width": "container",
+      "height": 280,
+      "data": {
+       "name": "table"
+      },
+      "mark": {
+       "type": "arc"
+      },
+      "encoding": {
+       "theta": {
+        "field": "y",
+        "type": "quantitative",
+        "title": "sum(qty)"
+       },
+       "color": {
+        "field": "x",
+        "type": "nominal",
+        "title": "region"
+       },
+       "order": {
+        "field": "y",
+        "type": "quantitative",
+        "sort": "descending"
+       },
+       "tooltip": [
+        {
+         "field": "x",
+         "type": "nominal",
+         "title": "region"
+        },
+        {
+         "field": "y",
+         "type": "quantitative",
+         "title": "sum(qty)",
+         "format": ",.4~g"
+        }
+       ]
+      }
+     },
+     "reduction": {
+      "method": "topN",
+      "note": "top 20 of region by sum(qty), the rest grouped separately",
+      "inputRows": 6,
+      "outputRows": 4
+     },
+     "elapsedMs": 2
+    },
+    "result": {
+     "id": "c_13",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table"
+      },
+      {
+       "id": "c_4",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_5",
+       "title": "Over time",
+       "kind": "table"
+      },
+      {
+       "id": "c_6",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_7",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_8",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_9",
+       "title": "histogram of count by v",
+       "kind": "chart"
+      },
+      {
+       "id": "c_10",
+       "title": "bar of n by k",
+       "kind": "chart"
+      },
+      {
+       "id": "c_11",
+       "title": "dense",
+       "kind": "chart"
+      },
+      {
+       "id": "c_12",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_13",
+       "title": "Qty",
+       "kind": "chart"
+      }
+     ],
+     "rowCount": 4,
+     "reduction": {
+      "method": "topN",
+      "note": "top 20 of region by sum(qty), the rest grouped separately",
+      "inputRows": 6,
+      "outputRows": 4
+     },
+     "warnings": [],
+     "elapsedMs": 5
+    }
+   },
+   "file": null,
+   "frames": 1
+  },
+  {
+   "label": "run: chart with a missing column",
+   "method": "POST",
+   "path": "/run",
+   "body": {
+    "sql": "SELECT * FROM sales",
+    "chart": {
+     "type": "line",
+     "x": "nope"
+    }
+   },
+   "status": 422,
+   "answer": {
+    "error": {
+     "code": "spec_invalid",
+     "message": "Column \"nope\" (x) is not in the result",
+     "hint": "Columns: amount, day, ok, qty, region, seen",
+     "candidates": [
+      "amount",
+      "day",
+      "ok",
+      "qty",
+      "region",
+      "seen"
+     ],
+     "sql": "SELECT * FROM sales"
+    }
+   },
+   "file": null,
+   "frames": 2
+  },
+  {
+   "label": "run: failed live chart edit",
+   "method": "POST",
+   "path": "/run",
+   "body": {
+    "cardId": "c_13",
+    "sql": "SELECT * FROM sales",
+    "live": true,
+    "chart": {
+     "type": "scatter",
+     "x": "amount"
+    }
+   },
+   "status": 422,
+   "answer": {
+    "error": {
+     "code": "spec_invalid",
+     "message": "scatter needs y",
+     "hint": "Name the column for the y axis",
+     "sql": "SELECT * FROM sales"
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "run: table card",
+   "method": "POST",
+   "path": "/run",
+   "body": {
+    "sql": "SELECT 5 AS five"
+   },
+   "status": 200,
+   "answer": {
+    "card": {
+     "kind": "table",
+     "title": "Query",
+     "sql": "SELECT 5 AS five",
+     "by": "person",
+     "id": "c_15",
+     "status": "ready",
+     "createdAt": "2026-12-24T03:46:06.936Z",
+     "updatedAt": "2026-12-24T03:46:06.940Z",
+     "result": "c_15",
+     "columns": [
+      {
+       "name": "five",
+       "type": "INTEGER"
+      }
+     ],
+     "rowCount": 1,
+     "truncated": false,
+     "elapsedMs": 4
+    },
+    "result": {
+     "id": "c_15",
+     "sheet": [
+      {
+       "id": "c_1",
+       "title": "Sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_2",
+       "title": "SALES",
+       "kind": "table"
+      },
+      {
+       "id": "c_3",
+       "title": "Query",
+       "kind": "table"
+      },
+      {
+       "id": "c_4",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_5",
+       "title": "Over time",
+       "kind": "table"
+      },
+      {
+       "id": "c_6",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_7",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_8",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_9",
+       "title": "histogram of count by v",
+       "kind": "chart"
+      },
+      {
+       "id": "c_10",
+       "title": "bar of n by k",
+       "kind": "chart"
+      },
+      {
+       "id": "c_11",
+       "title": "dense",
+       "kind": "chart"
+      },
+      {
+       "id": "c_12",
+       "title": "sales",
+       "kind": "chart"
+      },
+      {
+       "id": "c_13",
+       "title": "Qty",
+       "kind": "chart"
+      },
+      {
+       "id": "c_14",
+       "title": "line of count by nope",
+       "kind": "chart"
+      },
+      {
+       "id": "c_15",
+       "title": "Query",
+       "kind": "table"
+      }
+     ],
+     "rowCount": 1,
+     "warnings": [],
+     "elapsedMs": 6
+    }
+   },
+   "file": null,
+   "frames": 2
+  },
+  {
+   "label": "export: table card as csv",
+   "method": "POST",
+   "path": "/export",
+   "body": {
+    "cardId": "c_15",
+    "format": "csv"
+   },
+   "status": 200,
+   "answer": {
+    "path": "<root>/exports/query.csv",
+    "bytes": 7,
+    "rowCount": 1
+   },
+   "file": "five\n5\n",
+   "frames": 0
+  },
+  {
+   "label": "export: table as parquet",
+   "method": "POST",
+   "path": "/export",
+   "body": {
+    "table": "sales",
+    "format": "parquet"
+   },
+   "status": 200,
+   "answer": {
+    "path": "<root>/exports/sales-2.parquet",
+    "bytes": 899,
+    "rowCount": 6
+   },
+   "file": [
+    [
+     "north",
+     10.5,
+     1,
+     "2026-01-02",
+     "2026-01-02 03:00:00",
+     true
+    ],
+    [
+     "south",
+     20,
+     2,
+     "2026-01-09",
+     "2026-01-09 04:00:00",
+     false
+    ],
+    [
+     "north",
+     7.25,
+     3,
+     "2026-02-01",
+     "2026-02-01 05:00:00",
+     true
+    ],
+    [
+     "east",
+     3,
+     2,
+     "2026-03-15",
+     "2026-03-15 06:30:00",
+     null
+    ],
+    [
+     "west",
+     null,
+     5,
+     null,
+     null,
+     false
+    ],
+    [
+     "south",
+     1,
+     1,
+     "2026-03-16",
+     "2026-03-16 07:00:00",
+     true
+    ]
+   ],
+   "frames": 0
+  },
+  {
+   "label": "export: png of a table card",
+   "method": "POST",
+   "path": "/export",
+   "body": {
+    "cardId": "c_15",
+    "format": "png"
+   },
+   "status": 400,
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "c_15 is not a rendered chart card.",
+     "hint": "png and svg export a chart card; export data as csv, parquet or xlsx."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "export: nothing named",
+   "method": "POST",
+   "path": "/export",
+   "body": {
+    "format": "csv"
+   },
+   "status": 400,
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "Give exactly one of id, table or sql."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "export: missing card",
+   "method": "POST",
+   "path": "/export",
+   "body": {
+    "cardId": "c_99",
+    "format": "csv"
+   },
+   "status": 404,
+   "answer": {
+    "error": {
+     "code": "card_not_found",
+     "message": "No card c_99 on the sheet."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "image: table card",
+   "method": "GET",
+   "path": "/cards/c_15/image",
+   "status": 400,
+   "answer": {
+    "error": {
+     "code": "invalid_input",
+     "message": "c_15 is not a rendered chart card.",
+     "hint": "png and svg export a chart card; export data as csv, parquet or xlsx."
+    }
+   },
+   "file": null,
+   "frames": 0
+  },
+  {
+   "label": "sheet",
+   "method": "GET",
+   "path": "",
+   "status": 200,
+   "answer": {
+    "sheet": {
+     "version": 1,
+     "botId": "fixture-bot",
+     "cards": [
+      {
+       "kind": "chart",
+       "title": "Sales",
+       "sql": "SELECT * FROM sales",
+       "chart": {
+        "type": "bar",
+        "x": "region",
+        "y": "amount"
+       },
+       "by": "bot",
+       "id": "c_1",
+       "status": "ready",
+       "createdAt": "2026-12-24T03:46:06.732Z",
+       "updatedAt": "2026-12-24T03:46:06.833Z",
+       "result": "c_1_736f6f9941824f01932a3a06f20ef51f",
+       "columns": [
+        {
+         "name": "x",
+         "type": "VARCHAR"
+        },
+        {
+         "name": "y",
+         "type": "DOUBLE"
+        }
+       ],
+       "rowCount": 4,
+       "truncated": false,
+       "vegaLite": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+        "width": "container",
+        "height": 280,
+        "data": {
+         "name": "table"
+        },
+        "mark": {
+         "type": "bar"
+        },
+        "encoding": {
+         "x": {
+          "field": "x",
+          "type": "nominal",
+          "title": "region"
+         },
+         "y": {
+          "field": "y",
+          "type": "quantitative",
+          "title": "sum(amount)"
+         },
+         "tooltip": [
+          {
+           "field": "x",
+           "type": "nominal",
+           "title": "region"
+          },
+          {
+           "field": "y",
+           "type": "quantitative",
+           "title": "sum(amount)",
+           "format": ",.4~g"
+          }
+         ]
+        }
+       },
+       "reduction": {
+        "method": "topN",
+        "note": "top 20 of region by sum(amount), the rest grouped separately",
+        "inputRows": 6,
+        "outputRows": 4
+       },
+       "elapsedMs": 2
+      },
+      {
+       "kind": "table",
+       "title": "SALES",
+       "sql": "SELECT * FROM main.sales",
+       "by": "bot",
+       "id": "c_2",
+       "status": "ready",
+       "createdAt": "2026-12-24T03:46:06.746Z",
+       "updatedAt": "2026-12-24T03:46:06.749Z",
+       "result": "c_2",
+       "columns": [
+        {
+         "name": "region",
+         "type": "VARCHAR"
+        },
+        {
+         "name": "amount",
+         "type": "DOUBLE"
+        },
+        {
+         "name": "qty",
+         "type": "INTEGER"
+        },
+        {
+         "name": "day",
+         "type": "DATE"
+        },
+        {
+         "name": "seen",
+         "type": "TIMESTAMP"
+        },
+        {
+         "name": "ok",
+         "type": "BOOLEAN"
+        }
+       ],
+       "rowCount": 6,
+       "truncated": false,
+       "elapsedMs": 6
+      },
+      {
+       "kind": "table",
+       "title": "Query",
+       "sql": "SELECT * FROM range(10)",
+       "by": "bot",
+       "id": "c_3",
+       "status": "ready",
+       "createdAt": "2026-12-24T03:46:06.752Z",
+       "updatedAt": "2026-12-24T03:46:06.757Z",
+       "result": "c_3",
+       "columns": [
+        {
+         "name": "range",
+         "type": "BIGINT"
+        }
+       ],
+       "rowCount": 3,
+       "truncated": true,
+       "elapsedMs": 5
+      },
+      {
+       "kind": "chart",
+       "title": "sales",
+       "sql": "SELECT * FROM main.sales",
+       "chart": {
+        "type": "bar",
+        "x": "region",
+        "agg": "count"
+       },
+       "by": "bot",
+       "id": "c_4",
+       "status": "ready",
+       "createdAt": "2026-12-24T03:46:06.761Z",
+       "updatedAt": "2026-12-24T03:46:06.824Z",
+       "result": "c_4_a4c102438ed24805a08ec52358df97fa",
+       "columns": [
+        {
+         "name": "x",
+         "type": "VARCHAR"
+        },
+        {
+         "name": "y",
+         "type": "BIGINT"
+        }
+       ],
+       "rowCount": 4,
+       "truncated": false,
+       "vegaLite": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+        "width": "container",
+        "height": 280,
+        "data": {
+         "name": "table"
+        },
+        "mark": {
+         "type": "bar"
+        },
+        "encoding": {
+         "x": {
+          "field": "x",
+          "type": "nominal",
+          "title": "region"
+         },
+         "y": {
+          "field": "y",
+          "type": "quantitative",
+          "title": "count"
+         },
+         "tooltip": [
+          {
+           "field": "x",
+           "type": "nominal",
+           "title": "region"
+          },
+          {
+           "field": "y",
+           "type": "quantitative",
+           "title": "count",
+           "format": ",.4~g"
+          }
+         ]
+        }
+       },
+       "reduction": {
+        "method": "topN",
+        "note": "top 20 of region by count, the rest grouped separately",
+        "inputRows": 6,
+        "outputRows": 4
+       },
+       "elapsedMs": 2
+      },
+      {
+       "kind": "table",
+       "title": "Over time",
+       "sql": "SELECT * FROM sales WHERE qty < 3",
+       "by": "bot",
+       "id": "c_5",
+       "status": "ready",
+       "createdAt": "2026-12-24T03:46:06.769Z",
+       "updatedAt": "2026-12-24T03:46:06.828Z",
+       "result": "c_5_1cd478436cdd4271ad331313ece4db6e",
+       "columns": [
+        {
+         "name": "region",
+         "type": "VARCHAR"
+        },
+        {
+         "name": "amount",
+         "type": "DOUBLE"
+        },
+        {
+         "name": "qty",
+         "type": "INTEGER"
+        },
+        {
+         "name": "day",
+         "type": "DATE"
+        },
+        {
+         "name": "seen",
+         "type": "TIMESTAMP"
+        },
+        {
+         "name": "ok",
+         "type": "BOOLEAN"
+        }
+       ],
+       "rowCount": 4,
+       "truncated": false,
+       "elapsedMs": 1
+      },
+      {
+       "kind": "chart",
+       "title": "sales",
+       "sql": "SELECT * FROM main.sales",
+       "chart": {
+        "type": "pie",
+        "x": "region"
+       },
+       "by": "bot",
+       "id": "c_6",
+       "status": "ready",
+       "createdAt": "2026-12-24T03:46:06.777Z",
+       "updatedAt": "2026-12-24T03:46:06.782Z",
+       "result": "c_6",
+       "columns": [
+        {
+         "name": "x",
+         "type": "VARCHAR"
+        },
+        {
+         "name": "y",
+         "type": "BIGINT"
+        }
+       ],
+       "rowCount": 4,
+       "truncated": false,
+       "vegaLite": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+        "width": "container",
+        "height": 280,
+        "data": {
+         "name": "table"
+        },
+        "mark": {
+         "type": "arc"
+        },
+        "encoding": {
+         "theta": {
+          "field": "y",
+          "type": "quantitative",
+          "title": "count"
+         },
+         "color": {
+          "field": "x",
+          "type": "nominal",
+          "title": "region"
+         },
+         "order": {
+          "field": "y",
+          "type": "quantitative",
+          "sort": "descending"
+         },
+         "tooltip": [
+          {
+           "field": "x",
+           "type": "nominal",
+           "title": "region"
+          },
+          {
+           "field": "y",
+           "type": "quantitative",
+           "title": "count",
+           "format": ",.4~g"
+          }
+         ]
+        }
+       },
+       "reduction": {
+        "method": "topN",
+        "note": "top 20 of region by count, the rest grouped separately",
+        "inputRows": 6,
+        "outputRows": 4
+       },
+       "elapsedMs": 6
+      },
+      {
+       "kind": "chart",
+       "title": "sales",
+       "sql": "SELECT * FROM main.sales",
+       "chart": {
+        "type": "scatter",
+        "x": "amount",
+        "y": "qty",
+        "color": "region"
+       },
+       "by": "bot",
+       "id": "c_7",
+       "status": "ready",
+       "createdAt": "2026-12-24T03:46:06.786Z",
+       "updatedAt": "2026-12-24T03:46:06.790Z",
+       "result": "c_7",
+       "columns": [
+        {
+         "name": "x",
+         "type": "DOUBLE"
+        },
+        {
+         "name": "y",
+         "type": "INTEGER"
+        },
+        {
+         "name": "color",
+         "type": "VARCHAR"
+        }
+       ],
+       "rowCount": 5,
+       "truncated": false,
+       "vegaLite": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+        "width": "container",
+        "height": 280,
+        "data": {
+         "name": "table"
+        },
+        "mark": {
+         "type": "point"
+        },
+        "encoding": {
+         "x": {
+          "field": "x",
+          "type": "quantitative",
+          "title": "amount"
+         },
+         "y": {
+          "field": "y",
+          "type": "quantitative",
+          "title": "qty"
+         },
+         "color": {
+          "field": "color",
+          "type": "nominal",
+          "title": "region"
+         },
+         "tooltip": [
+          {
+           "field": "x",
+           "type": "quantitative",
+           "title": "amount"
+          },
+          {
+           "field": "y",
+           "type": "quantitative",
+           "title": "qty"
+          },
+          {
+           "field": "color",
+           "type": "nominal",
+           "title": "region"
+          }
+         ]
+        }
+       },
+       "reduction": {
+        "method": "sample",
+        "note": "reservoir sample of up to 10,000 rows (seed 42)",
+        "inputRows": 6,
+        "outputRows": 5
+       },
+       "elapsedMs": 5
+      },
+      {
+       "kind": "chart",
+       "title": "sales",
+       "sql": "SELECT * FROM main.sales",
+       "chart": {
+        "type": "heatmap",
+        "x": "region",
+        "color": "qty"
+       },
+       "by": "bot",
+       "id": "c_8",
+       "status": "ready",
+       "createdAt": "2026-12-24T03:46:06.794Z",
+       "updatedAt": "2026-12-24T03:46:06.799Z",
+       "result": "c_8",
+       "columns": [
+        {
+         "name": "x",
+         "type": "VARCHAR"
+        },
+        {
+         "name": "y",
+         "type": "DOUBLE"
+        },
+        {
+         "name": "y2",
+         "type": "DOUBLE"
+        },
+        {
+         "name": "color",
+         "type": "BIGINT"
+        }
+       ],
+       "rowCount": 6,
+       "truncated": false,
+       "vegaLite": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+        "width": "container",
+        "height": 280,
+        "data": {
+         "name": "table"
+        },
+        "mark": {
+         "type": "rect"
+        },
+        "encoding": {
+         "x": {
+          "field": "x",
+          "type": "nominal",
+          "title": "region"
+         },
+         "y": {
+          "field": "y",
+          "type": "quantitative",
+          "title": "qty",
+          "bin": "binned",
+          "axis": {
+           "format": "d"
+          }
+         },
+         "color": {
+          "field": "color",
+          "type": "quantitative",
+          "title": "count"
+         },
+         "y2": {
+          "field": "y2"
+         },
+         "tooltip": [
+          {
+           "field": "x",
+           "type": "nominal",
+           "title": "region"
+          },
+          {
+           "field": "y",
+           "type": "quantitative",
+           "title": "qty from",
+           "format": ".4~g"
+          },
+          {
+           "field": "y2",
+           "type": "quantitative",
+           "title": "to",
+           "format": ".4~g"
+          },
+          {
+           "field": "color",
+           "type": "quantitative",
+           "title": "count",
+           "format": ",.4~g"
+          }
+         ]
+        }
+       },
+       "reduction": {
+        "method": "none",
+        "note": "count by region and qty",
+        "inputRows": 6,
+        "outputRows": 6
+       },
+       "elapsedMs": 6
+      },
+      {
+       "kind": "chart",
+       "title": "histogram of count by v",
+       "sql": "SELECT range::DOUBLE AS v FROM range(100)",
+       "chart": {
+        "type": "histogram",
+        "x": "v",
+        "bins": 10
+       },
+       "by": "bot",
+       "id": "c_9",
+       "status": "ready",
+       "createdAt": "2026-12-24T03:46:06.801Z",
+       "updatedAt": "2026-12-24T03:46:06.805Z",
+       "result": "c_9",
+       "columns": [
+        {
+         "name": "x",
+         "type": "DOUBLE"
+        },
+        {
+         "name": "x2",
+         "type": "DOUBLE"
+        },
+        {
+         "name": "y",
+         "type": "BIGINT"
+        }
+       ],
+       "rowCount": 10,
+       "truncated": false,
+       "vegaLite": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+        "width": "container",
+        "height": 280,
+        "data": {
+         "name": "table"
+        },
+        "mark": {
+         "type": "bar",
+         "orient": "vertical"
+        },
+        "encoding": {
+         "x": {
+          "field": "x",
+          "type": "quantitative",
+          "title": "v",
+          "bin": "binned"
+         },
+         "y": {
+          "field": "y",
+          "type": "quantitative",
+          "title": "count"
+         },
+         "x2": {
+          "field": "x2"
+         },
+         "tooltip": [
+          {
+           "field": "x",
+           "type": "quantitative",
+           "title": "v from",
+           "format": ".4~g"
+          },
+          {
+           "field": "x2",
+           "type": "quantitative",
+           "title": "to",
+           "format": ".4~g"
+          },
+          {
+           "field": "y",
+           "type": "quantitative",
+           "title": "count",
+           "format": ",.4~g"
+          }
+         ]
+        }
+       },
+       "reduction": {
+        "method": "bins",
+        "note": "10 equal-width bins of v",
+        "inputRows": 100,
+        "outputRows": 10
+       },
+       "elapsedMs": 4
+      },
+      {
+       "kind": "chart",
+       "title": "bar of n by k",
+       "sql": "SELECT 'a' AS k, 1 AS n",
+       "chart": {
+        "type": "bar",
+        "x": "k",
+        "y": "n"
+       },
+       "by": "bot",
+       "id": "c_10",
+       "status": "ready",
+       "createdAt": "2026-12-24T03:46:06.810Z",
+       "updatedAt": "2026-12-24T03:46:06.815Z",
+       "result": "c_10",
+       "columns": [
+        {
+         "name": "x",
+         "type": "VARCHAR"
+        },
+        {
+         "name": "y",
+         "type": "HUGEINT"
+        }
+       ],
+       "rowCount": 1,
+       "truncated": false,
+       "vegaLite": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+        "width": "container",
+        "height": 280,
+        "data": {
+         "name": "table"
+        },
+        "mark": {
+         "type": "bar"
+        },
+        "encoding": {
+         "x": {
+          "field": "x",
+          "type": "nominal",
+          "title": "k"
+         },
+         "y": {
+          "field": "y",
+          "type": "quantitative",
+          "title": "sum(n)"
+         },
+         "tooltip": [
+          {
+           "field": "x",
+           "type": "nominal",
+           "title": "k"
+          },
+          {
+           "field": "y",
+           "type": "quantitative",
+           "title": "sum(n)",
+           "format": ",.4~g"
+          }
+         ]
+        }
+       },
+       "reduction": {
+        "method": "none",
+        "note": "top 20 of k by sum(n), the rest grouped separately",
+        "inputRows": 1,
+        "outputRows": 1
+       },
+       "elapsedMs": 6
+      },
+      {
+       "kind": "chart",
+       "title": "dense",
+       "sql": "SELECT * FROM main.dense",
+       "chart": {
+        "type": "heatmap",
+        "x": "a",
+        "color": "b",
+        "bins": 500
+       },
+       "by": "bot",
+       "id": "c_11",
+       "status": "failed",
+       "createdAt": "2026-12-24T03:46:06.837Z",
+       "updatedAt": "2026-12-24T03:46:06.861Z",
+       "error": {
+        "code": "output_too_large",
+        "message": "The chart would draw 10,001 marks; the limit is 10,000.",
+        "sql": "WITH src AS (SELECT * FROM main.dense),\nbins_x AS (\n  SELECT min(CAST(src.\"a\" AS DOUBLE)) AS lo,\n         greatest(1, ceil((max(CAST(src.\"a\" AS DOUBLE)) - min(CAST(src.\"a\" AS DOUBLE)) + 1) / 500)) AS width\n  FROM src\n  WHERE isfinite(CAST(src.\"a\" AS DOUBLE))\n),\nbins_y AS (\n  SELECT min(CAST(src.\"b\" AS DOUBLE)) AS lo,\n         greatest(1, ceil((max(CAST(src.\"b\" AS DOUBLE)) - min(CAST(src.\"b\" AS DOUBLE)) + 1) / 500)) AS width\n  FROM src\n  WHERE isfinite(CAST(src.\"b\" AS DOUBLE))\n)\nSELECT bins_x.lo + CASE WHEN isfinite(CAST(src.\"a\" AS DOUBLE)) THEN least(floor((CAST(src.\"a\" AS DOUBLE) - bins_x.lo) / bins_x.width), 499) ELSE NULL END * bins_x.width AS x,\n       bins_x.lo + (CASE WHEN isfinite(CAST(src.\"a\" AS DOUBLE)) THEN least(floor((CAST(src.\"a\" AS DOUBLE) - bins_x.lo) / bins_x.width), 499) ELSE NULL END + 1) * bins_x.width AS x2,\n       bins_y.lo + CASE WHEN isfinite(CAST(src.\"b\" AS DOUBLE)) THEN least(floor((CAST(src.\"b\" AS DOUBLE) - bins_y.lo) / bins_y.width), 499) ELSE NULL END * bins_y.width AS y,\n       bins_y.lo + (CASE WHEN isfinite(CAST(src.\"b\" AS DOUBLE)) THEN least(floor((CAST(src.\"b\" AS DOUBLE) - bins_y.lo) / bins_y.width), 499) ELSE NULL END + 1) * bins_y.width AS y2,\n       count(*) AS color\nFROM src, bins_x, bins_y\nGROUP BY ALL\nORDER BY x, y\nLIMIT 10001",
+        "hint": "Aggregate or filter in SQL (GROUP BY, date_trunc, LIMIT) so the chart draws fewer marks."
+       },
+       "elapsedMs": 25
+      },
+      {
+       "kind": "chart",
+       "title": "sales",
+       "sql": "SELECT * FROM main.sales",
+       "chart": {
+        "type": "bar",
+        "x": "regon"
+       },
+       "by": "bot",
+       "id": "c_12",
+       "status": "failed",
+       "createdAt": "2026-12-24T03:46:06.865Z",
+       "updatedAt": "2026-12-24T03:46:06.869Z",
+       "error": {
+        "code": "spec_invalid",
+        "message": "Column \"regon\" (x) is not in the result",
+        "hint": "Columns: region, amount, day, ok, qty, seen",
+        "candidates": [
+         "region",
+         "amount",
+         "day",
+         "ok",
+         "qty",
+         "seen"
+        ],
+        "sql": "SELECT * FROM main.sales"
+       },
+       "elapsedMs": 5
+      },
+      {
+       "kind": "chart",
+       "title": "Qty",
+       "sql": "SELECT * FROM sales",
+       "chart": {
+        "type": "pie",
+        "x": "region",
+        "y": "qty"
+       },
+       "by": "person",
+       "id": "c_13",
+       "status": "ready",
+       "createdAt": "2026-12-24T03:46:06.894Z",
+       "updatedAt": "2026-12-24T03:46:06.923Z",
+       "result": "c_13_fd80fb8fddd3412dbab9456665b1ed2a",
+       "columns": [
+        {
+         "name": "x",
+         "type": "VARCHAR"
+        },
+        {
+         "name": "y",
+         "type": "HUGEINT"
+        }
+       ],
+       "rowCount": 4,
+       "truncated": false,
+       "vegaLite": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+        "width": "container",
+        "height": 280,
+        "data": {
+         "name": "table"
+        },
+        "mark": {
+         "type": "arc"
+        },
+        "encoding": {
+         "theta": {
+          "field": "y",
+          "type": "quantitative",
+          "title": "sum(qty)"
+         },
+         "color": {
+          "field": "x",
+          "type": "nominal",
+          "title": "region"
+         },
+         "order": {
+          "field": "y",
+          "type": "quantitative",
+          "sort": "descending"
+         },
+         "tooltip": [
+          {
+           "field": "x",
+           "type": "nominal",
+           "title": "region"
+          },
+          {
+           "field": "y",
+           "type": "quantitative",
+           "title": "sum(qty)",
+           "format": ",.4~g"
+          }
+         ]
+        }
+       },
+       "reduction": {
+        "method": "topN",
+        "note": "top 20 of region by sum(qty), the rest grouped separately",
+        "inputRows": 6,
+        "outputRows": 4
+       },
+       "elapsedMs": 2
+      },
+      {
+       "kind": "chart",
+       "title": "line of count by nope",
+       "sql": "SELECT * FROM sales",
+       "chart": {
+        "type": "line",
+        "x": "nope"
+       },
+       "by": "person",
+       "id": "c_14",
+       "status": "failed",
+       "createdAt": "2026-12-24T03:46:06.927Z",
+       "updatedAt": "2026-12-24T03:46:06.930Z",
+       "error": {
+        "code": "spec_invalid",
+        "message": "Column \"nope\" (x) is not in the result",
+        "hint": "Columns: amount, day, ok, qty, region, seen",
+        "candidates": [
+         "amount",
+         "day",
+         "ok",
+         "qty",
+         "region",
+         "seen"
+        ],
+        "sql": "SELECT * FROM sales"
+       },
+       "elapsedMs": 3
+      },
+      {
+       "kind": "table",
+       "title": "Query",
+       "sql": "SELECT 5 AS five",
+       "by": "person",
+       "id": "c_15",
+       "status": "ready",
+       "createdAt": "2026-12-24T03:46:06.936Z",
+       "updatedAt": "2026-12-24T03:46:06.940Z",
+       "result": "c_15",
+       "columns": [
+        {
+         "name": "five",
+         "type": "INTEGER"
+        }
+       ],
+       "rowCount": 1,
+       "truncated": false,
+       "elapsedMs": 4
+      }
+     ],
+     "sources": [],
+     "updatedAt": "2026-12-24T03:46:06.940Z"
+    },
+    "tables": [
+     {
+      "name": "dense",
+      "sqlName": "dense",
+      "rowCount": 300000,
+      "columns": [
+       {
+        "name": "a",
+        "type": "BIGINT"
+       },
+       {
+        "name": "b",
+        "type": "BIGINT"
+       }
+      ]
+     },
+     {
+      "name": "sales",
+      "sqlName": "sales",
+      "rowCount": 6,
+      "columns": [
+       {
+        "name": "region",
+        "type": "VARCHAR"
+       },
+       {
+        "name": "amount",
+        "type": "DOUBLE"
+       },
+       {
+        "name": "qty",
+        "type": "INTEGER"
+       },
+       {
+        "name": "day",
+        "type": "DATE"
+       },
+       {
+        "name": "seen",
+        "type": "TIMESTAMP"
+       },
+       {
+        "name": "ok",
+        "type": "BOOLEAN"
+       }
+      ]
+     }
+    ]
+   },
+   "file": null,
+   "frames": 0
+  }
+ ],
+ "resultTables": [
+  "c_10",
+  "c_13_fd80fb8fddd3412dbab9456665b1ed2a",
+  "c_15",
+  "c_1_736f6f9941824f01932a3a06f20ef51f",
+  "c_2",
+  "c_3",
+  "c_4_a4c102438ed24805a08ec52358df97fa",
+  "c_5_1cd478436cdd4271ad331313ece4db6e",
+  "c_6",
+  "c_7",
+  "c_8",
+  "c_9"
+ ],
+ "exported": {
+  "exports": [
+   "named-file.csv",
+   "query.csv",
+   "sales-2.csv",
+   "sales-2.parquet",
+   "sales.csv",
+   "sales.parquet",
+   "sub.csv"
+  ],
+  "work": [
+   "out.csv"
+  ]
+ },
+ "leftAfterDelete": []
+}

@@ -1,5 +1,5 @@
-//! The Data tab's HTTP routes, from pinned Node's `server/data/routes.ts`. Charts, card images and exports answer
-//! `engine_unavailable` and change nothing.
+//! The Data tab's HTTP routes, from pinned Node's `server/data/routes.ts`. Card pictures, raw Vega-Lite charts and xlsx
+//! exports answer `engine_unavailable` and change nothing.
 //!
 //! Security: these routes check no session. They must be mounted behind the workspace's own gate, and only an admin may
 //! reach more than `GET /data`, `POST /data/page` and a card's image (`server/request-auth.ts`).
@@ -16,8 +16,11 @@ use axum::routing::any;
 use regex::Regex;
 use serde_json::{Map, Value, json};
 
-use super::cards::{TableCard, cancel_card, no_card, remove_card, show_table, unsaved};
+use super::cards::{
+    CardInput, cancel_card, no_card, raw_spec_refused, remove_card, show_card, unsaved,
+};
 use super::explore::Page;
+use super::export::{ExportInput, export_data};
 use super::load::LoadScope;
 use super::requests::{self, Shape, is_card_id};
 use super::service::{Bot, Call, DataService, Lane, supervised};
@@ -209,8 +212,20 @@ async fn handle(
                 .await;
         }
         ("POST", "export") => {
-            read(body, &requests::EXPORT).await?;
-            return Err(not_ported("Exporting data has"));
+            let input = read(body, &requests::EXPORT).await?;
+            let input = ExportInput {
+                id: string(&input, "cardId"),
+                table: string(&input, "table"),
+                sql: None,
+                format: string(&input, "format").unwrap_or_default(),
+                path: None,
+            };
+            let export_roots = data.export_roots(bot_id);
+            return work
+                .run(move |bot, roots, call| {
+                    export_data(bot, roots, &export_roots, call, Lane::Panel, &input)
+                })
+                .await;
         }
         _ => {}
     }
@@ -249,7 +264,11 @@ async fn handle(
                     })
                     .await;
             }
-            ("GET", "image") if known["kind"] == "chart" => {
+            ("GET", "image")
+                if known["kind"] == "chart"
+                    && known.get("vegaLite").is_some()
+                    && known.get("result").is_some() =>
+            {
                 return Err(not_ported("Chart pictures have"));
             }
             ("GET", "image") => {
@@ -363,21 +382,40 @@ fn run(
     input: &Map<String, Value>,
 ) -> Result<Value, DataError> {
     let id = string(input, "cardId");
-    let card = id
+    let existing = id
         .as_ref()
         .and_then(|id| bot.with_sheet(|sheet| sheet.card(id).cloned()))
         .unwrap_or_default();
-    if ["chart", "vegaLite"]
-        .iter()
-        .any(|spec| input.contains_key(*spec) || card.get(*spec).is_some())
-    {
-        return Err(not_ported("Chart cards have"));
+    let stored = |key: &str| existing.get(key).filter(|value| !value.is_null()).cloned();
+    let chart = input.get("chart").cloned().or_else(|| {
+        (!input.contains_key("vegaLite"))
+            .then(|| stored("chart"))
+            .flatten()
+    });
+    let vega_lite = input
+        .get("vegaLite")
+        .cloned()
+        .or_else(|| chart.is_none().then(|| stored("vegaLite")).flatten());
+    if chart.is_none() && vega_lite.is_some() {
+        return Err(raw_spec_refused());
     }
-    let input = TableCard {
+    let kind = if chart.is_some() || vega_lite.is_some() {
+        "chart"
+    } else {
+        "table"
+    };
+    let input = CardInput {
         id,
         title: string(input, "title"),
-        sql: string(input, "sql").unwrap_or_default(),
+        sql: string(input, "sql"),
+        table: None,
+        kind: Some(kind.to_owned()),
+        chart,
+        vega_lite,
+        limit: None,
         live: input.get("live") == Some(&Value::Bool(true)),
+        by: "person",
+        lane: Lane::Panel,
     };
-    show_table(bot, roots, call, &input)
+    show_card(bot, roots, call, input)
 }
