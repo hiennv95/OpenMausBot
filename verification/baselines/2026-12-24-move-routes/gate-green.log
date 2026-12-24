@@ -1,0 +1,26 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 77
+Progress: resolved 613, reused 613, downloaded 0, added 222
+Progress: resolved 613, reused 613, downloaded 0, added 402
+Progress: resolved 613, reused 613, downloaded 0, added 543
+Progress: resolved 613, reused 613, downloaded 0, added 608
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 7.8s using pnpm v10.33.0
+✔ cloud-send gate, format 2, one owner (12764.929083ms)
+✔ cloud-send gate, format 2, two admins (13231.587459ms)
+✔ cloud-send gate, format 2, a member (12372.638ms)
+✔ cloud-send gate, format 3, one owner (12800.356625ms)
+✔ cloud-send gate, format 3, two admins (12504.44025ms)
+✔ cloud-send gate, format 3, a member (11263.804833ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 76365.255542

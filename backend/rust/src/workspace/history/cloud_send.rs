@@ -1182,7 +1182,7 @@ async fn memory_post(reads: &Reads, caller: &Caller, body: Body) -> Response {
         let about = merge.about;
         tokio::task::spawn_blocking(move || about && memory::learned_kept(&root))
             .await
-            .map(|kept| Some(false).filter(|_| !kept))
+            .map(|kept| (!kept).then_some(false))
             .map_err(io::Error::other)
     }
     .await;

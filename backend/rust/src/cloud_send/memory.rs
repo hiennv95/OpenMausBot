@@ -34,7 +34,7 @@ fn longest(value: Option<&Value>, most: usize) -> Option<&str> {
     value?.as_str().filter(|text| text.chars().count() <= most)
 }
 
-fn list<'a>(value: &'a Value, most: usize) -> Option<&'a Vec<Value>> {
+fn list(value: &Value, most: usize) -> Option<&Vec<Value>> {
     value.as_array().filter(|list| list.len() <= most)
 }
 

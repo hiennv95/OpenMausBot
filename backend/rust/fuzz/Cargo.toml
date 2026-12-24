@@ -149,3 +149,10 @@ path = "fuzz_targets/restore_input.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "move_bodies"
+path = "fuzz_targets/move_bodies.rs"
+test = false
+doc = false
+bench = false
