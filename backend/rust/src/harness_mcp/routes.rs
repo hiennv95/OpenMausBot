@@ -31,12 +31,18 @@ pub struct Harness {
     tool_results: ToolResults,
     history: Option<Arc<dyn HistorySource>>,
     handoffs: Option<Arc<dyn HandoffSource>>,
+    attach: Option<Arc<dyn super::AttachSource>>,
     memory: Option<Arc<dyn MemorySource>>,
     skills: Option<Arc<dyn SkillToolSource>>,
     burgers: Option<Arc<dyn BurgerSource>>,
     #[cfg(feature = "data")]
     data: Option<Arc<crate::data::tools::DataService>>,
+    #[cfg(feature = "data")]
+    data_shown: Option<DataShown>,
 }
+
+#[cfg(feature = "data")]
+type DataShown = Arc<dyn Fn(&Capability, &serde_json::Value) + Send + Sync>;
 
 /// What `memory_log` needs to know of a bot and its conversation.
 pub trait MemorySource: Send + Sync {
@@ -52,6 +58,10 @@ pub trait MemorySource: Send + Sync {
     fn thread_scoped(&self, bot_id: &str, thread_id: &str) -> bool;
     /// The person's own words began this work, so a forget reaches their About me, which this backend does not hold.
     fn owners_own_ask(&self, bot_id: &str, thread_id: &str) -> bool;
+    /// What this conversation's memory rules depend on that the backend cannot decide yet; the call is then refused whole.
+    fn unported(&self, _bot_id: &str, _thread_id: &str) -> Option<&'static str> {
+        None
+    }
 }
 
 /// What `skills_list` and `skill_manage` need beyond the bot's skills.
@@ -69,6 +79,10 @@ pub trait SkillToolSource: Send + Sync {
     fn has_mcp_servers(&self, bot_id: &str) -> bool;
     /// The conversation's cards, the owner's rule and its language; without them `skill_manage` answers not ported.
     fn cards(&self) -> Option<&dyn crate::skills::manage::SkillCards> {
+        None
+    }
+    /// What this server cannot answer as pinned Node does for the turn; the call is refused whole with 501.
+    fn unported(&self, _capability: &Capability) -> Option<&'static str> {
         None
     }
 }
@@ -97,11 +111,14 @@ impl Harness {
             tool_results: ToolResults::default(),
             history: None,
             handoffs: None,
+            attach: None,
             memory: None,
             skills: None,
             burgers: None,
             #[cfg(feature = "data")]
             data: None,
+            #[cfg(feature = "data")]
+            data_shown: None,
         }
     }
 
@@ -141,10 +158,26 @@ impl Harness {
         self
     }
 
+    /// Where a bot's `attach_file` is stored and shown; without it `attach-file` answers not ported.
+    pub fn with_attach(mut self, attach: impl super::AttachSource + 'static) -> Self {
+        self.attach = Some(Arc::new(attach));
+        self
+    }
+
     /// The bots' Data databases: without it every Data tool call is refused as unavailable.
     #[cfg(feature = "data")]
     pub fn with_data(mut self, data: Arc<crate::data::tools::DataService>) -> Self {
         self.data = Some(data);
+        self
+    }
+
+    /// Gets the card a turn's `data_show` made, to post into the conversation.
+    #[cfg(feature = "data")]
+    pub fn with_data_shown(
+        mut self,
+        shown: impl Fn(&Capability, &serde_json::Value) + Send + Sync + 'static,
+    ) -> Self {
+        self.data_shown = Some(Arc::new(shown));
         self
     }
 }
@@ -289,7 +322,12 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
             save_tool_result(&harness, &capability, body).await
         }
         (&Method::POST, "/api/internal/coordinate-bots") => {
-            coordinate_bots(&harness, &capability, body).await
+            let (harness, capability) = (harness.clone(), capability.clone());
+            to_the_end(async move { coordinate_bots(&harness, &capability, body).await }).await
+        }
+        (&Method::POST, "/api/internal/attach-file") => {
+            let (harness, capability) = (harness.clone(), capability.clone());
+            to_the_end(async move { attach_file(&harness, &capability, body).await }).await
         }
         (&Method::GET, "/api/internal/assignment-status") => {
             assignment_status(&harness, &capability, &query).await
@@ -338,6 +376,12 @@ fn room_skills_refusal(handoff: bool) -> String {
 fn skill_gate(source: &dyn SkillToolSource, capability: &Capability) -> Option<Response> {
     if !source.authoring_enabled() {
         return Some(error(StatusCode::FORBIDDEN, SKILL_AUTHORING_OFF));
+    }
+    if let Some(what) = source.unported(capability) {
+        return Some(error(
+            StatusCode::NOT_IMPLEMENTED,
+            &format!("{what} is not ported to the Rust backend, so this call was not answered"),
+        ));
     }
     if !source.turn_writes_skills(capability) {
         let refusal = source.room_turn(capability).map_or_else(
@@ -635,6 +679,12 @@ async fn memory_request(
             )
         }));
     }
+    if let Some(what) = memory.unported(bot, thread) {
+        return Err(Box::new(error(
+            StatusCode::NOT_IMPLEMENTED,
+            &format!("not ported to the Rust backend: {what}"),
+        )));
+    }
     if !memory.room_can_feed(bot, thread) {
         return Err(Box::new(error(
             StatusCode::FORBIDDEN,
@@ -867,7 +917,31 @@ async fn coordinate_bots(harness: &Harness, capability: &Capability, body: Body)
         Err(words) => return error(StatusCode::BAD_REQUEST, &words),
     };
     let calling = Calling::of(capability);
+    let mut call = call;
+    let staged = if call.files.is_empty() {
+        None
+    } else {
+        match handoffs.stage_files(&calling, &call).await {
+            Ok(staged) => {
+                call.passed = staged.files.clone();
+                Some(staged)
+            }
+            Err((status, answer)) => {
+                return (
+                    StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+                    [(header::CONTENT_TYPE, "application/json")],
+                    answer.to_string(),
+                )
+                    .into_response();
+            }
+        }
+    };
     let Some(roster) = harness.roster.as_ref().and_then(|source| source.roster()) else {
+        if let Some(staged) = staged {
+            handoffs
+                .settle_files(&calling, staged, (503, serde_json::json!({})))
+                .await;
+        }
         return error(
             StatusCode::SERVICE_UNAVAILABLE,
             "The team could not be read, so nothing was sent",
@@ -875,8 +949,16 @@ async fn coordinate_bots(harness: &Harness, capability: &Capability, body: Body)
     };
     let (status, answer) = match super::handoff::admit(handoffs.as_ref(), &roster, &calling, &call)
     {
-        Ok(targets) => handoffs.coordinate(calling, call, targets).await,
+        Ok(targets) => handoffs.coordinate(calling.clone(), call, targets).await,
         Err(refused) => refused,
+    };
+    let (status, answer) = match staged {
+        Some(staged) => {
+            handoffs
+                .settle_files(&calling, staged, (status, answer))
+                .await
+        }
+        None => (status, answer),
     };
     (
         StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
@@ -956,8 +1038,15 @@ async fn data_mcp(harness: &Harness, capability: &Capability, body: Body) -> Res
         let turn = capability.clone();
         let is_active: Arc<dyn Fn() -> bool + Send + Sync> =
             Arc::new(move || capabilities.is_active(&turn));
-        return match data.call(&capability.bot_id, &request, is_active).await {
-            Ok(result) => {
+        return match data
+            .call_showing(&capability.bot_id, &request, is_active)
+            .await
+        {
+            Ok((result, card)) => {
+                if let (Some(card), Some(shown)) = (card, &harness.data_shown) {
+                    let (shown, turn) = (shown.clone(), capability.clone());
+                    let _ = tokio::task::spawn_blocking(move || shown(&turn, &card)).await;
+                }
                 let text = serde_json::to_string(&serde_json::json!({ "result": result }))
                     .unwrap_or_default();
                 (
@@ -1050,4 +1139,51 @@ fn decode(text: &str) -> String {
 
 fn hex(byte: u8) -> Option<u8> {
     (byte as char).to_digit(16).map(|digit| digit as u8)
+}
+
+/// Runs a call that stores files and counts them even when its caller hangs up, as a stopped turn's does.
+async fn to_the_end(call: impl Future<Output = Response> + Send + 'static) -> Response {
+    tokio::spawn(call).await.unwrap_or_else(|_| {
+        error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "The call could not be finished",
+        )
+    })
+}
+
+/// `POST /api/internal/attach-file`: a file the bot made, copied into the store and shown in its conversation.
+async fn attach_file(harness: &Harness, capability: &Capability, body: Body) -> Response {
+    let body = match read_body(body).await {
+        Ok(body) => body,
+        Err((status, message)) => return error(status, message),
+    };
+    if !harness.capabilities.is_active(capability) {
+        return error(StatusCode::UNAUTHORIZED, TURN_ENDED_REFUSAL);
+    }
+    if let Some(refusal) = body_identity_refusal(&body, capability) {
+        return error(StatusCode::FORBIDDEN, refusal);
+    }
+    let Some(attach) = harness.attach.clone() else {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: POST /api/internal/attach-file",
+        );
+    };
+    let path = match body.get("path") {
+        Some(Json::String(text)) => text.clone(),
+        _ => String::new(),
+    };
+    let name = match body.get("name") {
+        Some(Json::String(text)) => Some(text.clone()),
+        _ => None,
+    };
+    let calling = Calling::of(capability);
+    let active = || harness.capabilities.is_active(capability);
+    let (status, answer) = attach.attach(calling, path, name, &active).await;
+    (
+        StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+        [(header::CONTENT_TYPE, "application/json")],
+        answer.to_string(),
+    )
+        .into_response()
 }

@@ -1,0 +1,153 @@
+✔ codex driver: rebuild missing thread matches Node 
+✔ codex driver: rebuild missing thread, no chat to rebuild from matches Node 
+✔ codex driver: rebuild missing thread, blank chat matches Node 
+✔ codex driver: rebuild missing thread, chat is the message matches Node 
+✔ codex driver: rebuild archived, unarchive refused matches Node 
+✔ codex driver: rebuild archived, unarchived matches Node 
+✔ codex driver: rebuild thread held by another app matches Node 
+✔ codex driver: thread held by another app, no chat matches Node 
+✔ codex driver: rebuild other provider (data) matches Node 
+✔ codex driver: rebuild other provider (words) matches Node 
+✔ codex driver: rebuild encrypted content refused matches Node 
+✔ codex driver: rebuild only once matches Node 
+✔ codex driver: resume refused for another reason matches Node 
+✔ codex driver: rebuild cold ephemeral matches Node 
+✔ codex driver: rebuild cold ephemeral, no chat matches Node 
+✔ codex driver: instructions overflow, fresh session matches Node 
+✔ codex driver: instructions overflow, no chat matches Node 
+✔ codex driver: instructions under the limit matches Node 
+✔ codex driver: instructions unsupported, fresh session matches Node 
+✔ codex driver: instructions unknown variant, fresh session matches Node 
+✔ codex driver: instructions unsupported, no chat matches Node 
+✔ codex driver: form answered matches Node 
+✔ codex driver: form answered flat matches Node 
+✔ codex driver: form dismissed matches Node 
+✔ codex driver: form denied matches Node 
+✔ codex driver: form allowed is declined matches Node 
+✔ codex driver: form interrupted while open matches Node 
+✔ codex driver: form rich answered matches Node 
+✔ codex driver: form rich hex integer matches Node 
+✔ codex driver: form rich json answers matches Node 
+✔ codex driver: form rich optional left out matches Node 
+✔ codex driver: form rich required left out matches Node 
+✔ codex driver: form rich integer fraction matches Node 
+✔ codex driver: form rich above limit matches Node 
+✔ codex driver: form rich too short matches Node 
+✔ codex driver: form rich not a boolean matches Node 
+✔ codex driver: form rich not a choice matches Node 
+✔ codex driver: form rich not a number matches Node 
+✔ codex driver: form pattern matches matches Node 
+✔ codex driver: form pattern misses matches Node 
+✔ codex driver: form pattern nested matches Node 
+✔ codex driver: form pattern two unbounded matches Node 
+✔ codex driver: form pattern broken matches Node 
+✔ codex driver: form secret field matches Node 
+✔ codex driver: form write-only field matches Node 
+✔ codex driver: form url mode matches Node 
+✔ codex driver: form nested field matches Node 
+✔ codex driver: form too many fields matches Node 
+✔ codex driver: form no fields matches Node 
+✔ codex driver: form required without property matches Node 
+✔ codex driver: form same question twice matches Node 
+✔ codex driver: form enum trims alike matches Node 
+✔ codex driver: form without server or message matches Node 
+✔ codex driver: app access allowed matches Node 
+✔ codex driver: app access denied matches Node 
+✔ codex driver: app access interrupted while open matches Node 
+✔ codex driver: app access legacy tool call matches Node 
+✔ codex driver: app access named in meta, no message matches Node 
+✔ codex driver: app access named by message only matches Node 
+✔ codex driver: app access only lasting choices matches Node 
+✔ codex driver: app access no app name matches Node 
+✔ codex driver: app access two required matches Node 
+✔ codex driver: app access too many required matches Node 
+✔ codex driver: images matches Node 
+✔ codex driver: images, no text matches Node 
+✔ codex driver: images, a missing file matches Node 
+✔ codex driver: images, a folder matches Node 
+✔ codex driver: patch progress matches Node 
+✔ codex driver: unsupported call notice matches Node 
+✔ codex driver: unsupported call notice, resumed matches Node 
+✔ codex driver: unsupported call, no rollout file matches Node 
+✔ codex driver: native skills denied matches Node 
+✔ codex driver: native skills denied, none on disk matches Node 
+✔ codex driver: native skills denied, with no engine images matches Node 
+✔ codex driver: signed in matches Node 
+✔ codex driver: signed in, whole home matches Node 
+✔ codex driver: signed in, keyring matches Node 
+✔ codex driver: signed in, auto store matches Node 
+✔ codex driver: signed in, file store matches Node 
+✔ codex driver: signed in, store named in a later section matches Node 
+✔ codex driver: signed in, home inside the data folder matches Node 
+✔ codex driver: signed in, dangling login matches Node 
+✔ codex driver: signed in, login is a link matches Node 
+✔ codex driver: signed in, earlier home matches Node 
+✔ codex driver: signed in, earlier home with its own login matches Node 
+✔ codex driver: signed in, earlier home links the login matches Node 
+✔ codex driver: signed out with a login file matches Node 
+✔ codex driver: login account unreadable matches Node 
+✔ codex driver: login account unnamed matches Node 
+✔ codex driver: login account hangs matches Node 
+✔ codex driver: missing bearer, one launch matches Node 
+✔ codex driver: missing bearer, every launch matches Node 
+✔ codex driver: sign-in refused with a login matches Node 
+✔ codex driver: sign-in refused, API key login matches Node 
+✔ codex driver: mcp mount matches Node 
+✔ codex driver: mcp mount, two servers matches Node 
+✔ codex driver: mcp mount, no variables matches Node 
+✔ codex driver: mcp mount, resume matches Node 
+✔ codex driver: mcp mount, a shell exclusion list matches Node 
+✔ codex driver: mcp mount, a shell filter table matches Node 
+✔ codex driver: mcp mount, a shell policy of both kinds matches Node 
+✔ codex driver: mcp mount, a shell policy that is not a table matches Node 
+✔ codex driver: mcp mount, a server that is switched off in config matches Node 
+✔ codex driver: mcp server failed to start matches Node 
+✔ codex driver: team tools failed to start matches Node 
+✔ codex driver: happy matches Node 
+✔ codex driver: stream matches Node 
+✔ codex driver: resume matches Node 
+✔ codex driver: approval allow matches Node 
+✔ codex driver: approval deny matches Node 
+✔ codex driver: approval allow (current method) matches Node 
+✔ codex driver: approval deny (current method) matches Node 
+✔ codex driver: full access matches Node 
+✔ codex driver: unauthorized matches Node 
+✔ codex driver: usage limit matches Node 
+✔ codex driver: legacy error matches Node 
+✔ codex driver: logged out matches Node 
+✔ codex driver: early tool error matches Node 
+✔ codex driver: retry then complete matches Node 
+✔ codex driver: question matches Node 
+✔ codex driver: multi question matches Node 
+✔ codex driver: question denied matches Node 
+✔ codex driver: mixed question matches Node 
+✔ codex driver: empty question matches Node 
+✔ codex driver: malformed question matches Node 
+✔ codex driver: permissions approval matches Node 
+✔ codex driver: late request matches Node 
+✔ codex driver: launch killed matches Node 
+✔ codex driver: launch silent matches Node 
+✔ codex driver: retry exhausted matches Node 
+✔ codex driver: turn killed matches Node 
+✔ codex driver: safety completion matches Node 
+✔ codex driver: safety notification matches Node 
+✔ codex driver: signin refused matches Node 
+✔ codex driver: missing bearer matches Node 
+✔ codex driver: config error matches Node 
+✔ codex driver: invalid encrypted matches Node 
+✔ codex driver: resume archived matches Node 
+✔ codex driver: interrupt matches Node 
+✔ codex driver: interrupt ignored matches Node 
+✔ codex driver: steer matches Node 
+✔ codex driver: steer hangs matches Node 
+✔ codex driver: async question matches Node 
+✔ codex driver: safety block matches Node 
+✔ codex driver: start error matches Node 
+ℹ tests 145
+ℹ suites 0
+ℹ pass 145
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ 

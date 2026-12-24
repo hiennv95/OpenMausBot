@@ -1,0 +1,57 @@
+Defects planted in the Rust driver, one per step, each seen failing the differential, then reverted. Output scrubbed (hash and temp folder).
+
+== step 1: history.jsonl removed from the entries that are never linked (home.rs CHATS) ==
+✖ codex driver: signed in, whole home matches Node (1807.813084ms)
+✖ codex driver: signed in, whole home matches Node (1807.813084ms)
+  + actual - expected
+  +     '<root>/data/providers/codex-own/<hash>/codex/history.jsonl': {
+  +       link: '<root>/home/.codex/history.jsonl',
+  +       mode: '755',
+  +       resolves: '<root>/home/.codex/history.jsonl'
+  +     },
+
+== step 1: the login-race retry never fires for a missing bearer (events.rs retry_login_race) ==
+✖ codex driver: missing bearer, one launch matches Node (1937.449833ms)
+✖ codex driver: missing bearer, one launch matches Node (1937.449833ms)
+  + actual - expected
+  +       message: "Codex's ChatGPT sign-in has expired. Sign in again in Settings → AI → Providers, on Codex. Codex said: unexpected status 401 Unauthorized: Missing bearer or basic authentication in header, url: https://api.openai.com/v1/responses",
+  -       attempt: 1,
+  -       delayMs: '<jittered>',
+  +       setup: true,
+  -       reason: 'auth',
+  +       type: 'runtime.error'
+  -       type: 'turn.retrying'
+  -       model: 'fake-codex-model',
+  -       provider: 'codex',
+  -       selectedModel: 'gpt-fake-default',
+  -       sessionId: 'codex-thread-<pid>-1',
+
+== step 2: features.shell_snapshot=false left off the command line for a mount that brings variables (run.rs attempt) ==
+✖ codex driver: mcp mount matches Node (1610.145625ms)
+✖ codex driver: mcp mount matches Node (1610.145625ms)
+  + actual - expected
+  -     '-c',
+  -     'features.shell_snapshot=false'
+
+== step 3: a patch of new files reported as an edit (progress.rs) ==
+✖ codex driver: patch progress matches Node (1947.494375ms)
+✖ codex driver: patch progress matches Node (1947.494375ms)
+  + actual - expected
+  +       activity: 'edit',
+  -       activity: 'write',
+  +       activity: 'edit',
+  -       activity: 'write',
+
+== step 4: nine required fields accepted as one app approval (elicitation.rs) ==
+✖ codex driver: app access too many required matches Node (61026.5605ms)
+✖ codex driver: app access too many required matches Node (61026.5605ms)
+
+== step 5: a session held by another app not rebuilt (recovery.rs) ==
+✖ codex driver: rebuild thread held by another app matches Node (1892.76525ms)
+✖ codex driver: rebuild thread held by another app matches Node (1892.76525ms)
+  + actual - expected
+  -     {
+  -       method: 'thread/start',
+  -       params: {
+  -         approvalPolicy: 'on-request',
+  -         approvalsReviewer: 'user',

@@ -1,0 +1,60 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 392
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+✖ a hand-off to a bot stored at edits is refused, or the turn does not start, and runs nothing, on format 2 (61195.242958ms)
+✖ a hand-off to a bot stored at auto is refused, or the turn does not start, and runs nothing, on format 2 (60952.241708ms)
+✔ a hand-off to a bot stored at full is refused, or the turn does not start, and runs nothing, on format 2 (1361.004583ms)
+✖ a hand-off to a bot stored at edits is refused, or the turn does not start, and runs nothing, on format 3 (60989.36925ms)
+✖ a hand-off to a bot stored at auto is refused, or the turn does not start, and runs nothing, on format 3 (60995.653125ms)
+✔ a hand-off to a bot stored at full is refused, or the turn does not start, and runs nothing, on format 3 (1564.45825ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 2
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 247490.387333
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-levels.test.mjs:23:5
+✖ a hand-off to a bot stored at edits is refused, or the turn does not start, and runs nothing, on format 2 (61195.242958ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-levels.test.mjs:31:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/coordinate-levels.test.mjs:23:5
+✖ a hand-off to a bot stored at auto is refused, or the turn does not start, and runs nothing, on format 2 (60952.241708ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-levels.test.mjs:31:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/coordinate-levels.test.mjs:23:5
+✖ a hand-off to a bot stored at edits is refused, or the turn does not start, and runs nothing, on format 3 (60989.36925ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-levels.test.mjs:31:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/coordinate-levels.test.mjs:23:5
+✖ a hand-off to a bot stored at auto is refused, or the turn does not start, and runs nothing, on format 3 (60995.653125ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-levels.test.mjs:31:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

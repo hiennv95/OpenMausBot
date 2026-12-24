@@ -2,7 +2,9 @@
 //! the record of it (pinned Node server/index.ts, the coordinator host's `run` for a resumed node).
 use super::Reads;
 mod evidence;
+mod files;
 mod handoff;
+pub(in crate::workspace) use handoff::reopen_handed;
 mod status;
 use super::bot_link_dial::Asker;
 use super::records::Records;
@@ -21,6 +23,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::desktop::FixturePeer;
+use crate::workspace::bot_files::ledger::{Node, Place};
 
 const UNREADABLE: &str = "This bot's pause state could not be read, so its turn was not started.";
 const NOT_RUN: &str = "This bot could not take its turn now, so it was not started.";
@@ -46,6 +49,10 @@ pub(in crate::workspace) struct Coordinator {
     /// Hand-offs whose state is shown on the asker's row and the teammate's thread until they end.
     lines: Mutex<HashMap<String, handoff::Tracked>>,
     recovered: AtomicBool,
+    /// What each running hand-off's turn was told of files, until it ends.
+    told: Mutex<HashMap<String, crate::workspace::bot_files::ledger::Told>>,
+    /// What travelled with hand-offs (`handoff-files.json`).
+    files: crate::workspace::bot_files::ledger::Ledger,
 }
 
 fn held<T>(lock: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -379,12 +386,50 @@ impl Coordinator {
             })
             .collect();
         let words = compose_resume(&row, None, &reports);
+        let children = self
+            .with_runtime(reads, &lease, &turns.dispatch, |runtime| {
+                runtime.store().children(&turn.id)
+            })
+            .unwrap_or_default();
+        let node = Node::of(&row);
+        let kids: Vec<(Node, bool)> = children
+            .iter()
+            .map(|child| {
+                (
+                    Node::of(child),
+                    reads.app.workspace.records.withheld(child, &row).is_some(),
+                )
+            })
+            .collect();
+        let place = Place {
+            dir: lease.directory(),
+            now: crate::workspace::now_ms().unwrap_or(0),
+        };
+        let told = self
+            .files
+            .awaits(lease.directory(), &node, true, false, &kids)
+            .then(|| {
+                self.files.for_turn(
+                    &place,
+                    &node,
+                    true,
+                    false,
+                    &kids,
+                    handoff::works_in_own_folder(reads, &bot, &thread),
+                )
+            });
+        let words = match told
+            .as_ref()
+            .map(|told| told.text.as_str())
+            .filter(|text| !text.is_empty())
+        {
+            Some(files) => format!("{words}\n\n{files}"),
+            None => words,
+        };
+        if let Some(told) = told {
+            held(&self.told).insert(turn.id.clone(), told);
+        }
         let who: Vec<String> = {
-            let children = self
-                .with_runtime(reads, &lease, &turns.dispatch, |runtime| {
-                    runtime.store().children(&turn.id)
-                })
-                .unwrap_or_default();
             let mut seen = Vec::new();
             for child in &children {
                 let name = named(child);
@@ -440,25 +485,47 @@ impl Coordinator {
 
     /// Ends the row; a failure is also said in the conversation of the bot it ran in.
     async fn settle(self: &Arc<Self>, id: &str, ok: bool, words: &str, said: Option<(&str, &str)>) {
+        self.settle_as(id, ok, words, said, false).await;
+    }
+
+    /// `bare`: the turn never ran, so it has no evidence to leave.
+    async fn settle_as(
+        self: &Arc<Self>,
+        id: &str,
+        ok: bool,
+        words: &str,
+        said: Option<(&str, &str)>,
+        bare: bool,
+    ) {
         let (Some(reads), Some(turns)) = (self.reads(), held(&self.turns).clone()) else {
             return;
         };
         let lease = reads.lease.clone().lock_owned().await;
         let (this, id, words) = (self.clone(), id.to_owned(), words.to_owned());
         let said = said.map(|(bot, thread)| (bot.to_owned(), thread.to_owned()));
+        let told = held(&self.told).remove(&id);
         let _ = tokio::task::spawn_blocking(move || {
+            if let Some(told) = told.filter(|_| !ok) {
+                let place = Place {
+                    dir: lease.directory(),
+                    now: crate::workspace::now_ms().unwrap_or(0),
+                };
+                this.files.undo(&place, &told);
+            }
             if let Some((bot, thread)) = said.clone().filter(|_| !ok) {
                 this.say(&reads, &turns, &lease, &bot, &thread, &words);
             }
             let ended = this.with_runtime(&reads, &lease, &turns.dispatch, |runtime| {
                 let already = runtime.store().get(&id)?.is_some_and(|row| ended(&row));
-                let evidence = if said.is_some() {
-                    json!({
+                let evidence = if bare {
+                    None
+                } else if said.is_some() {
+                    Some(json!({
                         "toolCalls": 0, "okToolCalls": 0,
                         "errors": [format!("error: {words}")],
-                    })
+                    }))
                 } else {
-                    this.left(&reads, runtime, &id)
+                    Some(this.left(&reads, runtime, &id))
                 };
                 runtime.turn_ended(
                     &id,
@@ -466,7 +533,7 @@ impl Coordinator {
                         ok,
                         text: words.clone(),
                         stalled: false,
-                        evidence: Some(evidence),
+                        evidence,
                     },
                 )?;
                 let child = runtime.store().get(&id)?;

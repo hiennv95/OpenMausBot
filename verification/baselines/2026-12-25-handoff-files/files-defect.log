@@ -1,0 +1,146 @@
+Preparing upstream OSS <blob> with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 2.3s using pnpm v10.33.0
+✖ a hand-off carries two files to the teammate's inbox like pinned Node on format 2 (7491.198709ms)
+✖ a hand-off carries two files of one name and a repeat to the teammate's inbox like pinned Node on format 2 (6891.104667ms)
+✖ a hand-off carries two files to the teammate's inbox like pinned Node on format 3 (7082.689333ms)
+✖ a hand-off carries two files of one name and a repeat to the teammate's inbox like pinned Node on format 3 (6994.152375ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28897.867833
+
+✖ failing tests:
+
+test at <blob>.test.mjs:15:5
+✖ a hand-off carries two files to the teammate's inbox like pinned Node on format 2 (7491.198709ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      inboxes: [
+        'bot:cloud/<id5>/inbox/ 700',
+        'bot:cloud/<id5>/inbox/walk/ 700',
+        'bot:cloud/<id5>/inbox/walk/<id0>/ 700',
+  +     'bot:cloud/<id5>/inbox/walk/<id0>/data.csv 644 <blob>',
+  +     'bot:cloud/<id5>/inbox/walk/<id0>/report.txt 644 <blob>'
+  -     'bot:cloud/<id5>/inbox/walk/<id0>/data.csv 600 <blob>',
+  -     'bot:cloud/<id5>/inbox/walk/<id0>/report.txt 600 <blob>'
+      ],
+      ledger: {
+        batches: [
+          {
+            assignmentId: '<id0>',
+  
+      at TestContext.<anonymous> (file://<repo><blob>.test.mjs:28:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { ledger: { batches: [Array], days: [Object] }, ledgerInfo: '600', inboxes: [ 'bot:cloud/<id5>/inbox/ 700', 'bot:cloud/<id5>/inbox/walk/ 700', 'bot:cloud/<id5>/inbox/walk/<id0>/ 700', 'bot:cloud/<id5>/inbox/walk/<id0>/data.csv 644 <blob>', 'bot:cloud/<id5>/inbox/walk/<id0>/report.txt 644 <blob>' ], store: [ '<id2>.txt 600 <blob>', '<id3>.csv 600 <blob>' ] },
+    expected: { ledger: { batches: [Array], days: [Object] }, ledgerInfo: '600', inboxes: [ 'bot:cloud/<id5>/inbox/ 700', 'bot:cloud/<id5>/inbox/walk/ 700', 'bot:cloud/<id5>/inbox/walk/<id0>/ 700', 'bot:cloud/<id5>/inbox/walk/<id0>/data.csv 600 <blob>', 'bot:cloud/<id5>/inbox/walk/<id0>/report.txt 600 <blob>' ], store: [ '<id2>.txt 600 <blob>', '<id3>.csv 600 <blob>' ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at <blob>.test.mjs:15:5
+✖ a hand-off carries two files of one name and a repeat to the teammate's inbox like pinned Node on format 2 (6891.104667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      inboxes: [
+        'bot:cloud/<id6>/inbox/ 700',
+        'bot:cloud/<id6>/inbox/walk/ 700',
+        'bot:cloud/<id6>/inbox/walk/<id0>/ 700',
+  +     'bot:cloud/<id6>/inbox/walk/<id0>/data.csv 644 <blob>',
+  +     'bot:cloud/<id6>/inbox/walk/<id0>/report-2.txt 644 <blob>',
+  +     'bot:cloud/<id6>/inbox/walk/<id0>/report.txt 644 <blob>'
+  -     'bot:cloud/<id6>/inbox/walk/<id0>/data.csv 600 <blob>',
+  -     'bot:cloud/<id6>/inbox/walk/<id0>/report-2.txt 600 <blob>',
+  -     'bot:cloud/<id6>/inbox/walk/<id0>/report.txt 600 <blob>'
+      ],
+      ledger: {
+        batches: [
+          {
+            assignmentId: '<id0>',
+  
+      at TestContext.<anonymous> (file://<repo><blob>.test.mjs:28:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { ledger: { batches: [Array], days: [Object] }, ledgerInfo: '600', inboxes: [ 'bot:cloud/<id6>/inbox/ 700', 'bot:cloud/<id6>/inbox/walk/ 700', 'bot:cloud/<id6>/inbox/walk/<id0>/ 700', 'bot:cloud/<id6>/inbox/walk/<id0>/data.csv 644 <blob>', 'bot:cloud/<id6>/inbox/walk/<id0>/report-2.txt 644 <blob>', 'bot:cloud/<id6>/inbox/walk/<id0>/report.txt 644 <blob>' ], store: [ '<id2>.txt 600 <blob>', '<id3>.txt 600 <blob>', '<id4>.csv 600 <blob>' ] },
+    expected: { ledger: { batches: [Array], days: [Object] }, ledgerInfo: '600', inboxes: [ 'bot:cloud/<id6>/inbox/ 700', 'bot:cloud/<id6>/inbox/walk/ 700', 'bot:cloud/<id6>/inbox/walk/<id0>/ 700', 'bot:cloud/<id6>/inbox/walk/<id0>/data.csv 600 <blob>', 'bot:cloud/<id6>/inbox/walk/<id0>/report-2.txt 600 <blob>', 'bot:cloud/<id6>/inbox/walk/<id0>/report.txt 600 <blob>' ], store: [ '<id2>.txt 600 <blob>', '<id3>.txt 600 <blob>', '<id4>.csv 600 <blob>' ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at <blob>.test.mjs:15:5
+✖ a hand-off carries two files to the teammate's inbox like pinned Node on format 3 (7082.689333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      inboxes: [
+        'bot:cloud/<id5>/inbox/ 700',
+        'bot:cloud/<id5>/inbox/walk/ 700',
+        'bot:cloud/<id5>/inbox/walk/<id0>/ 700',
+  +     'bot:cloud/<id5>/inbox/walk/<id0>/data.csv 644 <blob>',
+  +     'bot:cloud/<id5>/inbox/walk/<id0>/report.txt 644 <blob>'
+  -     'bot:cloud/<id5>/inbox/walk/<id0>/data.csv 600 <blob>',
+  -     'bot:cloud/<id5>/inbox/walk/<id0>/report.txt 600 <blob>'
+      ],
+      ledger: {
+        batches: [
+          {
+            assignmentId: '<id0>',
+  
+      at TestContext.<anonymous> (file://<repo><blob>.test.mjs:28:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { ledger: { batches: [Array], days: [Object] }, ledgerInfo: '600', inboxes: [ 'bot:cloud/<id5>/inbox/ 700', 'bot:cloud/<id5>/inbox/walk/ 700', 'bot:cloud/<id5>/inbox/walk/<id0>/ 700', 'bot:cloud/<id5>/inbox/walk/<id0>/data.csv 644 <blob>', 'bot:cloud/<id5>/inbox/walk/<id0>/report.txt 644 <blob>' ], store: [ '<id2>.txt 600 <blob>', '<id3>.csv 600 <blob>' ] },
+    expected: { ledger: { batches: [Array], days: [Object] }, ledgerInfo: '600', inboxes: [ 'bot:cloud/<id5>/inbox/ 700', 'bot:cloud/<id5>/inbox/walk/ 700', 'bot:cloud/<id5>/inbox/walk/<id0>/ 700', 'bot:cloud/<id5>/inbox/walk/<id0>/data.csv 600 <blob>', 'bot:cloud/<id5>/inbox/walk/<id0>/report.txt 600 <blob>' ], store: [ '<id2>.txt 600 <blob>', '<id3>.csv 600 <blob>' ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at <blob>.test.mjs:15:5
+✖ a hand-off carries two files of one name and a repeat to the teammate's inbox like pinned Node on format 3 (6994.152375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      inboxes: [
+        'bot:cloud/<id6>/inbox/ 700',
+        'bot:cloud/<id6>/inbox/walk/ 700',
+        'bot:cloud/<id6>/inbox/walk/<id0>/ 700',
+  +     'bot:cloud/<id6>/inbox/walk/<id0>/data.csv 644 <blob>',
+  +     'bot:cloud/<id6>/inbox/walk/<id0>/report-2.txt 644 <blob>',
+  +     'bot:cloud/<id6>/inbox/walk/<id0>/report.txt 644 <blob>'
+  -     'bot:cloud/<id6>/inbox/walk/<id0>/data.csv 600 <blob>',
+  -     'bot:cloud/<id6>/inbox/walk/<id0>/report-2.txt 600 <blob>',
+  -     'bot:cloud/<id6>/inbox/walk/<id0>/report.txt 600 <blob>'
+      ],
+      ledger: {
+        batches: [
+          {
+            assignmentId: '<id0>',
+  
+      at TestContext.<anonymous> (file://<repo><blob>.test.mjs:28:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { ledger: { batches: [Array], days: [Object] }, ledgerInfo: '600', inboxes: [ 'bot:cloud/<id6>/inbox/ 700', 'bot:cloud/<id6>/inbox/walk/ 700', 'bot:cloud/<id6>/inbox/walk/<id0>/ 700', 'bot:cloud/<id6>/inbox/walk/<id0>/data.csv 644 <blob>', 'bot:cloud/<id6>/inbox/walk/<id0>/report-2.txt 644 <blob>', 'bot:cloud/<id6>/inbox/walk/<id0>/report.txt 644 <blob>' ], store: [ '<id2>.txt 600 <blob>', '<id3>.txt 600 <blob>', '<id4>.csv 600 <blob>' ] },
+    expected: { ledger: { batches: [Array], days: [Object] }, ledgerInfo: '600', inboxes: [ 'bot:cloud/<id6>/inbox/ 700', 'bot:cloud/<id6>/inbox/walk/ 700', 'bot:cloud/<id6>/inbox/walk/<id0>/ 700', 'bot:cloud/<id6>/inbox/walk/<id0>/data.csv 600 <blob>', 'bot:cloud/<id6>/inbox/walk/<id0>/report-2.txt 600 <blob>', 'bot:cloud/<id6>/inbox/walk/<id0>/report.txt 600 <blob>' ], store: [ '<id2>.txt 600 <blob>', '<id3>.txt 600 <blob>', '<id4>.csv 600 <blob>' ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

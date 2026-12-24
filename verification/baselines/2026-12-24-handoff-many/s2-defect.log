@@ -1,0 +1,42 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 283
+Progress: resolved 613, reused 613, downloaded 0, added 563
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.7s using pnpm v10.33.0
+✖ the 65th hand-off of a request is refused and leaves nothing, the 64 before it run, on format 2 (112438.335083ms)
+✖ the 65th hand-off of a request is refused and leaves nothing, the 64 before it run, on format 3 (112729.706583ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 225630.403875
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-limits.test.mjs:16:3
+✖ the 65th hand-off of a request is refused and leaves nothing, the 64 before it run, on format 2 (112438.335083ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async Object.drive (file://<repo>/backend/rust/tests/differential/coordinate-limits.test.mjs:23:9)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:130:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:57:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-limits.test.mjs:17:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/coordinate-limits.test.mjs:16:3
+✖ the 65th hand-off of a request is refused and leaves nothing, the 64 before it run, on format 3 (112729.706583ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async Object.drive (file://<repo>/backend/rust/tests/differential/coordinate-limits.test.mjs:23:9)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:130:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:57:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-limits.test.mjs:17:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

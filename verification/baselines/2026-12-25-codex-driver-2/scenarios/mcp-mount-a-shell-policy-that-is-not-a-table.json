@@ -1,0 +1,57 @@
+{
+  "events": [
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "turn.started"
+    },
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "runtime.error",
+      "message": "Codex could not confirm its shell environment policy. No prompt was sent."
+    },
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "turn.completed",
+      "ok": false,
+      "stopReason": "rpc_error",
+      "cost": null
+    }
+  ],
+  "responses": [],
+  "calls": [
+    {
+      "method": "initialize",
+      "params": {
+        "clientInfo": {
+          "name": "openmausbot",
+          "title": "OpenMausBot",
+          "version": "0.1.213"
+        },
+        "capabilities": {
+          "experimentalApi": true
+        }
+      }
+    },
+    {
+      "method": "initialized",
+      "params": {}
+    },
+    {
+      "method": "config/read",
+      "params": {
+        "cwd": "<root>/work",
+        "includeLayers": false
+      }
+    }
+  ],
+  "receipts": [],
+  "files": {
+    "<data>": []
+  }
+}

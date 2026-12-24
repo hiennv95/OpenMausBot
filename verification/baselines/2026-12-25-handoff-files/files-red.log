@@ -1,0 +1,36 @@
+Preparing upstream OSS <blob> with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 2.3s using pnpm v10.33.0
+✖ a hand-off carries two files to the teammate's inbox like pinned Node on format 2 (65205.046791ms)
+
+Interrupted while running:
+
+⚠ <blob>.test.mjs (<blob>.test.mjs:1:1)
+✖ <blob>.test.mjs (105628.140209ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 1
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 105630.924084
+
+✖ failing tests:
+
+test at <blob>.test.mjs:57:5
+✖ a hand-off carries two files to the teammate's inbox like pinned Node on format 2 (65205.046791ms)
+  Error: timed out waiting: {"rows":[{"id":"f0725fbe-9ad6-4d90-9585-092e3cffd0a7","parent_id":null,"status":"completed","outcome":"done","detail":null}],"tasks":[[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo><blob>.mjs:133:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo><blob>.mjs:124:3)
+      at async play (file://<repo><blob>.mjs:146:5)
+      at async both (file://<repo><blob>.mjs:69:16)
+      at async TestContext.<anonymous> (file://<repo><blob>.test.mjs:58:30)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at <blob>.test.mjs:1:1
+✖ <blob>.test.mjs (105628.140209ms)
+  'Promise resolution is still pending but the event loop has already resolved'

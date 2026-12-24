@@ -1,0 +1,122 @@
+Preparing upstream OSS <blob> with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 2.9s using pnpm v10.33.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ attach_file answers every case in a person's turn like pinned Node (12087.788208ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12494.025208
+
+✖ failing tests:
+
+test at <blob>.test.mjs:56:1
+✖ attach_file answers every case in a person's turn like pinned Node (12087.788208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   [
+  +     'device',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'the link does not point to a regular file'
+  +   ],
+  +   [
+  +     'fifoLike',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'the link does not point to a regular file'
+  +   ],
+  +   [
+  +     'url',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'only local file links can be downloaded here'
+  +   ],
+  +   [
+  +     'file',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'Attached report.txt (19 bytes). It now appears in the chat with a preview.'
+  +   ],
+  +   [
+  +     'tilde',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'You already attached 11 files this turn. Put the rest in one document or archive summary instead.'
+  +   ],
+  +   [
+  +     'windows',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'You already attached 11 files this turn. Put the rest in one document or archive summary instead.'
+  +   ],
+  +   [
+  +     'unc',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'You already attached 11 files this turn. Put the rest in one document or archive summary instead.'
+  +   ],
+  +   [
+  +     'more0',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'You already attached 11 files this turn. Put the rest in one document or archive summary instead.'
+  +   ],
+  +   [
+  +     'more1',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'You already attached 11 files this turn. Put the rest in one document or archive summary instead.'
+  +   ],
+  +   [
+  +     'more2',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'You already attached 11 files this turn. Put the rest in one document or archive summary instead.'
+  +   ],
+  +   [
+  +     'more3',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'You already attached 11 files this turn. Put the rest in one document or archive summary instead.'
+  +   ],
+  +   [
+  +     'more4',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'You already attached 11 files this turn. Put the rest in one document or archive summary instead.'
+  +   ],
+  +   [
+  +     'more5',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'You already attached 11 files this turn. Put the rest in one document or archive summary instead.'
+  +   ],
+  +   [
+  +     'more6',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'You already attached 11 files this turn. Put the rest in one document or archive summary instead.'
+  +   ],
+  +   [
+  +     'more7',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'You already attached 11 files this turn. Put the rest in one document or archive summary instead.'
+  +   ],
+  +   [
+  +     'more8',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'You already attached 11 files this turn. Put the rest in one document or archive summary instead.'
+  +   ],
+  +   [
+  +     'overTheLimit',
+  +     'You already attached 10 files this turn. Put the rest in one document or archive summary instead.',
+  +     'You already attached 11 files this turn. Put the rest in one document or archive summary instead.'
+  +   ]
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file://<repo><blob>.test.mjs:61:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'device', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'the link does not point to a regular file' ], [ 'fifoLike', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'the link does not point to a regular file' ], [ 'url', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'only local file links can be downloaded here' ], [ 'file', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'Attached report.txt (19 bytes). It now appears in the chat with a preview.' ], [ 'tilde', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'You already attached 11 files this turn. Put the rest in one document or archive summary instead.' ], [ 'windows', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'You already attached 11 files this turn. Put the rest in one document or archive summary instead.' ], [ 'unc', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'You already attached 11 files this turn. Put the rest in one document or archive summary instead.' ], [ 'more0', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'You already attached 11 files this turn. Put the rest in one document or archive summary instead.' ], [ 'more1', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'You already attached 11 files this turn. Put the rest in one document or archive summary instead.' ], [ 'more2', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'You already attached 11 files this turn. Put the rest in one document or archive summary instead.' ], [ 'more3', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'You already attached 11 files this turn. Put the rest in one document or archive summary instead.' ], [ 'more4', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'You already attached 11 files this turn. Put the rest in one document or archive summary instead.' ], [ 'more5', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'You already attached 11 files this turn. Put the rest in one document or archive summary instead.' ], [ 'more6', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'You already attached 11 files this turn. Put the rest in one document or archive summary instead.' ], [ 'more7', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'You already attached 11 files this turn. Put the rest in one document or archive summary instead.' ], [ 'more8', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'You already attached 11 files this turn. Put the rest in one document or archive summary instead.' ], [ 'overTheLimit', 'You already attached 10 files this turn. Put the rest in one document or archive summary instead.', 'You already attached 11 files this turn. Put the rest in one document or archive summary instead.' ] ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

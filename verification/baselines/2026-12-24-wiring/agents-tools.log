@@ -1,0 +1,51 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 3.1s using pnpm v10.33.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ GET /api/internal/agents lists the reachable bots and refuses a wrong caller like pinned Node (3792.583833ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a closed or chief-only department rule narrows the list like pinned Node (11670.645125ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ an ended turn's token no longer lists bots like pinned Node (5889.638375ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ the list_bots tool answers like pinned Node's agents server (8344.499417ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ tool-result saves and pages a bounded text like pinned Node (6564.516959ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ an ended turn's token can neither read nor save (5429.593292ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a bot keeps sixteen saved results and two mebibytes, the oldest going first (4412.961833ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a saved result is redacted as pinned Node redacts it, across a table of secrets (5463.542916ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ tool_result_read pages a saved result and a long list_bots saves its rest, like pinned Node (15467.291834ms)
+✔ the Bot API fence refuses the routes pinned Node's own fence module refuses (2.474458ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ session_search answers like pinned Node's agents server over a Node-written history (20697.873292ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ session_read answers like pinned Node, and another bot's conversation stays unread (13119.626417ms)
+✔ what this backend does not hold is refused in words, never answered short (4374.538459ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a bot whose memory is off searches no memory and no team notes, like pinned Node (5626.786ms)
+✔ rows Rust writes are searchable by pinned Node's recall exactly as by Rust's own tool (2649.770208ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ list_rooms answers like pinned Node: member rooms, unfinished rooms and no one-to-one channels (6614.070459ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ list_rooms lists fifty rooms at most, like pinned Node (4712.548875ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ list_rooms and list_bots refuse in words when the person's other places are noted, which Rust does not read (5066.168417ms)
+✔ a missing or damaged search index answers 503 in words, never an empty list (1914.38275ms)
+✔ rows after an edit, a branch switch, a deleted bot and a later turn stay in step with the index (3173.15025ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 135512.884125

@@ -2,7 +2,7 @@
 use super::{Coordinator, Reads, held, text};
 use crate::workspace::claude_dispatch::Dispatch;
 use omb_backend::harness_mcp::Calling;
-use omb_backend::runtime_record::{Filter, Rec};
+use omb_backend::runtime_record::{Filter, Rec, Runtime};
 use serde_json::{Value, json};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -35,7 +35,7 @@ fn own_chat(reads: &Reads, bot: &str, thread: &str) -> bool {
         .is_some_and(|tasks| tasks.iter().any(|task| task["threadId"] == thread))
 }
 
-fn shape(reads: &Reads, dispatch: &Dispatch, row: &Rec) -> Value {
+fn shape(reads: &Reads, dispatch: &Dispatch, runtime: &Runtime, row: &Rec) -> Value {
     let bot = row["assignee"]["botId"].as_str().unwrap_or("");
     let mut out = json!({
         "id": row["id"], "botId": bot, "botName": name_of(reads, bot), "status": row["status"],
@@ -57,9 +57,11 @@ fn shape(reads: &Reads, dispatch: &Dispatch, row: &Rec) -> Value {
                 .as_str()
                 .unwrap_or("")
         ) {
-            "waiting for an earlier turn in that thread to finish"
+            "waiting for an earlier turn in that thread to finish".to_owned()
         } else {
-            "waiting for that teammate to be free"
+            runtime
+                .without_slot(bot)
+                .unwrap_or_else(|| "waiting for that teammate to be free".to_owned())
         });
     }
     for key in ["createdAt", "startedAt", "finishedAt"] {
@@ -115,7 +117,7 @@ impl Coordinator {
         }
         children.sort_by_key(|row| row.get("createdAt").and_then(Value::as_u64));
         for child in &children {
-            outstanding.push(shape(reads, dispatch, child));
+            outstanding.push(shape(reads, dispatch, runtime, child));
         }
         let since = now.saturating_sub(WINDOW_MS);
         let mut recent: Vec<Rec> = store
@@ -261,8 +263,8 @@ impl Coordinator {
                     let done = settled(&status.assignment);
                     let sent_here = sent_from.as_deref() == Some(who.thread_id.as_str());
                     let mut body = json!({
-                        "assignment": shape(&here, &via.dispatch, &status.assignment),
-                        "children": status.children.iter().map(|row| shape(&here, &via.dispatch, row)).collect::<Vec<_>>(),
+                        "assignment": shape(&here, &via.dispatch, runtime, &status.assignment),
+                        "children": status.children.iter().map(|row| shape(&here, &via.dispatch, runtime, row)).collect::<Vec<_>>(),
                         "inbox": status.inbox.iter().map(omb_backend::runtime_record::InboxRow::json).collect::<Vec<_>>(),
                     });
                     if !sent_here {

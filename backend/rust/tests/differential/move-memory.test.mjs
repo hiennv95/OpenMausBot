@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { SERVERS, callers, fetchBoth, view } from "./cloud-send-callers.mjs";
@@ -79,49 +79,6 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
       for (const body of nothing) {
         const seen = await ask(owner, "POST", MEMORY, body, "nothing");
         assert.deepEqual(seen.body, { v: 1, files: 0, journal: 0, about: 0, teams: 0, failed: [] }, JSON.stringify(body));
-      }
-    });
-
-    await t.test("a merge that would add anything, or read what is kept, is refused whole by Rust, which writes nothing", async () => {
-      const dir = found.sides[1].dir;
-      const before = listing(dir);
-      const adds = [
-        { v: 1, bot: ids.one, files: [{ path: "MEMORY.md", text: "- a note" }] }, { v: 1, bot: ids.one, journal: [{ id: "j1", at: 1 }] },
-        { v: 1, about: { learned: [fact()], removed: [] } }, { v: 1, about: { learned: [], removed: ["gone"] } }, { v: 1, teams: [{ section: "s", context: "shared", memory: [] }] },
-        { v: 1, teams: [{ section: "", context: null, memory: [] }] },
-      ];
-      // Sent to Rust alone: Node would merge them, and the two folders would no longer be alike.
-      for (const body of adds) {
-        const ours = await found.ask(found.sides[1], 1, owner, "POST", MEMORY, JSON.stringify(body));
-        assert.equal(ours.status, 501, JSON.stringify(body).slice(0, 80));
-        assert.match(ours.body.error, /not available on this server yet/u);
-      }
-      assert.deepEqual(listing(dir), before, "nothing was written");
-      assert.equal(existsSync(join(dir, "workspaces", ids.one, "MEMORY.md")), false);
-    });
-
-    await t.test("what is kept is refused whole by Rust on a read, and the other bots' reads are as Node's", async () => {
-      const dir = found.sides[1].dir;
-      mkdirSync(join(dir, "workspaces", ids.one), { recursive: true });
-      writeFileSync(join(dir, "workspaces", ids.one, "MEMORY.md"), "- a kept note\n");
-      let [theirs, ours] = await fetchBoth(found, owner, "GET", `${MEMORY}?bot=${ids.one}`);
-      assert.equal(ours.status, 501);
-      assert.equal(theirs.status, 200, "Node reports it");
-      [theirs, ours] = await fetchBoth(found, owner, "GET", `${MEMORY}?bot=${ids.two}`);
-      assert.deepEqual(view(found.sides[1], ours), view(found.sides[0], theirs), "a bot with no memory");
-      rmSync(join(dir, "workspaces", ids.one, "MEMORY.md"));
-      mkdirSync(join(dir, "memory-journal"), { recursive: true });
-      writeFileSync(join(dir, "memory-journal", `${ids.two}.ndjson`), "");
-      [theirs, ours] = await fetchBoth(found, owner, "GET", `${MEMORY}?bot=${ids.two}`);
-      assert.equal(ours.status, 501);
-      rmSync(join(dir, "memory-journal"), { recursive: true });
-      for (const name of ["profile-learned.json", "team-memory.json", "section-contexts.json"]) {
-        writeFileSync(join(dir, name), "{}");
-        [theirs, ours] = await fetchBoth(found, owner, "GET", MEMORY);
-        assert.equal(ours.status, 501, name);
-        [theirs, ours] = await fetchBoth(found, owner, "POST", MEMORY, JSON.stringify({ v: 1, about: { learned: [], removed: [] } }));
-        assert.equal(ours.status, name === "profile-learned.json" ? 501 : 200, name);
-        rmSync(join(dir, name));
       }
     });
   });

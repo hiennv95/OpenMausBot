@@ -1,0 +1,50 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 3.5s using pnpm v10.33.0
+✖ data routes, format 3, a member: every caller is answered as pinned Node answers it (6275.697958ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6685.910417
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/wire-data.test.mjs:29:3
+✖ data routes, format 3, a member: every caller is answered as pinned Node answers it (6275.697958ms)
+  AssertionError [ERR_ASSERTION]: chat phone GET /api/bots/40daa983-5d7d-4f73-b0cd-3210d34a5694/data/
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'no route: GET /api/bots/40daa983-5d7d-4f73-b0cd-3210d34a5694/data/'
+  -     error: 'forbidden: this session lacks the admin scope',
+  -     errorKey: 'serverError.auth.lacksScope',
+  -     errorParams: {
+  -       scope: 'admin'
+  -     }
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 403
+    }
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'no route: GET /api/bots/40daa983-5d7d-4f73-b0cd-3210d34a5694/data/' } },
+    expected: { status: 403, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'forbidden: this session lacks the admin scope', errorKey: 'serverError.auth.lacksScope', errorParams: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

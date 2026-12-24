@@ -2,16 +2,18 @@
 //! the teammate's turn run there and its result written back where the asker reads it (pinned Node server/index.ts
 //! `coordinateHere` and the coordinator host's `run` and `report`).
 use super::evidence::evidence;
-use super::{Coordinator, Turns, held, text, thread_of};
+use super::{Coordinator, Turns, ended, held, text, thread_of};
 use crate::desktop::FixturePeer;
+use crate::workspace::bot_files::ledger::{Node, Place};
 use crate::workspace::claude_dispatch::{Began, SendOrigin, publish_row};
-use crate::workspace::history::Reads;
+use crate::workspace::history::{Reads, records};
 use crate::workspace::turn_target::TurnTarget;
 use crate::workspace::turn_text::TurnText;
-use crate::workspace::writable::task_create;
+use crate::workspace::writable::{publish_thread_activity_read_state, task_create};
 use omb_backend::bot_link::run;
 use omb_backend::harness_mcp::coordinate::{Call, result_message};
 use omb_backend::harness_mcp::{Calling, live_block};
+use omb_backend::registry::BotReadChange;
 use omb_backend::runtime_record::envelope::{
     EnvelopeNames, clip_line, compose_envelope, quote_in_note,
 };
@@ -34,6 +36,12 @@ pub(super) struct Root {
     pub(super) node: String,
     /// The hand-offs this turn has sent.
     pub(super) sent: HashSet<String>,
+    /// When the turn began, in milliseconds.
+    pub(super) started: u64,
+    /// A hand-off's own turn, or an asker's turn resumed with results: its files are named by their bytes.
+    pub(super) coordinated: bool,
+    /// What the turn attached to its chat.
+    pub(super) attached: u32,
 }
 
 fn refused(error: impl Into<String>) -> (u16, Value) {
@@ -53,6 +61,25 @@ fn bot_of(reads: &Reads, id: &str) -> Option<Value> {
         .iter()
         .find(|bot| bot["id"] == id)
         .cloned()
+}
+
+/// `sharedProjectFolder` of pinned Node server/bot-cwd.ts: a conversation's folder that still exists and lies outside the data
+/// directory, as the folder a teammate may be sent to; a link is shared as the folder it led to when checked.
+fn shared_project_folder(cwd: &str, data_dir: &std::path::Path) -> Option<String> {
+    let path = std::path::Path::new(cwd);
+    if !path.is_absolute() || !path.is_dir() {
+        return None;
+    }
+    let real = path.canonicalize().ok()?;
+    let root = data_dir.canonicalize().ok()?;
+    if path.starts_with(&root) || real.starts_with(&root) {
+        return None;
+    }
+    if std::fs::symlink_metadata(path).ok()?.is_symlink() {
+        real.to_str().map(str::to_owned)
+    } else {
+        Some(cwd.to_owned())
+    }
 }
 
 fn name_of(bot: &Value) -> &str {
@@ -127,7 +154,7 @@ impl Coordinator {
                     ..Filter::default()
                 })?;
                 if let Some(row) = live.iter().find(|row| text(row, "status") == "running") {
-                    return Ok(text(row, "id").to_owned());
+                    return Ok((text(row, "id").to_owned(), true));
                 }
                 let bot = bot_of(&reads, &began.bot);
                 let level = bot
@@ -157,10 +184,10 @@ impl Coordinator {
                     },
                     goal_run_id: None,
                 })?;
-                Ok(began.generation.clone())
+                Ok((began.generation.clone(), false))
             });
             match node {
-                Ok(node) => {
+                Ok((node, coordinated)) => {
                     held(&this.roots).insert(
                         began.thread.clone(),
                         Root {
@@ -168,6 +195,9 @@ impl Coordinator {
                             turn: began.turn.clone(),
                             node,
                             sent: HashSet::new(),
+                            started: crate::workspace::now_ms().unwrap_or(0),
+                            coordinated,
+                            attached: 0,
                         },
                     );
                 }
@@ -228,17 +258,19 @@ impl Coordinator {
         if call.thread != "standing" {
             return not_ported("with a thread other than the standing one");
         }
-        if call.consult || !call.resume {
-            return not_ported("as a consultation or a notice");
+        if !call.resume {
+            return not_ported("as a notice");
         }
-        if call.answers.is_some() || !call.files.is_empty() {
-            return not_ported("with answers or files");
+        if call.answers.is_some() {
+            return not_ported("with answers");
         }
         let Some(sender) = bot_of(reads, &calling.bot_id) else {
             return refused("The addressed agent no longer exists");
         };
-        if sender["approvalMode"] != "ask" || sender["chiefOfStaff"] == true {
-            return not_ported("from a bot that is not at the Ask level or is a Chief of Staff");
+        if sender["approvalMode"] != "ask" {
+            return not_ported(
+                "from a bot that is not at the Ask level: while upstream issue 9726 is open this backend always asks before running commands",
+            );
         }
         let (parent, turn) = {
             let roots = held(&self.roots);
@@ -249,6 +281,7 @@ impl Coordinator {
                 _ => return not_ported("from a turn this server did not begin"),
             }
         };
+        let fan_out = (targets.len() > 1).then(|| uuid::Uuid::new_v4().to_string());
         let mut receipts = Vec::new();
         let mut failures = Vec::new();
         for target in targets {
@@ -256,7 +289,7 @@ impl Coordinator {
                 reads,
                 turns,
                 lease,
-                (calling, call),
+                (calling, call, fan_out.as_deref()),
                 (&sender, &parent, &turn),
                 target,
             ) {
@@ -290,60 +323,70 @@ impl Coordinator {
         reads: &Reads,
         turns: &Turns,
         lease: &mut WorkspaceLease,
-        (calling, call): (&Calling, &Call),
+        (calling, call, fan_out): (&Calling, &Call, Option<&str>),
         (sender, parent, turn): (&Value, &str, &str),
         target: &str,
     ) -> Result<Value, String> {
         let Some(recipient) = bot_of(reads, target).filter(|bot| bot["hidden"] != true) else {
             return Err("The recipient no longer exists".to_owned());
         };
-        if recipient["approvalMode"] != "ask" || recipient["chiefOfStaff"] == true {
-            return Err("not ported to the Rust backend: coordinate_bots to a bot that is not at the Ask level or is a Chief of Staff".to_owned());
+        match crate::workspace::turn_target::handoff_hold_message(
+            &reads.app.workspace,
+            lease,
+            target,
+        ) {
+            Ok(Some(words)) => return Err(words),
+            Ok(None) => {}
+            Err(_) => return Err(super::UNREADABLE.to_owned()),
         }
-        let from_task = sender["tasks"]
+        if recipient["approvalMode"] != "ask" {
+            return Err("not ported to the Rust backend: coordinate_bots to a bot that is not at the Ask level: while upstream issue 9726 is open this backend always asks before running commands".to_owned());
+        }
+        let folder = (call.in_my_folder != Some(false))
+            .then(|| {
+                sender["tasks"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .find(|task| task["threadId"] == calling.thread_id.as_str())
+                    .and_then(|task| task["cwd"].as_str())
+                    .and_then(|cwd| shared_project_folder(cwd, lease.directory()))
+            })
+            .flatten();
+        let opened_here = |task: &&Value| {
+            let opened = &task["openedBy"];
+            opened["kind"] == "work"
+                && opened["botId"] == calling.bot_id.as_str()
+                && opened["threadId"] == calling.thread_id.as_str()
+                && opened["roomLane"] != true
+        };
+        let tasks: Vec<&Value> = recipient["tasks"]
             .as_array()
             .into_iter()
             .flatten()
-            .find(|task| task["threadId"] == calling.thread_id.as_str());
-        let outside = from_task
-            .and_then(|task| task["cwd"].as_str())
-            .is_some_and(|cwd| !std::path::Path::new(cwd).starts_with(lease.directory()));
-        if outside && call.in_my_folder != Some(false) {
-            return Err("not ported to the Rust backend: coordinate_bots from a conversation in a project folder".to_owned());
-        }
-        let standing = recipient["tasks"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .find(|task| {
-                let opened = &task["openedBy"];
-                opened["kind"] == "work"
-                    && opened["botId"] == calling.bot_id.as_str()
-                    && opened["threadId"] == calling.thread_id.as_str()
-                    && opened["roomLane"] != true
-            });
-        if let Some(task) = standing
-            && (task["archivedAt"].is_number() || task["closedBy"].is_object())
-        {
-            return Err(
-                "not ported to the Rust backend: coordinate_bots to a work thread that was closed"
-                    .to_owned(),
-            );
-        }
-        let existing = standing
-            .and_then(|task| task["threadId"].as_str())
-            .map(str::to_owned);
-        if existing
-            .as_deref()
-            .is_some_and(|thread| turns.dispatch.engaged(thread))
-        {
-            return Err(
-                "not ported to the Rust backend: coordinate_bots to a work thread that is busy"
-                    .to_owned(),
-            );
-        }
+            .filter(opened_here)
+            .filter(|task| !task["archivedAt"].is_number() || archived_on_result(task))
+            .collect();
+        let existing = match tasks.first() {
+            Some(standing) => {
+                let beside = self.beside_busy(
+                    reads,
+                    turns,
+                    lease,
+                    (calling, parent, target),
+                    &tasks,
+                    &recipient,
+                )?;
+                let chosen = beside.unwrap_or(Some(*standing));
+                chosen
+                    .and_then(|task| task["threadId"].as_str())
+                    .map(str::to_owned)
+            }
+            None => None,
+        };
         let now = crate::workspace::now_ms().unwrap_or(0);
         let fresh = existing.is_none().then(|| uuid::Uuid::new_v4().to_string());
+        let fresh_thread = fresh.is_some();
         let thread = existing.or_else(|| fresh.clone()).unwrap_or_default();
         let planned = fresh.as_deref().map(|thread| (target, thread));
         let queued = reads.app.workspace.records.with_planned(
@@ -365,12 +408,13 @@ impl Coordinator {
                         group_id: None,
                     },
                     text: call.message.clone(),
-                    mode: "work".to_owned(),
+                    mode: if call.consult { "consult" } else { "work" }.to_owned(),
                     reply: Some("resume".to_owned()),
                     standing: true,
                     done_when: call.done_when.clone(),
                     own_level: "ask".to_owned(),
                     rework: call.rework,
+                    fan_out: fan_out.map(str::to_owned),
                     own_thread: false,
                 }))
             },
@@ -390,16 +434,23 @@ impl Coordinator {
                     select: false,
                     approval: None,
                     send_id: None,
-                    cwd: None,
+                    cwd: folder.map(Value::String),
                     project: None,
                     quiet: false,
                     start: None,
                     device: None,
-                    opened_by: Some(json!({
-                        "botId": calling.bot_id, "name": name_of(sender),
-                        "threadId": calling.thread_id, "at": now, "forOwner": true,
-                        "kind": "work",
-                    })),
+                    opened_by: Some(if call.consult {
+                        json!({
+                            "botId": calling.bot_id, "name": name_of(sender),
+                            "threadId": calling.thread_id, "at": now, "kind": "work",
+                        })
+                    } else {
+                        json!({
+                            "botId": calling.bot_id, "name": name_of(sender),
+                            "threadId": calling.thread_id, "at": now, "forOwner": true,
+                            "kind": "work",
+                        })
+                    }),
                     thread_id: Some(planned),
                 },
             );
@@ -414,6 +465,15 @@ impl Coordinator {
             }
         }
         let thread = thread_of(&queued.node).to_owned();
+        if !queued.duplicate && !call.rework && !fresh_thread {
+            reopen_handed(
+                &reads.app.workspace,
+                &mut reads.app.workspace.state.lock().expect("workspace lock"),
+                lease,
+                turns.writes.writable.stored(),
+                (target, &thread),
+            );
+        }
         let node = queued.node;
         let id = text(&node, "id").to_owned();
         let title = recipient["tasks"]
@@ -447,12 +507,24 @@ impl Coordinator {
         if let Some(root) = held(&self.roots).get_mut(&calling.thread_id) {
             root.sent.insert(id.clone());
         }
+        if !call.passed.is_empty() {
+            self.files.sent(
+                &Place {
+                    dir: lease.directory(),
+                    now,
+                },
+                &id,
+                (&calling.bot_id, name_of(sender)),
+                &call.passed,
+            );
+        }
         let sent = self.hand_lines(
             reads,
             turns,
             lease,
             (sender, &recipient),
             (&calling.thread_id, &thread, &title, call, turn),
+            &id,
         );
         if let Some(sent) = sent {
             self.track(lease, &id, (&calling.thread_id, &sent), (target, &thread));
@@ -468,6 +540,77 @@ impl Coordinator {
         }))
     }
 
+    /// Pinned Node's `besideBusy`: where a send to a teammate's standing work thread runs. A thread holding work this turn
+    /// already handed the teammate, or work this conversation still waits on, takes it. Otherwise, while a turn runs in the
+    /// standing thread, another work thread of this conversation that holds no work takes it, or a new one is opened (`None`).
+    fn beside_busy<'a>(
+        &self,
+        reads: &Reads,
+        turns: &Turns,
+        lease: &WorkspaceLease,
+        (calling, parent, target): (&Calling, &str, &str),
+        tasks: &[&'a Value],
+        recipient: &Value,
+    ) -> Result<Option<Option<&'a Value>>, String> {
+        let engaged = |task: &Value| {
+            task["threadId"]
+                .as_str()
+                .is_some_and(|thread| turns.dispatch.engaged(thread))
+        };
+        let standing = tasks[0];
+        let sent = held(&self.roots)
+            .get(&calling.thread_id)
+            .map(|root| root.sent.clone())
+            .unwrap_or_default();
+        let (kept, active) = self
+            .with_runtime(reads, lease, &turns.dispatch, |runtime| {
+                let mut kept = HashSet::new();
+                for child in runtime.store().children(parent)? {
+                    if child["assignee"]["botId"] == target
+                        && (sent.contains(text(&child, "id"))
+                            || (!ended(&child) && text(&child, "reply") != "none"))
+                    {
+                        kept.insert(thread_of(&child).to_owned());
+                    }
+                }
+                let active = runtime
+                    .store()
+                    .all(&Filter {
+                        non_terminal: true,
+                        ..Filter::default()
+                    })?
+                    .iter()
+                    .filter(|row| row["assignee"]["botId"] == target)
+                    .map(|row| thread_of(row).to_owned())
+                    .collect::<HashSet<_>>();
+                Ok((kept, active))
+            })
+            .map_err(|cause| cause.to_string())?;
+        let thread = |task: &Value| task["threadId"].as_str().unwrap_or("").to_owned();
+        if let Some(task) = tasks.iter().find(|task| kept.contains(&thread(task))) {
+            return Ok(Some(Some(*task)));
+        }
+        if !engaged(standing) {
+            return Ok(None);
+        }
+        let full = recipient["tasks"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|task| engaged(task))
+            .count()
+            >= records::bot_limit(recipient, records::thread_limit(lease.directory()));
+        if full {
+            return Ok(None);
+        }
+        Ok(Some(
+            tasks
+                .iter()
+                .find(|task| !engaged(task) && !active.contains(&thread(task)))
+                .copied(),
+        ))
+    }
+
     /// The line in the teammate's own conversation saying who asked it, and the row in the asker's saying it was sent.
     fn hand_lines(
         &self,
@@ -476,6 +619,7 @@ impl Coordinator {
         lease: &WorkspaceLease,
         (sender, recipient): (&Value, &Value),
         (from_thread, thread, title, call, turn): (&str, &str, &str, &Call, &str),
+        assignment: &str,
     ) -> Option<String> {
         let write = |bot: &Value, in_thread: &str, body: Value| -> Option<String> {
             let target = TurnTarget {
@@ -511,21 +655,53 @@ impl Coordinator {
             .filter(|main| *main != thread)
         {
             let summary = run::summary(&call.message);
-            write(
-                recipient,
-                main,
-                json!({
-                    "kind": "activity",
-                    "tool": {
+            let line = |count: u64, threads: Vec<String>| {
+                let mut asked =
+                    json!({"botId": sender_id, "name": name_of(sender), "threadIds": threads});
+                let tool = if count > 1 {
+                    json!({
+                        "ok": true,
+                        "name": format!("{} asked me {count} times: {summary}", name_of(sender)),
+                        "nameCode": "chat.notice.askedMeTimes",
+                        "nameParams": {"bot": name_of(sender), "count": count, "title": summary},
+                    })
+                } else {
+                    json!({
                         "ok": true,
                         "name": format!("{} asked me: {summary}", name_of(sender)),
                         "nameCode": "chat.notice.askedMe",
                         "nameParams": {"bot": name_of(sender), "title": summary},
-                    },
+                    })
+                };
+                if count > 1 {
+                    asked["count"] = json!(count);
+                }
+                json!({
+                    "kind": "activity", "tool": tool,
                     "threadRef": {"botId": recipient["id"], "threadId": thread, "title": title},
-                    "askedBy": {"botId": sender_id, "name": name_of(sender), "threadIds": [thread]},
-                }),
-            );
+                    "askedBy": asked,
+                })
+            };
+            let target = TurnTarget {
+                bot_id: recipient["id"].as_str().unwrap_or("").to_owned(),
+                thread: main.to_owned(),
+            };
+            match turns.writes.writable.messages.append_asked_line(
+                lease,
+                (main, sender_id, thread),
+                line,
+            ) {
+                Ok(Some((row, folded))) => publish_row(
+                    &turns.writes,
+                    &target,
+                    &mut reads.app.workspace.state.lock().expect("workspace lock"),
+                    if folded { "message.patch" } else { "message" },
+                    &row,
+                    &row,
+                ),
+                Ok(None) => {}
+                Err(cause) => eprintln!("coordinator: a hand-off line was not written: {cause}"),
+            }
         }
         let mut row = json!({
             "kind": "activity",
@@ -539,6 +715,10 @@ impl Coordinator {
         }
         if let Some(done) = &call.done_when {
             row["doneWhen"] = json!(redact_credentials(done, &[]));
+        }
+        let chips = self.files.sent_with(lease.directory(), assignment);
+        if !chips.is_empty() {
+            row["attachments"] = json!(chips);
         }
         write(sender, from_thread, row)
     }
@@ -595,21 +775,55 @@ impl Coordinator {
                 .ok()
             })
             .unwrap_or_default();
-        let words = if live.is_empty() {
-            envelope
-        } else {
-            format!("{envelope}\n\n{live}")
-        };
-        let request = json!({
+        let mut request = json!({
             "kind": "text",
             "roomRequest": {"id": turn.id, "phase": "request"},
             "from": sender_of(&sender),
             "text": format!("@{} {}", name_of(&bot), text(&row, "brief")),
         });
+        let chips = self.files.sent_with(lease.directory(), &turn.id);
+        if !chips.is_empty() {
+            request["attachments"] = json!(chips);
+        }
+        let node = Node::of(&row);
+        let told = self
+            .files
+            .awaits(lease.directory(), &node, false, false, &[])
+            .then(|| {
+                let place = Place {
+                    dir: lease.directory(),
+                    now: crate::workspace::now_ms().unwrap_or(0),
+                };
+                self.files.for_turn(
+                    &place,
+                    &node,
+                    false,
+                    false,
+                    &[],
+                    works_in_own_folder(reads, &bot_id, &thread),
+                )
+            });
+        let files = told
+            .as_ref()
+            .map(|told| told.text.clone())
+            .filter(|words| !words.is_empty());
+        let words = match (files, live.is_empty()) {
+            (None, true) => envelope,
+            (None, false) => format!("{envelope}\n\n{live}"),
+            (Some(files), true) => format!("{envelope}\n\n{files}"),
+            (Some(files), false) => format!("{envelope}\n\n{files}\n\n{live}"),
+        };
+        if let Some(told) = told {
+            held(&self.told).insert(turn.id.clone(), told);
+        }
         let failure = match Self::refusal(reads, &lease, &bot_id) {
             Some(words) => {
+                self.request_line(reads, turns, &lease, (&bot_id, &thread), &request);
                 drop(lease);
-                Some(words)
+                held(&self.running).remove(&thread);
+                self.settle_as(&turn.id, false, &format!("Error: {words}"), None, true)
+                    .await;
+                return false;
             }
             None => {
                 held(&self.running).insert(thread.clone(), turn.id.clone());
@@ -644,6 +858,37 @@ impl Coordinator {
         self.settle(&turn.id, false, &failure, Some((&bot_id, &thread)))
             .await;
         false
+    }
+
+    /// The request as the teammate's conversation shows it, for a turn that is refused before it starts.
+    fn request_line(
+        &self,
+        reads: &Reads,
+        turns: &Turns,
+        lease: &WorkspaceLease,
+        (bot, thread): (&str, &str),
+        request: &Value,
+    ) {
+        let target = TurnTarget {
+            bot_id: bot.to_owned(),
+            thread: thread.to_owned(),
+        };
+        match turns
+            .writes
+            .writable
+            .messages
+            .append_activity(lease, thread, request.clone())
+        {
+            Ok(row) => publish_row(
+                &turns.writes,
+                &target,
+                &mut reads.app.workspace.state.lock().expect("workspace lock"),
+                "message",
+                &row,
+                &row,
+            ),
+            Err(cause) => eprintln!("coordinator: a request line was not written: {cause}"),
+        }
     }
 
     /// What a teammate's result says in the conversation of the bot that asked (the coordinator host's `report`).
@@ -697,13 +942,25 @@ impl Coordinator {
                 .to_owned(),
             thread: in_thread.to_owned(),
         };
-        let body = json!({
+        let mut body = json!({
             "kind": "activity",
             "roomRequest": {"id": text(child, "id"), "phase": "result"},
             "from": sender_of(&bot),
             "tool": tool,
             "threadRef": {"botId": bot["id"], "threadId": thread, "title": title},
         });
+        let withheld = reads
+            .app
+            .workspace
+            .records
+            .withheld(child, parent)
+            .is_some();
+        let chips = self
+            .files
+            .returned_with(lease.directory(), &Node::of(child), withheld);
+        if !chips.is_empty() {
+            body["attachments"] = json!(chips);
+        }
         match turns
             .writes
             .writable
@@ -719,6 +976,18 @@ impl Coordinator {
                 &row,
             ),
             Err(cause) => eprintln!("coordinator: a result was not written: {cause}"),
+        }
+        if parent.get("parentId").is_none() && text(parent, "reply") != "poll" {
+            let mut state = reads.app.workspace.state.lock().expect("workspace lock");
+            publish_thread_activity_read_state(
+                &reads.app.workspace,
+                &mut state,
+                lease,
+                &target.bot_id,
+                in_thread,
+                BotReadChange::ReplyFinished,
+                Some(&turns.writes.writable),
+            );
         }
     }
 
@@ -841,36 +1110,12 @@ impl Coordinator {
             eprintln!("coordinator: a task was not saved: {cause}");
             return;
         }
+        if let Some(mut stored) = turns.writes.writable.stored() {
+            stored.set_task_fields(bot, thread, &fields);
+        }
         let workspace = &reads.app.workspace;
         let mut state = workspace.state.lock().expect("workspace lock");
-        let Some(task) = state.snapshot["bots"]
-            .as_array_mut()
-            .into_iter()
-            .flatten()
-            .find(|one| one["id"] == bot)
-            .and_then(|bot| bot["tasks"].as_array_mut())
-            .and_then(|tasks| tasks.iter_mut().find(|task| task["threadId"] == thread))
-            .and_then(Value::as_object_mut)
-        else {
-            return;
-        };
-        for (key, value) in fields {
-            if value.is_null() {
-                task.shift_remove(&key);
-            } else {
-                task.insert(key, value);
-            }
-        }
-        let whole = state.snapshot["bots"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .find(|one| one["id"] == bot)
-            .map(crate::workspace::writable::settings);
-        if let Some(whole) = whole {
-            crate::workspace::writable::publish_task_change(workspace, &mut state, &whole, thread);
-        }
-        let _ = turns;
+        edit_task(workspace, &mut state, (bot, thread), fields);
     }
 
     fn track(
@@ -1007,6 +1252,9 @@ impl Coordinator {
         child: &Rec,
         parent: &Rec,
     ) {
+        if text(child, "status") != "completed" {
+            return;
+        }
         let bot = child["assignee"]["botId"].as_str().unwrap_or("");
         let thread = thread_of(child);
         let Some(task) = bot_of(reads, bot).and_then(|bot| {
@@ -1034,17 +1282,106 @@ impl Coordinator {
             "closedBy".into(),
             json!({"botId": opener, "name": name, "at": at}),
         );
-        let archives = task["archivedAt"].is_null()
+        let may_archive = task["archivedAt"].is_null()
             && opened["roomLane"] != true
             && task["pinned"] != true
-            && task["projectId"].is_null()
-            && task["unread"] != true
-            && task["activity"] != "waiting-on-you";
-        if archives {
+            && task["projectId"].is_null();
+        if may_archive && task["unread"] != true && task["activity"] != "waiting-on-you" {
             fields.insert("archivedAt".into(), json!(at));
+        } else if may_archive && task["activity"] != "waiting-on-you" {
+            let mut due = opened.clone();
+            due["closesAt"] = json!(at);
+            fields.insert("openedBy".into(), due);
         }
         self.change_task(reads, turns, lease, (bot, thread), fields, true);
     }
+}
+
+/// Sets fields of a task in the snapshot (a null removes one) and tells the apps.
+fn edit_task(
+    workspace: &crate::workspace::Workspace,
+    state: &mut crate::workspace::OrderedState,
+    (bot, thread): (&str, &str),
+    fields: serde_json::Map<String, Value>,
+) {
+    let Some(task) = state.snapshot["bots"]
+        .as_array_mut()
+        .into_iter()
+        .flatten()
+        .find(|one| one["id"] == bot)
+        .and_then(|bot| bot["tasks"].as_array_mut())
+        .and_then(|tasks| tasks.iter_mut().find(|task| task["threadId"] == thread))
+        .and_then(Value::as_object_mut)
+    else {
+        return;
+    };
+    for (key, value) in fields {
+        if value.is_null() {
+            task.shift_remove(&key);
+        } else {
+            task.insert(key, value);
+        }
+    }
+    let whole = state.snapshot["bots"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|one| one["id"] == bot)
+        .map(crate::workspace::writable::settings);
+    if let Some(whole) = whole {
+        crate::workspace::writable::publish_task_change(workspace, state, &whole, thread);
+    }
+}
+
+/// The thread went to the archive because its work ended, not because the person archived it (pinned Node `archivedOnResult`).
+fn archived_on_result(task: &Value) -> bool {
+    let (opened, closed) = (&task["openedBy"], &task["closedBy"]);
+    (opened["oneShot"] == true || opened["kind"] == "work")
+        && task["archivedAt"].is_number()
+        && closed["botId"] == opened["botId"]
+        && closed["at"] == task["archivedAt"]
+}
+
+/// A person's message into a hand-off thread that went to the archive because its work ended brings it back out and drops
+/// that close, so the work it runs shows (pinned Node `reopenHandedThread`). A thread the person archived stays there.
+pub(in crate::workspace) fn reopen_handed(
+    workspace: &crate::workspace::Workspace,
+    state: &mut crate::workspace::OrderedState,
+    held: &WorkspaceLease,
+    stored: Option<std::sync::MutexGuard<'_, crate::workspace::projection::StoredBots>>,
+    (bot, thread): (&str, &str),
+) {
+    let Some(task) = state.snapshot["bots"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|one| one["id"] == bot)
+        .and_then(|bot| bot["tasks"].as_array())
+        .and_then(|tasks| tasks.iter().find(|task| task["threadId"] == thread))
+    else {
+        return;
+    };
+    let mut fields = serde_json::Map::new();
+    if task["openedBy"]["closesAt"].is_number() {
+        let mut kept = task["openedBy"].clone();
+        kept.as_object_mut().expect("opened by").remove("closesAt");
+        fields.insert("openedBy".into(), kept);
+    }
+    if archived_on_result(task) {
+        fields.insert("archivedAt".into(), Value::Null);
+        fields.insert("closedBy".into(), Value::Null);
+    }
+    if fields.is_empty() {
+        return;
+    }
+    if let Err(cause) = omb_backend::registry::patch_bot_thread(held, bot, thread, &fields) {
+        eprintln!("coordinator: a task was not saved: {cause}");
+        return;
+    }
+    if let Some(mut stored) = stored {
+        stored.set_task_fields(bot, thread, &fields);
+    }
+    edit_task(workspace, state, (bot, thread), fields);
 }
 
 fn bot_of_thread(reads: &Reads, thread: &str) -> Option<String> {
@@ -1057,4 +1394,32 @@ fn bot_of_thread(reads: &Reads, thread: &str) -> Option<String> {
             .then(|| bot["id"].as_str().map(str::to_owned))
             .flatten()
     })
+}
+
+/// `turnsRunInOwnFolder` of pinned Node: whether a conversation's turns run in its own folder, `task-workspaces/<bot>/<thread>`.
+pub(super) fn works_in_own_folder(reads: &Reads, bot_id: &str, thread: &str) -> bool {
+    let state = reads.app.workspace.state.lock().expect("workspace lock");
+    let bot = state.snapshot["bots"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|bot| bot["id"] == bot_id);
+    let task = bot
+        .and_then(|bot| bot["tasks"].as_array())
+        .and_then(|tasks| tasks.iter().find(|task| task["threadId"] == thread));
+    match task.and_then(|task| task.get("cwd")) {
+        None => bot.is_none_or(|bot| bot["cwd"].as_str().is_none_or(str::is_empty)),
+        Some(pinned) => {
+            let parts: Vec<&str> = pinned
+                .as_str()
+                .unwrap_or("")
+                .split(['/', '\\'])
+                .filter(|part| !part.is_empty())
+                .collect();
+            parts.len() >= 3
+                && parts[parts.len() - 3] == "task-workspaces"
+                && parts[parts.len() - 2] == bot_id
+                && parts[parts.len() - 1] == thread
+        }
+    }
 }

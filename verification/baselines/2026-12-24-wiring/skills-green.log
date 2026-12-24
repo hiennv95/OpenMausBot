@@ -1,0 +1,25 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 3.5s using pnpm v10.33.0
+✔ skills routes, format 2, one owner: every caller is answered as pinned Node answers it (4812.371709ms)
+✔ skills routes, format 2, two admins: every caller is answered as pinned Node answers it (5455.777667ms)
+✔ skills routes, format 2, a member: every caller is answered as pinned Node answers it (8384.159541ms)
+✔ skills routes, format 3, one owner: every caller is answered as pinned Node answers it (7050.545334ms)
+✔ skills routes, format 3, two admins: every caller is answered as pinned Node answers it (6986.282708ms)
+✔ skills routes, format 3, a member: every caller is answered as pinned Node answers it (5969.772708ms)
+✔ skills writes, format 2: the same files, each server opens the other's folder, frozen, restarted and deleted (13182.123834ms)
+✔ skills writes, format 3: the same files, each server opens the other's folder, frozen, restarted and deleted (11287.484042ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+Claude dispatch: could not settle the request: lost live reply ownership
+✔ skills_list and skill_manage: the same answers, cards and person's answer as pinned Node (9110.647208ms)
+✔ skill switches cut off by kill -9 leave whole files, and both servers open the folder (8046.389ms)
+✔ workspace backup, format 2: the switched skills' state is in it, as on pinned Node (6566.72675ms)
+✔ workspace backup, format 3: the switched skills' state is in it, as on pinned Node (5753.256959ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 93080.129458

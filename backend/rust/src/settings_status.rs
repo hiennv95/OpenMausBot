@@ -256,6 +256,14 @@ pub fn safety_floor_enabled(config: &Value, setting: Option<&str>) -> bool {
             || config["safetyFloor"]["enabled"] == true)
 }
 
+/// How many threads one bot may run at once when another bot starts the work: pinned Node's `maxConcurrentChildThreads`
+/// without a bot's own number. Where Node's memory gate decides there is no default, and the ceiling stands.
+pub fn bot_thread_limit(config: &Value, env: &impl Fn(&str) -> Option<String>) -> u32 {
+    bounded_int(&config["threads"]["maxConcurrentPerBot"], 1, 16)
+        .or_else(|| default_thread_limit(env))
+        .unwrap_or(16)
+}
+
 fn default_thread_limit(env: &impl Fn(&str) -> Option<String>) -> Option<u32> {
     #[cfg(target_os = "macos")]
     {

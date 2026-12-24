@@ -1,0 +1,465 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 3.5s using pnpm v10.33.0
+✖ data routes, format 2, one owner: every caller is answered as pinned Node answers it (4815.203541ms)
+✖ data routes, format 2, two admins: every caller is answered as pinned Node answers it (2947.986333ms)
+✖ data routes, format 2, a member: every caller is answered as pinned Node answers it (2945.502ms)
+✖ data routes, format 3, one owner: every caller is answered as pinned Node answers it (2851.821916ms)
+✖ data routes, format 3, two admins: every caller is answered as pinned Node answers it (3785.296792ms)
+✖ data routes, format 3, a member: every caller is answered as pinned Node answers it (2807.642792ms)
+✖ data_show and data_export in a turn: the same answers, the card posted into the chat, the file in the bot's folder (1696.092ms)
+✖ data writes, format 2: the same files, each server opens the other's folder, frozen, restarted, backed up and deleted (2791.391292ms)
+✖ data writes, format 3: the same files, each server opens the other's folder, frozen, restarted, backed up and deleted (3969.416959ms)
+✖ data runs cut off by kill -9 leave a whole sheet and a readable database, and both servers open the folder (3258.085166ms)
+✖ workspace backup, format 2: a bot's Data folder is in it, as on pinned Node (5108.619667ms)
+✖ workspace backup, format 3: a bot's Data folder is in it, as on pinned Node (5003.15875ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 0
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 42420.639042
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/wire-data.test.mjs:29:3
+✖ data routes, format 2, one owner: every caller is answered as pinned Node answers it (4815.203541ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/bots/298401c7-d7a4-4480-959a-251f9950458c/data
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     sheet: {
+  -       botId: '298401c7-d7a4-4480-959a-251f9950458c',
+  -       cards: [],
+  -       sources: [],
+  -       updatedAt: '<time>',
+  -       version: 1
+  -     },
+  -     tables: []
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { sheet: [Object], tables: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-data.test.mjs:29:3
+✖ data routes, format 2, two admins: every caller is answered as pinned Node answers it (2947.986333ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/bots/fb743a00-f825-4172-8c8f-f40bfa329fc1/data
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     sheet: {
+  -       botId: 'fb743a00-f825-4172-8c8f-f40bfa329fc1',
+  -       cards: [],
+  -       sources: [],
+  -       updatedAt: '<time>',
+  -       version: 1
+  -     },
+  -     tables: []
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { sheet: [Object], tables: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-data.test.mjs:29:3
+✖ data routes, format 2, a member: every caller is answered as pinned Node answers it (2945.502ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/bots/a2f09829-cc4a-4e3f-9a30-379cca289df0/data
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     sheet: {
+  -       botId: 'a2f09829-cc4a-4e3f-9a30-379cca289df0',
+  -       cards: [],
+  -       sources: [],
+  -       updatedAt: '<time>',
+  -       version: 1
+  -     },
+  -     tables: []
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { sheet: [Object], tables: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-data.test.mjs:29:3
+✖ data routes, format 3, one owner: every caller is answered as pinned Node answers it (2851.821916ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/bots/9c52129c-10bc-425f-b76f-26e28b632b77/data
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     sheet: {
+  -       botId: '9c52129c-10bc-425f-b76f-26e28b632b77',
+  -       cards: [],
+  -       sources: [],
+  -       updatedAt: '<time>',
+  -       version: 1
+  -     },
+  -     tables: []
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { sheet: [Object], tables: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-data.test.mjs:29:3
+✖ data routes, format 3, two admins: every caller is answered as pinned Node answers it (3785.296792ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/bots/bb53f04b-3cf0-4305-abaf-386a1e853a4e/data
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     sheet: {
+  -       botId: 'bb53f04b-3cf0-4305-abaf-386a1e853a4e',
+  -       cards: [],
+  -       sources: [],
+  -       updatedAt: '<time>',
+  -       version: 1
+  -     },
+  -     tables: []
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { sheet: [Object], tables: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-data.test.mjs:29:3
+✖ data routes, format 3, a member: every caller is answered as pinned Node answers it (2807.642792ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/bots/dba895d5-74a2-4dfc-8f05-bd36e9d1263c/data
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     sheet: {
+  -       botId: 'dba895d5-74a2-4dfc-8f05-bd36e9d1263c',
+  -       cards: [],
+  -       sources: [],
+  -       updatedAt: '<time>',
+  -       version: 1
+  -     },
+  -     tables: []
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { sheet: [Object], tables: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-data.test.mjs:95:1
+✖ data_show and data_export in a turn: the same answers, the card posted into the chat, the file in the bot's folder (1696.092ms)
+  AssertionError [ERR_ASSERTION]: the turn mounts the data tools: agents,phone
+      at dataToken (file://<repo>)
+      at async file://<repo>
+      at async Promise.all (index 1)
+      at async both (file://<repo>)
+      at async TestContext.<anonymous> (file://<repo>)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-data.test.mjs:137:3
+✖ data writes, format 2: the same files, each server opens the other's folder, frozen, restarted, backed up and deleted (2791.391292ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bots/9cb52f18-066a-472e-b213-63e97da8b3db/data/run
+  + actual - expected
+  
+  + null
+  - {
+  -   card: {
+  -     by: 'person',
+  -     columns: [
+  -       {
+  -         name: 'n',
+  -         type: 'BIGINT'
+  -       }
+  -     ],
+  -     createdAt: '<time>',
+  -     elapsedMs: '<ms>',
+  -     id: 'c_1',
+  -     kind: 'table',
+  -     result: 'c_1',
+  -     rowCount: 5,
+  -     sql: 'SELECT range AS n FROM range(5)',
+  -     status: 'ready',
+  -     title: 'Five',
+  -     truncated: false,
+  -     updatedAt: '<time>'
+  -   },
+  -   result: {
+  -     elapsedMs: '<ms>',
+  -     id: 'c_1',
+  -     rowCount: 5,
+  -     sheet: [
+  -       {
+  -         id: 'c_1',
+  -         kind: 'table',
+  -         title: 'Five'
+  -       }
+  -     ],
+  -     warnings: []
+  -   }
+  - }
+  
+      at both (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: { card: { kind: 'table', title: 'Five', sql: 'SELECT range AS n FROM range(5)', by: 'person', id: 'c_1', status: 'ready', createdAt: '<time>', updatedAt: '<time>', result: 'c_1', columns: [Array], rowCount: 5, truncated: false, elapsedMs: '<ms>' }, result: { id: 'c_1', sheet: [Array], rowCount: 5, warnings: [], elapsedMs: '<ms>' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-data.test.mjs:137:3
+✖ data writes, format 3: the same files, each server opens the other's folder, frozen, restarted, backed up and deleted (3969.416959ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bots/ccc2436f-c8e9-4dbd-aa59-be793859d8e8/data/run
+  + actual - expected
+  
+  + null
+  - {
+  -   card: {
+  -     by: 'person',
+  -     columns: [
+  -       {
+  -         name: 'n',
+  -         type: 'BIGINT'
+  -       }
+  -     ],
+  -     createdAt: '<time>',
+  -     elapsedMs: '<ms>',
+  -     id: 'c_1',
+  -     kind: 'table',
+  -     result: 'c_1',
+  -     rowCount: 5,
+  -     sql: 'SELECT range AS n FROM range(5)',
+  -     status: 'ready',
+  -     title: 'Five',
+  -     truncated: false,
+  -     updatedAt: '<time>'
+  -   },
+  -   result: {
+  -     elapsedMs: '<ms>',
+  -     id: 'c_1',
+  -     rowCount: 5,
+  -     sheet: [
+  -       {
+  -         id: 'c_1',
+  -         kind: 'table',
+  -         title: 'Five'
+  -       }
+  -     ],
+  -     warnings: []
+  -   }
+  - }
+  
+      at both (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: { card: { kind: 'table', title: 'Five', sql: 'SELECT range AS n FROM range(5)', by: 'person', id: 'c_1', status: 'ready', createdAt: '<time>', updatedAt: '<time>', result: 'c_1', columns: [Array], rowCount: 5, truncated: false, elapsedMs: '<ms>' }, result: { id: 'c_1', sheet: [Array], rowCount: 5, warnings: [], elapsedMs: '<ms>' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-data.test.mjs:183:1
+✖ data runs cut off by kill -9 leave a whole sheet and a readable database, and both servers open the folder (3258.085166ms)
+  [Error: ENOENT: no such file or directory, open '<tmp>'] { errno: -2, code: 'ENOENT', syscall: 'open', path: '<tmp>' }
+
+test at backend/rust/tests/differential/wire-data.test.mjs:213:3
+✖ workspace backup, format 2: a bot's Data folder is in it, as on pinned Node (5108.619667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      files: [
+        'bots/b1866692-5248-4190-9a70-9b28bb1a4a41/SOUL.md',
+  -     'bots/b1866692-5248-4190-9a70-9b28bb1a4a41/data.duckdb',
+  -     'bots/b1866692-5248-4190-9a70-9b28bb1a4a41/sheet.json'
+      ],
+      status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, files: [ 'bots/b1866692-5248-4190-9a70-9b28bb1a4a41/SOUL.md' ] },
+    expected: { status: 200, files: [ 'bots/b1866692-5248-4190-9a70-9b28bb1a4a41/SOUL.md', 'bots/b1866692-5248-4190-9a70-9b28bb1a4a41/data.duckdb', 'bots/b1866692-5248-4190-9a70-9b28bb1a4a41/sheet.json' ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-data.test.mjs:213:3
+✖ workspace backup, format 3: a bot's Data folder is in it, as on pinned Node (5003.15875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      files: [
+        'bots/496322bf-8b91-4903-9fdb-e40de68933e0/SOUL.md',
+  -     'bots/496322bf-8b91-4903-9fdb-e40de68933e0/data.duckdb',
+  -     'bots/496322bf-8b91-4903-9fdb-e40de68933e0/sheet.json'
+      ],
+      status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, files: [ 'bots/496322bf-8b91-4903-9fdb-e40de68933e0/SOUL.md' ] },
+    expected: { status: 200, files: [ 'bots/496322bf-8b91-4903-9fdb-e40de68933e0/SOUL.md', 'bots/496322bf-8b91-4903-9fdb-e40de68933e0/data.duckdb', 'bots/496322bf-8b91-4903-9fdb-e40de68933e0/sheet.json' ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

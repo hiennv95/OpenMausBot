@@ -7,6 +7,7 @@ pub(super) use bot_link_run::Runs;
 mod coordinator_wake;
 mod records;
 pub(super) use coordinator_wake::Coordinator;
+pub(in crate::workspace) use coordinator_wake::reopen_handed;
 pub(super) use records::Records;
 mod bot_link_sync;
 pub(crate) use bot_link_local::{LinkSession, guard};
@@ -18,7 +19,7 @@ mod export;
 mod fork;
 mod goals;
 mod inbox_reads;
-mod message_file;
+pub(in crate::workspace) mod message_file;
 mod move_body;
 mod move_freeze;
 pub(crate) use move_freeze::{Freeze, Gate, gate};
@@ -364,6 +365,120 @@ impl MessageWriter {
         })
     }
 
+    /// The quiet line in a bot's main chat that a hand-off was worked in another thread (pinned Node `postHandedLine`): none when
+    /// a line there already opens `work`; folded into the last such line, with a count, when that one is from the same bot and the
+    /// person wrote nothing since; else a new line. `line` makes the row from the count and threads a folded line remembers.
+    /// Returns the row as it now stands and whether it was folded.
+    pub(super) fn append_asked_line(
+        &self,
+        held: &WorkspaceLease,
+        (main, from_bot, work): (&str, &str, &str),
+        line: impl FnOnce(u64, Vec<String>) -> Value,
+    ) -> io::Result<Option<(Value, bool)>> {
+        const THREADS_KEPT: usize = 50;
+        self.write(held, |tx| {
+            let mut path = Vec::new();
+            let mut at = active_leaf(tx, main)?;
+            while let Some(id) = at {
+                let Some(raw) = sql(tx
+                    .query_row(
+                        "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2",
+                        params![main, id],
+                        |row| row.get::<_, String>(0),
+                    )
+                    .optional())?
+                else {
+                    break;
+                };
+                let row: Value = serde_json::from_str(&raw)?;
+                at = row["parentId"].as_str().map(str::to_owned);
+                path.push(row);
+            }
+            path.reverse();
+            let lines: Vec<usize> = (0..path.len())
+                .filter(|at| path[*at]["askedBy"].is_object())
+                .collect();
+            if lines.iter().any(|at| {
+                path[*at]["askedBy"]["threadIds"]
+                    .as_array()
+                    .is_some_and(|ids| ids.iter().any(|id| id == work))
+                    || path[*at]["threadRef"]["threadId"] == work
+            }) {
+                return Ok(None);
+            }
+            let set = |value: &Value| !(value.is_null() || *value == false);
+            let person = |row: &Value| {
+                row["role"] == "user"
+                    && !set(&row["automated"])
+                    && !set(&row["peerAsk"])
+                    && !set(&row["aside"])
+            };
+            if let Some(last) = lines.last().copied()
+                && path[last]["askedBy"]["botId"] == from_bot
+                && !path[last + 1..].iter().any(person)
+            {
+                let was = &path[last]["askedBy"];
+                let mut threads: Vec<String> = was["threadIds"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|id| id.as_str().map(str::to_owned))
+                    .collect();
+                threads.push(work.to_owned());
+                let skip = threads.len().saturating_sub(THREADS_KEPT);
+                threads.drain(..skip);
+                let count = was["count"].as_u64().unwrap_or(1) + 1;
+                let mut row = path[last].clone();
+                if let (Some(row), Value::Object(fields)) =
+                    (row.as_object_mut(), line(count, threads))
+                {
+                    row.extend(fields);
+                }
+                update_message(tx, main, &row)?;
+                return Ok(Some((row, true)));
+            }
+            let id = uuid::Uuid::new_v4().to_string();
+            let mut row = json!({
+                "id": id, "at": now_ms()?, "parentId": active_leaf(tx, main)?, "role": "bot",
+            });
+            if let (Some(row), Value::Object(fields)) =
+                (row.as_object_mut(), line(1, vec![work.to_owned()]))
+            {
+                row.extend(fields);
+            }
+            insert_live_summary(tx, main, &row)?;
+            set_leaf(tx, main, &id)?;
+            Ok(Some((row, false)))
+        })
+    }
+
+    /// Marks the tool row `item` of a thread as failed with what the tool answered; the row as it now stands, or none.
+    pub(super) fn fail_tool(
+        &self,
+        held: &WorkspaceLease,
+        thread: &str,
+        item: &str,
+        output: &str,
+    ) -> io::Result<Option<Value>> {
+        self.write(held, |tx| {
+            let Some(raw) = sql(tx
+                .query_row(
+                    "SELECT json FROM messages WHERE thread_id = ?1 AND json_extract(json, '$.tool.itemId') = ?2",
+                    params![thread, item],
+                    |row| row.get::<_, String>(0),
+                )
+                .optional())?
+            else {
+                return Ok(None);
+            };
+            let mut row: Value = serde_json::from_str(&raw)?;
+            row["tool"]["ok"] = json!(false);
+            row["tool"]["output"] = json!(output);
+            update_message(tx, thread, &row)?;
+            Ok(Some(row))
+        })
+    }
+
     pub(super) fn append_greeting(
         &self,
         held: &WorkspaceLease,
@@ -545,9 +660,10 @@ impl Page {
                         && !handoff_line(&message)
                         && !handoff_request(&message)
                 })
-                || message["attachments"]
+                || (message["attachments"]
                     .as_array()
                     .is_some_and(|items| !items.is_empty())
+                    && !chips_only(&message))
             {
                 return Err(io::Error::new(
                     io::ErrorKind::Unsupported,
@@ -571,6 +687,14 @@ impl Page {
         history.bound_transcript(rebuild_bytes);
         Ok(history)
     }
+}
+
+/// Attachments that only show the chat what a hand-off carried or a bot attached: the replay holds the row's words, not the files
+/// (pinned Node's `transcriptText` adds nothing for them).
+fn chips_only(message: &Value) -> bool {
+    handoff_line(message)
+        || handoff_request(message)
+        || (message["sentInTurn"].is_string() && message["text"].as_str().is_none_or(str::is_empty))
 }
 
 /// The request a teammate was handed opens its work thread and reads as what the person said there.
@@ -892,6 +1016,26 @@ impl History {
             [name],
             |row| row.get(0),
         ))
+    }
+
+    /// The rows of a conversation that can name a stored file: those that carry attachments, and the person's own lines.
+    pub(super) fn rows_naming_files(&self, thread: &str) -> io::Result<Vec<Value>> {
+        let guard = self.database()?;
+        let Some(db) = guard.as_ref() else {
+            return Ok(Vec::new());
+        };
+        let mut query = sql(db.prepare(
+            "SELECT json FROM messages WHERE thread_id = ?1 AND json_valid(json) \
+             AND (role = 'user' OR json_extract(json, '$.attachments') IS NOT NULL) ORDER BY at, rowid",
+        ))?;
+        let rows = sql(query.query_map([thread], |row| row.get::<_, String>(0)))?;
+        let mut found = Vec::new();
+        for raw in rows {
+            if let Ok(row) = serde_json::from_str::<Value>(&sql(raw)?) {
+                found.push(row);
+            }
+        }
+        Ok(found)
     }
 
     pub(super) fn contains_message(&self, thread: &str, id: &str) -> io::Result<bool> {
@@ -1233,7 +1377,16 @@ impl History {
 }
 
 fn require_pending_request(tx: &Connection, thread: &str, user_id: &str) -> io::Result<Value> {
-    if active_leaf(tx, thread)?.as_deref() != Some(user_id) {
+    let leaf = active_leaf(tx, thread)?;
+    let attached_since = || -> io::Result<bool> {
+        let Some(leaf) = leaf.as_deref() else {
+            return Ok(false);
+        };
+        let row = message_row(tx, thread, leaf)?;
+        Ok(passed_over(&row)
+            && before_interjections(tx, thread, row)?.is_some_and(|before| before["id"] == user_id))
+    };
+    if leaf.as_deref() != Some(user_id) && !attached_since()? {
         return Err(io::Error::other("lost live request ownership"));
     }
     pending_user(tx, thread, user_id, false)
@@ -1253,7 +1406,7 @@ fn pending_turn(
         return Ok((user, None));
     }
     let mut row = message_row(tx, thread, &leaf)?;
-    if row["steered"] == true {
+    if passed_over(&row) {
         let before = before_interjections(tx, thread, row)?
             .ok_or_else(|| io::Error::other("lost live reply ownership"))?;
         if before["id"] == user_id {
@@ -1296,13 +1449,19 @@ fn message_row(tx: &Connection, thread: &str, id: &str) -> io::Result<Value> {
     Ok(serde_json::from_str(&raw)?)
 }
 
-/// The row behind the cards, activity chips and steered messages that follow it.
+/// A line that stands between a request and its reply without being either: a steer, or a file the bot attached during the turn
+/// (pinned Node's `sentInTurn`, which never makes that turn's reply).
+fn passed_over(row: &Value) -> bool {
+    row["steered"] == true || row["sentInTurn"].is_string()
+}
+
+/// The row behind the cards, activity chips, steered messages and attached files that follow it.
 fn before_interjections(
     tx: &Connection,
     thread: &str,
     mut row: Value,
 ) -> io::Result<Option<Value>> {
-    while row["kind"] == "options" || row["kind"] == "activity" || row["steered"] == true {
+    while row["kind"] == "options" || row["kind"] == "activity" || passed_over(&row) {
         let Some(parent) = row["parentId"].as_str() else {
             return Ok(None);
         };
@@ -1586,7 +1745,7 @@ pub(super) fn settle_turn(
     } else {
         let owned = |row: &Value| row["turnId"] == turn && row["requestMessageId"] == user_id;
         let row = message_row(tx, thread, &leaf)?;
-        if row["steered"] != true && row["kind"] != "activity" && !owned(&row) {
+        if !passed_over(&row) && row["kind"] != "activity" && !owned(&row) {
             return Err(io::Error::other("lost live reply ownership"));
         }
         // A steer may be the newest row when no reply follows it, as long as it leads back here.

@@ -227,6 +227,8 @@ for (const format of [2, 3]) {
     await t.test("a bot that arrives changes for phones and the app with the same frames", async () => {
       await returning("frame");
       await Promise.all(world.live.streams.map((stream) => stream.until((frame) => frame.kind === "bot" && frame.bot.id === ids.frame && frame.bot.movedTo?.state === "moving", 10_000)));
+      // Pinned Node tries each command server of the moved bots once and says which do not start, whenever that try ends; Rust does not try them.
+      await world.live.streams[0].until((frame) => frame.kind === "notify" && frame.notification.body.startsWith("The Cmd-good tool doesn't start"), 60_000);
       for (const stream of world.live.streams) stream.frames.length = 0;
       await arrived("frame");
       const marker = ids.frame;

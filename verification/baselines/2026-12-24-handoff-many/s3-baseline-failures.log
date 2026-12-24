@@ -1,0 +1,296 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 197
+Progress: resolved 613, reused 613, downloaded 0, added 402
+Progress: resolved 613, reused 613, downloaded 0, added 558
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3.8s using pnpm v10.33.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude completes a long streamed reply like pinned Node (9143.456625ms)
+✖ a room streams its configured lead's answer on the requested thread and keeps its receipt (6386.797959ms)
+✖ a room Stop retry cannot interrupt a replacement turn (5836.968667ms)
+✖ a room steers its queue head through the live engine exactly once (6170.372083ms)
+✔ pinned Node exposes the order, context and cancellation of a room round (3708.470541ms)
+✖ room steer resolves the addressed bot across the queued lines (3154.2525ms)
+✔ room Stop settles the committed reply behind steered lines (5543.775709ms)
+✔ room steer recovery preserves uncertain words and never resends them to the engine (2501.4435ms)
+workspace lease release failed: workspace lease owner changed
+✖ owned SQLite snapshot, task POST, SSE and restart match Node (2463.90225ms)
+✖ Rust opens an archived Node conversation without making it main or unread (2970.231084ms)
+conversation edit failed: fixture rejected archive journal
+✖ desktop archives and restores the main conversation across Rust restart and Node switchback (3009.627791ms)
+✖ desktop chooses and clears main without switching the active conversation (2935.879833ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 4
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 45921.684458
+
+✖ failing tests:
+
+test at task-writes.test.mjs:1443:1
+✖ a room streams its configured lead's answer on the requested thread and keeps its receipt (6386.797959ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        at: 0,
+        channelMode: 'chat',
+        id: '$user',
+  ...
+          color: 'blue',
+  -       instanceId: 'claude',
+          name: 'Fixture Room Lead',
+          since: 0
+        },
+        id: '$reply',
+        itemId: '$item',
+  ...
+          color: 'blue',
+  -       instanceId: 'claude',
+          name: 'Fixture Room Lead',
+          since: 0
+        },
+        id: '$digest',
+        kind: 'digest',
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:1562:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { at: 0, channelMode: 'chat', id: '$user', kind: 'text', parentId: 'a3b0f972-0c76-439d-9d19-f841d434a943', role: 'user', sendId: 'd1f1b86c-1b28-4b43-be94-a5b3cdaff5d2', text: 'Please check the release.' }, { at: 0, from: [Object], id: '$reply', itemId: '$item', kind: 'text', parentId: '$user', role: 'bot', text: 'The room member answered', turnCompletedAt: 0, turnId: '$turn', turnSucceeded: true, turnTerminal: true }, { at: 0, digest: [Object], from: [Object], id: '$digest', kind: 'digest', parentId: '$reply', role: 'bot', text: '[digest] · no tool activity observed in this turn · reply: The room member answered', turnId: '$turn' } ],
+    expected: [ { id: '$user', at: 0, parentId: 'a3b0f972-0c76-439d-9d19-f841d434a943', role: 'user', kind: 'text', text: 'Please check the release.', sendId: 'd1f1b86c-1b28-4b43-be94-a5b3cdaff5d2', channelMode: 'chat' }, { id: '$reply', at: 0, parentId: '$user', role: 'bot', kind: 'text', text: 'The room member answered', turnId: '$turn', itemId: '$item', from: [Object], turnTerminal: true, turnCompletedAt: 0, turnSucceeded: true }, { id: '$digest', at: 0, parentId: '$reply', role: 'bot', kind: 'digest', text: '[digest] · no tool activity observed in this turn · reply: The room member answered', digest: [Object], turnId: '$turn', from: [Object] } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at task-writes.test.mjs:1579:1
+✖ a room Stop retry cannot interrupt a replacement turn (5836.968667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      ended: {
+        cost: 0,
+        createdAt: 0,
+        eventId: '$event',
+  ...
+            color: 'green',
+  -         instanceId: 'claude',
+            name: 'Fixture Starter',
+            since: 0
+          },
+          id: '$reply',
+          itemId: '$item',
+  ...
+            color: 'green',
+  -         instanceId: 'claude',
+            name: 'Fixture Starter',
+            since: 0
+          },
+          id: '$digest',
+          kind: 'digest',
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:1696:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { ended: { cost: 0, createdAt: 0, eventId: '$event', ok: false, provider: 'claudeAgent', providerInstanceId: 'claude', stopReason: 'interrupted', threadId: 'f7096b70-7f0e-4d3a-9c67-316fea031e76', turnId: '$turn', type: 'turn.completed' }, rows: [ [Object], [Object], [Object] ] },
+    expected: { ended: { eventId: '$event', provider: 'claudeAgent', threadId: 'f7096b70-7f0e-4d3a-9c67-316fea031e76', turnId: '$turn', createdAt: 0, type: 'turn.completed', ok: false, stopReason: 'interrupted', cost: 0, providerInstanceId: 'claude' }, rows: [ [Object], [Object], [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at task-writes.test.mjs:1909:1
+✖ a room steers its queue head through the live engine exactly once (6170.372083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'no such queued message'
+  -     blockedBy: 'ahead',
+  -     ok: true,
+  -     queued: true,
+  -     threadId: '62033f3f-ad66-4447-b8d5-f56c6e155299'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at exercise (file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:1963:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:2024:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: { error: 'no such queued message' } },
+    expected: { status: 200, body: { ok: true, queued: true, threadId: '62033f3f-ad66-4447-b8d5-f56c6e155299', blockedBy: 'ahead' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at task-writes.test.mjs:2112:1
+✖ room steer resolves the addressed bot across the queued lines (3154.2525ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      '4e16f2ad-030b-4710-bdb5-884ab9545565',
+  +   '506effb0-b983-44d8-b04a-ec5e3e322135'
+    ]
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:2159:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '4e16f2ad-030b-4710-bdb5-884ab9545565', '506effb0-b983-44d8-b04a-ec5e3e322135' ],
+    expected: [ '4e16f2ad-030b-4710-bdb5-884ab9545565' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at task-writes.test.mjs:2457:1
+✖ owned SQLite snapshot, task POST, SSE and restart match Node (2463.90225ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'task fixture requires select false and approvalMode ask'
+  -     error: "New Full tasks require the operator's dedicated shared-workspace policy"
+      },
+  +   status: 400
+  -   status: 403
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:2505:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 400, body: { error: 'task fixture requires select false and approvalMode ask' } },
+    expected: { status: 403, body: { error: "New Full tasks require the operator's dedicated shared-workspace policy" } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at task-writes.test.mjs:3279:1
+✖ Rust opens an archived Node conversation without making it main or unread (2970.231084ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      activeLeafId: '98ef15a2-f4b7-4acc-89f3-b623eb3f8f7f',
+      activity: 'idle',
+      approvalMode: 'ask',
+      autoApprove: false,
+  ...
+      id: '78fbd518-73f1-4b8b-81d1-b816fada4714',
+  +   mainThreadId: 'b222250e-4158-4209-a28a-41ffac4c5c3e',
+  -   mainThreadId: '1191b495-e911-499a-b442-980e7a07148a',
+      messages: [
+        {
+          at: 1798107593156,
+          id: '98ef15a2-f4b7-4acc-89f3-b623eb3f8f7f',
+          kind: 'text',
+  ...
+          threadId: '1191b495-e911-499a-b442-980e7a07148a',
+  +       title: 'New thread',
+  -       title: 'Main',
+          unread: false,
+          updatedAt: 1798107593156,
+          waitingForTeammates: false
+        },
+        {
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:3306:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { activeLeafId: '98ef15a2-f4b7-4acc-89f3-b623eb3f8f7f', activity: 'idle', approvalMode: 'ask', autoApprove: false, avatarUrl: null, busy: false, color: 'green', createdAt: 1798107593115, defaultBot: {}, description: '', hasMore: false, id: '78fbd518-73f1-4b8b-81d1-b816fada4714', mainThreadId: 'b222250e-4158-4209-a28a-41ffac4c5c3e', messages: [ [Object] ], modelSelection: { instanceId: 'claude', model: 'claude-sonnet-5' }, name: 'Fixture Starter', notifications: true, soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', tasks: [ [Object], [Object], [Object] ], threadId: '1191b495-e911-499a-b442-980e7a07148a', title: '', unread: false, waitingForTeammates: false },
+    expected: { id: '78fbd518-73f1-4b8b-81d1-b816fada4714', threadId: '1191b495-e911-499a-b442-980e7a07148a', name: 'Fixture Starter', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'green', modelSelection: { instanceId: 'claude', model: 'claude-sonnet-5' }, createdAt: 1798107593115, defaultBot: {}, approvalMode: 'ask', autoApprove: false, busy: false, activity: 'idle', unread: false, waitingForTeammates: false, mainThreadId: '1191b495-e911-499a-b442-980e7a07148a', avatarUrl: null, tasks: [ [Object], [Object], [Object] ], messages: [ [Object] ], hasMore: false, activeLeafId: '98ef15a2-f4b7-4acc-89f3-b623eb3f8f7f' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at task-writes.test.mjs:3446:1
+✖ desktop archives and restores the main conversation across Rust restart and Node switchback (3009.627791ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        bot: {
+          activeLeafId: '6392dbef-3feb-48a7-8ecf-09c576284438',
+          activity: 'idle',
+  ...
+          id: '7fddbe47-00c6-40ab-accc-f899629a773e',
+  +       mainThreadId: '53be3623-c605-4fa0-a038-034407833107',
+  -       mainThreadId: '9b030cbe-446d-46cf-918a-514484c83aee',
+          messages: [
+            {
+              at: 1798107596073,
+              id: '6392dbef-3feb-48a7-8ecf-09c576284438',
+              kind: 'text',
+  ...
+              threadId: '9b030cbe-446d-46cf-918a-514484c83aee',
+  +           title: 'New thread',
+  -           title: 'Main',
+              unread: false,
+              updatedAt: 1798107596073,
+              waitingForTeammates: false
+            },
+            {
+  
+      at archiveParity (file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:3407:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { bot: [Object], task: [Object] } },
+    expected: { status: 200, body: { task: [Object], bot: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at task-writes.test.mjs:3861:1
+✖ desktop chooses and clears main without switching the active conversation (2935.879833ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '6d0b1f55-1f9f-435e-9402-a9affdfe847b'
+  - '7fb651e8-9573-42bc-b073-9c3ee48a8b02'
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:3880:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '6d0b1f55-1f9f-435e-9402-a9affdfe847b',
+    expected: '7fb651e8-9573-42bc-b073-9c3ee48a8b02',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

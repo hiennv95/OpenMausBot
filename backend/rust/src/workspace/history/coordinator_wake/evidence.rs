@@ -53,7 +53,12 @@ fn outward(tools: &[&Value]) -> Vec<String> {
 pub(super) fn evidence(rows: &[Value]) -> Value {
     let tools: Vec<&Value> = rows
         .iter()
-        .filter(|row| row["role"] == "bot" && row["kind"] == "activity" && row["tool"].is_object())
+        .filter(|row| {
+            row["role"] == "bot"
+                && row["kind"] == "activity"
+                && row["tool"].is_object()
+                && row["roomRequest"]["phase"] != "result"
+        })
         .collect();
     let counted = |row: &&&Value| row["tool"]["itemId"].is_string();
     let mut errors: Vec<String> = tools

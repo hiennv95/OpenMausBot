@@ -1,0 +1,284 @@
+{
+  "events": [
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "turn.started"
+    },
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "session.started",
+      "sessionId": "codex-thread-<pid>-1",
+      "model": "fake-codex-model",
+      "selectedModel": "gpt-fake-default"
+    },
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "item.started",
+      "itemType": "tool",
+      "title": "ls -la",
+      "itemId": "i1",
+      "summary": "ls -la",
+      "input": "{\n  \"command\": \"ls -la\"\n}"
+    },
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "item.started",
+      "itemType": "tool",
+      "title": "web_search",
+      "itemId": "w1",
+      "input": "OpenMausBot"
+    },
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "item.completed",
+      "itemType": "tool",
+      "ok": true,
+      "itemId": "i1",
+      "output": "{\n  \"output\": \"README.md\\nAPI_KEY=«redacted 19 chars»\",\n  \"exitCode\": 0\n}"
+    },
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "item.completed",
+      "itemType": "tool",
+      "ok": true,
+      "itemId": "w1"
+    },
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "itemId": "m1",
+      "type": "content.delta",
+      "streamKind": "assistant_text",
+      "delta": "done from fake codex"
+    },
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "itemId": "m1",
+      "type": "item.completed",
+      "itemType": "assistant_text",
+      "text": "done from fake codex"
+    },
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "thread.token-usage.updated",
+      "input": 7,
+      "output": 3,
+      "cachedInput": 4,
+      "contextTokens": 10,
+      "contextWindow": 272000
+    },
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "turn.completed",
+      "ok": true,
+      "stopReason": null,
+      "cost": null,
+      "usage": {
+        "input": 7,
+        "output": 3,
+        "cachedInput": 4
+      }
+    }
+  ],
+  "responses": [],
+  "argv": [
+    "app-server",
+    "-c",
+    "model_provider=\"openai\"",
+    "-c",
+    "features.browser_use=false",
+    "-c",
+    "features.browser_use_external=false",
+    "-c",
+    "features.computer_use=false",
+    "-c",
+    "features.plugins=false",
+    "-c",
+    "features.apps=false",
+    "-c",
+    "plugins={ \"browser@openai-bundled\" = { enabled = false }, \"computer-use@openai-bundled\" = { enabled = false }, \"unified-computer-use@openai-bundled\" = { enabled = false } }",
+    "-c",
+    "tools.update_plan.enabled=true"
+  ],
+  "decision": null,
+  "env": {
+    "CODEX_HOME": "<root>/data/providers/codex-own/f2d12b9d0b81d5dfa7c3defd45a6fd6b824dd1113fb4a46f23f46d9b2e3905ba/codex",
+    "CODEX_SQLITE_HOME": "<root>/data/providers/codex-own/f2d12b9d0b81d5dfa7c3defd45a6fd6b824dd1113fb4a46f23f46d9b2e3905ba/codex",
+    "FAKE_CODEX_CALL_LOG": "<root>/calls.jsonl",
+    "FAKE_CODEX_DUMP": "<root>/dump.json",
+    "FAKE_CODEX_DUMP_TURNS_ONLY": "1",
+    "FAKE_CODEX_STATE": "<root>/state",
+    "FAKE_CODEX_THREAD_IDS": "distinct",
+    "HOME": "<root>/home",
+    "NODE_ENV": "production",
+    "NPM_CONFIG_LOGLEVEL": "error",
+    "OMB_APP_VERSION": "0.1.213",
+    "OMB_CODEX_SESSION_KEEP": "0",
+    "OMB_DATA_DIR": "<root>/data",
+    "OMB_VERIFY_UPSTREAM_SOURCE": "<upstream source>",
+    "PATH": "<path>"
+  },
+  "calls": [
+    {
+      "method": "initialize",
+      "params": {
+        "clientInfo": {
+          "name": "openmausbot",
+          "title": "OpenMausBot",
+          "version": "0.1.213"
+        },
+        "capabilities": {
+          "experimentalApi": true
+        }
+      }
+    },
+    {
+      "method": "initialized",
+      "params": {}
+    },
+    {
+      "method": "config/read",
+      "params": {
+        "cwd": "<root>/work",
+        "includeLayers": false
+      }
+    },
+    {
+      "method": "thread/start",
+      "params": {
+        "developerInstructions": "You are a test bot.",
+        "cwd": "<root>/work",
+        "model": "gpt-fake-default",
+        "modelProvider": "openai",
+        "approvalPolicy": "on-request",
+        "approvalsReviewer": "user",
+        "sandbox": "workspace-write",
+        "ephemeral": false
+      }
+    },
+    {
+      "method": "turn/start",
+      "params": {
+        "threadId": "codex-thread-<pid>-1",
+        "input": [
+          {
+            "type": "text",
+            "text": "hello"
+          }
+        ],
+        "approvalPolicy": "on-request",
+        "approvalsReviewer": "user",
+        "sandboxPolicy": {
+          "type": "workspaceWrite",
+          "networkAccess": false,
+          "writableRoots": [],
+          "excludeTmpdirEnvVar": false,
+          "excludeSlashTmp": false
+        },
+        "serviceTierForTurn": "default"
+      }
+    }
+  ],
+  "receipts": [
+    {
+      "injected": 19,
+      "instructions": "b61c6c8f7418df305a0e1c86fc06cb16ac58e616c44c57a660365f25a8e387a5",
+      "launchedLength": 19,
+      "volatile": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "files": {
+    "<root>/home/.codex/auth.json": {
+      "mode": "600"
+    },
+    "<root>/home/.codex/cache": {
+      "mode": "700",
+      "dir": true
+    },
+    "<root>/home/.codex/logs": {
+      "mode": "700",
+      "dir": true
+    },
+    "<root>/home/.codex/mcp-oauth-locks": {
+      "mode": "700",
+      "dir": true
+    },
+    "<root>/home/.codex/plugins": {
+      "mode": "700",
+      "dir": true
+    },
+    "<root>/home/.codex/skills": {
+      "mode": "700",
+      "dir": true
+    },
+    "<root>/home/.codex/worktrees": {
+      "mode": "700",
+      "dir": true
+    },
+    "<root>/data/providers/codex-own/f2d12b9d0b81d5dfa7c3defd45a6fd6b824dd1113fb4a46f23f46d9b2e3905ba": {
+      "mode": "700",
+      "dir": true
+    },
+    "<root>/data/providers/codex-own/f2d12b9d0b81d5dfa7c3defd45a6fd6b824dd1113fb4a46f23f46d9b2e3905ba/codex": {
+      "mode": "700",
+      "dir": true
+    },
+    "<root>/data/providers/codex-own/f2d12b9d0b81d5dfa7c3defd45a6fd6b824dd1113fb4a46f23f46d9b2e3905ba/codex/auth.json": {
+      "mode": "755",
+      "link": "<root>/home/.codex/auth.json",
+      "resolves": "<root>/home/.codex/auth.json"
+    },
+    "<root>/data/providers/codex-own/f2d12b9d0b81d5dfa7c3defd45a6fd6b824dd1113fb4a46f23f46d9b2e3905ba/codex/cache": {
+      "mode": "755",
+      "link": "<root>/home/.codex/cache",
+      "resolves": "<root>/home/.codex/cache"
+    },
+    "<root>/data/providers/codex-own/f2d12b9d0b81d5dfa7c3defd45a6fd6b824dd1113fb4a46f23f46d9b2e3905ba/codex/logs": {
+      "mode": "755",
+      "link": "<root>/home/.codex/logs",
+      "resolves": "<root>/home/.codex/logs"
+    },
+    "<root>/data/providers/codex-own/f2d12b9d0b81d5dfa7c3defd45a6fd6b824dd1113fb4a46f23f46d9b2e3905ba/codex/mcp-oauth-locks": {
+      "mode": "755",
+      "link": "<root>/home/.codex/mcp-oauth-locks",
+      "resolves": "<root>/home/.codex/mcp-oauth-locks"
+    },
+    "<root>/data/providers/codex-own/f2d12b9d0b81d5dfa7c3defd45a6fd6b824dd1113fb4a46f23f46d9b2e3905ba/codex/plugins": {
+      "mode": "755",
+      "link": "<root>/home/.codex/plugins",
+      "resolves": "<root>/home/.codex/plugins"
+    },
+    "<root>/data/providers/codex-own/f2d12b9d0b81d5dfa7c3defd45a6fd6b824dd1113fb4a46f23f46d9b2e3905ba/codex/skills": {
+      "mode": "755",
+      "link": "<root>/home/.codex/skills",
+      "resolves": "<root>/home/.codex/skills"
+    },
+    "<root>/data/providers/codex-own/f2d12b9d0b81d5dfa7c3defd45a6fd6b824dd1113fb4a46f23f46d9b2e3905ba/codex/worktrees": {
+      "mode": "755",
+      "link": "<root>/home/.codex/worktrees",
+      "resolves": "<root>/home/.codex/worktrees"
+    },
+    "<data>": [
+      "codex-instructions"
+    ]
+  }
+}

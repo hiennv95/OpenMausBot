@@ -1,0 +1,66 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 369
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.4s using pnpm v10.33.0
+✖ a teammate busy in its standing work thread gets the next hand-off in a new thread, on format 2 (70007.974208ms)
+✖ two sends in one turn to a teammate busy in its standing thread share the new thread, on format 2 (70748.370583ms)
+✖ a teammate busy in its standing work thread gets the next hand-off in a new thread, on format 3 (69705.94425ms)
+✖ two sends in one turn to a teammate busy in its standing thread share the new thread, on format 3 (70000.172167ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 280903.434083
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-busy.test.mjs:32:3
+✖ a teammate busy in its standing work thread gets the next hand-off in a new thread, on format 2 (70007.974208ms)
+  Error: timed out waiting: [{"id":"4ec7182c-14f6-48ed-b795-7b0711485c23","parent_id":null,"status":"completed","outcome":"done","detail":null},{"id":"80e4994e-09cc-4e71-a694-b3ef5fd47ff9","parent_id":"4ec7182c-14f6-48ed-b795-7b0711485c23","status":"completed","outcome":"done","detail":null},{"id":"c87b15e3-c5f8-4d64-a3bc-0871e9ac92c0","parent_id":null,"status":"running","outcome":null,"detail":null},{"id":"6945ce6c-8e8b-4590-ad91-8bd7f892405f","parent_id":null,"status":"waiting","outcome":null,"detail":null},{"id":"751297ed-4ef1-4821-b290-4050f7f996e3","parent_id":"6945ce6c-8e8b-4590-ad91-8bd7f892405f","status":"queued","outcome":null,"detail":null}]
+      at file://<repo>/backend/rust/tests/differential/coordinate-busy.test.mjs:43:141
+      at async Object.drive (file://<repo>/backend/rust/tests/differential/coordinate-busy.test.mjs:43:9)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:130:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:57:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-busy.test.mjs:33:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/coordinate-busy.test.mjs:51:3
+✖ two sends in one turn to a teammate busy in its standing thread share the new thread, on format 2 (70748.370583ms)
+  Error: timed out waiting: [["completed","done",null],["completed","done",null],["running",null,null],["waiting",null,null],["queued",null,null],["queued",null,null]]
+      at file://<repo>/backend/rust/tests/differential/coordinate-busy.test.mjs:62:141
+      at async Object.drive (file://<repo>/backend/rust/tests/differential/coordinate-busy.test.mjs:62:9)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:130:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:57:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-busy.test.mjs:52:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/coordinate-busy.test.mjs:32:3
+✖ a teammate busy in its standing work thread gets the next hand-off in a new thread, on format 3 (69705.94425ms)
+  Error: timed out waiting: [{"id":"599b789d-f35b-4fed-80dc-2761d4043e12","parent_id":null,"status":"completed","outcome":"done","detail":null},{"id":"7780f06e-aec5-4d15-aa49-4d31433cc5d1","parent_id":"599b789d-f35b-4fed-80dc-2761d4043e12","status":"completed","outcome":"done","detail":null},{"id":"1058956c-dc3f-4d90-838e-d15057d8bd68","parent_id":null,"status":"running","outcome":null,"detail":null},{"id":"61f13a66-ce63-48d8-9972-69ea4afc634a","parent_id":null,"status":"waiting","outcome":null,"detail":null},{"id":"355d1067-bb52-4a33-a663-5e3b0b4a6452","parent_id":"61f13a66-ce63-48d8-9972-69ea4afc634a","status":"queued","outcome":null,"detail":null}]
+      at file://<repo>/backend/rust/tests/differential/coordinate-busy.test.mjs:43:141
+      at async Object.drive (file://<repo>/backend/rust/tests/differential/coordinate-busy.test.mjs:43:9)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:130:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:57:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-busy.test.mjs:33:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/coordinate-busy.test.mjs:51:3
+✖ two sends in one turn to a teammate busy in its standing thread share the new thread, on format 3 (70000.172167ms)
+  Error: timed out waiting: [["completed","done",null],["completed","done",null],["running",null,null],["waiting",null,null],["queued",null,null],["queued",null,null]]
+      at file://<repo>/backend/rust/tests/differential/coordinate-busy.test.mjs:62:141
+      at async Object.drive (file://<repo>/backend/rust/tests/differential/coordinate-busy.test.mjs:62:9)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:130:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:57:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-busy.test.mjs:52:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

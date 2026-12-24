@@ -1,0 +1,66 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 265
+Progress: resolved 613, reused 613, downloaded 0, added 556
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3s using pnpm v10.33.0
+✖ a hand-off to a teammate at its limit of threads waits for a free slot, in Node's words, on format 2 (67531.75025ms)
+✖ a second hand-off to a full teammate waits in the standing work thread instead of opening another, on format 2 (79143.19025ms)
+✖ a hand-off to a teammate at its limit of threads waits for a free slot, in Node's words, on format 3 (73818.433792ms)
+✖ a second hand-off to a full teammate waits in the standing work thread instead of opening another, on format 3 (76107.913583ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 297242.388375
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-capacity.test.mjs:35:3
+✖ a hand-off to a teammate at its limit of threads waits for a free slot, in Node's words, on format 2 (67531.75025ms)
+  Error: timed out waiting (rust): {"rows":[{"id":"4d382cca-136b-41bc-8d04-2e812fe2bc9c","parent_id":null,"status":"running","outcome":null,"detail":null},{"id":"d5e62ac1-5d4e-46a8-bd24-8a3b36782685","parent_id":null,"status":"completed","outcome":"done","detail":null},{"id":"fe621e36-eb4e-4b89-b61a-23b39ea7a1d3","parent_id":"d5e62ac1-5d4e-46a8-bd24-8a3b36782685","status":"completed","outcome":"done","detail":null}],"events":["enqueued: queued: root","started: running: turn 1 (host), level ask","enqueued: queued: root","started: running: turn 1 (host), level ask","enqueued: queued","waiting: waiting","admitted: admitted","started: running: turn 1, level ask","settled: completed: done","reported: reported","woken: settled","resume_due: resume","admitted: admitted","started: running: turn 2 (resume), level ask","settled: completed: done","reported: own turn"]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:27:85
+      at async Object.drive (file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:43:9)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:130:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:69:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:36:28)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/coordinate-capacity.test.mjs:50:3
+✖ a second hand-off to a full teammate waits in the standing work thread instead of opening another, on format 2 (79143.19025ms)
+  Error: timed out waiting (rust): {"rows":[{"id":"c136e155-d545-4644-87a4-947e11f6c2ff","parent_id":null,"status":"completed","outcome":"done","detail":null},{"id":"6eac3b50-ea28-4a42-97cf-30d8d2f93d6f","parent_id":"c136e155-d545-4644-87a4-947e11f6c2ff","status":"completed","outcome":"done","detail":null},{"id":"910bd6ba-6ada-48a3-8dc0-4ee777d799bf","parent_id":null,"status":"running","outcome":null,"detail":null},{"id":"612bb5b7-de4e-4429-95ea-9be25cc6eac7","parent_id":null,"status":"completed","outcome":"done","detail":null},{"id":"24c1847b-c74e-4afe-8fe4-909f449a8955","parent_id":"612bb5b7-de4e-4429-95ea-9be25cc6eac7","status":"completed","outcome":"done","detail":null}],"events":["enqueued: queued: root","started: running: turn 1 (host), level ask","enqueued: queued","waiting: waiting","admitted: admitted","started: running: turn 1, level ask","settled: completed: done","reported: reported","woken: settled","resume_due: resume","admitted: admitted","started: running: turn 2 (resume), level ask","settled: completed: done","reported: own turn","enqueued: queued: root","started: running: turn 1 (host), level ask","enqueued: queued: root","started: running: turn 1 (host), level ask","enqueued: queued","waiting: waiting","admitted: admitted","started: running: turn 1, level ask","settled: completed: done","reported: reported","woken: settled","resume_due: resume","admitted: admitted","started: running: turn 2 (resume), level ask","settled: completed: done","reported: own turn"]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:27:85
+      at async Object.drive (file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:64:9)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:130:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:69:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:51:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/coordinate-capacity.test.mjs:35:3
+✖ a hand-off to a teammate at its limit of threads waits for a free slot, in Node's words, on format 3 (73818.433792ms)
+  Error: timed out waiting (rust): {"rows":[{"id":"f4f05765-db89-43f2-ae6e-bf83dbbe20db","parent_id":null,"status":"running","outcome":null,"detail":null},{"id":"ed16f734-6d95-431c-b9d3-80ec5f2a7c67","parent_id":null,"status":"completed","outcome":"done","detail":null},{"id":"69bfb803-6685-4170-8a60-33a3e7e05d34","parent_id":"ed16f734-6d95-431c-b9d3-80ec5f2a7c67","status":"completed","outcome":"done","detail":null}],"events":["enqueued: queued: root","started: running: turn 1 (host), level ask","enqueued: queued: root","started: running: turn 1 (host), level ask","enqueued: queued","waiting: waiting","admitted: admitted","started: running: turn 1, level ask","settled: completed: done","reported: reported","woken: settled","resume_due: resume","admitted: admitted","started: running: turn 2 (resume), level ask","settled: completed: done","reported: own turn"]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:27:85
+      at async Object.drive (file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:43:9)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:130:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:69:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:36:28)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/coordinate-capacity.test.mjs:50:3
+✖ a second hand-off to a full teammate waits in the standing work thread instead of opening another, on format 3 (76107.913583ms)
+  Error: timed out waiting (rust): {"rows":[{"id":"f6d0bc3f-7623-4b2d-8f94-0233fbd8c560","parent_id":null,"status":"completed","outcome":"done","detail":null},{"id":"cb1d751e-a71b-4e44-892e-90baf411b23d","parent_id":"f6d0bc3f-7623-4b2d-8f94-0233fbd8c560","status":"completed","outcome":"done","detail":null},{"id":"0fc636a2-d413-41f8-85cd-cc54fd96edb4","parent_id":null,"status":"running","outcome":null,"detail":null},{"id":"77dcbeae-f109-4d7a-8cae-e3e1ab353d1e","parent_id":null,"status":"completed","outcome":"done","detail":null},{"id":"103e5c22-bded-4a88-8d0a-1e646ab360b2","parent_id":"77dcbeae-f109-4d7a-8cae-e3e1ab353d1e","status":"completed","outcome":"done","detail":null}],"events":["enqueued: queued: root","started: running: turn 1 (host), level ask","enqueued: queued","waiting: waiting","admitted: admitted","started: running: turn 1, level ask","settled: completed: done","reported: reported","woken: settled","resume_due: resume","admitted: admitted","started: running: turn 2 (resume), level ask","settled: completed: done","reported: own turn","enqueued: queued: root","started: running: turn 1 (host), level ask","enqueued: queued: root","started: running: turn 1 (host), level ask","enqueued: queued","waiting: waiting","admitted: admitted","started: running: turn 1, level ask","settled: completed: done","reported: reported","woken: settled","resume_due: resume","admitted: admitted","started: running: turn 2 (resume), level ask","settled: completed: done","reported: own turn"]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:27:85
+      at async Object.drive (file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:64:9)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:130:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:69:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:51:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

@@ -1,0 +1,31 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 355
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.5s using pnpm v10.33.0
+✖ rework after a finished request runs it again, on format 3 (68351.576958ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 68841.075167
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-rework.test.mjs:20:3
+✖ rework after a finished request runs it again, on format 3 (68351.576958ms)
+  Error: timed out waiting: {"rows":[{"id":"40bf9e6d-f41c-4129-91f1-dd043714cfc7","parent_id":null,"status":"completed","outcome":"done","detail":null},{"id":"9b6ff135-345d-4fed-9cb3-50a435c25acc","parent_id":"40bf9e6d-f41c-4129-91f1-dd043714cfc7","status":"completed","outcome":"done","detail":null},{"id":"3b17e2a9-e2aa-4946-ae3b-6c9303cfcf10","parent_id":null,"status":"completed","outcome":"done","detail":null}],"tasks":[[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:118:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:109:3)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:131:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:60:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-rework.test.mjs:21:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)

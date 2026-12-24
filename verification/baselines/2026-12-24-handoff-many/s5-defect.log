@@ -1,0 +1,94 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 365
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+✖ assignment_status waits for a teammate that finishes and answers with its result, on format 2 (11493.421708ms)
+✔ assignment_status answers when the person stops the teammate while it waits, on format 2 (13635.120209ms)
+✔ assignment_status answers at once for a teammate that failed, on format 2 (12229.195083ms)
+✖ assignment_status gives up when the wait runs out and says the teammate still works, on format 2 (16094.572375ms)
+✖ assignment_status waits for a teammate that finishes and answers with its result, on format 3 (9140.514375ms)
+✔ assignment_status answers when the person stops the teammate while it waits, on format 3 (8180.394666ms)
+✔ assignment_status answers at once for a teammate that failed, on format 3 (8848.863042ms)
+✖ assignment_status gives up when the wait runs out and says the teammate still works, on format 3 (11864.509417ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 4
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 92018.56725
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-status.test.mjs:58:3
+✖ assignment_status waits for a teammate that finishes and answers with its result, on format 2 (11493.421708ms)
+  AssertionError [ERR_ASSERTION]: the tool's answer
+  + actual - expected
+  
+  + '{"content":[{"type":"text","text":"Assignment <id> → @cloud: running\\nIt is not settled. It was sent from another of your chats, so its result returns there and does not resume you here; do not wait on it in this turn."}],"isError":false}'
+  - '{"content":[{"type":"text","text":"Assignment <id> → @cloud: completed\\nResult: Counted 42 orders."}],"isError":false}'
+  
+      at scene (file://<repo>/backend/rust/tests/differential/coordinate-status.test.mjs:53:10)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-status.test.mjs:59:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '{"content":[{"type":"text","text":"Assignment <id> → @cloud: running\\nIt is not settled. It was sent from another of your chats, so its result returns there and does not resume you here; do not wait on it in this turn."}],"isError":false}',
+    expected: '{"content":[{"type":"text","text":"Assignment <id> → @cloud: completed\\nResult: Counted 42 orders."}],"isError":false}',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/coordinate-status.test.mjs:79:3
+✖ assignment_status gives up when the wait runs out and says the teammate still works, on format 2 (16094.572375ms)
+  AssertionError [ERR_ASSERTION]: [3434,54]
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-status.test.mjs:82:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/coordinate-status.test.mjs:58:3
+✖ assignment_status waits for a teammate that finishes and answers with its result, on format 3 (9140.514375ms)
+  AssertionError [ERR_ASSERTION]: the tool's answer
+  + actual - expected
+  
+  + '{"content":[{"type":"text","text":"Assignment <id> → @cloud: running\\nIt is not settled. It was sent from another of your chats, so its result returns there and does not resume you here; do not wait on it in this turn."}],"isError":false}'
+  - '{"content":[{"type":"text","text":"Assignment <id> → @cloud: completed\\nResult: Counted 42 orders."}],"isError":false}'
+  
+      at scene (file://<repo>/backend/rust/tests/differential/coordinate-status.test.mjs:53:10)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-status.test.mjs:59:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '{"content":[{"type":"text","text":"Assignment <id> → @cloud: running\\nIt is not settled. It was sent from another of your chats, so its result returns there and does not resume you here; do not wait on it in this turn."}],"isError":false}',
+    expected: '{"content":[{"type":"text","text":"Assignment <id> → @cloud: completed\\nResult: Counted 42 orders."}],"isError":false}',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/coordinate-status.test.mjs:79:3
+✖ assignment_status gives up when the wait runs out and says the teammate still works, on format 3 (11864.509417ms)
+  AssertionError [ERR_ASSERTION]: [3251,54]
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-status.test.mjs:82:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

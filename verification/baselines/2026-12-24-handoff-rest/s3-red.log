@@ -1,0 +1,72 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 342
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.4s using pnpm v10.33.0
+✖ a consultation is recorded as one and worded as a question, on format 2 (65386.508416ms)
+✖ a consultation and then work for the same teammate share its standing thread, on format 2 (65952.531583ms)
+✖ a consultation is recorded as one and worded as a question, on format 3 (65346.514333ms)
+✖ a consultation and then work for the same teammate share its standing thread, on format 3 (66011.223959ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 263193.991125
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-consult.test.mjs:14:3
+✖ a consultation is recorded as one and worded as a question, on format 2 (65386.508416ms)
+  Error: timed out waiting: {"rows":[{"id":"a9b60df8-4dfa-41f7-8322-943e696f578e","parent_id":null,"status":"completed","outcome":"done","detail":null}],"tasks":[[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:133:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:124:3)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:146:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:69:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-consult.test.mjs:15:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/coordinate-consult.test.mjs:24:3
+✖ a consultation and then work for the same teammate share its standing thread, on format 2 (65952.531583ms)
+  Error: timed out waiting: {"rows":[{"id":"a8156f51-dc93-47a0-bc57-6bf003306cb0","parent_id":null,"status":"completed","outcome":"done","detail":null}],"tasks":[[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:133:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:124:3)
+      at async Object.drive (file://<repo>/backend/rust/tests/differential/coordinate-consult.test.mjs:33:9)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:145:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:69:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-consult.test.mjs:25:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/coordinate-consult.test.mjs:14:3
+✖ a consultation is recorded as one and worded as a question, on format 3 (65346.514333ms)
+  Error: timed out waiting: {"rows":[{"id":"b942a2f4-b5b1-4553-b809-fd4802bc97de","parent_id":null,"status":"completed","outcome":"done","detail":null}],"tasks":[[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:133:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:124:3)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:146:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:69:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-consult.test.mjs:15:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/coordinate-consult.test.mjs:24:3
+✖ a consultation and then work for the same teammate share its standing thread, on format 3 (66011.223959ms)
+  Error: timed out waiting: {"rows":[{"id":"f7d6eb18-380e-4a30-b009-d95d069ccb0b","parent_id":null,"status":"completed","outcome":"done","detail":null}],"tasks":[[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:133:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:124:3)
+      at async Object.drive (file://<repo>/backend/rust/tests/differential/coordinate-consult.test.mjs:33:9)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:145:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:69:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-consult.test.mjs:25:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

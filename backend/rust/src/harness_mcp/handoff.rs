@@ -3,6 +3,7 @@
 
 use super::capability::Capability;
 use super::coordinate::Call;
+use super::files::Staged;
 use super::reach::{handoff_problem, resolve, supported};
 use super::roster::Roster;
 use serde_json::{Value, json};
@@ -10,7 +11,7 @@ use std::future::Future;
 use std::pin::Pin;
 
 /// The turn that calls: its bot, its conversation and its generation, read from its capability, never from the call.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Calling {
     pub bot_id: String,
     pub thread_id: String,
@@ -27,9 +28,27 @@ impl Calling {
     }
 }
 
+pub type StagedAnswer<'a> = Pin<Box<dyn Future<Output = Result<Staged, (u16, Value)>> + Send + 'a>>;
+
+/// Where a bot's `attach_file` is copied into the store and shown in its conversation.
+pub trait AttachSource: Send + Sync {
+    fn attach<'a>(
+        &'a self,
+        calling: Calling,
+        path: String,
+        name: Option<String>,
+        active: &'a (dyn Fn() -> bool + Send + Sync),
+    ) -> Answered<'a>;
+}
+
 pub type Answered<'a> = Pin<Box<dyn Future<Output = (u16, Value)> + Send + 'a>>;
 
 pub trait HandoffSource: Send + Sync {
+    /// Before the call is admitted: stores the call's files, or answers why it cannot (pinned Node's `handoffFiles.coordinate`).
+    fn stage_files(&self, calling: &Calling, call: &Call) -> StagedAnswer<'_>;
+    /// After the send: what the files cost the sender's day, and the sentence that says who got them.
+    fn settle_files(&self, calling: &Calling, staged: Staged, result: (u16, Value))
+    -> Answered<'_>;
     /// Why the calling conversation may not hand work on at all, in words; `None` when it may.
     fn source_problem(&self, calling: &Calling) -> Option<String>;
     /// The refusal of a call that names a room, or that comes from one: its status and words.

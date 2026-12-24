@@ -78,6 +78,8 @@ pub struct Enqueue {
     pub done_when: Option<String>,
     pub own_level: String,
     pub rework: bool,
+    /// One id for every hand-off of a call that names several teammates: they count as one request.
+    pub fan_out: Option<String>,
     /// The target is a new thread of the requester's own bot (`start_thread` with report back).
     pub own_thread: bool,
 }
@@ -123,6 +125,8 @@ struct Stop {
 }
 
 type Limiter = Box<dyn Fn(&str, &dyn Fn() -> usize, &str) -> Option<String> + Send>;
+type Chiefs = Box<dyn Fn(&str) -> bool + Send>;
+type Slots = Box<dyn Fn(&str, &HashSet<String>) -> Option<String> + Send>;
 type Naming = Box<dyn Fn(&Rec, Option<&Rec>) -> String + Send>;
 
 pub struct Runtime {
@@ -131,6 +135,10 @@ pub struct Runtime {
     now: Box<dyn Fn() -> u64 + Send>,
     validate: Validate,
     engaged: Box<dyn Fn(&str) -> bool + Send>,
+    /// A host that reports busy threads gives its own words for a turn held behind one.
+    hosted: bool,
+    slots: Slots,
+    chiefs: Chiefs,
     limiter: Limiter,
     naming: Naming,
     stops: RefCell<Vec<Stop>>,
@@ -197,6 +205,9 @@ impl Runtime {
             now: Box::new(now),
             validate: Box::new(|_, _| None),
             engaged: Box::new(|_| false),
+            hosted: false,
+            slots: Box::new(|_, _| None),
+            chiefs: Box::new(|_| false),
             limiter: Box::new(|_, _, _| None),
             naming: Box::new(|_, parent| {
                 parent.map_or("person".to_owned(), |parent| {
@@ -221,7 +232,29 @@ impl Runtime {
     /// Conversations that something outside the record is working in, so queued work for them waits.
     pub fn engaging(mut self, engaged: impl Fn(&str) -> bool + Send + 'static) -> Self {
         self.engaged = Box::new(engaged);
+        self.hosted = true;
         self
+    }
+
+    /// Why a bot cannot take another turn now for want of a free thread slot, given the conversations that run a row
+    /// of the record: the words of a turn held for it (Node's `slots` of `queuedStatus`).
+    pub fn slotting(
+        mut self,
+        full: impl Fn(&str, &HashSet<String>) -> Option<String> + Send + 'static,
+    ) -> Self {
+        self.slots = Box::new(full);
+        self
+    }
+
+    /// Which bots hold a Chief of Staff's powers, as the requester of a row says so (Node's `host.chiefOf`).
+    pub fn chiefing(mut self, chief: impl Fn(&str) -> bool + Send + 'static) -> Self {
+        self.chiefs = Box::new(chief);
+        self
+    }
+
+    /// The words of the thread slot a bot lacks, if it lacks one, with no other row running.
+    pub fn without_slot(&self, bot: &str) -> Option<String> {
+        (self.slots)(bot, &HashSet::new())
     }
 
     /// What the host will not hand to a bot now (Node's `handoffLimit.refusal`): its words, given the bot, how much
@@ -293,7 +326,8 @@ impl Runtime {
         requester
             .entry("threadId")
             .or_insert_with(|| json!(req.address.thread_id));
-        requester.insert("chief".into(), json!(false));
+        let chief = (self.chiefs)(requester.get("botId").and_then(Value::as_str).unwrap_or(""));
+        requester.insert("chief".into(), json!(chief));
         let poll = req.opener.requester["kind"] == "external_runtime";
         let mut destination = json!({
             "kind": if req.address.group_id.is_some() { "room_thread" } else { "standing_thread" },
@@ -515,7 +549,8 @@ impl Runtime {
             "threadId".into(),
             json!(text_at(&parent, &["assignee", "destination", "threadId"])),
         );
-        requester.insert("chief".into(), json!(false));
+        let chief = (self.chiefs)(&text_at(&parent, &["assignee", "botId"]));
+        requester.insert("chief".into(), json!(chief));
         if text(&parent, "id") == text(&root, "id")
             && let Some(run) = at(&root, &["requester", "runId"])
         {
@@ -595,7 +630,17 @@ impl Runtime {
             return Err(refuse(DEPTH.into()));
         }
         let mut root = root.clone();
-        if unattended(&root)
+        let same_call = match &req.fan_out {
+            Some(call) => self
+                .store
+                .children(text(parent, "id"))
+                .map_err(fail)?
+                .iter()
+                .any(|sibling| sibling.get("fanOut").and_then(Value::as_str) == Some(call)),
+            None => false,
+        };
+        if !same_call
+            && unattended(&root)
             && let Some(budget) = root.get("budgets")
             && budget["total"].as_u64().unwrap_or(0) >= self.limits.total_executions
         {
@@ -611,7 +656,8 @@ impl Runtime {
                 self.limits.total_executions
             )));
         }
-        if let Some(budget) = root.get("budgets")
+        if !same_call
+            && let Some(budget) = root.get("budgets")
             && budget["requests"].as_u64().unwrap_or(0) + 1 > self.limits.requests
         {
             let used = budget["requests"].as_u64().unwrap_or(0);
@@ -654,10 +700,13 @@ impl Runtime {
             ("lastActivityAt", json!(now)),
             ("result", json!("")),
             ("rework", json!(req.rework)),
-            ("version", json!(1)),
         ] {
             node.insert(key.into(), value);
         }
+        if let Some(call) = &req.fan_out {
+            node.insert("fanOut".into(), json!(call));
+        }
+        node.insert("version".into(), json!(1));
         if let Some(problem) = (self.validate)(&node, Some(parent)) {
             return Err(refuse(problem));
         }
@@ -665,7 +714,7 @@ impl Runtime {
             .transaction(|| {
                 self.store
                     .insert(&node, &self.event("enqueued", Some("queued".into())))?;
-                if let Some(budget) = budgets(&mut root) {
+                if !same_call && let Some(budget) = budgets(&mut root) {
                     bump(budget, "requests", 1);
                     self.store.update(&root, None)?;
                 }
@@ -899,8 +948,22 @@ impl Runtime {
             }
             let id = text(&n, "id").to_owned();
             let thread = text_at(&n, &["assignee", "destination", "threadId"]);
-            if busy.contains(&thread) || (self.engaged)(&thread) {
-                self.held(&id, "an earlier turn in its conversation is running")?;
+            let engaged = (self.engaged)(&thread);
+            if busy.contains(&thread) || engaged {
+                self.held(
+                    &id,
+                    if self.hosted {
+                        "waiting for an earlier turn in that thread to finish"
+                    } else {
+                        "an earlier turn in its conversation is running"
+                    },
+                )?;
+                continue;
+            }
+            if at(&n, &["assignee", "destination", "groupId"]).is_none()
+                && let Some(why) = (self.slots)(&text_at(&n, &["assignee", "botId"]), &busy)
+            {
+                self.held(&id, &why)?;
                 continue;
             }
             let parent = match n.get("parentId").and_then(Value::as_str) {
@@ -1744,6 +1807,7 @@ mod tests {
                 done_when: None,
                 own_level: "ask".into(),
                 rework: false,
+                fan_out: None,
                 own_thread: false,
             })
             .ok()
@@ -1862,6 +1926,7 @@ mod tests {
             done_when: None,
             own_level: "ask".into(),
             rework: false,
+            fan_out: None,
             own_thread: false,
         })
     }

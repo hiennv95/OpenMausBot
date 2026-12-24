@@ -114,7 +114,8 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
       writeFileSync(join(found.sides[1].dir, FILE), node);
       await ask(owner, "POST", ARRIVED, { v: 1, computer: "Again", webhooks: ["x"] }, "each over the other's");
       const at = JSON.parse(kept(found.sides[1])).at;
-      assert.equal(JSON.parse(kept(found.sides[0])).at, JSON.parse(node.toString()).at, "Node kept the time Rust's file named");
+      assert.equal(JSON.parse(kept(found.sides[0])).at, JSON.parse(rust.toString()).at, "Node kept the time Rust's file named");
+      assert.equal(at, JSON.parse(node.toString()).at, "Rust kept the time Node's file named");
       await ask(owner, "POST", ARRIVED, { v: 1, computer: "Again", webhooks: ["x"] }, "repeat");
       assert.equal(JSON.parse(kept(found.sides[1])).at, at);
       await ask(owner, "POST", HOME, { v: 1, webhooks: ["x"] }, "home names one");
