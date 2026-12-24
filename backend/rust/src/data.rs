@@ -8,9 +8,19 @@
 //! and change nothing.
 
 #[cfg(feature = "data")]
+mod cards;
+#[cfg(feature = "data")]
 pub mod engine;
 #[cfg(feature = "data")]
+mod explore;
+#[cfg(feature = "data")]
 pub mod load;
+#[cfg(feature = "data")]
+mod requests;
+#[cfg(feature = "data")]
+pub mod routes;
+#[cfg(feature = "data")]
+mod service;
 pub mod sheet;
 pub mod sql;
 #[cfg(feature = "data")]
@@ -33,6 +43,9 @@ pub mod limits {
     pub const SAMPLE_VALUES: usize = 3;
     pub const SAMPLE_CHARS: usize = 40;
     pub const SQL_TIMEOUT_MS: u64 = 60_000;
+    pub const PAGE_SIZE: u64 = 1024;
+    pub const SHOW_TABLE_ROWS_MAX: usize = 1_000_000;
+    pub const SHEET_CARDS_MAX: usize = 200;
 }
 
 /// A Data failure as the tools report it. Fields keep the order Node's object spread gives them.

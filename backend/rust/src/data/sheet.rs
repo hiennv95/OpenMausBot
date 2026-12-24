@@ -4,8 +4,11 @@
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use serde_json::{Map, Value, json};
+
+use super::limits::SHEET_CARDS_MAX;
 
 pub const SHEET_FILE: &str = "sheet.json";
 
@@ -13,7 +16,11 @@ pub struct Sheet {
     dir: PathBuf,
     bot_id: String,
     stored: Map<String, Value>,
+    broadcast: Option<Broadcast>,
 }
+
+/// Receives `DataBroadcast` frames.
+pub type Broadcast = Arc<dyn Fn(Value) + Send + Sync>;
 
 pub(super) fn now() -> String {
     // `Date.prototype.toISOString`: milliseconds and `Z`.
@@ -103,7 +110,13 @@ impl Sheet {
             dir: dir.to_owned(),
             bot_id: bot_id.to_owned(),
             stored,
+            broadcast: None,
         }
+    }
+
+    pub fn with_broadcast(mut self, broadcast: Option<Broadcast>) -> Self {
+        self.broadcast = broadcast;
+        self
     }
 
     pub fn bot_id(&self) -> &str {
@@ -135,8 +148,95 @@ impl Sheet {
             Some(entry) => *entry = source,
             None => sources.push(source),
         }
+        self.save()
+    }
+
+    /// `DataSheet`: what a client sees, without the counter.
+    pub fn view(&self) -> Value {
+        let mut sheet = self.stored.clone();
+        sheet.remove("seq");
+        Value::Object(sheet)
+    }
+
+    pub fn card(&self, id: &str) -> Option<&Value> {
+        self.cards().iter().find(|card| card["id"] == id)
+    }
+
+    pub fn outline(&self) -> Vec<Value> {
+        self.cards()
+            .iter()
+            .map(|card| json!({"id": card["id"], "title": card["title"], "kind": card["kind"]}))
+            .collect()
+    }
+
+    fn cards_mut(&mut self) -> &mut Vec<Value> {
+        self.stored["cards"].as_array_mut().expect("cards list")
+    }
+
+    /// Adds a running card; answers its id and the results of the cards that made room for it.
+    pub fn add_card(&mut self, mut card: Map<String, Value>) -> io::Result<(String, Vec<String>)> {
+        let seq = self.stored["seq"].as_u64().unwrap_or(0) + 1;
+        self.stored.insert("seq".into(), json!(seq));
+        let (id, at) = (format!("c_{seq}"), now());
+        card.insert("id".into(), json!(id));
+        card.insert("status".into(), json!("running"));
+        card.insert("createdAt".into(), json!(at));
+        card.insert("updatedAt".into(), json!(at));
+        let cards = self.cards_mut();
+        cards.push(Value::Object(card));
+        let mut dropped = Vec::new();
+        while cards.len() > SHEET_CARDS_MAX {
+            let oldest = cards[..cards.len() - 1]
+                .iter()
+                .position(|card| card["pinned"] != true)
+                .unwrap_or(0);
+            let gone = cards.remove(oldest);
+            dropped.extend(gone["result"].as_str().map(str::to_owned));
+        }
+        self.save()?;
+        Ok((id, dropped))
+    }
+
+    /// Sets the patch's fields and drops the named ones; `None` without such a card.
+    pub fn update_card(
+        &mut self,
+        id: &str,
+        patch: Map<String, Value>,
+        dropped: &[&str],
+    ) -> io::Result<Option<Value>> {
+        let Some(card) = self
+            .cards_mut()
+            .iter_mut()
+            .find(|card| card["id"] == id)
+            .and_then(Value::as_object_mut)
+        else {
+            return Ok(None);
+        };
+        card.retain(|key, _| !dropped.contains(&key.as_str()));
+        card.extend(patch);
+        card.insert("updatedAt".into(), json!(now()));
+        let card = Value::Object(card.clone());
+        self.save()?;
+        Ok(Some(card))
+    }
+
+    pub fn remove_card(&mut self, id: &str) -> io::Result<Option<Value>> {
+        let cards = self.cards_mut();
+        let Some(index) = cards.iter().position(|card| card["id"] == id) else {
+            return Ok(None);
+        };
+        let card = cards.remove(index);
+        self.save()?;
+        Ok(Some(card))
+    }
+
+    fn save(&mut self) -> io::Result<()> {
         self.stored.insert("updatedAt".into(), json!(now()));
-        self.persist()
+        self.persist()?;
+        if let Some(broadcast) = &self.broadcast {
+            broadcast(json!({"kind": "data", "botId": self.bot_id, "sheet": self.view()}));
+        }
+        Ok(())
     }
 
     fn persist(&self) -> io::Result<()> {

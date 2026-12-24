@@ -15,8 +15,9 @@ use std::time::Instant;
 use regex::Regex;
 use serde_json::{Map, Value, json};
 
+use super::cards::unsaved;
 use super::engine::{self, BotDb, Watch};
-use super::sheet::Sheet;
+use super::service::Bot;
 use super::tools::bound_columns;
 use super::{DataError, limits};
 
@@ -526,10 +527,9 @@ fn names_collide(message: &str) -> bool {
 }
 
 /// `loadData`: every table the source gives, replaced or added, and recorded as a source on the bot's sheet.
-pub fn load_data(
+pub(super) fn load_data(
     database: &BotDb,
-    folder: &Path,
-    bot_id: &str,
+    bot: &Bot,
     scope: &LoadScope,
     args: &Value,
     watch: &Watch,
@@ -619,17 +619,12 @@ pub fn load_data(
         }
         let (row_count, columns) = database.describe(&identifier(&name), watch)?;
         let (columns, _) = bound_columns(columns, limits::DESCRIBE_BYTES_MAX, LOAD_COLUMNS_MAX);
-        Sheet::load(folder, bot_id)
-            .record_source(json!({
-                "name": name, "sqlName": identifier(&name), "kind": plan.kind, "source": plan.source,
-                "options": recorded, "rowCount": row_count, "columns": columns, "loadedAt": super::sheet::now(),
-            }))
-            .map_err(|error| {
-                DataError::new(
-                    "engine_unavailable",
-                    &format!("The Data sheet could not be saved: {}", error.kind()),
-                )
-            })?;
+        let source = json!({
+            "name": name, "sqlName": identifier(&name), "kind": plan.kind, "source": plan.source,
+            "options": recorded, "rowCount": row_count, "columns": columns, "loadedAt": super::sheet::now(),
+        });
+        bot.with_sheet(|sheet| sheet.record_source(source))
+            .map_err(unsaved)?;
         tables.push(json!({
             "name": name, "rowCount": row_count, "columns": columns, "source": plan.source,
         }));

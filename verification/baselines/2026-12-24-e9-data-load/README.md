@@ -40,7 +40,7 @@ Task E9, part 1, branch `rust/team2-e9-data`, from `396246458`. macOS arm64 only
 ## Gaps
 
 - A file swapped for a link between DuckDB's check and its open is not caught (milind-soni/OpenMausBot#9726).
-- Not ported: the sources refused above; `data_show` (charts, saved cards); `data_export`; the HTTP routes under `/api/bots/{id}/data` (pages, run, cancel, cards, statistics, histogram, export).
+- Not ported: the sources refused above; `data_show`; `data_export`. The HTTP routes are in part 2 (`../2026-12-24-e9-data-routes/`).
 - Not run: Linux and Windows; a real engine calling the tool; the default and contract-fixture release binaries against Node, since nothing here is in the default build.
 
 ## Wiring, for the owner of `main.rs`
