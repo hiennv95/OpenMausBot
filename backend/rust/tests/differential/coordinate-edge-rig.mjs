@@ -2,7 +2,7 @@
 // who acts at moments the test waits for, and one look at everything the hand-off left, with ids and times named.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { openSse } from "../../../../server/testing/sse.ts";
@@ -29,8 +29,8 @@ export const asRows = (place) => {
 };
 
 /** Starts a place and the person's phone feed; `send` types a request to a bot, `rows` reads the record. */
-export async function scene(t, kind, format, { names = ["walk", "cloud"], calls, hold = false, failure = false, env = {}, prepare, keep, startHold = false } = {}) {
-  const place = await startPlace(kind, format, { names, calls, capture: true, releasable: true, hold, failure, startHold, prepare, keep, env: { FAKE_CLAUDE_HOOKS: "1", ...env } });
+export async function scene(t, kind, format, { names = ["walk", "cloud"], calls, hold = false, failure = false, env = {}, prepare, keep, startHold = false, apart } = {}) {
+  const place = await startPlace(kind, format, { names, calls, capture: true, releasable: true, apart, hold, failure, startHold, prepare, keep, env: { FAKE_CLAUDE_HOOKS: "1", ...env } });
   t.after(() => place.close());
   const heard = await openSse(`${place.url}/api/events?frames=thread`, { ...place.desk, "sec-fetch-site": "same-origin" });
   await heard.until((frame) => frame.kind === "hello");
@@ -140,19 +140,24 @@ export async function play(t, kind, format, spec) {
   }
 }
 
-/** The command line of the engine process the place started for `bot`'s turn: the one whose tools are that bot's. */
-export async function engineOf(place, bot) {
+/** The command line of the engine process the place started for `bot`'s turn: the one whose tools are that bot's. With `newest`,
+ * the latest such process when the bot had several turns (its tools of an earlier turn no longer work). */
+export async function engineOf(place, bot, { newest = false } = {}) {
   let found;
   await waitFor(async () => {
     const files = (await readdir(place.root)).filter((one) => one.startsWith("argv-"));
+    let latest = -1;
     for (const file of files) {
       const args = (await readFile(join(place.root, file), "utf8")).split("\0");
       const at = args.indexOf("--mcp-config");
       if (at < 0) continue;
       const agents = await readFile(args[at + 1], "utf8").then((text) => JSON.parse(text).mcpServers.agents, () => undefined);
-      if (agents?.env?.OMB_BOT_ID === bot) { found = args; return true; }
+      if (agents?.env?.OMB_BOT_ID !== bot) continue;
+      if (!newest) { found = args; return true; }
+      const modified = (await stat(join(place.root, file))).mtimeMs;
+      if (modified > latest) { latest = modified; found = args; }
     }
-    return false;
+    return found !== undefined;
   }, 30_000);
   return found;
 }

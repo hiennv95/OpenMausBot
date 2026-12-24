@@ -133,3 +133,35 @@ for the retried turn after a failure, the replay of the thread's earlier request
 
 `s4-affected.log`: 226 tests, 224 pass; the two failures are `coordinate-limits` timing out at its 60 second wait (65 teammates; the test then took 68 seconds
 alone, `s4-limits-alone.log` passes); its waits are now 240 seconds.
+
+## Slice 5: assignment_status that waits and settles
+
+`coordinate-status.test.mjs`, four scenes on data formats 2 and 3, Node against Rust. The asker hands work to a teammate that holds; the person then writes
+into another conversation of the asker's, whose engine calls `assignment_status` for that hand-off through the engine's own tool server (a hand-off may be read
+from any conversation of the bot that sent it); the call has `wait_ms`. The teammate then **finishes** (done), is **stopped** by the person, **has failed** already
+(held by a move: failed at once), or **keeps working** until the wait runs out (timed out, 3 seconds). The tool's own answer is compared word for word (ids and times
+masked) and so are the record, conversations, tasks and prompts. 8 of 8 pass at the first run: Rust already waited and answered as Node does, so there is no red log.
+Planted defect (the deadline made now): the done and the timed-out scenes fail on both formats, the stopped and failed scenes still pass (`s5-defect.log`).
+Green: `s5-green.log`.
+
+Not proven: that the call is already waiting when the teammate ends in the done and stopped scenes. Rust shows a tool call in the conversation only when it
+answers, so nothing outside shows the call has started, and a pause would be a sleep. The timed-out scene proves the wait itself (the answer arrives after the wait, the
+teammate still running; `waited >= 3000` on both). Masked: only the asker's wake count (`wakesMasked`, as in slices 3 and 4). The memory-recall block that Node puts before a message
+that shares words with earlier conversations is not in Rust's prompts; the check message therefore shares no words with them.
+
+`engineOf(place, bot, { newest: true })` and `place.releaseApart()` (one bot's held calls end on their own file) are new in the rigs.
+
+## Slice 6: a second write that fails, a kill -9 between two writes
+
+`coordinate-faults.test.mjs`, Rust only, formats 2 and 3 (pinned Node writes the teammate's thread first and the row second, so a failed write leaves no row there; the order differs
+on purpose and is not compared). The conversation database refuses, through a trigger, the line that is written after the row: first the teammate's request line (the second write of
+the teammate's turn), then the result line in the asker's conversation. Checked: the row ends in a terminal state (`failed` for the first, `completed` for the second), the asker is
+told or woken, no conversation is left working. Without the fault the same checks fail (`s6-defect.log`, 0 of 4), with it they pass (`s6-green.log`, 4 of 4).
+
+Audit of every place where a row is written before a second write (in `coordinator_wake`): thread creation after the row (a failure ends the row `interrupted`, "The recipient no longer exists"),
+the teammate's turn start (a refusal or failure ends it `failed`), the settle and report after a turn (the row is ended first, the reported line second, a failed
+line is logged and does not hold the asker). A kill -9 at any of these leaves rows that the next start ends with the restart reason (`coordinate-restart.test.mjs`: queued and running, SIGKILL and SIGTERM, both formats, 4 of 4 each, in the
+final run below); the start also ends rows whose conversation is gone (`coordinate-gone.test.mjs`).
+
+Not done: a kill -9 exactly between the row and the thread creation cannot be placed from outside, so that window is argued from the audit and not tested; a deleted work thread cannot be made in Rust
+(no route), so the "row whose thread is missing" state is not built by a test.

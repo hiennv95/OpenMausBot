@@ -1,0 +1,20 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 376
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+✔ the teammate's conversation cannot be written: its row ends failed, the asker is told, nothing waits, on format 2 (2351.804375ms)
+✔ the teammate's conversation cannot be written: its row ends failed, the asker is told, nothing waits, on format 3 (2350.411791ms)
+✔ the answer cannot be written into the asker's conversation: both rows end completed and the asker is still woken, on format 2 (2772.569708ms)
+✔ the answer cannot be written into the asker's conversation: both rows end completed and the asker is still woken, on format 3 (2911.660083ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10821.120583
