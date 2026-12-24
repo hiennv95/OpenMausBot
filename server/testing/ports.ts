@@ -27,8 +27,9 @@ const handedOutRecently = (port: number) => {
 
 /** A base of this worker where every `base + offset` is free (the harness also opens a webhook receiver one above
  * itself). A probe, not a reservation: the ports are released before they are returned. A range too narrow to share is
- * one a suite keeps to itself. */
-export async function freePortBlock(offsets: number[], from = 19_600, span = 3_000): Promise<number> {
+ * one a suite keeps to itself. A port stays held for HELD_MS, so the default range leaves each worker enough of them
+ * for a suite that starts a server per test. */
+export async function freePortBlock(offsets: number[], from = 19_600, span = 12_000): Promise<number> {
   for (let attempt = 0; attempt < 40; attempt++) {
     const picked = from + Math.floor(Math.random() * span);
     const base = span < 64 ? picked : forWorker(picked);

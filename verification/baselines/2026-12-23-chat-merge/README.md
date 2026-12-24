@@ -77,3 +77,10 @@
 - Two more tests were unsteady and now wait for what they need: the frame of the earlier step in `bot-move-rest`, and an emptied `tmp` folder in `cloud-send-files`.
 - `bot-move-rest`, `cloud-send-files` and `cloud-send-gate` then ran eight times: seven clean, one failure on that `tmp` folder, before its fix.
 - Not run: Linux.
+
+## Merged with new conversations, the owner's stamp and settings (macOS, Rust 1.100.1, 2026-12-24)
+
+- Rust without Node: 699 pass, 0 fail. All features with pinned Node: 800 pass and 1 fail, `settings_status`, for want of a free test port; it passes since the range below. Clippy (three sets) and oxlint clean.
+- Same differential group: 901 tests, 894 pass, 2 fail (`paired` and its parent), 2 todo, the rest skipped.
+- Giving each test worker its own ports had left a worker too few for a file that starts a server per test: two runs failed 58 and 61 tests on "no free port block". The default range in `server/testing/ports.ts` is now 12,000 ports wide.
+- Fuzz, 60 seconds each: `cloud_send_bodies` 381,891 inputs and `coordinate_input` 416,964, no crash.
