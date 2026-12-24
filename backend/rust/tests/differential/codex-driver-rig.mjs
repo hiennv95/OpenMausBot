@@ -21,9 +21,11 @@ export const fakeCli = () => {
 
 const lines = (path) => (existsSync(path) ? readFileSync(path, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)) : []);
 
+export const basePath = [dirname(process.execPath), "/usr/bin", "/bin"].join(":");
+
 /** Variables a run may carry in from this process: nothing of the machine's own except what a scenario names. */
 const baseEnvironment = (root) => ({
-  PATH: process.env.PATH,
+  PATH: basePath,
   HOME: join(root, "home"),
   CODEX_HOME: join(root, "home", ".codex"),
   OMB_DATA_DIR: join(root, "data"),

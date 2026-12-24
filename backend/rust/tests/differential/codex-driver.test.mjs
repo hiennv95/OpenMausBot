@@ -5,14 +5,13 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { cleanup, play } from "./codex-driver-rig.mjs";
+import { basePath as baseEnvPath, cleanup, play } from "./codex-driver-rig.mjs";
 
 const turn = { threadId: "t1", text: "hello", model: "gpt-fake-default", approvalMode: "ask", system: "You are a test bot." };
 
 /** Values that differ per run: ids, times, the temp root and the fake's process ids. */
 function normalizer(result) {
   const requests = new Map();
-  const pid = String(result.dump?.pid ?? "");
   const text = (value) =>
     value
       .replaceAll(result.root, "<root>")
@@ -25,8 +24,10 @@ function normalizer(result) {
     if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, walk(inner)]));
     return value;
   };
-  const event = ({ eventId, createdAt, ...rest }) => {
-    const out = walk(rest);
+  const event = (original) => {
+    const out = walk(original);
+    delete out.eventId;
+    delete out.createdAt;
     if (out.type === "turn.retrying") {
       const base = [1000, 3000, 8000][out.attempt - 1];
       assert.ok(out.delayMs >= base * 0.75 - 1 && out.delayMs <= base * 1.25 + 1, `retry delay ${out.delayMs} outside +-25% of ${base}`);
@@ -38,38 +39,46 @@ function normalizer(result) {
     }
     return out;
   };
-  return { event, walk, pid };
+  return { event, walk };
 }
 
 /** The fake logs every process's calls; the one that got turn/start is the turn's own (Node also starts a model-catalog process). */
 function turnCalls(calls) {
   const owner = (calls.find((call) => call.method === "turn/start") ?? calls.find((call) => call.method === "config/read"))?.pid;
-  return calls.filter((call) => call.pid === owner).map(({ pid, ...rest }) => rest);
+  return calls.filter((call) => call.pid === owner).map((call) => ({ method: call.method, params: call.params }));
 }
 
 function receipts(root) {
   const dir = join(root, "data", "codex-instructions");
   if (!existsSync(dir)) return [];
-  return readdirSync(dir).sort().map((name) => JSON.parse(readFileSync(join(dir, name), "utf8")));
+  // File names hash the native thread id, which differs per run, so order by content. Key order is not part of a receipt.
+  const sorted = (record) => Object.fromEntries(Object.entries(record).sort(([a], [b]) => a.localeCompare(b)));
+  return readdirSync(dir)
+    .map((name) => JSON.stringify(sorted(JSON.parse(readFileSync(join(dir, name), "utf8")))))
+    .sort()
+    .map((text) => JSON.parse(text));
 }
 
 function view(result) {
   const { event, walk } = normalizer(result);
-  const { pid, ...dump } = result.dump ?? {};
-  const { calls: dumpCalls, env, ...rest } = dump;
+  const dump = result.dump ?? {};
   return {
     events: result.events.map(event),
     responses: walk(result.responses ?? []).map((response) => ({ ...response, requestId: undefined })),
     error: result.error,
     argv: dump.argv,
-    env: env && Object.keys(env).sort(),
+    env: dump.env && walk(Object.fromEntries(Object.entries(dump.env).sort())),
     calls: walk(turnCalls(result.calls)),
     receipts: walk(receipts(result.root)),
   };
 }
 
 async function both(scenario) {
-  const [node, rust] = [await play("node", scenario), await play("rust", scenario)];
+  const node = await play("node", scenario);
+  // The server computes the augmented PATH from the machine; the driver only passes on what it is given.
+  const augmentedPath = node.dump?.env?.PATH;
+  if (augmentedPath !== undefined) assert.ok(augmentedPath.startsWith(baseEnvPath), `Node's PATH ${augmentedPath} extends ${baseEnvPath}`);
+  const rust = await play("rust", { ...scenario, augmentedPath });
   try {
     return { node: view(node), rust: view(rust) };
   } finally {
@@ -157,7 +166,7 @@ const scenarios = {
 const only = process.env.CODEX_DRIVER_ONLY;
 for (const [name, scenario] of Object.entries(scenarios).filter(([name]) => !only || name === only)) {
   test(`codex driver: ${name} matches Node`, async () => {
-    const { node, rust } = await both({ turn, ...scenario, turn: { ...turn, ...scenario.turn } });
+    const { node, rust } = await both({ ...scenario, turn: { ...turn, ...scenario.turn } });
     assert.deepEqual(rust, node);
   });
 }
