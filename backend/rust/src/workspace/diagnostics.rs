@@ -11,8 +11,7 @@ use omb_backend::launch_timings::{
     LAUNCH_FILE, LaunchContext, LaunchTimings, SETTLE_MS, booted_at,
 };
 use omb_backend::perf_diagnostics::{
-    BOT_FOOTPRINT_PATH, LAUNCH_BODY_MAX, LAUNCH_PATH, LaunchAnswer, MEMORY_PRESSURE_PATH,
-    PerfDiagnosticsDeps, STORAGE_MEASURE_PATH, STORAGE_PATH, perf_diagnostics_route,
+    LAUNCH_BODY_MAX, LAUNCH_PATH, LaunchAnswer, PerfDiagnosticsDeps, perf_diagnostics_route,
 };
 use serde_json::{Value, json};
 use std::path::Path;
@@ -69,11 +68,11 @@ pub(super) fn router(
         },
     ));
     Router::new()
-        .route(BOT_FOOTPRINT_PATH, get(answer))
-        .route(STORAGE_PATH, get(answer))
-        .route(MEMORY_PRESSURE_PATH, get(answer))
-        .route(STORAGE_MEASURE_PATH, post(answer))
-        .route(LAUNCH_PATH, post(answer))
+        .route("/api/diagnostics/bots", get(answer))
+        .route("/api/diagnostics/storage", get(answer))
+        .route("/api/diagnostics/memory-pressure", get(answer))
+        .route("/api/diagnostics/storage/measure", post(answer))
+        .route("/api/diagnostics/launch", post(answer))
         .with_state(Diagnostics { desktop, launches })
 }
 
