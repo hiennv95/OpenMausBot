@@ -1,0 +1,80 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Done in 2.4s using pnpm v10.33.0
+✖ a teammate that hands on and is woken with its teammate's answer ends done, on format 2 (4037.403792ms)
+✖ a teammate that hands on and is woken with its teammate's answer ends done, on format 3 (3647.546625ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8119.21275
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-chain.test.mjs:11:3
+✖ a teammate that hands on and is woken with its teammate's answer ends done, on format 2 (4037.403792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      [
+        'completed',
+        'done',
+        null
+      ],
+      [
+  +     'failed',
+  +     'provider_error',
+  -     'completed',
+  -     'done',
+        null
+      ],
+      [
+        'completed',
+        'done',
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-chain.test.mjs:18:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'completed', 'done', null ], [ 'failed', 'provider_error', null ], [ 'completed', 'done', null ] ],
+    expected: [ [ 'completed', 'done', null ], [ 'completed', 'done', null ], [ 'completed', 'done', null ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/coordinate-chain.test.mjs:11:3
+✖ a teammate that hands on and is woken with its teammate's answer ends done, on format 3 (3647.546625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      [
+        'completed',
+        'done',
+        null
+      ],
+      [
+  +     'failed',
+  +     'provider_error',
+  -     'completed',
+  -     'done',
+        null
+      ],
+      [
+        'completed',
+        'done',
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-chain.test.mjs:18:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'completed', 'done', null ], [ 'failed', 'provider_error', null ], [ 'completed', 'done', null ] ],
+    expected: [ [ 'completed', 'done', null ], [ 'completed', 'done', null ], [ 'completed', 'done', null ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -146,18 +146,36 @@ impl Coordinator {
             runtime.interrupted(text(row, "id"), RESTARTED)?;
         }
         for row in &live {
-            let own_turn = text(row, "rootId") == text(row, "id")
-                && text(row, "status") == "running"
-                && !live
-                    .iter()
-                    .any(|child| child.get("parentId") == row.get("id"));
+            let own_turn =
+                text(row, "rootId") == text(row, "id") && text(row, "status") == "running";
+            let handed = live
+                .iter()
+                .any(|child| child.get("parentId") == row.get("id"));
+            let thread = thread_of(row);
+            let told = (own_turn && !handed)
+                || (text(row, "status") == "running" && Self::interrupted_notice(lease, thread));
             let ended = runtime.store().get(text(row, "id"))?;
-            if !own_turn && ended.is_some_and(|row| text(&row, "status") == "failed") {
+            if !told && ended.is_some_and(|row| text(&row, "status") == "failed") {
                 let bot = row["assignee"]["botId"].as_str().unwrap_or("");
                 self.say(reads, turns, lease, bot, thread_of(row), RESTARTED);
             }
         }
         Ok(())
+    }
+
+    /// A clean shutdown already wrote "turn interrupted" under the last request of this conversation.
+    fn interrupted_notice(lease: &WorkspaceLease, thread: &str) -> bool {
+        let Ok(Some(db)) = crate::workspace::history::open_reader(lease.directory()) else {
+            return false;
+        };
+        db.query_row(
+            "SELECT 1 FROM messages WHERE thread_id = ?1
+               AND json_extract(json, '$.tool.name') = ?2
+               AND at >= COALESCE((SELECT MAX(at) FROM messages WHERE thread_id = ?1 AND json_extract(json, '$.role') = 'user'), 0)",
+            (thread, format!("error: {}", crate::workspace::history::RESTART_INTERRUPTED)),
+            |_| Ok(()),
+        )
+        .is_ok()
     }
 
     /// A line in the conversation the person reads, saying why a turn did not run.

@@ -107,3 +107,54 @@ Two hand-offs at once, B handing on to C, depth/request/turn limits; a real `ass
 and a closed or archived work thread. Rust still refuses a hand-off to a closed or archived standing thread, a rework, a
 thread other than the standing one, a consult or a notice, answers, and files, in words and with nothing written
 (`handoff.rs`, `not_ported`). No test and no port was written for these.
+
+## After review: one line after a clean shutdown, and a teammate that hands on
+
+Merged `rust/s01-a-clean-build` first (the review's two fixes: a hand-off whose conversation cannot be made ends
+`interrupted`, and startup refuses non-empty `handoff-lines.json` when bots do not run).
+
+### Shutdown: one line, like Node
+
+Pinned Node shows a restarted conversation one notice, "turn interrupted — OpenMausBot restarted", and then runs the turn
+again. Rust writes that notice at a clean shutdown and used to add its own "closed before this work finished" line to the
+same conversation. Recovery now says nothing where the shutdown notice is already under the request, and says its reason
+where there is none (kill -9, and a row that was not running). `coordinate-restart.test.mjs` asserts the exact list of
+error lines of the asker's and the teammate's conversation for every stage and kill: 10 of 10.
+
+### A teammate that handed on and is woken (found while writing slice 4)
+
+The wake turn of a teammate that had itself handed on failed ("Could not start Claude.", row `failed`/`provider_error`),
+because the replay of its work thread refused the opening hand-off request row (a text row with `roomRequest` and `from`).
+That row now reads as what was said there. `coordinate-chain.test.mjs` (Rust only, formats 2 and 3): B hands on to C, all
+three rows end done, no conversation shows an error. `chain-red.log`: 0 of 2 with the fix reverted (that revert is the
+planted defect); `chain-green.log`: 2 of 2.
+
+### Slice 4 against Node: found, not equal, not fixed
+
+I ran four scenes on both servers (two teammates in one call, two calls, B handing on to C, a chain of six bots past the
+depth limit of 4). They are not equal, and there is no committed Node-versus-Rust test for them. What differed:
+- `fanOut`: Node writes a fan-out id on the rows of a call that names several teammates; Rust writes none.
+- A hand-off repeated after the first one finished: Node refuses it ("not sent again: it already finished and its result
+  stands; send it with rework=true…", the call counts as failed); Rust's call counted as ok. This is the rework part of slice 6.
+- The cloud task's `unread` is false on Node and true on Rust after the chain.
+- The first turn of a work thread on a bot that can reach several teammates: Node's prompt is 12.7 KB, Rust's 4.3 KB
+  (computer/browser paragraph worded differently); and later turns of the same session say "changed since this session
+  started" on Node and "changes from turn to turn" on Rust.
+- Teammates running at once settle in either order on Node; the comparison would need the inbox compared as a set.
+- Depth, request and turn limits: not run against Node.
+
+### Not done
+
+Slice 3b (B paused, moved, busy; busy is still refused in words with nothing written), slice 5 (`assignment_status` wait that
+settles) and slice 6 (rework, closed or archived work thread). Nothing was ported for them in this round.
+
+### Final runs on this tree
+
+- `final-affected.log`: the 17 hand-off files (coordinate-chain, -gone, -stop, -restart, -handoff, -route, -input,
+  coordinator-restart, runtime-coordinator/-envelope/-record/-wake, handoff-run, -edges, -files, -stop, agents-tools): 198 of 198.
+- `final-neighbours.log`: conversation-writes, task-writes and history, with `OMB_RUST_{ARCHIVE,BOT_API,BRANCH,DEFAULT,DISPATCH,
+  EDIT,JOURNAL,LINK,MESSAGE_PIN,SSE,STARTUP_SSE,TASK_CREATE}_BIN` and `OMB_RUST_BIN` on the default release binary and
+  `OMB_RUST_CONTRACT_BIN` on a contract-fixture build: 211 tests, 206 pass, 0 fail, 3 skipped, 2 todo.
+- `final-cargo-test.log`: `cargo test --locked --all-features` through `verification/with-upstream.mjs`: every test
+  binary `ok` (the largest: 310 passed, 4 ignored; and 398 passed, 2 ignored), none failed.
+- fmt, clippy `-D warnings` (default, `--all-features`, `--no-default-features`) and oxlint `--deny-warnings` clean.

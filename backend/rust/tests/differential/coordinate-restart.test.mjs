@@ -12,6 +12,7 @@ import { ASK, HOLD, hand, prompted, request, scene, script, workThread } from ".
 const { RuntimeCoordinator } = await importUpstream("server/runtime-coordinator.ts");
 const KEEP = ["runtime.db", "runtime.db-wal", "runtime.db-shm"];
 const REASON = "OpenMausBot closed before this work finished, and it does not pick it up again.";
+const CLOSED = "turn interrupted — OpenMausBot restarted";
 const TERMINAL = ["completed", "failed", "cancelled"];
 const flush = async () => { for (let n = 0; n < 5; n += 1) await new Promise((resolve) => setImmediate(resolve)); };
 
@@ -79,9 +80,10 @@ for (const format of [2, 3]) {
         const before = await restart(s, how);
         await s.until(() => rowsOf(s.place).length === 2 && rowsOf(s.place).every((row) => TERMINAL.includes(row.status)) && reported(s.place) === 0);
         assert.deepEqual(rowsOf(s.place).map((row) => [row.status, row.outcome, row.detail]), [["failed", "interrupted", REASON], ["failed", "interrupted", REASON]]);
-        await s.until(async () => (await notices(s, s.thread("walk"))).includes(`error: ${REASON}`) && (await notices(s, work)).includes(`error: ${REASON}`));
-        assert.equal((await notices(s, s.thread("walk"))).filter((line) => line === `error: ${REASON}`).length, 1);
-        assert.equal((await notices(s, work)).filter((line) => line === `error: ${REASON}`).length, 1);
+        const heard = stage === "queued" && how === "SIGTERM" ? `error: ${CLOSED}` : `error: ${REASON}`;
+        await s.until(async () => (await notices(s, s.thread("walk"))).length > 0 && (await notices(s, work)).length > 0);
+        assert.deepEqual(await notices(s, s.thread("walk")), [heard], "the asker's conversation says why once");
+        assert.deepEqual(await notices(s, work), [stage === "running" && how === "SIGTERM" ? `error: ${CLOSED}` : `error: ${REASON}`]);
         assert.equal(await engines(s.place), before, "no turn was started again");
         const named = (await request(s.place.url, "/api/bots?messages=0", { headers: s.place.desk })).body.bots.flatMap((bot) => bot.tasks).filter((task) => task.busy);
         assert.deepEqual(named, [], "no conversation is left working");
