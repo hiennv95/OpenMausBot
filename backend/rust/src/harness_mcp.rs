@@ -8,6 +8,7 @@ mod bounds;
 mod capability;
 mod catalog;
 pub mod coordinate;
+pub mod files;
 mod handoff;
 mod hook;
 mod json;
@@ -27,7 +28,7 @@ pub use capability::{
     Capabilities, Capability, Kind, LATE_TOOL_RESULT_WINDOW, MAX_CAPABILITIES, MintError,
     ORPHAN_LIFETIME,
 };
-pub use handoff::{Answered, Calling, HandoffSource};
+pub use handoff::{Answered, AttachSource, Calling, HandoffSource, StagedAnswer};
 pub use json::Json;
 pub use reach::{Resolved, handoff_problem, resolve, supported};
 

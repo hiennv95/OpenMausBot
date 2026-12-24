@@ -232,7 +232,7 @@ test("a memory write cut off by kill -9 leaves a whole file and a whole journal,
   try {
     const ours = await request(again.url, `${base}/file?path=memory/kill.md`, { headers: live.ownerHeaders(again.url) });
     assert.equal(ours.body.text, file, "Rust opens its own killed folder");
-    const journal = await request(again.url, `${base}/journal`, { headers: live.ownerHeaders(again.url) });
+    const journal = await request(again.url, `${base}/journal?limit=200`, { headers: live.ownerHeaders(again.url) });
     assert.equal(journal.body.entries.length, lines.length);
   } finally {
     again.child.kill("SIGTERM");

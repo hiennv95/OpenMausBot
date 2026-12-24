@@ -48,8 +48,8 @@ mod no_phones {
     }
 }
 
-const FILE_MAX_BYTES: u64 = 100 * 1024 * 1024;
-const IMAGE_MAX_BYTES: u64 = 10 * 1024 * 1024;
+pub(in crate::workspace) const FILE_MAX_BYTES: u64 = 100 * 1024 * 1024;
+pub(in crate::workspace) const IMAGE_MAX_BYTES: u64 = 10 * 1024 * 1024;
 const DEFAULT_ATTACHMENTS_MAX_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_UPLOAD_OWNERS: usize = 5_000;
 const MAX_UPLOADS: usize = 2;
@@ -59,7 +59,7 @@ fn error(status: StatusCode, message: String) -> Response {
     (status, Json(json!({ "error": message }))).into_response()
 }
 
-type Rejection = (StatusCode, String);
+pub(in crate::workspace) type Rejection = (StatusCode, String);
 
 fn reject(status: StatusCode, message: &str) -> Rejection {
     (status, message.to_owned())
@@ -87,7 +87,7 @@ fn file_too_large() -> Rejection {
     )
 }
 
-fn image_extension(mime: &str) -> Option<&'static str> {
+pub(in crate::workspace) fn image_extension(mime: &str) -> Option<&'static str> {
     match mime {
         "image/png" => Some(".png"),
         "image/jpeg" => Some(".jpg"),
@@ -97,7 +97,7 @@ fn image_extension(mime: &str) -> Option<&'static str> {
     }
 }
 
-fn file_extension(mime: &str) -> Option<&'static str> {
+pub(in crate::workspace) fn file_extension(mime: &str) -> Option<&'static str> {
     match mime {
         "video/mp4" => Some(".mp4"),
         "video/webm" => Some(".webm"),
@@ -202,7 +202,10 @@ fn has_encoded_separator(name: &str) -> bool {
     })
 }
 
-fn sanitized_name(original: &str, mime: &str) -> Result<String, Rejection> {
+pub(in crate::workspace) fn sanitized_name(
+    original: &str,
+    mime: &str,
+) -> Result<String, Rejection> {
     let normalized: String = original.nfkc().collect::<String>().trim().to_owned();
     if normalized.is_empty() {
         return Err(bad_request("name is required"));
@@ -282,7 +285,7 @@ fn declared_length(headers: &HeaderMap) -> Result<Option<u64>, Rejection> {
     Err(bad_request("content-length must be a non-negative integer"))
 }
 
-fn attachments_max_bytes() -> u64 {
+pub(in crate::workspace) fn attachments_max_bytes() -> u64 {
     if let Ok(raw) = std::env::var("OMB_ATTACHMENTS_MAX_BYTES")
         && let Ok(value) = raw.trim().parse::<u64>()
         && value > 0
@@ -292,7 +295,7 @@ fn attachments_max_bytes() -> u64 {
     DEFAULT_ATTACHMENTS_MAX_BYTES
 }
 
-fn store_full(max: u64) -> Rejection {
+pub(in crate::workspace) fn store_full(max: u64) -> Rejection {
     let limit = if max >= 1024 * 1024 {
         format!("{} MB", max / (1024 * 1024))
     } else {
@@ -306,7 +309,7 @@ fn store_full(max: u64) -> Rejection {
     )
 }
 
-fn store_usage(dir: &File) -> u64 {
+pub(in crate::workspace) fn store_usage(dir: &File) -> u64 {
     let Ok(entries) = Dir::read_from(dir) else {
         return 0;
     };
@@ -579,7 +582,7 @@ async fn lock_for(uploads: &Uploads, id: &str) -> Arc<tokio::sync::Mutex<()>> {
     lock
 }
 
-fn ensure_dir(dir: &Path) -> io::Result<File> {
+pub(in crate::workspace) fn ensure_dir(dir: &Path) -> io::Result<File> {
     let parent = File::from(open(
         dir.parent().ok_or(io::ErrorKind::InvalidInput)?,
         super::folder::DIR,
@@ -592,7 +595,7 @@ fn ensure_dir(dir: &Path) -> io::Result<File> {
     super::folder::ensure_private_dir(&parent, name)
 }
 
-fn remove_upload(dir: &File, path: &Path) {
+pub(in crate::workspace) fn remove_upload(dir: &File, path: &Path) {
     if let Some(name) = path.file_name() {
         let _ = unlinkat(dir, name, AtFlags::empty());
     }
@@ -625,7 +628,7 @@ fn conflicting_extension(dir: &File, id: &str, extension: &str, known: &[&str]) 
     })
 }
 
-fn open_attachment(path: &Path) -> io::Result<std::fs::File> {
+pub(in crate::workspace) fn open_attachment(path: &Path) -> io::Result<std::fs::File> {
     let directory = open(
         path.parent().ok_or(io::ErrorKind::InvalidInput)?,
         super::folder::DIR,
@@ -657,7 +660,7 @@ fn read_image(path: &Path) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-fn digest(path: &Path) -> io::Result<(u64, String)> {
+pub(in crate::workspace) fn digest(path: &Path) -> io::Result<(u64, String)> {
     let file = open_attachment(path)?;
     if file.metadata()?.len() > FILE_MAX_BYTES {
         return Err(io::ErrorKind::FileTooLarge.into());

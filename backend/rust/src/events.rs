@@ -4,6 +4,8 @@ use std::collections::VecDeque;
 
 const MAX_FRAMES: usize = 500;
 const MAX_CHARS: usize = 8_000_000;
+/// What a connected stream may fall behind by before it is cut loose.
+const MAX_BEHIND_CHARS: usize = 4 * 1024 * 1024;
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -47,6 +49,9 @@ impl ReplayFrame {
 pub struct ReplayBuffer {
     frames: VecDeque<(ReplayFrame, usize)>,
     chars: usize,
+    /// Past the replay window, for streams already connected.
+    older: VecDeque<(ReplayFrame, usize)>,
+    older_chars: usize,
     max_frames: usize,
     max_chars: usize,
 }
@@ -62,6 +67,8 @@ impl ReplayBuffer {
         Self {
             frames: VecDeque::new(),
             chars: 0,
+            older: VecDeque::new(),
+            older_chars: 0,
             max_frames,
             max_chars,
         }
@@ -79,9 +86,16 @@ impl ReplayBuffer {
         while self.frames.len() > 1
             && (self.frames.len() > self.max_frames || self.chars > self.max_chars)
         {
-            if let Some((_, evicted_chars)) = self.frames.pop_front() {
+            if let Some((frame, evicted_chars)) = self.frames.pop_front() {
                 self.chars -= evicted_chars;
+                self.older_chars += evicted_chars;
+                self.older.push_back((frame, evicted_chars));
             }
+        }
+        while self.older_chars + self.chars > MAX_BEHIND_CHARS
+            && let Some((_, dropped)) = self.older.pop_front()
+        {
+            self.older_chars -= dropped;
         }
     }
 
@@ -91,6 +105,25 @@ impl ReplayBuffer {
             && self.frames.front().map_or(since == last_seq, |(frame, _)| {
                 frame.seq <= since.saturating_add(1)
             })
+    }
+
+    /// Whether every frame after `since` is still here for a stream already connected.
+    pub fn can_follow_from(&self, since: u64, last_seq: u64) -> bool {
+        self.can_resume_from(since, last_seq)
+            || self
+                .older
+                .front()
+                .is_some_and(|(frame, _)| frame.seq <= since.saturating_add(1))
+    }
+
+    /// The frames after `since`, oldest first.
+    pub fn after(&self, since: u64) -> impl Iterator<Item = &ReplayFrame> {
+        let older = self.older.partition_point(|(frame, _)| frame.seq <= since);
+        let recent = self.frames.partition_point(|(frame, _)| frame.seq <= since);
+        self.older
+            .range(older..)
+            .chain(self.frames.range(recent..))
+            .map(|(frame, _)| frame)
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &ReplayFrame> {
@@ -132,6 +165,22 @@ mod tests {
         assert!(!delivers_to(Some("p_ada"), None));
         assert!(!delivers_to(Some("p_ada"), Some("p_ben")));
         assert!(!delivers_to(Some("p_ada"), Some("")));
+    }
+
+    #[test]
+    fn a_connected_stream_may_fall_behind_by_size_not_by_frame_count() {
+        let mut buffer = ReplayBuffer::default();
+        for seq in 1..=2_600 {
+            buffer.push(text_frame(seq, "{}"));
+        }
+        assert!(!buffer.can_resume_from(3, 2_600));
+        assert!(buffer.can_follow_from(3, 2_600));
+        assert!(buffer.after(3).map(|frame| frame.seq).eq(4..=2_600));
+        for seq in 2_601..=2_605 {
+            buffer.push(text_frame(seq, &"x".repeat(1024 * 1024)));
+        }
+        assert!(!buffer.can_follow_from(3, 2_605));
+        assert!(buffer.can_follow_from(2_605, 2_605));
     }
 
     #[test]

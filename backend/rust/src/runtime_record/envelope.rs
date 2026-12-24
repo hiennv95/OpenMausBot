@@ -89,6 +89,10 @@ fn label(value: Option<&str>, fallback: &str) -> String {
 }
 
 fn note_field(value: &str) -> String {
+    note_field_to(value, 400)
+}
+
+fn note_field_to(value: &str, max: usize) -> String {
     let swapped: String = value
         .chars()
         .map(|c| match c {
@@ -112,7 +116,17 @@ fn note_field(value: &str) -> String {
             }
         })
         .collect();
-    cut(trimmed(&squash(&lines)), 400)
+    cut(trimmed(&squash(&lines)), max)
+}
+
+/// `fromNoteWith`: the note with one sentence of what to do with the line, inside the same bracket.
+pub fn from_note_with(who: &str, what: &str, authority: &str, sentence: &str) -> String {
+    let note = from_note(who, what, authority);
+    format!(
+        "{} — {}]",
+        &note[..note.len() - 1],
+        note_field_to(sentence, 2_000)
+    )
 }
 
 fn from_note(who: &str, what: &str, authority: &str) -> String {

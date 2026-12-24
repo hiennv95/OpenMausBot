@@ -19,7 +19,7 @@ mod export;
 mod fork;
 mod goals;
 mod inbox_reads;
-mod message_file;
+pub(in crate::workspace) mod message_file;
 mod move_body;
 mod move_freeze;
 pub(crate) use move_freeze::{Freeze, Gate, gate};
@@ -660,9 +660,10 @@ impl Page {
                         && !handoff_line(&message)
                         && !handoff_request(&message)
                 })
-                || message["attachments"]
+                || (message["attachments"]
                     .as_array()
                     .is_some_and(|items| !items.is_empty())
+                    && !chips_only(&message))
             {
                 return Err(io::Error::new(
                     io::ErrorKind::Unsupported,
@@ -686,6 +687,14 @@ impl Page {
         history.bound_transcript(rebuild_bytes);
         Ok(history)
     }
+}
+
+/// Attachments that only show the chat what a hand-off carried or a bot attached: the replay holds the row's words, not the files
+/// (pinned Node's `transcriptText` adds nothing for them).
+fn chips_only(message: &Value) -> bool {
+    handoff_line(message)
+        || handoff_request(message)
+        || (message["sentInTurn"].is_string() && message["text"].as_str().is_none_or(str::is_empty))
 }
 
 /// The request a teammate was handed opens its work thread and reads as what the person said there.
@@ -1007,6 +1016,26 @@ impl History {
             [name],
             |row| row.get(0),
         ))
+    }
+
+    /// The rows of a conversation that can name a stored file: those that carry attachments, and the person's own lines.
+    pub(super) fn rows_naming_files(&self, thread: &str) -> io::Result<Vec<Value>> {
+        let guard = self.database()?;
+        let Some(db) = guard.as_ref() else {
+            return Ok(Vec::new());
+        };
+        let mut query = sql(db.prepare(
+            "SELECT json FROM messages WHERE thread_id = ?1 AND json_valid(json) \
+             AND (role = 'user' OR json_extract(json, '$.attachments') IS NOT NULL) ORDER BY at, rowid",
+        ))?;
+        let rows = sql(query.query_map([thread], |row| row.get::<_, String>(0)))?;
+        let mut found = Vec::new();
+        for raw in rows {
+            if let Ok(row) = serde_json::from_str::<Value>(&sql(raw)?) {
+                found.push(row);
+            }
+        }
+        Ok(found)
     }
 
     pub(super) fn contains_message(&self, thread: &str, id: &str) -> io::Result<bool> {
@@ -1348,7 +1377,16 @@ impl History {
 }
 
 fn require_pending_request(tx: &Connection, thread: &str, user_id: &str) -> io::Result<Value> {
-    if active_leaf(tx, thread)?.as_deref() != Some(user_id) {
+    let leaf = active_leaf(tx, thread)?;
+    let attached_since = || -> io::Result<bool> {
+        let Some(leaf) = leaf.as_deref() else {
+            return Ok(false);
+        };
+        let row = message_row(tx, thread, leaf)?;
+        Ok(passed_over(&row)
+            && before_interjections(tx, thread, row)?.is_some_and(|before| before["id"] == user_id))
+    };
+    if leaf.as_deref() != Some(user_id) && !attached_since()? {
         return Err(io::Error::other("lost live request ownership"));
     }
     pending_user(tx, thread, user_id, false)
@@ -1368,7 +1406,7 @@ fn pending_turn(
         return Ok((user, None));
     }
     let mut row = message_row(tx, thread, &leaf)?;
-    if row["steered"] == true {
+    if passed_over(&row) {
         let before = before_interjections(tx, thread, row)?
             .ok_or_else(|| io::Error::other("lost live reply ownership"))?;
         if before["id"] == user_id {
@@ -1411,13 +1449,19 @@ fn message_row(tx: &Connection, thread: &str, id: &str) -> io::Result<Value> {
     Ok(serde_json::from_str(&raw)?)
 }
 
-/// The row behind the cards, activity chips and steered messages that follow it.
+/// A line that stands between a request and its reply without being either: a steer, or a file the bot attached during the turn
+/// (pinned Node's `sentInTurn`, which never makes that turn's reply).
+fn passed_over(row: &Value) -> bool {
+    row["steered"] == true || row["sentInTurn"].is_string()
+}
+
+/// The row behind the cards, activity chips, steered messages and attached files that follow it.
 fn before_interjections(
     tx: &Connection,
     thread: &str,
     mut row: Value,
 ) -> io::Result<Option<Value>> {
-    while row["kind"] == "options" || row["kind"] == "activity" || row["steered"] == true {
+    while row["kind"] == "options" || row["kind"] == "activity" || passed_over(&row) {
         let Some(parent) = row["parentId"].as_str() else {
             return Ok(None);
         };
@@ -1701,7 +1745,7 @@ pub(super) fn settle_turn(
     } else {
         let owned = |row: &Value| row["turnId"] == turn && row["requestMessageId"] == user_id;
         let row = message_row(tx, thread, &leaf)?;
-        if row["steered"] != true && row["kind"] != "activity" && !owned(&row) {
+        if !passed_over(&row) && row["kind"] != "activity" && !owned(&row) {
             return Err(io::Error::other("lost live reply ownership"));
         }
         // A steer may be the newest row when no reply follows it, as long as it leads back here.

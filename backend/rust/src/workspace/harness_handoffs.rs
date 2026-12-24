@@ -1,7 +1,8 @@
 use std::sync::Weak;
 
 use omb_backend::harness_mcp::coordinate::Call;
-use omb_backend::harness_mcp::{Answered, Calling, HandoffSource};
+use omb_backend::harness_mcp::files::Staged;
+use omb_backend::harness_mcp::{Answered, AttachSource, Calling, HandoffSource, StagedAnswer};
 use serde_json::json;
 
 use super::Workspace;
@@ -21,7 +22,67 @@ impl WorkspaceHandoffs {
     }
 }
 
+impl AttachSource for WorkspaceHandoffs {
+    fn attach<'a>(
+        &'a self,
+        calling: Calling,
+        path: String,
+        name: Option<String>,
+        active: &'a (dyn Fn() -> bool + Send + Sync),
+    ) -> Answered<'a> {
+        Box::pin(async move {
+            let Some(workspace) = self.workspace.upgrade() else {
+                return (
+                    409,
+                    json!({"error": "The workspace is closing, so nothing was attached"}),
+                );
+            };
+            workspace
+                .coordinator
+                .clone()
+                .attach(calling, path, name, active)
+                .await
+        })
+    }
+}
+
 impl HandoffSource for WorkspaceHandoffs {
+    fn stage_files(&self, calling: &Calling, call: &Call) -> StagedAnswer<'_> {
+        let (calling, call) = (calling.clone(), call.clone());
+        Box::pin(async move {
+            let Some(workspace) = self.workspace.upgrade() else {
+                return Err((
+                    409,
+                    json!({"error": "The workspace is closing, so nothing was sent"}),
+                ));
+            };
+            workspace
+                .coordinator
+                .clone()
+                .stage_files(&calling, &call)
+                .await
+        })
+    }
+
+    fn settle_files(
+        &self,
+        calling: &Calling,
+        staged: Staged,
+        result: (u16, serde_json::Value),
+    ) -> Answered<'_> {
+        let calling = calling.clone();
+        Box::pin(async move {
+            let Some(workspace) = self.workspace.upgrade() else {
+                return result;
+            };
+            workspace
+                .coordinator
+                .clone()
+                .settle_files(&calling, staged, result)
+                .await
+        })
+    }
+
     fn source_problem(&self, calling: &Calling) -> Option<String> {
         self.read(|snapshot| {
             let groups = snapshot["groups"].as_array().into_iter().flatten();

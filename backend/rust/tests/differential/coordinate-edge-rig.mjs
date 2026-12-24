@@ -1,7 +1,7 @@
 // Scenes for the edges of a bot-to-bot hand-off: a place (pinned Node or Rust) whose engine plays scripted calls, a person
 // who acts at moments the test waits for, and one look at everything the hand-off left, with ids and times named.
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdtemp, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -72,9 +72,14 @@ export async function scene(t, kind, format, { names = ["walk", "cloud"], calls,
 /** A held tool call has a row in Node from the moment it starts and in Rust only once it answers, which a cut turn never sees. */
 const bare = (rows) => rows.filter((row) => !(row.tool?.name === "Bash" && row.kind === "activity")).map((row) => {
   if (row.kind === "digest") return { ...row, text: undefined, digest: { ...row.digest, tools: undefined, toolCalls: undefined, hookCoverage: undefined } };
-  if (row.tool?.name === "coordinate_bots") return { ...row, tool: Object.fromEntries(Object.entries(row.tool).filter(([key]) => !/^(spoken|input|ok|output|fullResult)$/.test(key))) };
+  if (row.tool?.name === "coordinate_bots" || row.tool?.name === "attach_file") return { ...row, tool: Object.fromEntries(Object.entries(row.tool).filter(([key]) => !/^(spoken|input|ok|output|fullResult)$/.test(key))) };
   return row;
 });
+
+/** A prompt that carries images: each image as a marker with its type and digest, then the text blocks, as one string. */
+const imaged = (content) => (Array.isArray(content) && content.some((block) => block?.type === "image")
+  ? content.map((block) => (block.type === "image" ? `[image ${block.source?.media_type} ${createHash("sha256").update(String(block.source?.data)).digest("hex").slice(0, 12)}]` : block.text ?? "")).join("\n")
+  : undefined);
 
 /** Everything the hand-off left: the record, each conversation, the bots' tasks. Frames and prompts are the caller's. */
 export async function look(place, { drop = [] } = {}) {
@@ -106,7 +111,7 @@ export async function look(place, { drop = [] } = {}) {
   }
   const tasks = clean(Object.fromEntries(Object.keys(place.seeded.bots).map((name) => [name, bots.find((bot) => bot.id === place.bot(name))?.tasks ?? null])), ["lastThreadOrderAt", "titleFromFirstMessage", "titleMode", ...(place.project ? [] : ["cwd"]), ...drop]);
   const prompts = (await readFile(join(place.root, "prompts.jsonl"), "utf8").catch(() => "")).trim().split("\n").filter(Boolean).map((line) => JSON.parse(line))
-    .map((line) => label(typeof line.message?.content === "string" ? line.message.content : JSON.stringify(line.message?.content)));
+    .map((line) => label(typeof line.message?.content === "string" ? line.message.content : imaged(line.message?.content) ?? JSON.stringify(line.message?.content)));
   return { runtime: { assignments: rows.assignments, events: perAssignment, inbox: rows.inbox }, messages, tasks, prompts };
 }
 

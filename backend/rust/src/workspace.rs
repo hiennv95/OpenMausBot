@@ -61,6 +61,8 @@ mod admin_routes;
 mod attachments;
 #[cfg(unix)]
 pub(super) mod backup_routes;
+#[cfg(unix)]
+pub(crate) mod bot_files;
 mod bot_lifecycle;
 #[cfg(unix)]
 mod diagnostics;
@@ -947,7 +949,7 @@ impl Subscriber {
             self.updates.borrow_and_update();
             let next = {
                 let state = self.workspace.state.lock().expect("workspace lock");
-                if !state.replay.can_resume_from(self.sequence, state.sequence) {
+                if !state.replay.can_follow_from(self.sequence, state.sequence) {
                     return None;
                 }
                 if now >= self.next_heartbeat {
@@ -959,10 +961,7 @@ impl Subscriber {
                     return Some((Ok(ping), self));
                 }
                 let mut next = None;
-                for frame in state.replay.iter() {
-                    if frame.seq <= self.sequence {
-                        continue;
-                    }
+                for frame in state.replay.after(self.sequence) {
                     self.sequence = frame.seq;
                     if matches!(frame.frames, Some(BotFrameForm::Thread))
                         && self.whole_listener.is_some()
@@ -1902,11 +1901,23 @@ mod tests {
             _slot: workspace.slots.clone().try_acquire_owned().unwrap(),
         };
         assert_eq!(workspace.slots.available_permits(), MAX_STREAMS - 1);
-        for _ in 0..501 {
+        let send = |name: &str| {
             workspace.replace(Change {
                 snapshot: Map::new(),
-                bot: json!({ "id": "fixture-bot" }),
+                bot: json!({ "id": "fixture-bot", "name": name }),
             });
+        };
+        for _ in 0..1_000 {
+            send("short");
+        }
+        let (_, stalled) = tokio::time::timeout(Duration::from_secs(1), stalled.next())
+            .await
+            .expect("a frame is waiting")
+            .expect("many small frames do not cut a stream loose");
+        assert_eq!(stalled.sequence, 1);
+        let long = "x".repeat(1024 * 1024);
+        for _ in 0..5 {
+            send(&long);
         }
         let next = tokio::time::timeout(Duration::from_secs(1), stalled.next())
             .await

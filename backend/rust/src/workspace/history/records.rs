@@ -137,6 +137,11 @@ impl Records {
         act(slot.as_ref().expect("runtime opened"))
     }
 
+    /// Why a teammate's result may not reach its requester now (Node's `host.validate` on the pair), if it may not.
+    pub(super) fn withheld(&self, child: &Rec, parent: &Rec) -> Option<String> {
+        problem(&held(&self.roster), child, Some(parent))
+    }
+
     /// The name a bot answers to, for words that quote it.
     pub(super) fn name(reads: &Reads, bot: &str) -> Option<String> {
         let state = reads.app.workspace.state.lock().expect("workspace lock");
