@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 
 use super::Workspace;
 
-const FIELDS: [&str; 15] = [
+const FIELDS: [&str; 16] = [
     "id",
     "name",
     "title",
@@ -23,6 +23,7 @@ const FIELDS: [&str; 15] = [
     "modelSelection",
     "busy",
     "activity",
+    "movedTo",
 ];
 const DEPARTMENTS_FILE: &str = "section-contexts.json";
 const ELSEWHERE_FILES: [&str; 2] = [
@@ -92,6 +93,7 @@ impl RosterSource for WorkspaceRoster {
             bots,
             coordination,
             elsewhere,
+            on_computer: std::env::var("OMB_DESKTOP_PARENT").as_deref() == Ok("1"),
         })
     }
 

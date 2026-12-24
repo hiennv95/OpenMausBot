@@ -62,6 +62,29 @@
 - `edits` is judged from the configuration; Node judges from its registry, which also holds a hosted or managed fleet. On a server like this one they list the same instances.
 - A routine's task: the test sets `routineRunId` only; Node's `JS` truthiness of other values (0, false) is not mirrored beyond null and the empty string.
 
+## Step 5: rows into a room both sides have, and the owner's lines in a room
+
+- A send's rows for a room's conversation both sides have are added as for a bot's (`sends::decide`, `Merge.room`). `registry::note_room_thread_activity` gives the room's task row the newest `updatedAt` and `lastThreadOrderAt` Node works out; `cloud_merge::add_to_room` does it before the rows, so a stop between the two leaves nothing for sending again to miss, then changes the room in the snapshot and tells open apps with the one `group` frame Node sends (no `message` frames). `POST /chats/owner` marks a room's lines too (`message.patch` frames, the room's shown rows replaced).
+- A turn that is running in a room waits as a bot's does (`busyBotId` on the room puts its main and every task thread in `waiting`). Proof is a unit test only: the default Rust build has no route to send into a room, so a room turn cannot be made to run there; a differential test of it was tried and removed.
+- Still 501 in words, whole request, nothing written: a room that lists no conversation, a conversation of a room that this server lacks (`FRESH`), a room not here, paths (slice 5).
+- `move-chats-rooms.test.mjs` (24 tests, on formats 2 and 3; format 2 keeps the room's tasks inside `groups.json`, written through the same file writer the rooms' member changes use): rows after the newest, again, rows older than the newest, between held ones (relinked), key order and routine tags, two conversations of one room, a turn-ending row that moves the thread to the top, the three server shapes across every caller, restart, `kill -9`, each opening the other's folder, `kill -9` while four conversations of 40 rows each are added (polled on `messages.db`) and the same send again. Compared: answers, rows, registry (`groups.json`, thread rows), `/api/bots`, `GET /chats`, frames. `move-chats-owner.test.mjs` gains two tests: a room's held lines marked by `/chats/owner` on both formats, and the owner's phone's send into a room. Red on the build before: 14 of 37 fail (`red-chats-rooms.log`, format 3 only), and with format 2 added 12 of 24 fail (`red-chats-rooms-format2.log`). Defect, a room's `lastThreadOrderAt` not kept: 11 of 13 fail (`defects-chats-rooms.log`); and on both formats 22 of 24 (`defects-chats-rooms-format2.log`).
+- Also run: `move-chats-*` (173), `move-state/size/freeze/copied`, `cloud-send-chats/gate/files`, `move-files-write`, `desktop-readiness` (108), `bot-move-*` (121), Rust unit tests 288.
+
+### Differences from Node (step 5)
+
+- `groups.json`'s `threadsIn.generation` is left out of comparisons, as the bots' is: Node does not change it when a room's times move in place, Rust's roster save does.
+- Node writes the repaired times of every task into the registry at its first boot; Rust only repairs them in memory until the row is touched, here or by anything else. The fixtures save each room's tasks after seeding so both start alike; a row Rust touches takes the same times Node would have written.
+- The owner's person key is a hash of the session, which differs on each server; the caller-matrix test reads it as `<owner>` on both.
+
+## Step 6: a room's time limit from a send
+
+- `POST /chats/settings` for a room's conversation: a `turnTimeoutMinutes` its task lacks takes the sender's (`settings::adoptions` as Node's `adoptConversationSettings`, `registry::adopt_room_turn_timeout`, one `group` frame for each). An `audienceFloor` of `null`, `"everyone"` or the room's own value changes nothing in Node and here; any other floor is refused in words, whole request, nothing written, because Node narrows it with rules (`narrowestAudience`: who an address list leaves out) that this server does not have. A room's own turn that is running is not in this request: the settings are not rows.
+- `move-chats-rooms.test.mjs` gains one test on formats 2 and 3 (26 in all): no entries, a limit the conversation has, floors that change nothing, a limit it lacks, the same again, an unknown thread beside a bot's conversation, and the refusal of a narrower floor beside a valid limit. Compared: answers, rows, registry, `/api/bots`, listing, frames. Red on the build before (`red-chats-room-limit.log`): the two new tests fail, the 42 others pass. Defect, the limit stored one minute too long: 2 of 26 fail (`defects-chats-room-limit.log`). `move-chats-settings.test.mjs` now expects the refusal for a narrower floor, not for any floor.
+
+### Differences from Node (step 6)
+
+- A floor that narrows a room's audience is refused (above), where Node narrows it.
+
 ## Found at review
 
 - A turn that runs now is known to the server, not to its stored records, and the send read only the records: rows could join a conversation in the middle of its turn, where Node answers `waiting`, and `GET /chats` never said
@@ -84,3 +107,14 @@
 - Same differential group: 901 tests, 894 pass, 2 fail (`paired` and its parent), 2 todo, the rest skipped.
 - Giving each test worker its own ports had left a worker too few for a file that starts a server per test: two runs failed 58 and 61 tests on "no free port block". The default range in `server/testing/ports.ts` is now 12,000 ports wide.
 - Fuzz, 60 seconds each: `cloud_send_bodies` 381,891 inputs and `coordinate_input` 416,964, no crash.
+
+## Merged with a room's rows and time limit, on top of the hand-off (macOS, Rust 1.100.1, 2026-12-24)
+
+- Rust without Node 704 pass, 0 fail; all features with pinned Node 806 pass, 0 fail; Clippy (three sets) and oxlint clean.
+- Differential group: 973 tests, 964 pass, 4 fail, 2 todo, the rest skipped. The fails are `paired` and its parent, and "a bot that
+  arrives changes for phones and the app with the same frames" (`bot-move-rest`, format 2) and its parent: Node's stream
+  held one `notify` frame before the bot's, Rust's none. The file then passed 6 of 6 alone (50 tests each). Where that frame
+  comes from is not known; the comparison is unchanged.
+- `move-chats-adopt`, whose kill -9 test had failed once under load, passed 12 of 12 (14 tests each); that cause is not known either.
+- Fuzz, 60 seconds each: `cloud_send_bodies` 417,662 inputs and `coordinate_input` 437,036, no crash.
+- Not compared: a send into a room while its turn runs (unit tests only; the default build cannot start a room's turn).

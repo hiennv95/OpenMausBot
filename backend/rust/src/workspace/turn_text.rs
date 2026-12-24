@@ -99,8 +99,9 @@ pub(super) struct TurnText {
     pub text: String,
     pub context: Option<DataContext>,
     pub reply: Option<Reply>,
-    /// A turn that carries text the conversation must not show as the person's: the row that stands for the request is this activity line, and `text` only reaches the engine.
-    pub line: Option<Box<str>>,
+    /// A turn that carries text the conversation must not show as the person's: the row that stands for the request is
+    /// this bot row (its `kind`, `tool` or `text` and the fields riding on it), and `text` only reaches the engine.
+    pub line: Option<Box<Value>>,
 }
 
 #[cfg(unix)]

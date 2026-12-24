@@ -92,6 +92,11 @@ pub(crate) fn peer_name(value: &str) -> String {
     clip(&cleaned, ROSTER_NAME_MAX)
 }
 
+/// A name in the live roster: brackets go, nothing else is removed (`liveRosterLabel`).
+pub(crate) fn live_label(value: &str) -> String {
+    clip(&value.replace(['[', ']'], " "), ROSTER_NAME_MAX)
+}
+
 pub(super) fn section_key(section: &str) -> &str {
     trim(section)
 }

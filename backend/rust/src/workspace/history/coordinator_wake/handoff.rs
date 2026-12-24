@@ -1,0 +1,1022 @@
+//! A bot's `coordinate_bots` between two direct bots of this place: the hand-off is recorded, its work thread opened,
+//! the teammate's turn run there and its result written back where the asker reads it (pinned Node server/index.ts
+//! `coordinateHere` and the coordinator host's `run` and `report`).
+use super::evidence::evidence;
+use super::{Coordinator, Turns, held, text, thread_of};
+use crate::desktop::FixturePeer;
+use crate::workspace::claude_dispatch::{Began, SendOrigin, publish_row};
+use crate::workspace::history::Reads;
+use crate::workspace::turn_target::TurnTarget;
+use crate::workspace::turn_text::TurnText;
+use crate::workspace::writable::task_create;
+use omb_backend::bot_link::run;
+use omb_backend::harness_mcp::coordinate::{Call, result_message};
+use omb_backend::harness_mcp::{Calling, live_block};
+use omb_backend::runtime_record::envelope::{
+    EnvelopeNames, clip_line, compose_envelope, quote_in_note,
+};
+use omb_backend::runtime_record::{
+    Address, BeginTurn, Enqueue, Filter, Opener, Rec, Turn, TurnEnd,
+};
+use omb_backend::template_privacy::redact_credentials;
+use omb_backend::workspace_lease::WorkspaceLease;
+use serde_json::{Value, json};
+use std::collections::HashSet;
+use std::sync::Arc;
+
+const QUOTE: usize = 400;
+const RESULT_CHARS: usize = 2_000;
+
+/// A turn that is running here: its generation, its turn and the record row its hand-offs hang from.
+pub(super) struct Root {
+    pub(super) generation: String,
+    pub(super) turn: String,
+    pub(super) node: String,
+    /// The hand-offs this turn has sent.
+    pub(super) sent: HashSet<String>,
+}
+
+fn refused(error: impl Into<String>) -> (u16, Value) {
+    (409, json!({"error": error.into()}))
+}
+
+fn not_ported(what: &str) -> (u16, Value) {
+    refused(format!(
+        "not ported to the Rust backend: coordinate_bots {what}"
+    ))
+}
+
+fn bot_of(reads: &Reads, id: &str) -> Option<Value> {
+    let state = reads.app.workspace.state.lock().expect("workspace lock");
+    state.snapshot["bots"]
+        .as_array()?
+        .iter()
+        .find(|bot| bot["id"] == id)
+        .cloned()
+}
+
+fn name_of(bot: &Value) -> &str {
+    bot["name"].as_str().unwrap_or("Teammate")
+}
+
+fn sender_of(bot: &Value) -> Value {
+    json!({"botId": bot["id"], "name": bot["name"], "color": bot["color"]})
+}
+
+fn rows_since(reads: &Reads, thread: &str, since: u64) -> Vec<Value> {
+    let Ok(mut guard) = reads.history.database() else {
+        return Vec::new();
+    };
+    let Some(db) = guard.as_mut() else {
+        return Vec::new();
+    };
+    let Ok(mut query) = db
+        .prepare("SELECT json FROM messages WHERE thread_id = ?1 AND at >= ?2 ORDER BY at, rowid")
+    else {
+        return Vec::new();
+    };
+    let Ok(rows) = query.query_map((thread, since as i64), |row| row.get::<_, String>(0)) else {
+        return Vec::new();
+    };
+    rows.flatten()
+        .filter_map(|json| serde_json::from_str(&json).ok())
+        .collect()
+}
+
+fn newest(reads: &Reads, bot: &Value) -> u64 {
+    let Ok(mut guard) = reads.history.database() else {
+        return 0;
+    };
+    let Some(db) = guard.as_mut() else {
+        return 0;
+    };
+    bot["tasks"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|task| {
+            let last = task["threadId"].as_str().and_then(|thread| {
+                db.query_row(
+                    "SELECT max(at) FROM messages WHERE thread_id = ?1",
+                    [thread],
+                    |row| row.get::<_, Option<i64>>(0),
+                )
+                .ok()
+                .flatten()
+            });
+            last.map_or_else(|| task["createdAt"].as_u64().unwrap_or(0), |at| at as u64)
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+impl Coordinator {
+    /// A turn's capabilities are issued: a person's turn begins its root row, and every turn is remembered under the
+    /// row its hand-offs hang from.
+    pub(super) async fn began(self: Arc<Self>, began: Began) {
+        let (Some(reads), Some(turns)) = (self.reads(), held(&self.turns).clone()) else {
+            return;
+        };
+        let lease = reads.lease.clone().lock_owned().await;
+        let this = self.clone();
+        let _ = tokio::task::spawn_blocking(move || {
+            let node = this.with_runtime(&reads, &lease, &turns.dispatch, |runtime| {
+                let live = runtime.store().all(&Filter {
+                    non_terminal: true,
+                    assignee_thread_id: Some(began.thread.clone()),
+                    ..Filter::default()
+                })?;
+                if let Some(row) = live.iter().find(|row| text(row, "status") == "running") {
+                    return Ok(text(row, "id").to_owned());
+                }
+                let bot = bot_of(&reads, &began.bot);
+                let level = bot
+                    .as_ref()
+                    .and_then(|bot| bot["approvalMode"].as_str())
+                    .unwrap_or("ask")
+                    .to_owned();
+                let chief = bot.as_ref().is_some_and(|bot| bot["chiefOfStaff"] == true);
+                runtime.begin_turn(BeginTurn {
+                    id: began.generation.clone(),
+                    address: Address {
+                        bot_id: began.bot.clone(),
+                        thread_id: began.thread.clone(),
+                        group_id: None,
+                    },
+                    brief: began.brief.clone(),
+                    level,
+                    opener: Opener {
+                        origin: json!({
+                            "kind": "person", "source": "chat", "ref": began.thread,
+                            "quote": quote_in_note(&began.brief, QUOTE),
+                        }),
+                        requester: json!({
+                            "kind": "person", "botId": began.bot,
+                            "threadId": began.thread, "chief": chief,
+                        }),
+                    },
+                    goal_run_id: None,
+                })?;
+                Ok(began.generation.clone())
+            });
+            match node {
+                Ok(node) => {
+                    held(&this.roots).insert(
+                        began.thread.clone(),
+                        Root {
+                            generation: began.generation.clone(),
+                            turn: began.turn.clone(),
+                            node,
+                            sent: HashSet::new(),
+                        },
+                    );
+                }
+                Err(cause) => eprintln!("coordinator: a turn's root could not begin: {cause}"),
+            }
+        })
+        .await;
+    }
+
+    /// The evidence a turn left in its conversation since its row started.
+    pub(super) fn left(
+        &self,
+        reads: &Reads,
+        runtime: &omb_backend::runtime_record::Runtime,
+        id: &str,
+    ) -> Value {
+        let row = runtime.store().get(id).ok().flatten();
+        let Some(row) = row else {
+            return json!({"toolCalls": 0, "okToolCalls": 0, "errors": []});
+        };
+        let since = ["startedAt", "createdAt"]
+            .iter()
+            .find_map(|key| row.get(*key).and_then(Value::as_u64))
+            .unwrap_or(0);
+        evidence(&rows_since(reads, thread_of(&row), since))
+    }
+
+    /// A bot hands work to teammates of this place: each gets its work thread, a hand-off row and, once a turn is free,
+    /// a turn of its own.
+    pub(in crate::workspace) async fn coordinate(
+        self: &Arc<Self>,
+        calling: Calling,
+        call: Call,
+        targets: Vec<String>,
+    ) -> (u16, Value) {
+        let (Some(reads), Some(turns)) = (self.reads(), held(&self.turns).clone()) else {
+            return refused("The workspace is closing, so nothing was sent");
+        };
+        let lease = reads.lease.clone().lock_owned().await;
+        let this = self.clone();
+        tokio::task::spawn_blocking(move || {
+            let mut lease = lease;
+            this.send(&reads, &turns, &mut lease, &calling, &call, &targets)
+        })
+        .await
+        .unwrap_or_else(|_| refused("The hand-off could not be recorded"))
+    }
+
+    fn send(
+        &self,
+        reads: &Reads,
+        turns: &Turns,
+        lease: &mut WorkspaceLease,
+        calling: &Calling,
+        call: &Call,
+        targets: &[String],
+    ) -> (u16, Value) {
+        if call.thread != "standing" {
+            return not_ported("with a thread other than the standing one");
+        }
+        if call.consult || !call.resume {
+            return not_ported("as a consultation or a notice");
+        }
+        if call.answers.is_some() || !call.files.is_empty() {
+            return not_ported("with answers or files");
+        }
+        let Some(sender) = bot_of(reads, &calling.bot_id) else {
+            return refused("The addressed agent no longer exists");
+        };
+        if sender["approvalMode"] != "ask" || sender["chiefOfStaff"] == true {
+            return not_ported("from a bot that is not at the Ask level or is a Chief of Staff");
+        }
+        let (parent, turn) = {
+            let roots = held(&self.roots);
+            match roots.get(&calling.thread_id) {
+                Some(root) if root.generation == calling.generation => {
+                    (root.node.clone(), root.turn.clone())
+                }
+                _ => return not_ported("from a turn this server did not begin"),
+            }
+        };
+        let mut receipts = Vec::new();
+        let mut failures = Vec::new();
+        for target in targets {
+            match self.send_one(
+                reads,
+                turns,
+                lease,
+                (calling, call),
+                (&sender, &parent, &turn),
+                target,
+            ) {
+                Ok(receipt) => receipts.push(receipt),
+                Err(words) => {
+                    let name = bot_of(reads, target).map(|bot| name_of(&bot).to_owned());
+                    let mut receipt =
+                        json!({"botId": target, "outcome": "failed", "detail": words});
+                    if let Some(name) = name {
+                        receipt["botName"] = json!(name);
+                    }
+                    failures.push(words);
+                    receipts.push(receipt);
+                }
+            }
+        }
+        let sent = failures.len() < receipts.len();
+        if !sent {
+            return (409, json!({"error": failures.join("; ")}));
+        }
+        let outcomes: Vec<&str> = receipts
+            .iter()
+            .map(|receipt| receipt["outcome"].as_str().unwrap_or(""))
+            .collect();
+        let message = result_message("resume", false, &outcomes);
+        (200, json!({"receipts": receipts, "message": message}))
+    }
+
+    fn send_one(
+        &self,
+        reads: &Reads,
+        turns: &Turns,
+        lease: &mut WorkspaceLease,
+        (calling, call): (&Calling, &Call),
+        (sender, parent, turn): (&Value, &str, &str),
+        target: &str,
+    ) -> Result<Value, String> {
+        let Some(recipient) = bot_of(reads, target).filter(|bot| bot["hidden"] != true) else {
+            return Err("The recipient no longer exists".to_owned());
+        };
+        if recipient["approvalMode"] != "ask" || recipient["chiefOfStaff"] == true {
+            return Err("not ported to the Rust backend: coordinate_bots to a bot that is not at the Ask level or is a Chief of Staff".to_owned());
+        }
+        let from_task = sender["tasks"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|task| task["threadId"] == calling.thread_id.as_str());
+        let outside = from_task
+            .and_then(|task| task["cwd"].as_str())
+            .is_some_and(|cwd| !std::path::Path::new(cwd).starts_with(lease.directory()));
+        if outside && call.in_my_folder != Some(false) {
+            return Err("not ported to the Rust backend: coordinate_bots from a conversation in a project folder".to_owned());
+        }
+        let standing = recipient["tasks"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|task| {
+                let opened = &task["openedBy"];
+                opened["kind"] == "work"
+                    && opened["botId"] == calling.bot_id.as_str()
+                    && opened["threadId"] == calling.thread_id.as_str()
+                    && opened["roomLane"] != true
+            });
+        if let Some(task) = standing
+            && (task["archivedAt"].is_number() || task["closedBy"].is_object())
+        {
+            return Err(
+                "not ported to the Rust backend: coordinate_bots to a work thread that was closed"
+                    .to_owned(),
+            );
+        }
+        let existing = standing
+            .and_then(|task| task["threadId"].as_str())
+            .map(str::to_owned);
+        if existing
+            .as_deref()
+            .is_some_and(|thread| turns.dispatch.engaged(thread))
+        {
+            return Err(
+                "not ported to the Rust backend: coordinate_bots to a work thread that is busy"
+                    .to_owned(),
+            );
+        }
+        let now = crate::workspace::now_ms().unwrap_or(0);
+        let thread = match existing {
+            Some(thread) => thread,
+            None => {
+                let response = task_create::persist(
+                    &turns.writes,
+                    lease,
+                    target,
+                    task_create::NewTask {
+                        title: run::thread_title(name_of(sender)),
+                        select: false,
+                        approval: None,
+                        send_id: None,
+                        cwd: None,
+                        project: None,
+                        quiet: false,
+                        start: None,
+                        device: None,
+                        opened_by: Some(json!({
+                            "botId": calling.bot_id, "name": name_of(sender),
+                            "threadId": calling.thread_id, "at": now, "forOwner": true,
+                            "kind": "work",
+                        })),
+                    },
+                );
+                if !response.status().is_success() {
+                    return Err("The recipient no longer exists".to_owned());
+                }
+                let body = tokio::runtime::Handle::current()
+                    .block_on(axum::body::to_bytes(response.into_body(), 1 << 20))
+                    .map_err(|cause| cause.to_string())?;
+                let made: Value =
+                    serde_json::from_slice(&body).map_err(|cause| cause.to_string())?;
+                let thread = made["task"]["threadId"]
+                    .as_str()
+                    .ok_or("the new thread has no id")?;
+                thread.to_owned()
+            }
+        };
+        let queued = self.with_runtime(reads, lease, &turns.dispatch, |runtime| {
+            Ok(runtime.enqueue(Enqueue {
+                source: Address {
+                    bot_id: calling.bot_id.clone(),
+                    thread_id: calling.thread_id.clone(),
+                    group_id: None,
+                },
+                generation: parent.to_owned(),
+                target: Address {
+                    bot_id: target.to_owned(),
+                    thread_id: thread.clone(),
+                    group_id: None,
+                },
+                text: call.message.clone(),
+                mode: "work".to_owned(),
+                reply: Some("resume".to_owned()),
+                standing: true,
+                done_when: call.done_when.clone(),
+                own_level: "ask".to_owned(),
+                rework: call.rework,
+                own_thread: false,
+            }))
+        });
+        let queued = match queued {
+            Ok(Ok(queued)) => queued,
+            Ok(Err(refusal)) => return Err(refusal.0),
+            Err(cause) => return Err(cause.to_string()),
+        };
+        let node = queued.node;
+        let id = text(&node, "id").to_owned();
+        let title = recipient["tasks"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|task| task["threadId"] == thread.as_str())
+            .and_then(|task| task["title"].as_str())
+            .map_or_else(|| run::thread_title(name_of(sender)), str::to_owned);
+        let finished = match text(&node, "status") {
+            "completed" => Some(
+                "it already finished and its result stands; send it with rework=true to run it again",
+            ),
+            "failed" => Some("it failed; send it with rework=true to retry"),
+            "cancelled" => Some("it was cancelled; send it with rework=true to retry"),
+            _ => None,
+        };
+        if queued.duplicate {
+            return match finished {
+                Some(words) => Err(format!("not sent again: {words}")),
+                None => Ok(json!({
+                    "botId": target, "botName": name_of(&recipient),
+                    "outcome": if text(&node, "status") == "queued" { "queued" } else { "injected" },
+                    "detail": format!("already sent: it is {} and its result will resume you",
+                        if text(&node, "status") == "queued" { "queued" } else { "under way" }),
+                    "requestId": id, "threadId": thread,
+                })),
+            };
+        }
+        held(&self.children).insert(id.clone());
+        if let Some(root) = held(&self.roots).get_mut(&calling.thread_id) {
+            root.sent.insert(id.clone());
+        }
+        let sent = self.hand_lines(
+            reads,
+            turns,
+            lease,
+            (sender, &recipient),
+            (&calling.thread_id, &thread, &title, call, turn),
+        );
+        if let Some(sent) = sent {
+            self.track(lease, &id, (&calling.thread_id, &sent), (target, &thread));
+        }
+        let _ = self.with_runtime(reads, lease, &turns.dispatch, |runtime| {
+            self.refresh_lines(reads, turns, lease, runtime);
+            Ok(())
+        });
+        Ok(json!({
+            "botId": target, "botName": name_of(&recipient), "outcome": "queued",
+            "detail": format!("sent to \"{title}\"; it runs after anything still running there"),
+            "requestId": id, "threadId": thread,
+        }))
+    }
+
+    /// The line in the teammate's own conversation saying who asked it, and the row in the asker's saying it was sent.
+    fn hand_lines(
+        &self,
+        reads: &Reads,
+        turns: &Turns,
+        lease: &WorkspaceLease,
+        (sender, recipient): (&Value, &Value),
+        (from_thread, thread, title, call, turn): (&str, &str, &str, &Call, &str),
+    ) -> Option<String> {
+        let write = |bot: &Value, in_thread: &str, body: Value| -> Option<String> {
+            let target = TurnTarget {
+                bot_id: bot["id"].as_str().unwrap_or("").to_owned(),
+                thread: in_thread.to_owned(),
+            };
+            match turns
+                .writes
+                .writable
+                .messages
+                .append_activity(lease, in_thread, body)
+            {
+                Ok(row) => {
+                    publish_row(
+                        &turns.writes,
+                        &target,
+                        &mut reads.app.workspace.state.lock().expect("workspace lock"),
+                        "message",
+                        &row,
+                        &row,
+                    );
+                    row["id"].as_str().map(str::to_owned)
+                }
+                Err(cause) => {
+                    eprintln!("coordinator: a hand-off line was not written: {cause}");
+                    None
+                }
+            }
+        };
+        let sender_id = sender["id"].as_str().unwrap_or("");
+        if let Some(main) = recipient["mainThreadId"]
+            .as_str()
+            .filter(|main| *main != thread)
+        {
+            let summary = run::summary(&call.message);
+            write(
+                recipient,
+                main,
+                json!({
+                    "kind": "activity",
+                    "tool": {
+                        "ok": true,
+                        "name": format!("{} asked me: {summary}", name_of(sender)),
+                        "nameCode": "chat.notice.askedMe",
+                        "nameParams": {"bot": name_of(sender), "title": summary},
+                    },
+                    "threadRef": {"botId": recipient["id"], "threadId": thread, "title": title},
+                    "askedBy": {"botId": sender_id, "name": name_of(sender), "threadIds": [thread]},
+                }),
+            );
+        }
+        let mut row = json!({
+            "kind": "activity",
+            "from": sender_of(sender),
+            "tool": {"name": format!("Sent to {}", name_of(recipient)), "ok": true},
+            "spawn": {"turnId": turn},
+            "threadRef": {"botId": recipient["id"], "threadId": thread, "title": title},
+        });
+        if let Some(reason) = &call.reason {
+            row["tool"]["output"] = json!(reason);
+        }
+        if let Some(done) = &call.done_when {
+            row["doneWhen"] = json!(redact_credentials(done, &[]));
+        }
+        write(sender, from_thread, row)
+    }
+}
+
+impl Coordinator {
+    /// A hand-off that is due: its request is written in the teammate's work thread and its turn starts there.
+    pub(super) async fn start_child(
+        self: &Arc<Self>,
+        reads: &Reads,
+        turns: &Arc<Turns>,
+        lease: tokio::sync::OwnedMutexGuard<WorkspaceLease>,
+        turn: Turn,
+    ) -> bool {
+        held(&self.children).remove(&turn.id);
+        let Ok(Some(row)) = self.with_runtime(reads, &lease, &turns.dispatch, |runtime| {
+            runtime.store().get(&turn.id)
+        }) else {
+            drop(lease);
+            self.settle(&turn.id, false, super::UNREADABLE, None).await;
+            return false;
+        };
+        let parent = row.get("parentId").and_then(Value::as_str).and_then(|id| {
+            self.with_runtime(reads, &lease, &turns.dispatch, |runtime| {
+                runtime.store().get(id)
+            })
+            .ok()
+            .flatten()
+        });
+        let bot_id = row["assignee"]["botId"].as_str().unwrap_or("").to_owned();
+        let thread = thread_of(&row).to_owned();
+        let bot = bot_of(reads, &bot_id).unwrap_or(Value::Null);
+        let sender = parent
+            .as_ref()
+            .and_then(|parent| bot_of(reads, parent["assignee"]["botId"].as_str().unwrap_or("")))
+            .unwrap_or(Value::Null);
+        let envelope = compose_envelope(
+            &row,
+            &EnvelopeNames {
+                requester: sender["name"].as_str(),
+                ..EnvelopeNames::default()
+            },
+            parent.as_ref(),
+        );
+        let roster = crate::workspace::harness_roster::WorkspaceRoster {
+            workspace: Arc::downgrade(&reads.app.workspace),
+            directory: lease.directory().to_owned(),
+        };
+        let live = omb_backend::harness_mcp::RosterSource::roster(&roster)
+            .and_then(|roster| {
+                live_block(&roster, &bot_id, &|id| {
+                    bot_of(reads, id).map_or(0, |bot| newest(reads, &bot))
+                })
+                .ok()
+            })
+            .unwrap_or_default();
+        let words = if live.is_empty() {
+            envelope
+        } else {
+            format!("{envelope}\n\n{live}")
+        };
+        let request = json!({
+            "kind": "text",
+            "roomRequest": {"id": turn.id, "phase": "request"},
+            "from": sender_of(&sender),
+            "text": format!("@{} {}", name_of(&bot), text(&row, "brief")),
+        });
+        let failure = match Self::refusal(reads, &lease, &bot_id) {
+            Some(words) => {
+                drop(lease);
+                Some(words)
+            }
+            None => {
+                held(&self.running).insert(thread.clone(), turn.id.clone());
+                let response = turns.dispatch.clone().start(
+                    turns.writes.clone(),
+                    lease,
+                    TurnTarget {
+                        bot_id: bot_id.clone(),
+                        thread: thread.clone(),
+                    },
+                    TurnText {
+                        text: words,
+                        context: None,
+                        reply: None,
+                        line: Some(Box::new(request)),
+                    },
+                    SendOrigin {
+                        send_id: None,
+                        follow_up: None,
+                        peer: FixturePeer::Local,
+                    },
+                );
+                (!response.status().is_success()
+                    && response.status() != axum::http::StatusCode::ACCEPTED)
+                    .then(|| super::NOT_RUN.to_owned())
+            }
+        };
+        let Some(failure) = failure else {
+            return true;
+        };
+        held(&self.running).remove(&thread);
+        self.settle(&turn.id, false, &failure, Some((&bot_id, &thread)))
+            .await;
+        false
+    }
+
+    /// What a teammate's result says in the conversation of the bot that asked (the coordinator host's `report`).
+    pub(super) fn report(
+        &self,
+        reads: &Reads,
+        turns: &Turns,
+        lease: &WorkspaceLease,
+        child: &Rec,
+        parent: &Rec,
+    ) {
+        let status = text(child, "status");
+        if !matches!(status, "completed" | "failed" | "cancelled") {
+            return;
+        }
+        let Some(bot) = bot_of(reads, child["assignee"]["botId"].as_str().unwrap_or("")) else {
+            return;
+        };
+        let result = text(child, "result");
+        let name = name_of(&bot);
+        let first: String = result
+            .split('\n')
+            .next()
+            .unwrap_or("")
+            .chars()
+            .take(180)
+            .collect();
+        let words = match status {
+            "completed" => format!("{name} replied"),
+            "failed" => format!("{name} — failed: {first}"),
+            _ => format!("{name} — cancelled: {first}"),
+        };
+        let thread = thread_of(child);
+        let title = bot["tasks"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|task| task["threadId"] == thread)
+            .and_then(|task| task["title"].as_str())
+            .unwrap_or("Teammate work");
+        let mut tool = json!({"name": words, "ok": status == "completed"});
+        if status == "completed" && !result.trim().is_empty() {
+            let clean = redact_credentials(result.trim(), &[]);
+            tool["output"] = json!(clean.chars().take(RESULT_CHARS).collect::<String>());
+        }
+        let in_thread = thread_of(parent);
+        let target = TurnTarget {
+            bot_id: parent["assignee"]["botId"]
+                .as_str()
+                .unwrap_or("")
+                .to_owned(),
+            thread: in_thread.to_owned(),
+        };
+        let body = json!({
+            "kind": "activity",
+            "roomRequest": {"id": text(child, "id"), "phase": "result"},
+            "from": sender_of(&bot),
+            "tool": tool,
+            "threadRef": {"botId": bot["id"], "threadId": thread, "title": title},
+        });
+        match turns
+            .writes
+            .writable
+            .messages
+            .append_activity(lease, in_thread, body)
+        {
+            Ok(row) => publish_row(
+                &turns.writes,
+                &target,
+                &mut reads.app.workspace.state.lock().expect("workspace lock"),
+                "message",
+                &row,
+                &row,
+            ),
+            Err(cause) => eprintln!("coordinator: a result was not written: {cause}"),
+        }
+    }
+
+    /// A person's turn ended: its root row ends with what the turn left.
+    pub(super) async fn end_root(
+        self: &Arc<Self>,
+        root: Root,
+        ended: crate::workspace::claude_dispatch::Ended,
+    ) {
+        let (Some(reads), Some(turns)) = (self.reads(), held(&self.turns).clone()) else {
+            return;
+        };
+        let lease = reads.lease.clone().lock_owned().await;
+        let this = self.clone();
+        let _ = tokio::task::spawn_blocking(move || {
+            let (ok, words) = if ended.stopped {
+                (false, super::STOPPED.to_owned())
+            } else {
+                (ended.ok, ended.text)
+            };
+            let result = this.with_runtime(&reads, &lease, &turns.dispatch, |runtime| {
+                let evidence = this.left(&reads, runtime, &root.node);
+                runtime.end_turn(
+                    &root.node,
+                    &TurnEnd {
+                        ok,
+                        text: words,
+                        stalled: false,
+                        evidence: Some(evidence),
+                    },
+                )
+            });
+            if let Err(cause) = result {
+                eprintln!("coordinator: a turn's root could not end: {cause}");
+            }
+        })
+        .await;
+    }
+}
+
+/// Where one hand-off shows its state: the asker's "Sent to" row and the teammate's work thread.
+pub(super) struct Tracked {
+    thread: String,
+    message: String,
+    work_thread: String,
+    work_bot: String,
+    state: Option<(&'static str, u64)>,
+}
+
+const LINES_FILE: &str = "handoff-lines.json";
+
+impl Coordinator {
+    fn save_lines(&self, lease: &WorkspaceLease) {
+        let lines: Vec<Value> = held(&self.lines)
+            .iter()
+            .map(|(id, row)| {
+                json!({
+                    "id": id, "threadId": row.thread, "messageId": row.message,
+                    "workThreadId": row.work_thread, "workBotId": row.work_bot,
+                })
+            })
+            .collect();
+        let file = lease.directory().join(LINES_FILE);
+        let temporary = file.with_extension("json.tmp");
+        let saved = serde_json::to_vec(&json!({"version": 1, "lines": lines}))
+            .map_err(std::io::Error::from)
+            .and_then(|bytes| std::fs::write(&temporary, bytes))
+            .and_then(|()| std::fs::rename(&temporary, &file));
+        if let Err(cause) = saved {
+            eprintln!("coordinator: the hand-off lines were not saved: {cause}");
+        }
+    }
+
+    /// Changes a bot's task row the way the server's own bookkeeping does and tells those who watch it.
+    fn change_task(
+        &self,
+        reads: &Reads,
+        turns: &Turns,
+        lease: &WorkspaceLease,
+        (bot, thread): (&str, &str),
+        fields: serde_json::Map<String, Value>,
+        stored: bool,
+    ) {
+        if stored
+            && let Err(cause) = omb_backend::registry::patch_bot_thread(lease, bot, thread, &fields)
+        {
+            eprintln!("coordinator: a task was not saved: {cause}");
+            return;
+        }
+        let workspace = &reads.app.workspace;
+        let mut state = workspace.state.lock().expect("workspace lock");
+        let Some(task) = state.snapshot["bots"]
+            .as_array_mut()
+            .into_iter()
+            .flatten()
+            .find(|one| one["id"] == bot)
+            .and_then(|bot| bot["tasks"].as_array_mut())
+            .and_then(|tasks| tasks.iter_mut().find(|task| task["threadId"] == thread))
+            .and_then(Value::as_object_mut)
+        else {
+            return;
+        };
+        for (key, value) in fields {
+            if value.is_null() {
+                task.shift_remove(&key);
+            } else {
+                task.insert(key, value);
+            }
+        }
+        let whole = state.snapshot["bots"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|one| one["id"] == bot)
+            .map(crate::workspace::writable::settings);
+        if let Some(whole) = whole {
+            crate::workspace::writable::publish_task_change(workspace, &mut state, &whole, thread);
+        }
+        let _ = turns;
+    }
+
+    fn track(
+        &self,
+        lease: &WorkspaceLease,
+        id: &str,
+        (thread, message): (&str, &str),
+        (work_bot, work_thread): (&str, &str),
+    ) {
+        held(&self.lines).insert(
+            id.to_owned(),
+            Tracked {
+                thread: thread.to_owned(),
+                message: message.to_owned(),
+                work_thread: work_thread.to_owned(),
+                work_bot: work_bot.to_owned(),
+                state: None,
+            },
+        );
+        self.save_lines(lease);
+    }
+
+    /// Looks again at each tracked hand-off's record and shows a new state where it is shown.
+    pub(super) fn refresh_lines(
+        &self,
+        reads: &Reads,
+        turns: &Turns,
+        lease: &WorkspaceLease,
+        runtime: &omb_backend::runtime_record::Runtime,
+    ) {
+        let ids: Vec<String> = held(&self.lines).keys().cloned().collect();
+        let mut ended = false;
+        for id in ids {
+            let Ok(Some(row)) = runtime.store().get(&id) else {
+                held(&self.lines).remove(&id);
+                ended = true;
+                continue;
+            };
+            let state = match text(&row, "status") {
+                "queued" => "claimed",
+                "completed" => "done",
+                "failed" | "cancelled" => "failed",
+                _ => "working",
+            };
+            let now = crate::workspace::now_ms().unwrap_or(0);
+            let (tracked, at) = {
+                let mut lines = held(&self.lines);
+                let Some(tracked) = lines.get_mut(&id) else {
+                    continue;
+                };
+                if tracked.state.is_some_and(|(shown, _)| shown == state) {
+                    continue;
+                }
+                tracked.state = Some((state, now));
+                (
+                    (
+                        tracked.thread.clone(),
+                        tracked.message.clone(),
+                        tracked.work_bot.clone(),
+                        tracked.work_thread.clone(),
+                    ),
+                    now,
+                )
+            };
+            let mut line = json!({"id": id, "state": state, "at": at});
+            if state == "failed" {
+                let why = [text(&row, "outcomeDetail"), text(&row, "result")]
+                    .into_iter()
+                    .find(|words| !words.is_empty())
+                    .unwrap_or(if text(&row, "status") == "cancelled" {
+                        "Cancelled"
+                    } else {
+                        "Failed"
+                    });
+                let why =
+                    if text(&row, "status") == "cancelled" && text(&row, "outcome") == "stopped" {
+                        "Stopped"
+                    } else {
+                        why
+                    };
+                line["why"] = json!(clip_line(why, 160));
+            }
+            let (thread, message, work_bot, work_thread) = tracked;
+            match turns.writes.writable.messages.patch_row(
+                lease,
+                &thread,
+                &message,
+                json!({"handoff": line}),
+            ) {
+                Ok(Some(patched)) => {
+                    let target = TurnTarget {
+                        bot_id: bot_of_thread(reads, &thread).unwrap_or_default(),
+                        thread: thread.clone(),
+                    };
+                    publish_row(
+                        &turns.writes,
+                        &target,
+                        &mut reads.app.workspace.state.lock().expect("workspace lock"),
+                        "message.patch",
+                        &patched,
+                        &patched,
+                    );
+                }
+                Ok(None) => {}
+                Err(cause) => eprintln!("coordinator: a hand-off line was not written: {cause}"),
+            }
+            let mut fields = serde_json::Map::new();
+            fields.insert("handoff".into(), line);
+            self.change_task(
+                reads,
+                turns,
+                lease,
+                (&work_bot, &work_thread),
+                fields,
+                false,
+            );
+            if state == "done" || state == "failed" {
+                held(&self.lines).remove(&id);
+                ended = true;
+            }
+        }
+        if ended {
+            self.save_lines(lease);
+        }
+    }
+
+    /// The standing work thread closes once its result is reported, and goes to the archive when nothing there waits on
+    /// the person (pinned Node `finishHandedThread`).
+    pub(super) fn finish_work(
+        &self,
+        reads: &Reads,
+        turns: &Turns,
+        lease: &WorkspaceLease,
+        child: &Rec,
+        parent: &Rec,
+    ) {
+        let bot = child["assignee"]["botId"].as_str().unwrap_or("");
+        let thread = thread_of(child);
+        let Some(task) = bot_of(reads, bot).and_then(|bot| {
+            bot["tasks"].as_array().and_then(|tasks| {
+                tasks
+                    .iter()
+                    .find(|task| task["threadId"] == thread)
+                    .cloned()
+            })
+        }) else {
+            return;
+        };
+        let opener = parent["assignee"]["botId"].as_str().unwrap_or("");
+        let opened = &task["openedBy"];
+        if opened["kind"] != "work" || opened["botId"] != opener || task["closedBy"].is_object() {
+            return;
+        }
+        let at = crate::workspace::now_ms().unwrap_or(0);
+        let name = bot_of(reads, opener).map_or_else(
+            || opened["name"].as_str().unwrap_or("").to_owned(),
+            |opener| name_of(&opener).to_owned(),
+        );
+        let mut fields = serde_json::Map::new();
+        fields.insert(
+            "closedBy".into(),
+            json!({"botId": opener, "name": name, "at": at}),
+        );
+        let archives = task["archivedAt"].is_null()
+            && opened["roomLane"] != true
+            && task["pinned"] != true
+            && task["projectId"].is_null()
+            && task["unread"] != true
+            && task["activity"] != "waiting-on-you";
+        if archives {
+            fields.insert("archivedAt".into(), json!(at));
+        }
+        self.change_task(reads, turns, lease, (bot, thread), fields, true);
+    }
+}
+
+fn bot_of_thread(reads: &Reads, thread: &str) -> Option<String> {
+    let state = reads.app.workspace.state.lock().expect("workspace lock");
+    state.snapshot["bots"].as_array()?.iter().find_map(|bot| {
+        bot["tasks"]
+            .as_array()?
+            .iter()
+            .any(|task| task["threadId"] == thread)
+            .then(|| bot["id"].as_str().map(str::to_owned))
+            .flatten()
+    })
+}

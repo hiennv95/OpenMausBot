@@ -1,0 +1,33 @@
+✖ rows a send adds to a room's conversation are added as Node adds them, on format 2 (53021.914541ms)
+✔ rows a send adds to a room's conversation are added as Node adds them, on format 3 (2975.927875ms)
+✖ every caller sends rows into a room as Node says, format 2, one owner (2735.951958ms)
+✖ every caller sends rows into a room as Node says, format 2, two admins (2665.469542ms)
+✖ every caller sends rows into a room as Node says, format 2, a member (2661.273166ms)
+✔ every caller sends rows into a room as Node says, format 3, one owner (3244.414834ms)
+✔ every caller sends rows into a room as Node says, format 3, two admins (2907.54025ms)
+✔ every caller sends rows into a room as Node says, format 3, a member (3051.764958ms)
+✖ a room's rows stay after a restart, a kill -9 and each opening the other's folder, format 2 (2714.908792ms)
+✔ a room's rows stay after a restart, a kill -9 and each opening the other's folder, format 3 (6342.5575ms)
+✖ a kill -9 while a send's conversations are added leaves each whole, and sending again finishes it, format 2 (32719.782542ms)
+✔ a kill -9 while a send's conversations are added leaves each whole, and sending again finishes it, format 3 (3986.628291ms)
+ℹ tests 24
+ℹ pass 12
+ℹ fail 12
+✖ failing tests:
+✖ a line and its answer after the newest row join the end of the thread a room shows (10017.916583ms)
+✖ the same send again adds nothing (7.308ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ a thread the room does not show, and rows older than its newest (10003.681875ms)
+✖ a line written between two held ones is placed among them and the rows after it are relinked (10003.807166ms)
+✖ a row keeps the order of its keys, and drops the tag of a routine's owner (10008.247083ms)
+✖ two conversations of one room in one send (10012.701375ms)
+✖ every caller sends rows into a room as Node says, format 2, one owner (2735.951958ms)
+  AssertionError [ERR_ASSERTION]: owner
+✖ every caller sends rows into a room as Node says, format 2, two admins (2665.469542ms)
+  AssertionError [ERR_ASSERTION]: owner
+✖ every caller sends rows into a room as Node says, format 2, a member (2661.273166ms)
+  AssertionError [ERR_ASSERTION]: owner
+✖ a room's rows stay after a restart, a kill -9 and each opening the other's folder, format 2 (2714.908792ms)
+  AssertionError [ERR_ASSERTION]: first
+✖ a kill -9 while a send's conversations are added leaves each whole, and sending again finishes it, format 2 (32719.782542ms)
+  AssertionError [ERR_ASSERTION]: no row was added

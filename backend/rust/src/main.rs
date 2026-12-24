@@ -166,6 +166,9 @@ async fn main() -> io::Result<()> {
                     workspace: std::sync::Arc::downgrade(events),
                     directory,
                 })
+                .with_handoffs(workspace::harness_handoffs::WorkspaceHandoffs {
+                    workspace: std::sync::Arc::downgrade(events),
+                })
         }
         _ => harness,
     };

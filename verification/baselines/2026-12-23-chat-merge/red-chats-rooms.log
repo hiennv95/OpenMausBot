@@ -1,0 +1,46 @@
+✔ a send from the owner's phone marks the owner's lines as Node marks them, format 2 (3205.714333ms)
+✔ a send from the owner's phone marks the owner's lines as Node marks them, format 3 (2894.284708ms)
+✔ the owner's phone marks lines already held as Node marks them, format 2 (2894.362292ms)
+✔ the owner's phone marks lines already held as Node marks them, format 3 (2905.654125ms)
+✔ only the owner marks held lines, as Node says, format 2, one owner (3142.921459ms)
+✔ only the owner marks held lines, as Node says, format 2, two admins (2817.913583ms)
+✔ only the owner marks held lines, as Node says, format 2, a member (2972.389667ms)
+✔ only the owner marks held lines, as Node says, format 3, one owner (3098.342583ms)
+✔ only the owner marks held lines, as Node says, format 3, two admins (3038.900667ms)
+✔ only the owner marks held lines, as Node says, format 3, a member (3099.745292ms)
+✔ marked lines stay marked after a restart, a kill -9 and each opening the other's folder, format 2 (6681.3075ms)
+✔ marked lines stay marked after a restart, a kill -9 and each opening the other's folder, format 3 (6752.676709ms)
+✔ a kill -9 while many lines are marked leaves them all marked or none, and marking again finishes it, format 2 (3887.762334ms)
+✔ a kill -9 while many lines are marked leaves them all marked or none, and marking again finishes it, format 3 (3927.776041ms)
+✖ the owner's lines in a room are marked as Node marks them, by POST /chats/owner, format 2 (12876.012333ms)
+✖ the owner's lines in a room are marked as Node marks them, by POST /chats/owner and in a send, format 3 (13063.370458ms)
+✖ rows a send adds to a room's conversation are added as Node adds them, on format 3 (53275.9655ms)
+✔ rows for a room's conversation are refused in words and nothing is written where the folder keeps no thread rows, format 2 (2939.400792ms)
+✖ every caller sends rows into a room as Node says, one owner (2989.661875ms)
+✖ every caller sends rows into a room as Node says, two admins (2904.799ms)
+✖ every caller sends rows into a room as Node says, a member (3066.167292ms)
+✖ a room's rows stay after a restart, a kill -9 and each opening the other's folder (2948.744917ms)
+✖ a kill -9 while a send's conversations are added leaves each whole, and sending again finishes it (32921.285459ms)
+ℹ tests 37
+ℹ pass 23
+ℹ fail 14
+✖ failing tests:
+✖ the owner's lines in a room are marked as Node marks them, by POST /chats/owner, format 2 (12876.012333ms)
+✖ the owner's lines in a room are marked as Node marks them, by POST /chats/owner and in a send, format 3 (13063.370458ms)
+✖ a line and its answer after the newest row join the end of the thread a room shows (10028.304625ms)
+✖ the same send again adds nothing (7.746291ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ a thread the room does not show, and rows older than its newest (10004.023666ms)
+✖ a line written between two held ones is placed among them and the rows after it are relinked (10004.82575ms)
+✖ a row keeps the order of its keys, and drops the tag of a routine's owner (10009.031333ms)
+✖ two conversations of one room in one send (10017.58225ms)
+✖ every caller sends rows into a room as Node says, one owner (2989.661875ms)
+  AssertionError [ERR_ASSERTION]: owner
+✖ every caller sends rows into a room as Node says, two admins (2904.799ms)
+  AssertionError [ERR_ASSERTION]: owner
+✖ every caller sends rows into a room as Node says, a member (3066.167292ms)
+  AssertionError [ERR_ASSERTION]: owner
+✖ a room's rows stay after a restart, a kill -9 and each opening the other's folder (2948.744917ms)
+  AssertionError [ERR_ASSERTION]: first
+✖ a kill -9 while a send's conversations are added leaves each whole, and sending again finishes it (32921.285459ms)
+  AssertionError [ERR_ASSERTION]: no row was added

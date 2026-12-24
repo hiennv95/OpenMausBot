@@ -57,8 +57,8 @@ pub struct Setting {
     pub approval: Option<String>,
     pub snoozed: Option<Value>,
     pub project: Option<String>,
-    pub turn_timeout: bool,
-    pub audience_floor: bool,
+    pub turn_timeout: Option<u64>,
+    pub audience_floor: Option<Value>,
 }
 
 fn settings_of(value: &Value) -> Option<Setting> {
@@ -113,11 +113,13 @@ fn settings_of(value: &Value) -> Option<Setting> {
         Some(_) => return None,
     };
     let turn_timeout = match kept.get("turnTimeoutMinutes") {
-        None => false,
-        Some(number) => number
-            .as_f64()
-            .filter(|minutes| minutes.fract() == 0.0 && (1.0..=1440.0).contains(minutes))
-            .map(|_| true)?,
+        None => None,
+        Some(number) => Some(
+            number
+                .as_f64()
+                .filter(|minutes| minutes.fract() == 0.0 && (1.0..=1440.0).contains(minutes))
+                .map(|minutes| minutes as u64)?,
+        ),
     };
     Some(Setting {
         thread: thread_id(entry.get("threadId")?)?,
@@ -126,7 +128,7 @@ fn settings_of(value: &Value) -> Option<Setting> {
         snoozed,
         project,
         turn_timeout,
-        audience_floor: kept.contains_key("audienceFloor"),
+        audience_floor: kept.get("audienceFloor").cloned(),
     })
 }
 
@@ -149,14 +151,17 @@ fn lacks(task: &Value, key: &str) -> bool {
 
 /// What a setting a conversation lacks takes from this computer's, for one bot conversation.
 pub struct Adoption {
+    /// The bot, or when `room` the room, that has the conversation.
     pub bot: String,
+    pub room: bool,
+    pub turn_timeout: Option<u64>,
     pub thread: String,
     pub project: Option<String>,
     pub approval: Option<String>,
     pub snooze: Option<Value>,
 }
 
-const ROOMS: &str = "This server cannot set a room's time limit or audience floor from a send yet: it has no writer of a room's own settings.";
+const FLOOR: &str = "This server cannot narrow a room's audience floor from a send yet: it has not the rules that say who a narrower audience leaves out.";
 const MODEL: &str = "This server cannot tell whether it runs the model instance a conversation names: it has no list of the engines it started, only of those configured. A send that names a model this server does not configure is answered.";
 const FLEET: &str = "This server cannot read its configured model instances.";
 const EDITS: [&str; 6] = [
@@ -227,6 +232,8 @@ pub fn adoptions(
                 if approval.is_some() || snooze.is_some() || project.is_some() {
                     out.push(Adoption {
                         bot: bot["id"].as_str().unwrap_or("").to_owned(),
+                        room: false,
+                        turn_timeout: None,
                         thread: one.thread.clone(),
                         project,
                         approval,
@@ -234,17 +241,36 @@ pub fn adoptions(
                     });
                 }
             }
-            Some(Owner::Room(room))
-                if one.audience_floor
-                    || (one.turn_timeout
-                        && array(room, "tasks")
-                            .iter()
-                            .find(|task| task["threadId"] == one.thread.as_str())
-                            .is_some_and(|task| lacks(task, "turnTimeoutMinutes"))) =>
-            {
-                return Err(ROOMS);
+            Some(Owner::Room(room)) => {
+                let kept = |value: &Value| {
+                    value.is_null() || value == "everyone" || *value == room["audienceFloor"]
+                };
+                if one
+                    .audience_floor
+                    .as_ref()
+                    .is_some_and(|floor| !kept(floor))
+                {
+                    return Err(FLOOR);
+                }
+                let minutes = one.turn_timeout.filter(|_| {
+                    array(room, "tasks")
+                        .iter()
+                        .find(|task| task["threadId"] == one.thread.as_str())
+                        .is_some_and(|task| lacks(task, "turnTimeoutMinutes"))
+                });
+                if minutes.is_some() {
+                    out.push(Adoption {
+                        bot: room["id"].as_str().unwrap_or("").to_owned(),
+                        room: true,
+                        turn_timeout: minutes,
+                        thread: one.thread.clone(),
+                        project: None,
+                        approval: None,
+                        snooze: None,
+                    });
+                }
             }
-            Some(Owner::Room(_)) | None => {}
+            None => {}
         }
     }
     Ok(out)
@@ -311,6 +337,37 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn a_room_takes_a_time_limit_it_lacks_and_refuses_a_floor_that_could_narrow() {
+        let rooms = vec![
+            json!({"id": "r1", "threadId": "rt", "audienceFloor": "admins", "tasks": [{"threadId": "rt"}, {"threadId": "rs", "turnTimeoutMinutes": 5}]}),
+        ];
+        let roster = Roster {
+            bots: &[],
+            rooms: &rooms,
+        };
+        let taken = |thread: &str, settings: Value| {
+            let mut one = asked(settings);
+            one[0].thread = thread.into();
+            adoptions(&roster, &one, None)
+        };
+        let adopted = taken("rt", json!({"turnTimeoutMinutes": 7})).unwrap();
+        assert!(adopted[0].room && adopted[0].turn_timeout == Some(7) && adopted[0].bot == "r1");
+        assert!(
+            taken("rs", json!({"turnTimeoutMinutes": 7}))
+                .unwrap()
+                .is_empty()
+        );
+        for kept in [json!(null), json!("everyone"), json!("admins")] {
+            assert!(
+                taken("rt", json!({"audienceFloor": kept}))
+                    .unwrap()
+                    .is_empty()
+            );
+        }
+        assert!(taken("rt", json!({"audienceFloor": {"people": ["a@b.co"]}})).is_err());
     }
 
     #[test]

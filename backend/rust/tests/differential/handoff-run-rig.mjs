@@ -61,13 +61,14 @@ export function seedFixture(root, format, names = BOT_NAMES) {
 }
 
 /** The engine both sides run: the repository's fake, answering `reply`, held at `hold` (a file that is made to let it end). */
-async function engine(root, { reply, hold, failure, start }) {
+async function engine(root, { reply, hold, failure, start, calls, capture }) {
   const cli = join(root, "claude-fake");
   const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
   await writeFile(cli, [
     "#!/bin/sh",
-    ...(start ? ['case "$*" in *--version*) ;; *)', `  : > ${quote(start.started)}`, `  read _ < ${quote(start.gate)} ;;`, "esac"] : []),
-    "export FAKE_CLAUDE_TOOL_CALLS='[]' FAKE_CLAUDE_VERSION=2.1.284",
+    ...(capture ? [`printf '%s\\0' "$@" > "${root}/argv-$$.log"`] : []),
+    ...(start ? [start.turnsOnly ? 'case "$*" in *--mcp-config*)' : 'case "$*" in *--version*) ;; *)', `  : > ${quote(start.started)}`, `  read _ < ${quote(start.gate)} ;;`, ...(start.turnsOnly ? ["*) ;;"] : []), "esac"] : []),
+    ...(calls ? [`export FAKE_CLAUDE_TOOL_CALLS_FILE=${quote(calls)}`] : ["export FAKE_CLAUDE_TOOL_CALLS='[]'"]), "export FAKE_CLAUDE_VERSION=2.1.284",
     `export FAKE_CLAUDE_PROMPTS=${quote(join(root, "prompts.jsonl"))}`,
     `export FAKE_CLAUDE_REPLIES=${quote(JSON.stringify([reply, reply, reply, reply]))}`,
     ...(hold ? ["export FAKE_CLAUDE_MODE=slow", `export FAKE_CLAUDE_SLOW_FINISH_GATE=${quote(hold)}`] : []),
@@ -80,7 +81,7 @@ async function engine(root, { reply, hold, failure, start }) {
 /** `kind` node or rust. The hold file ends a turn when it is written. `startHold`: the engine process waits on a pipe
  * before it runs (`place.started` appears when it does), so a test acts in the moment a turn has begun and no engine
  * has answered; `place.letStart()` lets it go. */
-export async function startPlace(kind, format, { reply = "Counted 42 orders.", hold = false, startHold = false, failure = false, env = {}, files = {}, scripted = false, names = BOT_NAMES, prepare, keep = [] } = {}) {
+export async function startPlace(kind, format, { reply = "Counted 42 orders.", hold = false, startHold = false, failure = false, env = {}, files = {}, scripted = false, names = BOT_NAMES, prepare, keep = [], calls, capture = false } = {}) {
   const root = await mkdtemp(join(tmpdir(), "omb-handoff-run-"));
   const owner = randomBytes(32).toString("base64url");
   const seeded = await seedFixture(root, format, names);
@@ -89,9 +90,11 @@ export async function startPlace(kind, format, { reply = "Counted 42 orders.", h
   await writeFile(join(root, "environment-id"), environment);
   for (const [name, content] of Object.entries(files)) await writeFile(join(root, name), typeof content === "function" ? content(environment) : content);
   const gate = hold ? join(root, "finish") : undefined;
-  const start = startHold ? { started: join(root, "engine-started"), gate: join(root, "engine-start") } : undefined;
+  const start = startHold ? { started: join(root, "engine-started"), gate: join(root, "engine-start"), turnsOnly: startHold === "turns" } : undefined;
   if (start) await run("mkfifo", [start.gate]);
-  const instances = await engine(root, { reply, hold: gate, failure, start });
+  const callsFile = calls ? join(root, "tool-calls.json") : undefined;
+  if (calls) await writeFile(callsFile, JSON.stringify(calls(seeded)));
+  const instances = await engine(root, { reply, hold: gate, failure, start, calls: callsFile, capture });
   const place = { kind, root, owner, environment, format, seeded, gate, started: start?.started, bot: (name) => seeded.bots[name] };
   place.letStart = async () => { const handle = await open(start.gate, "r+"); await handle.write("go\n"); await handle.close(); };
   if (kind === "node") {

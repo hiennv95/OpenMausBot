@@ -1,0 +1,71 @@
+✔ a hand-off between two bots runs and wakes the asker as pinned Node does, on format 2 (4539.114209ms)
+✔ a hand-off between two bots runs and wakes the asker as pinned Node does, on format 3 (4860.937667ms)
+✖ the tools answer a hand-off and its status as pinned Node does, on format 2 (8837.988875ms)
+✖ the tools answer a hand-off and its status as pinned Node does, on format 3 (9098.516708ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27786.2435
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-handoff.test.mjs:173:3
+✖ the tools answer a hand-off and its status as pinned Node does, on format 2 (8837.988875ms)
+  AssertionError [ERR_ASSERTION]: empty
+  + actual - expected
+  
+    {
+      content: [
+        {
+  +       text: 'Nothing is outstanding: no assignment of this conversation is still open.',
+  -       text: 'Nothing outstanding: no assignment of this conversation is still open.',
+          type: 'text'
+        }
+      ],
+      isError: false
+    }
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/coordinate-handoff.test.mjs:198:84)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { content: [ [Object] ], isError: false },
+    expected: { content: [ [Object] ], isError: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/coordinate-handoff.test.mjs:173:3
+✖ the tools answer a hand-off and its status as pinned Node does, on format 3 (9098.516708ms)
+  AssertionError [ERR_ASSERTION]: empty
+  + actual - expected
+  
+    {
+      content: [
+        {
+  +       text: 'Nothing is outstanding: no assignment of this conversation is still open.',
+  -       text: 'Nothing outstanding: no assignment of this conversation is still open.',
+          type: 'text'
+        }
+      ],
+      isError: false
+    }
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/coordinate-handoff.test.mjs:198:84)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { content: [ [Object] ], isError: false },
+    expected: { content: [ [Object] ], isError: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+exit 1

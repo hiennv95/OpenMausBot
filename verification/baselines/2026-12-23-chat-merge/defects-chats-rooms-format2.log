@@ -1,0 +1,56 @@
+✖ rows a send adds to a room's conversation are added as Node adds them, on format 2 (8145.620791ms)
+✖ rows a send adds to a room's conversation are added as Node adds them, on format 3 (8357.959791ms)
+✖ every caller sends rows into a room as Node says, format 2, one owner (7160.853625ms)
+✖ every caller sends rows into a room as Node says, format 2, two admins (6536.915583ms)
+✖ every caller sends rows into a room as Node says, format 2, a member (6737.134458ms)
+✖ every caller sends rows into a room as Node says, format 3, one owner (8941.35575ms)
+✖ every caller sends rows into a room as Node says, format 3, two admins (6771.424083ms)
+✖ every caller sends rows into a room as Node says, format 3, a member (5104.876541ms)
+✖ a room's rows stay after a restart, a kill -9 and each opening the other's folder, format 2 (4924.423958ms)
+✖ a room's rows stay after a restart, a kill -9 and each opening the other's folder, format 3 (6778.436334ms)
+✖ a kill -9 while a send's conversations are added leaves each whole, and sending again finishes it, format 2 (5718.127416ms)
+✖ a kill -9 while a send's conversations are added leaves each whole, and sending again finishes it, format 3 (5863.411333ms)
+ℹ tests 24
+ℹ pass 2
+ℹ fail 22
+✖ failing tests:
+✖ a line and its answer after the newest row join the end of the thread a room shows (34.854084ms)
+  AssertionError [ERR_ASSERTION]: shown: the records
+✖ a thread the room does not show, and rows older than its newest (14.001ms)
+  AssertionError [ERR_ASSERTION]: other thread: the records
+✖ a line written between two held ones is placed among them and the rows after it are relinked (14.889541ms)
+  AssertionError [ERR_ASSERTION]: between: the records
+✖ a row keeps the order of its keys, and drops the tag of a routine's owner (25.16ms)
+  AssertionError [ERR_ASSERTION]: keys: the records
+✖ two conversations of one room in one send (35.918584ms)
+  AssertionError [ERR_ASSERTION]: both: the records
+✖ a line and its answer after the newest row join the end of the thread a room shows (116.041958ms)
+  AssertionError [ERR_ASSERTION]: shown: the records
+✖ a thread the room does not show, and rows older than its newest (25.791458ms)
+  AssertionError [ERR_ASSERTION]: other thread: the records
+✖ a line written between two held ones is placed among them and the rows after it are relinked (24.765584ms)
+  AssertionError [ERR_ASSERTION]: between: the records
+✖ a row keeps the order of its keys, and drops the tag of a routine's owner (66.38175ms)
+  AssertionError [ERR_ASSERTION]: keys: the records
+✖ two conversations of one room in one send (69.661625ms)
+  AssertionError [ERR_ASSERTION]: both: the records
+✖ every caller sends rows into a room as Node says, format 2, one owner (7160.853625ms)
+  AssertionError [ERR_ASSERTION]: registry
+✖ every caller sends rows into a room as Node says, format 2, two admins (6536.915583ms)
+  AssertionError [ERR_ASSERTION]: registry
+✖ every caller sends rows into a room as Node says, format 2, a member (6737.134458ms)
+  AssertionError [ERR_ASSERTION]: registry
+✖ every caller sends rows into a room as Node says, format 3, one owner (8941.35575ms)
+  AssertionError [ERR_ASSERTION]: registry
+✖ every caller sends rows into a room as Node says, format 3, two admins (6771.424083ms)
+  AssertionError [ERR_ASSERTION]: registry
+✖ every caller sends rows into a room as Node says, format 3, a member (5104.876541ms)
+  AssertionError [ERR_ASSERTION]: registry
+✖ a room's rows stay after a restart, a kill -9 and each opening the other's folder, format 2 (4924.423958ms)
+  AssertionError [ERR_ASSERTION]: first: registry
+✖ a room's rows stay after a restart, a kill -9 and each opening the other's folder, format 3 (6778.436334ms)
+  AssertionError [ERR_ASSERTION]: first: registry
+✖ a kill -9 while a send's conversations are added leaves each whole, and sending again finishes it, format 2 (5718.127416ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ a kill -9 while a send's conversations are added leaves each whole, and sending again finishes it, format 3 (5863.411333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:

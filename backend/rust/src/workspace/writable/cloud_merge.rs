@@ -1,9 +1,14 @@
 use super::{CloudWrites, settings};
 use crate::workspace::Workspace;
-use crate::workspace::projection::{counts_as_unread, mirror_active_task, wired_new_task};
+use crate::workspace::projection::{
+    counts_as_unread, group_snapshot_page, mirror_active_task, wired_new_task,
+};
 use crate::workspace::{SNAPSHOT_TAIL, history};
 use omb_backend::cloud_send::sends::Merge;
-use omb_backend::registry::{adopt_task_settings, append_carried_task, note_bot_thread_activity};
+use omb_backend::registry::{
+    adopt_room_turn_timeout, adopt_task_settings, append_carried_task, note_bot_thread_activity,
+    note_room_thread_activity,
+};
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::json;
 use std::io;
@@ -106,6 +111,75 @@ fn retask(
     Ok(())
 }
 
+/// Rows a send adds to a room's conversation: the room's entry takes their newest times first, so a stop between the two
+/// leaves nothing for sending again to miss, then open apps are told of the room.
+fn add_to_room(
+    workspace: &Workspace,
+    writes: &CloudWrites,
+    lease: &mut WorkspaceLease,
+    merge: &Merge,
+) -> io::Result<()> {
+    let (updated, ordered) = {
+        let state = workspace.state.lock().expect("workspace lock");
+        let task = state.snapshot["groups"]
+            .as_array()
+            .expect("projected rooms")
+            .iter()
+            .find(|room| room["id"] == merge.bot.as_str())
+            .and_then(|room| room["tasks"].as_array())
+            .and_then(|tasks| {
+                tasks
+                    .iter()
+                    .find(|task| task["threadId"] == merge.thread.as_str())
+            })
+            .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such room task"))?;
+        let newest = |key: &str, at: Option<u64>| match (task[key].as_u64(), at) {
+            (previous, Some(at)) => Some(previous.map_or(at, |previous| previous.max(at))),
+            (previous, None) => previous,
+        };
+        (
+            newest("updatedAt", Some(merge.newest)),
+            newest("lastThreadOrderAt", merge.order),
+        )
+    };
+    note_room_thread_activity(lease, &merge.bot, &merge.thread, (updated, ordered))?;
+    writes.writable.messages().merge_rows(
+        lease,
+        &merge.thread,
+        &merge.added,
+        &merge.relinked,
+        merge.leaf.as_deref(),
+    )?;
+    let page = writes
+        .history
+        .page(&merge.thread, SNAPSHOT_TAIL, history::Anchor::Latest)?
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such thread"))?;
+    let mut state = workspace.state.lock().expect("workspace lock");
+    let room = state.snapshot["groups"]
+        .as_array_mut()
+        .expect("projected rooms")
+        .iter_mut()
+        .find(|room| room["id"] == merge.bot.as_str())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such room"))?;
+    let task = room["tasks"]
+        .as_array_mut()
+        .expect("projected room tasks")
+        .iter_mut()
+        .find(|task| task["threadId"] == merge.thread.as_str())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such room task"))?;
+    for (key, at) in [("updatedAt", updated), ("lastThreadOrderAt", ordered)] {
+        if let Some(at) = at {
+            task[key] = json!(at);
+        }
+    }
+    if room["threadId"] == merge.thread.as_str() {
+        group_snapshot_page(room, page);
+    }
+    let shown = settings(room);
+    workspace.publish_frame(&mut state, "group", json!({ "group": shown }));
+    Ok(())
+}
+
 /// Rows a send adds to conversations this server has, or conversations it makes, each whole or not at all, then what open apps are told.
 pub(in crate::workspace) fn apply(
     workspace: &Workspace,
@@ -114,6 +188,10 @@ pub(in crate::workspace) fn apply(
     merges: &[Merge],
 ) -> io::Result<()> {
     for merge in merges {
+        if merge.room {
+            add_to_room(workspace, writes, lease, merge)?;
+            continue;
+        }
         if let Some(task) = &merge.task {
             add_task(workspace, writes, lease, merge, task)?;
             continue;
@@ -185,16 +263,18 @@ pub(in crate::workspace) fn stamp(
     writes.writable.messages().replace_rows(lease, rows)?;
     let mut state = workspace.state.lock().expect("workspace lock");
     for (thread, row) in rows {
-        if let Some(shown) = state.snapshot["bots"]
-            .as_array_mut()
-            .expect("projected bots")
-            .iter_mut()
-            .filter(|bot| bot["threadId"] == thread.as_str())
-            .filter_map(|bot| bot["messages"].as_array_mut())
-            .flatten()
-            .find(|shown| shown["id"] == row["id"])
-        {
-            *shown = row.clone();
+        for owners in ["bots", "groups"] {
+            if let Some(shown) = state.snapshot[owners]
+                .as_array_mut()
+                .expect("projected owners")
+                .iter_mut()
+                .filter(|owner| owner["threadId"] == thread.as_str())
+                .filter_map(|owner| owner["messages"].as_array_mut())
+                .flatten()
+                .find(|shown| shown["id"] == row["id"])
+            {
+                *shown = row.clone();
+            }
         }
         workspace.publish_frame(
             &mut state,
@@ -213,6 +293,26 @@ pub(in crate::workspace) fn adopt(
     adoptions: &[omb_backend::cloud_send::settings::Adoption],
 ) -> io::Result<()> {
     for one in adoptions {
+        if let Some(minutes) = one.turn_timeout {
+            adopt_room_turn_timeout(lease, &one.bot, &one.thread, minutes)?;
+            let mut state = workspace.state.lock().expect("workspace lock");
+            let room = state.snapshot["groups"]
+                .as_array_mut()
+                .expect("projected rooms")
+                .iter_mut()
+                .find(|room| room["id"] == one.bot.as_str())
+                .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such room"))?;
+            room["tasks"]
+                .as_array_mut()
+                .expect("projected room tasks")
+                .iter_mut()
+                .find(|task| task["threadId"] == one.thread.as_str())
+                .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such room task"))?["turnTimeoutMinutes"] =
+                json!(minutes);
+            let shown = settings(room);
+            workspace.publish_frame(&mut state, "group", json!({ "group": shown }));
+            continue;
+        }
         adopt_task_settings(
             lease,
             &one.bot,

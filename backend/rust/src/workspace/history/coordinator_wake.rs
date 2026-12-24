@@ -1,6 +1,9 @@
 //! A bot whose teammates all answered is woken: its turn starts in its own conversation with what came back, and ends
 //! the record of it (pinned Node server/index.ts, the coordinator host's `run` for a resumed node).
 use super::Reads;
+mod evidence;
+mod handoff;
+mod status;
 use super::bot_link_dial::Asker;
 use super::records::Records;
 use crate::workspace::claude_dispatch::{Dispatch, Ended, SendOrigin, publish_row};
@@ -12,7 +15,7 @@ use omb_backend::runtime_record::envelope::{compose_report, compose_resume, with
 use omb_backend::runtime_record::{Filter, Rec, Runtime, Turn, TurnEnd};
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -36,6 +39,12 @@ pub(in crate::workspace) struct Coordinator {
     turns: Mutex<Option<Arc<Turns>>>,
     /// The conversations a woken turn runs in now, with the row each ends.
     running: Mutex<HashMap<String, String>>,
+    /// The turns that run here and the record row each hangs its hand-offs from.
+    roots: Mutex<HashMap<String, handoff::Root>>,
+    /// Hand-offs recorded here and waiting for their turn.
+    children: Mutex<HashSet<String>>,
+    /// Hand-offs whose state is shown on the asker's row and the teammate's thread until they end.
+    lines: Mutex<HashMap<String, handoff::Tracked>>,
     recovered: AtomicBool,
 }
 
@@ -79,9 +88,14 @@ impl Coordinator {
         };
         if held(&self.turns).replace(Arc::new(turns)).is_none() {
             let this = self.clone();
+            let on_ended = this.clone();
             dispatch.on_ended(Arc::new(move |ended| {
-                let this = this.clone();
+                let this = on_ended.clone();
                 tokio::spawn(async move { this.ended(ended).await });
+            }));
+            dispatch.on_began(Arc::new(move |began| {
+                let this = this.clone();
+                Box::pin(async move { this.began(began).await })
             }));
         }
         self.kick();
@@ -99,7 +113,8 @@ impl Coordinator {
     }
 
     /// Work this process did not start does not run again: every live row that is not waiting to be woken ends with a
-    /// reason, deepest first, and the conversation of each says so. Work handed in from another place ends on its own.
+    /// reason, deepest first, and the conversation of each says so, but for a person's own turn that was cut, which
+    /// already ends with its own notice. Work handed in from another place ends on its own.
     fn recover(
         &self,
         runtime: &Runtime,
@@ -122,8 +137,10 @@ impl Coordinator {
             runtime.interrupted(text(row, "id"), RESTARTED)?;
         }
         for row in &live {
+            let own_turn =
+                text(row, "rootId") == text(row, "id") && text(row, "status") == "running";
             let ended = runtime.store().get(text(row, "id"))?;
-            if ended.is_some_and(|row| text(&row, "status") == "failed") {
+            if !own_turn && ended.is_some_and(|row| text(&row, "status") == "failed") {
                 let bot = row["assignee"]["botId"].as_str().unwrap_or("");
                 self.say(reads, turns, lease, bot, thread_of(row), RESTARTED);
             }
@@ -201,16 +218,18 @@ impl Coordinator {
         let Ok((lease, due)) = tokio::task::spawn_blocking(move || {
             let due = this.with_runtime(&asked, &lease, &via.dispatch, |runtime| {
                 let due = runtime.tick_for(&|id| {
-                    runtime
-                        .store()
-                        .get(id)
-                        .ok()
-                        .flatten()
-                        .is_some_and(|row| text(&row, "status") == "resume")
+                    held(&this.children).contains(id)
+                        || runtime
+                            .store()
+                            .get(id)
+                            .ok()
+                            .flatten()
+                            .is_some_and(|row| text(&row, "status") == "resume")
                 })?;
                 if !this.recovered.swap(true, Ordering::Relaxed) {
                     this.recover(runtime, (&asked, &via, &lease), &due)?;
                 }
+                this.refresh_lines(&asked, &via, &lease, runtime);
                 Ok(due)
             });
             (lease, due)
@@ -222,12 +241,16 @@ impl Coordinator {
         let Ok(due) = due else { return };
         let mut spare = Some(lease);
         let mut failed = false;
-        for turn in due.into_iter().filter(|turn| turn.resumed) {
+        for turn in due {
             let lease = match spare.take() {
                 Some(lease) => lease,
                 None => reads.lease.clone().lock_owned().await,
             };
-            failed |= !self.start(&reads, &turns, lease, turn).await;
+            failed |= !if turn.resumed {
+                self.start(&reads, &turns, lease, turn).await
+            } else {
+                self.start_child(&reads, &turns, lease, turn).await
+            };
         }
         if failed {
             Box::pin(self.wake()).await;
@@ -310,7 +333,9 @@ impl Coordinator {
                         text: words,
                         context: None,
                         reply: None,
-                        line: Some(line.into()),
+                        line: Some(Box::new(
+                            json!({"kind": "activity", "tool": {"name": line, "ok": true}}),
+                        )),
                     },
                     SendOrigin {
                         send_id: None,
@@ -340,22 +365,42 @@ impl Coordinator {
         let (this, id, words) = (self.clone(), id.to_owned(), words.to_owned());
         let said = said.map(|(bot, thread)| (bot.to_owned(), thread.to_owned()));
         let _ = tokio::task::spawn_blocking(move || {
-            if let Some((bot, thread)) = said.filter(|_| !ok) {
+            if let Some((bot, thread)) = said.clone().filter(|_| !ok) {
                 this.say(&reads, &turns, &lease, &bot, &thread, &words);
             }
             let ended = this.with_runtime(&reads, &lease, &turns.dispatch, |runtime| {
+                let evidence = if said.is_some() {
+                    json!({
+                        "toolCalls": 0, "okToolCalls": 0,
+                        "errors": [format!("error: {words}")],
+                    })
+                } else {
+                    this.left(&reads, runtime, &id)
+                };
                 runtime.turn_ended(
                     &id,
                     &TurnEnd {
                         ok,
                         text: words.clone(),
                         stalled: false,
-                        evidence: Some(json!({
-                            "toolCalls": 0, "okToolCalls": 0,
-                            "errors": if ok { json!([]) } else { json!([format!("error: {words}")]) },
-                        })),
+                        evidence: Some(evidence),
                     },
-                )
+                )?;
+                let child = runtime.store().get(&id)?;
+                let parent = match child
+                    .as_ref()
+                    .and_then(|row| row.get("parentId"))
+                    .and_then(Value::as_str)
+                {
+                    Some(parent) => runtime.store().get(parent)?,
+                    None => None,
+                };
+                if let (Some(child), Some(parent)) = (child, parent) {
+                    this.report(&reads, &turns, &lease, &child, &parent);
+                    this.finish_work(&reads, &turns, &lease, &child, &parent);
+                }
+                this.refresh_lines(&reads, &turns, &lease, runtime);
+                Ok(())
             });
             if let Err(cause) = ended {
                 eprintln!("coordinator: {id} could not be ended: {cause}");
@@ -366,8 +411,14 @@ impl Coordinator {
 
     async fn ended(self: Arc<Self>, ended: Ended) {
         let Some(id) = held(&self.running).remove(&ended.thread) else {
+            let root = held(&self.roots).remove(&ended.thread);
+            if let Some(root) = root {
+                self.end_root(root, ended).await;
+                self.wake().await;
+            }
             return;
         };
+        held(&self.roots).remove(&ended.thread);
         let (ok, words) = if ended.stopped {
             (false, STOPPED.to_owned())
         } else {

@@ -1,0 +1,31 @@
+✖ rows a send adds to a room's conversation are added as Node adds them, on format 3 (3448.990625ms)
+✔ rows for a room's conversation are refused in words and nothing is written where the folder keeps no thread rows, format 2 (2632.896459ms)
+✖ every caller sends rows into a room as Node says, one owner (2849.995166ms)
+✖ every caller sends rows into a room as Node says, two admins (2827.32725ms)
+✖ every caller sends rows into a room as Node says, a member (2810.50225ms)
+✖ a room's rows stay after a restart, a kill -9 and each opening the other's folder (2736.588292ms)
+✖ a kill -9 while a send's conversations are added leaves each whole, and sending again finishes it (2980.491667ms)
+ℹ tests 13
+ℹ pass 2
+ℹ fail 11
+✖ failing tests:
+✖ a line and its answer after the newest row join the end of the thread a room shows (31.211125ms)
+  AssertionError [ERR_ASSERTION]: shown: the records
+✖ a thread the room does not show, and rows older than its newest (6.623458ms)
+  AssertionError [ERR_ASSERTION]: other thread: the records
+✖ a line written between two held ones is placed among them and the rows after it are relinked (6.456042ms)
+  AssertionError [ERR_ASSERTION]: between: the records
+✖ a row keeps the order of its keys, and drops the tag of a routine's owner (27.012041ms)
+  AssertionError [ERR_ASSERTION]: keys: the records
+✖ two conversations of one room in one send (42.700666ms)
+  AssertionError [ERR_ASSERTION]: both: the records
+✖ every caller sends rows into a room as Node says, one owner (2849.995166ms)
+  AssertionError [ERR_ASSERTION]: registry
+✖ every caller sends rows into a room as Node says, two admins (2827.32725ms)
+  AssertionError [ERR_ASSERTION]: registry
+✖ every caller sends rows into a room as Node says, a member (2810.50225ms)
+  AssertionError [ERR_ASSERTION]: registry
+✖ a room's rows stay after a restart, a kill -9 and each opening the other's folder (2736.588292ms)
+  AssertionError [ERR_ASSERTION]: first: registry
+✖ a kill -9 while a send's conversations are added leaves each whole, and sending again finishes it (2980.491667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:

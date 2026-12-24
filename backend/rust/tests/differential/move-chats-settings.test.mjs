@@ -100,12 +100,11 @@ for (const format of [2, 3]) {
       await unchanged("refused bodies");
     });
 
-    await t.test("what would set a room's setting or a model is refused whole in words, and nothing is written", async () => {
+    await t.test("what would set a model or narrow a room's audience is refused whole in words, and nothing is written", async () => {
       const cases = {
-        "a limit the room's first thread lacks": { threadId: by["room one"].thread, settings: { turnTimeoutMinutes: 10 } },
         "a model it lacks": { threadId: by["side one"].thread, settings: { modelSelection: { instanceId: "claude", model: "claude-sonnet-5" } } },
-        "a limit the room thread lacks": { threadId: by.open.thread, settings: { turnTimeoutMinutes: 10 } },
-        "an audience floor": { threadId: by.open.thread, settings: { audienceFloor: "everyone" } },
+        "a narrower audience": { threadId: by.open.thread, settings: { audienceFloor: { people: ["a@b.co"] } } },
+        "a narrower audience beside a limit": { threadId: by.open.thread, settings: { audienceFloor: "admins", turnTimeoutMinutes: 10 } },
       };
       for (const [label, entry] of Object.entries(cases)) {
         const [theirs, ours] = await post(found, OWNER, "settings", { v: 1, conversations: [entry] });

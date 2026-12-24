@@ -37,7 +37,9 @@ pub struct Sent {
 
 /// Rows to add to a conversation both sides have.
 pub struct Merge {
+    /// The bot, or when `room` the room, that has the conversation.
     pub bot: String,
+    pub room: bool,
     pub thread: String,
     pub added: Vec<Value>,
     pub relinked: Vec<(String, Option<String>)>,
@@ -216,7 +218,7 @@ fn held_ids(db: &Connection, thread: &str) -> io::Result<HashSet<String>> {
     ids.collect::<Result<_, _>>().map_err(io::Error::other)
 }
 
-const ROOMS: &str = "This server cannot add rows to a room's conversation from a send yet: it has no writer of a room's rows.";
+const ROOMS: &str = "This server cannot add rows to a room's conversation yet unless the room lists its conversations.";
 const FRESH: &str = "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list.";
 const PATHS: &str = "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text, which Node reads as Markdown, or a folder is a Windows one.";
 const REPEATED: &str =
@@ -447,9 +449,24 @@ pub fn decide(
             if added.is_empty() {
                 continue;
             }
-            let Some(bot) = owner.strip_prefix("bot:") else {
-                return Ok(Verdict::Unserved(if fresh { FRESH } else { ROOMS }));
+            let (bot, room) = match owner.split_once(':') {
+                Some(("bot", id)) => (id, false),
+                Some((_, id)) => (id, true),
+                None => unreachable!("an owner names its kind"),
             };
+            if room {
+                let tasks = roster
+                    .rooms
+                    .iter()
+                    .find(|candidate| candidate["id"] == bot)
+                    .map_or(0, |found| task_threads(found).len());
+                if fresh {
+                    return Ok(Verdict::Unserved(FRESH));
+                }
+                if tasks == 0 {
+                    return Ok(Verdict::Unserved(ROOMS));
+                }
+            }
             let mut added = added;
             let ids: HashSet<&str> = added.iter().filter_map(|row| row["id"].as_str()).collect();
             if ids.len() < added.len() || merges.iter().any(|merge: &Merge| merge.thread == at) {
@@ -503,6 +520,7 @@ pub fn decide(
             messages += added.iter().filter(|row| row["kind"] == "text").count();
             merges.push(Merge {
                 bot: bot.to_owned(),
+                room,
                 thread: at.clone(),
                 newest,
                 order,
@@ -511,6 +529,7 @@ pub fn decide(
                 added,
                 task,
                 outside: !fresh
+                    && !room
                     && entry
                         .task
                         .as_ref()
@@ -642,6 +661,52 @@ mod tests {
             panic!("adds");
         };
         assert_eq!(answer["waiting"], json!(["rt"]));
+    }
+
+    fn in_rooms(body: Value) -> Verdict {
+        let bots = [json!({"id": "b1", "threadId": "t1", "tasks": []})];
+        let rooms = [
+            json!({"id": "r1", "threadId": "rt1", "tasks": [{"threadId": "rt1"}, {"threadId": "rt2"}]}),
+            json!({"id": "r2", "threadId": "bt1", "busyBotId": "b1", "tasks": [{"threadId": "bt1"}]}),
+            json!({"id": "r3", "threadId": "lt1"}),
+        ];
+        decide(
+            &db(&[("rt1", "a"), ("bt1", "a"), ("lt1", "a")]),
+            &Roster {
+                bots: &bots,
+                rooms: &rooms,
+            },
+            &one(body),
+            &Context {
+                owner: None,
+                destination: "/x",
+            },
+        )
+        .unwrap()
+    }
+
+    fn of_room(room: &str, thread: &str) -> Value {
+        json!({"room": room, "threadId": thread, "task": null, "rows": [{"id": "a", "at": 1}, {"id": "z", "at": 2}], "leaf": null, "sent": false})
+    }
+
+    #[test]
+    fn a_room_that_lists_conversations_takes_rows_where_the_folder_keeps_thread_rows() {
+        let Verdict::Writes(merges, _) = in_rooms(of_room("r1", "rt1")) else {
+            panic!("writes");
+        };
+        assert!(merges[0].room && merges[0].bot == "r1" && !merges[0].outside);
+        assert!(matches!(in_rooms(of_room("r3", "lt1")), Verdict::Unserved(why) if why == ROOMS));
+        let mut fresh = of_room("r1", "rt9");
+        fresh["task"] = json!({"threadId": "rt9", "createdAt": 1});
+        assert!(matches!(in_rooms(fresh), Verdict::Unserved(why) if why == FRESH));
+    }
+
+    #[test]
+    fn a_room_whose_turn_is_running_waits() {
+        let Verdict::Nothing(answer) = in_rooms(of_room("r2", "bt1")) else {
+            panic!("waits");
+        };
+        assert_eq!(answer["waiting"], json!(["bt1"]));
     }
 
     #[test]

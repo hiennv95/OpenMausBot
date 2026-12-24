@@ -19,12 +19,12 @@ pub(crate) use bots::confirm_bot_turn_cursor;
 pub(crate) use bots::recover_inline_append;
 pub use bots::{
     ApprovalSuggestion, BotDraft, CreatedBot, FilePackage, ModelChoice, RequiredApp, RoomDraft,
-    RoomResponder, RoomTaskSave, TeamBatch, add_personal_bots, add_team,
+    RoomResponder, RoomTaskSave, TeamBatch, add_personal_bots, add_team, adopt_room_turn_timeout,
     apply_bot_thread_selection, bots_without_model, chiefs_in_charge_of, create_personal_bot,
     create_room_task, give_bots_a_model, note_bot_thread_activity, note_bot_thread_asked,
-    note_bot_thread_usage, patch_bot_profile, pin_bot_turn_folder, read_bot_turn_records,
-    recover_pending_bot_append, save_bot_resume_cursor, select_bot_thread, select_room_task,
-    set_bot_main_thread,
+    note_bot_thread_usage, note_room_thread_activity, patch_bot_profile, pin_bot_turn_folder,
+    read_bot_turn_records, recover_pending_bot_append, save_bot_resume_cursor, select_bot_thread,
+    select_room_task, set_bot_main_thread,
 };
 pub use bots::{delete_bot, leave_room, leave_rooms, patch_bot_fields, prune_bot_from_group};
 pub use departments::department_names;
@@ -694,6 +694,27 @@ pub fn suggest_bot_thread_link(
 ) -> io::Result<bool> {
     edit_bot_thread(lease, bot, thread, |row| {
         let changed = link.suggest(row);
+        (changed, changed)
+    })
+}
+
+/// Sets (a value) or removes (null) fields of a bot's thread row, as the server's own bookkeeping does.
+pub fn patch_bot_thread(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    fields: &serde_json::Map<String, Value>,
+) -> io::Result<bool> {
+    edit_bot_thread(lease, bot, thread, |row| {
+        let mut changed = false;
+        for (key, value) in fields {
+            if value.is_null() {
+                changed |= row.shift_remove(key).is_some();
+            } else if row.get(key) != Some(value) {
+                row.insert(key.clone(), value.clone());
+                changed = true;
+            }
+        }
         (changed, changed)
     })
 }
