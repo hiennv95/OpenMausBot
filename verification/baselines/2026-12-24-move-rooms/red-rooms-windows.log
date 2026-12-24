@@ -1,0 +1,176 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 203
+Progress: resolved 613, reused 613, downloaded 0, added 529
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3.2s using pnpm v10.33.0
+✖ paths in a row's fields move from a Windows folder as Node moves them, format 2 (4394.247042ms)
+✖ rows from a Windows folder stay whole after a restart, a kill -9 and each opening the other's folder, and sent again add nothing, format 2 (4407.315708ms)
+✖ paths in a row's fields move from a Windows folder as Node moves them, format 3 (3587.15075ms)
+✖ rows from a Windows folder stay whole after a restart, a kill -9 and each opening the other's folder, and sent again add nothing, format 3 (3088.917291ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16077.687792
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-rooms-windows.test.mjs:34:3
+✖ paths in a row's fields move from a Windows folder as Node moves them, format 2 (4394.247042ms)
+  AssertionError [ERR_ASSERTION]: "C:\\Users\\Sender\\.openmausbot"
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text in a way this server cannot tell from what Node's Markdown parser reads, or a folder is a Windows one. Nothing was changed."
+  -     accepted: [
+  -       '0620a566-b340-495f-87ef-bc22eb3b6d7e'
+  -     ],
+  -     conversations: 0,
+  -     messages: 148,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-windows.test.mjs:48:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text in a way this server cannot tell from what Node's Markdown parser reads, or a folder is a Windows one. Nothing was changed." } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 148, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-windows.test.mjs:60:3
+✖ rows from a Windows folder stay whole after a restart, a kill -9 and each opening the other's folder, and sent again add nothing, format 2 (4407.315708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text in a way this server cannot tell from what Node's Markdown parser reads, or a folder is a Windows one. Nothing was changed."
+  -     accepted: [
+  -       'a416f37b-3a90-413f-bc37-d3353e31c325'
+  -     ],
+  -     conversations: 0,
+  -     messages: 30,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at keptWhole (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-rig.mjs:80:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-windows.test.mjs:62:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text in a way this server cannot tell from what Node's Markdown parser reads, or a folder is a Windows one. Nothing was changed." } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 30, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-windows.test.mjs:34:3
+✖ paths in a row's fields move from a Windows folder as Node moves them, format 3 (3587.15075ms)
+  AssertionError [ERR_ASSERTION]: "C:\\Users\\Sender\\.openmausbot"
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text in a way this server cannot tell from what Node's Markdown parser reads, or a folder is a Windows one. Nothing was changed."
+  -     accepted: [
+  -       'b009c5ee-ef6c-4e6f-807c-2f235fa71d8a'
+  -     ],
+  -     conversations: 0,
+  -     messages: 148,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-windows.test.mjs:48:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text in a way this server cannot tell from what Node's Markdown parser reads, or a folder is a Windows one. Nothing was changed." } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 148, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-windows.test.mjs:60:3
+✖ rows from a Windows folder stay whole after a restart, a kill -9 and each opening the other's folder, and sent again add nothing, format 3 (3088.917291ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text in a way this server cannot tell from what Node's Markdown parser reads, or a folder is a Windows one. Nothing was changed."
+  -     accepted: [
+  -       '990fe944-dcc3-411c-aeca-f4b3a231a8b6'
+  -     ],
+  -     conversations: 0,
+  -     messages: 30,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at keptWhole (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-rig.mjs:80:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-windows.test.mjs:62:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text in a way this server cannot tell from what Node's Markdown parser reads, or a folder is a Windows one. Nothing was changed." } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 30, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

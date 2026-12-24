@@ -96,7 +96,6 @@ for (const format of [2, 3]) {
         assert.equal(theirs.status, 200, `${label}: Node makes it`);
         return { theirs, ours };
       };
-      await refused("a narrower audience floor", [entry(ids, 51, { info: { audienceFloor: { people: ["a@example.test"] } } })], /audience/);
       await refused("a task that names another thread", [entry(ids, 52, { task: { threadId: "other-thread-id" } })], /another thread/);
       await refused("a thread whose ID is short", [{ ...entry(ids, 53), threadId: "short", task: { threadId: "short", createdAt: 1 } }], /fewer than 8/);
       assert.deepEqual(await state(found, 1, format), before, "nothing written by any refusal");

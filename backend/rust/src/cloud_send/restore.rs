@@ -1,4 +1,4 @@
-//! `restorePaths(source, destination).message(row)` of server/workspace-backup-paths.ts for two POSIX folders: the paths
+//! `restorePaths(source, destination).message(row)` of server/workspace-backup-paths.ts for a POSIX destination: the paths
 //! a sent row keeps in its attachment fields move from the sender's folder to this one's.
 
 use super::transcript::{TAG, decode};
@@ -27,13 +27,21 @@ const DEVICES: [&str; 4] = ["con", "prn", "aux", "nul"];
 #[derive(Debug)]
 pub struct Unsupported;
 
+/// `WINDOWS_ROOT` of server/workspace-backup-paths.ts.
 fn windows(path: &str) -> bool {
-    let bytes = path.as_bytes();
-    (bytes.len() >= 3
-        && bytes[0].is_ascii_alphabetic()
-        && bytes[1] == b':'
-        && matches!(bytes[2], b'\\' | b'/'))
-        || path.starts_with("\\\\")
+    let separator = |c: char| matches!(c, '\\' | '/');
+    let mut chars = path.chars();
+    match (chars.next(), chars.next(), chars.next()) {
+        (Some(drive), Some(':'), Some(next)) if drive.is_ascii_alphabetic() && separator(next) => {
+            true
+        }
+        (Some('\\'), Some('\\'), _) => {
+            let rest = &path[2..];
+            let host = rest.find(separator).filter(|at| *at > 0);
+            host.is_some_and(|at| rest[at..].chars().nth(1).is_some_and(|c| !separator(c)))
+        }
+        _ => false,
+    }
 }
 
 fn reserved(part: &str) -> bool {
@@ -119,41 +127,60 @@ fn closes(line: &str, marker: char, length: usize) -> bool {
 
 pub struct Paths {
     root: String,
+    folded: bool,
     destination: String,
 }
 
 impl Paths {
-    /// None when the folders are the same: nothing moves.
+    /// None when the folders are the same: nothing moves. A Windows sender's folder is read with its case folded; this server's own
+    /// folder is a POSIX one, a Windows one is refused.
     pub fn new(source: &str, destination: &str) -> Result<Option<Self>, Unsupported> {
         if source == destination {
             return Ok(None);
         }
-        if windows(source) || windows(destination) || source.contains('\\') {
+        if windows(destination) {
             return Err(Unsupported);
         }
+        let root = source.replace('\\', "/");
         Ok(Some(Self {
-            root: source.trim_end_matches('/').to_owned(),
-            destination: destination.trim_end_matches('/').to_owned(),
+            root: root.strip_suffix('/').unwrap_or(&root).to_owned(),
+            folded: windows(source),
+            destination: destination.to_owned(),
         }))
     }
 
-    fn rebase(&self, value: &str) -> String {
-        let normalized = value.replace('\\', "/");
-        let suffix = match normalized.strip_prefix(&self.root) {
-            Some("") => "",
-            Some(rest) => match rest.strip_prefix('/') {
-                Some(suffix) => suffix,
-                None => return value.to_owned(),
-            },
-            None => return value.to_owned(),
+    /// What is below the sender's folder in a path, `None` when it is not in it.
+    fn inside(&self, value: &str) -> Option<String> {
+        let fold = |text: &str| {
+            if self.folded {
+                text.to_lowercase()
+            } else {
+                text.to_owned()
+            }
         };
-        if suffix.is_empty() {
-            return self.destination.clone();
+        let units: Vec<u16> = value.replace('\\', "/").encode_utf16().collect();
+        let length = self.root.encode_utf16().count();
+        if units.len() < length
+            || fold(&String::from_utf16(&units[..length]).ok()?) != fold(&self.root)
+        {
+            return None;
         }
-        if !valid_relative(suffix) {
-            return value.to_owned();
+        if units.len() == length {
+            return Some(String::new());
         }
-        format!("{}/{suffix}", self.destination)
+        (units[length] == u16::from(b'/')).then(|| String::from_utf16_lossy(&units[length + 1..]))
+    }
+
+    fn rebase(&self, value: &str) -> String {
+        match self.inside(value) {
+            None => value.to_owned(),
+            Some(suffix) if suffix.is_empty() => self.destination.clone(),
+            Some(suffix) if !valid_relative(&suffix) => value.to_owned(),
+            Some(suffix) if self.destination.ends_with('/') => {
+                format!("{}{suffix}", self.destination)
+            }
+            Some(suffix) => format!("{}/{suffix}", self.destination),
+        }
     }
 
     fn fields(&self, value: &mut Value) {
@@ -316,5 +343,35 @@ mod tests {
             moved(&format!("> quote\n\n{outside}")).unwrap(),
             format!("> quote\n\n{outside}")
         );
+    }
+
+    #[test]
+    fn a_windows_folder_is_read_as_the_pinned_pattern_reads_it() {
+        for yes in [r"C:\x", "c:/x", r"\\host\share", r"\\h/s\x"] {
+            assert!(windows(yes), "{yes}");
+        }
+        for no in [
+            "C:",
+            r"C:x",
+            r"\\host",
+            r"\\host\",
+            r"\\\share\x",
+            "/a/b",
+            r"1:\x",
+            "",
+        ] {
+            assert!(!windows(no), "{no}");
+        }
+    }
+
+    #[test]
+    fn a_windows_folder_folds_case_and_reads_both_separators() {
+        let paths = Paths::new(r"C:\Users\Me\", "/to/data").unwrap().unwrap();
+        assert_eq!(paths.rebase(r"c:/USERS/me\a\b.png"), "/to/data/a/b.png");
+        assert_eq!(paths.rebase(r"C:\Users\Me"), "/to/data");
+        assert_eq!(paths.rebase(r"C:\Users\Mex\a"), r"C:\Users\Mex\a");
+        assert_eq!(paths.rebase(r"C:\Users\Me\con.txt"), r"C:\Users\Me\con.txt");
+        let posix = Paths::new("/From/data", "/to/data").unwrap().unwrap();
+        assert_eq!(posix.rebase("/from/data/a"), "/from/data/a");
     }
 }

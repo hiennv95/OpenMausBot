@@ -137,3 +137,23 @@ Not ported; what was found, and what stays refused.
 - Found, not mine to change: `workspace_backup/paths.rs` (`RestorePaths::tags`, for restoring a backup) rewrites a tag that stands between blank lines
   without tracking HTML blocks that run across blank lines (`<pre>`, `<script>`, `<style>`, `<textarea>`, a comment); for `"<pre>\n\n<attached-image path=\"<source>/…\" />\n\n</pre>"` Node
   moves nothing and that code moves the path. This slice's machine refuses any such line. Not run against Node.
+
+## Slice 6: a Windows sender's folder in a row's paths
+
+- Pinned Node's `restorePaths(source, destination)` reads a source matching `WINDOWS_ROOT` (`X:\` or `X:/`, or `\\host\share…`) with its case folded, both
+  separators as `/`, one trailing `/` of the root removed, and a path below it only if the rest passes `validRelative`; `join(destination, rest)` follows.
+  `cloud_send/restore.rs` (`Paths`) now does this: `windows` is the same pattern, `inside` compares by UTF-16 units with `to_lowercase` for a Windows folder
+  (a slice that cuts a surrogate pair matches nothing, as in Node), one trailing `/` only is removed from the root (the earlier code removed all), and a POSIX
+  folder that holds a `\` is read the same way Node reads it. `restorePaths` is what a send uses; `movedHome` belongs to `restoreWorkspacePaths`, which a send does not call.
+- Still refused whole with 501: this server's own folder being a Windows one (a Node server on Windows resolves its folder to a Windows path; this server
+  cannot be asked to run as one in these tests, and its folder is a POSIX one by construction).
+- `move-rooms-windows.test.mjs`: 14 sender folders (drive letters in both separators, bare `D:\`, `E:/`, UNC with and without a share path, a trailing `\`,
+  a doubled `\`, non-ASCII with `ë`, `İ`, `Σ`, combining marks, an astral character, spaces, a POSIX folder with a `\`) × 4 cases (as written, upper, lower,
+  alternating) × 37 tails (the folder itself, with a trailing separator, `\` and `/` and mixed below it, spaces, accents, `..`, `.`, `\\`, `//`, `con`,
+  `aux.x.y`, `com0`, `com1`, `lpt9.txt`, `a:b`, a trailing `.` or space, a NUL, 4096 characters on and over the limit, `x` glued on, `-other`) = 2072 rows, each
+  carrying the path in 5 field shapes (`attachments`, `images`, `fileAttachments`, `file`, `card`, nested), sent from each folder to both servers; both answer 200 and the stored
+  rows, registry and bots compare equal. Node moved the path of 795 rows and left 1277; the same rows are equal on formats 2 and 3.
+- Same file, per format: 30 rows then 1000 of 2 KB with a tag naming the Windows folder go in over a restart, a `kill -9` (polled on `messages.db`) and each server opening
+  the other's folder; whole or nothing, sent again adds nothing. This is the test of slice 5 moved into `move-rooms-rig.mjs` (`keptWhole`).
+- Red: `red-rooms-windows.log` (all 4 fail: 501). Green: `green-rooms-windows.log` 4 of 4. Planted: case compare turned off (`defect-case-rooms-windows.log`, 2 of 4 fail), the
+  validity check removed (`defect-valid-rooms-windows.log`, 2 of 4 fail). Both defects reach only the field test of each format, which is where they belong.

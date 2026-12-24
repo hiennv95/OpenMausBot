@@ -1,6 +1,11 @@
 // What the tests of rooms a send makes, adds to or narrows share.
 import assert from "node:assert/strict";
-import { bot, user } from "./chat-merge-rig.mjs";
+import { once } from "node:events";
+import { realpathSync } from "node:fs";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { OWNER, pair, view } from "./cloud-send-callers.mjs";
+import { answered, bot, conversations, post, send, state, user } from "./chat-merge-rig.mjs";
 
 export const FUTURE = 1_950_000_000_000;
 export const room = (n) => `room-made-${n}`;
@@ -38,4 +43,77 @@ export function unclock(value, start, clocks, clock = null) {
     if (!made && reading !== null && ["createdAt", "updatedAt"].includes(key) && inner === reading) return [key, "<now>"];
     return [key, unclock(inner, start, clocks, reading)];
   }));
+}
+
+async function reopened(found, how) {
+  await how();
+  found.sides[0] = found.live.live.node;
+  found.sides[1] = found.live.live.rust;
+  for (const [i, side] of found.sides.entries()) found.admin[i] = await pair(side, found.live.owner, ["admin", "client"]);
+}
+
+/** Rows of a send, 30 and then 1000 of 2 KB, stay whole after a restart, a `kill -9` while they go in and each server opening the other's
+ * folder; a send again adds nothing. `tag(name)` is the line of a row's text that names a path of the sender's folder. */
+export async function keptWhole(found, format, source, tag) {
+  const f = found.live;
+  const { list } = await conversations(found);
+  const side = list.find((entry) => entry.rows.some((row) => row.text === "side 0"));
+  const rowsOf = (count, label) => {
+    let parent = side.leaf;
+    return Array.from({ length: count }, (_, k) => {
+      const row = user(`${label}-${k}`, 60_000 + k, parent, { text: `intro ${k}\n\n${tag(`${label}-${k}`)}\n\n${"x".repeat(label === "big" ? 2000 : 1)}` });
+      parent = row.id;
+      return row;
+    });
+  };
+  const body = (rows) => send(source, [{ ...side, rows, leaf: rows.at(-1).id, sent: false }]);
+  // A server opens a copy of its folder at some starts, so rows it wrote before name the folder it had then.
+  const earlier = [];
+  const old = (value) => JSON.parse(earlier.reduce((text, dir) => text.split(dir).join("<dir>"), JSON.stringify(value)));
+  const held = async (label) => {
+    const [node, rust] = [await state(found, 0, format), await state(found, 1, format)];
+    for (const part of ["db", "registry", "bots"]) assert.deepEqual(old(rust[part]), old(node[part]), `${label}: ${part}`);
+  };
+  const leaving = () => earlier.push(...found.sides.flatMap((side) => [realpathSync(side.dir), side.dir]));
+  const small = body(rowsOf(30, "small"));
+  const [theirs, ours] = await post(found, OWNER, small);
+  assert.deepEqual(view(found.sides[1], ours), view(found.sides[0], theirs));
+  assert.equal(answered(theirs).body.messages, 30);
+  await held("after the send");
+  const again = await post(found, OWNER, small);
+  assert.deepEqual(view(found.sides[1], again[1]), view(found.sides[0], again[0]));
+  assert.equal(answered(again[0]).body.messages, 0, "sent again adds nothing");
+  leaving();
+  await reopened(found, () => f.reboot());
+  await held("after a restart");
+
+  const big = body(rowsOf(1000, "big"));
+  const count = () => {
+    const db = new DatabaseSync(join(found.sides[1].dir, "messages.db"), { readOnly: true });
+    try { return db.prepare("SELECT count(*) AS n FROM messages WHERE id LIKE 'big-%'").get().n; } finally { db.close(); }
+  };
+  const sending = post(found, OWNER, big).catch(() => null);
+  const deadline = Date.now() + 30_000;
+  while (count() === 0) {
+    assert.ok(Date.now() < deadline, "no row was added");
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  leaving();
+  await reopened(found, async () => {
+    f.live.rust.child.kill("SIGKILL");
+    await once(f.live.rust.child, "exit");
+    await sending;
+    f.live.rust.lines.close();
+    f.live.rust = await f.startRust(f.live.rust.dir);
+  });
+  assert.ok([0, 1000].includes(count()), `whole or nothing, not ${count()}`);
+  const [a, b] = await post(found, OWNER, big);
+  assert.deepEqual([a.status, b.status], [200, 200]);
+  await held("after the kill and the send again");
+  leaving();
+  await reopened(found, () => f.cross());
+  await held("each on the other's folder");
+  const last = await post(found, OWNER, big);
+  assert.equal(answered(last[0]).body.messages, 0);
+  assert.equal(answered(last[1]).body.messages, 0, "sent again after crossing adds nothing");
 }

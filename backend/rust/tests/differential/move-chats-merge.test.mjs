@@ -153,7 +153,6 @@ for (const format of [2, 3]) {
     });
     await t.test("rows Node adds that this server cannot yet", async () => {
       await refused("a time that is not whole", OWNER, user("odd-1", 9000.5, last.id), /not whole numbers/);
-      await refused("tags in the text", OWNER, user("tag-1", 9001, last.id, { text: `<attached-image path="${dataDir}/attachments/abc.png">` }), /Markdown/);
     });
   });
 }

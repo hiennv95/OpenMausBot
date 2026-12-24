@@ -1,0 +1,22 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 376
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+2072 rows from 14 folders; Node moved the path of 795
+✔ paths in a row's fields move from a Windows folder as Node moves them, format 2 (3294.814792ms)
+✔ rows from a Windows folder stay whole after a restart, a kill -9 and each opening the other's folder, and sent again add nothing, format 2 (7677.389375ms)
+2072 rows from 14 folders; Node moved the path of 795
+✔ paths in a row's fields move from a Windows folder as Node moves them, format 3 (3877.740667ms)
+✔ rows from a Windows folder stay whole after a restart, a kill -9 and each opening the other's folder, and sent again add nothing, format 3 (6960.31125ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22199.046917
