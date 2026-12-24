@@ -1,0 +1,41 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 332
+Progress: resolved 613, reused 613, downloaded 0, added 610
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.7s using pnpm v10.33.0
+✖ a room that lists no conversation: pinned Node gives it a first one when it opens the folder, and Rust refuses to start on it and writes nothing, format 2 (1873.171833ms)
+✔ a room that lists no conversation: pinned Node refuses the folder, and Rust refuses to start on it and writes nothing, format 3 (1395.207416ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3656.80575
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-rooms-empty.test.mjs:46:3
+✖ a room that lists no conversation: pinned Node gives it a first one when it opens the folder, and Rust refuses to start on it and writes nothing, format 2 (1873.171833ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /a room whose first thread Node titles from its transcript/. Input:
+  
+  '\n' +
+    "thread 'main' (17985720) panicked at /Volumes/CORSAIR/dotfiles/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/value/index.rs:72:21:\n" +
+    'cannot access index 0 of JSON array of length 0\n' +
+    'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n'
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-empty.test.mjs:96:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "\nthread 'main' (17985720) panicked at /Volumes/CORSAIR/dotfiles/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/value/index.rs:72:21:\ncannot access index 0 of JSON array of length 0\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+    expected: /a room whose first thread Node titles from its transcript/,
+    operator: 'match',
+    diff: 'simple'
+  }

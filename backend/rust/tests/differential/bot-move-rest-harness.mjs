@@ -43,7 +43,7 @@ export async function request(origin, path, options = {}) {
   return { status: response.status, body: parsed };
 }
 
-const seedModule = (format, names, arrange) => `
+export const seedModule = (format, names, arrange) => `
   import { acquireDataDirLease } from ${JSON.stringify(upstreamPath("server/data-dir-lease.ts"))};
   import { Store } from ${JSON.stringify(upstreamPath("server/store.ts"))};
   import { closeThreadRows } from ${JSON.stringify(upstreamPath("server/registry-dual.ts"))};
@@ -62,7 +62,7 @@ const seedModule = (format, names, arrange) => `
   console.log(JSON.stringify({ starter, bots, format: ${format} }));
 `;
 
-function seedFixture(root, format, names, arrange) {
+export function seedFixture(root, format, names, arrange) {
   const env = { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off", PATH: process.env.PATH };
   return run(process.execPath, [
     upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), root,

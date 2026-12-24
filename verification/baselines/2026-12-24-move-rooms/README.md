@@ -82,3 +82,22 @@ audience floor, which stays refused until slice 3.
   unreachable there (`audienceWithin` only asks it about entries that do not start with `@`), so it is an equivalent change.
 - `move-chats-rooms`, `move-chats-settings` and `move-chats-send` each had a case that expected the refusal of a floor; they now expect Node's answer
   (settings) or use a still-refused room (a short conversation ID).
+
+## Slice 4: a room that lists no conversations
+
+Not ported; what was found, and what stays refused.
+
+- Pinned Node never serves such a room. On format 2 it gives the room a first conversation while it opens the folder (`Store` constructor): the room's
+  thread, titled from the first user line the thread holds (`titleFromMessage`) or `New task`, `createdAt` the room's own, `updatedAt` and
+  `lastThreadOrderAt` the newest line's time, and writes `groups.json`. On format 3 Node refuses to open the folder at all
+  (`RegistryLoadError missing_active_thread`: a room with no thread row means the conversation database "is an older copy").
+- Rust does not start on such a folder (`unsupported workspace state: a room whose first thread Node titles from its transcript` on format 2; its
+  layout check on format 3), and writes nothing. So the send-time refusal for a room that lists none (`sends::ROOMS`) can only be met by a folder edited
+  while the server runs, never by a folder that was opened. Porting the open-time migration means Rust writing the folder when it starts, which no
+  other part of its start does; it was not done.
+- `move-rooms-empty.test.mjs` (2 tests): both formats; seeds a folder whose rooms list no conversation (format 3: the room's thread rows are deleted), lets
+  Node open a copy (format 2: the first conversation, its keys and times asserted; format 3: the refusal asserted), starts Rust on the other copy and
+  asserts it exits non-zero with the reason and that every file of the folder is byte-for-byte as it was. `green-rooms-empty.log`: 2 of 2.
+  Planted defect (the empty-tasks refusal removed, `defect-starts-rooms-empty.log`): the format 2 test fails (1 of 2; on format 3 Rust still refuses for
+  its own reason, so that test does not notice this particular defect).
+- No red log: the behaviour tested exists before this slice.
