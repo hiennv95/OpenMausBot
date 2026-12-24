@@ -40,6 +40,8 @@
 /api/companion/devices/{id}
 /api/companion/pairing
 /api/config
+/api/diagnostics/launch
+/api/diagnostics/storage/measure
 /api/edition
 /api/files
 /api/groups/{id}/interrupt
