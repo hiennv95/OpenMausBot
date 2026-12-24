@@ -6,7 +6,7 @@ use axum::body::{Body, to_bytes};
 use axum::extract::{Request, State};
 use axum::http::{Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::any;
+use axum::routing::{any, get};
 use omb_backend::themes::{Themes, body_limit, handle};
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Value, json};
@@ -36,6 +36,7 @@ pub(super) fn router(
     Router::new()
         .route("/api/themes", any(answer))
         .route("/api/themes/{*rest}", any(answer))
+        .route("/api/theme-assets/{id}/{name}", get(asset))
         .with_state(state)
 }
 
@@ -101,4 +102,79 @@ async fn read_body(body: Body, limit: usize) -> Result<Value, (StatusCode, &'sta
     }
     omb_backend::json_input::from_slice(&bytes)
         .map_err(|_| (StatusCode::BAD_REQUEST, "invalid JSON body"))
+}
+
+static ASSET_PATH: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+    regex::Regex::new(r"^/api/theme-assets/([a-z0-9][a-z0-9-]{0,47})/([a-z0-9][a-z0-9._-]{0,99})$")
+        .expect("asset path")
+});
+
+async fn asset(State(routes): State<ThemeRoutes>, request: Request) -> Response {
+    let (parts, _) = request.into_parts();
+    let Some(found) = ASSET_PATH.captures(parts.uri.path()) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    if let Err(refusal) = routes.desktop.authorize_read(&parts.headers) {
+        return crate::protocol::refusal_response(refusal);
+    }
+    let file = {
+        let lease = routes.lease.lock().await;
+        if lease.ensure_current().is_err() {
+            return no_store(
+                StatusCode::SERVICE_UNAVAILABLE,
+                json!({ "error": "Themes could not be read" }),
+            );
+        }
+        Themes::new(lease.directory(), PERSON).asset(&found[1], &found[2])
+    };
+    let Some((path, kind, bytes, modified)) = file else {
+        return no_store(
+            StatusCode::NOT_FOUND,
+            json!({ "error": "No such theme file." }),
+        );
+    };
+    let etag = format!(
+        "\"{}-{}\"",
+        omb_backend::themes::base36(bytes),
+        omb_backend::themes::base36(modified.floor() as u64)
+    );
+    // Security: an SVG opened on its own would run as a page of this origin; sandboxed with nothing allowed, it cannot.
+    let headers = [
+        (header::CONTENT_TYPE, kind.to_owned()),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_owned()),
+        (header::CACHE_CONTROL, "private, no-cache".to_owned()),
+        (header::ETAG, etag.clone()),
+        (
+            header::CONTENT_SECURITY_POLICY,
+            "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; sandbox"
+                .to_owned(),
+        ),
+        (
+            header::HeaderName::from_static("cross-origin-resource-policy"),
+            "same-origin".to_owned(),
+        ),
+    ];
+    let matches = parts
+        .headers
+        .get(header::IF_NONE_MATCH)
+        .and_then(|value| value.to_str().ok())
+        == Some(etag.as_str());
+    if matches {
+        return (StatusCode::NOT_MODIFIED, headers).into_response();
+    }
+    if parts.method == Method::HEAD {
+        return (
+            StatusCode::OK,
+            headers,
+            [(header::CONTENT_LENGTH, bytes.to_string())],
+        )
+            .into_response();
+    }
+    match tokio::fs::read(&path).await {
+        Ok(body) => (StatusCode::OK, headers, body).into_response(),
+        Err(_) => no_store(
+            StatusCode::NOT_FOUND,
+            json!({ "error": "No such theme file." }),
+        ),
+    }
 }
