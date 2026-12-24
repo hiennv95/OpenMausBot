@@ -266,6 +266,9 @@ pub(super) struct Workspace {
     updates: watch::Sender<u64>,
     runs: Arc<history::Runs>,
     coordinator: Arc<history::Coordinator>,
+    /// The one writer of the bots' memory journals: a second would lose rows and miss changes the first made.
+    #[cfg(unix)]
+    memory_journal: std::sync::OnceLock<Arc<omb_backend::memory::MemoryJournal>>,
     records: Arc<history::Records>,
     /// Set once the workspace can be written to: what a send of chats to this server merges into.
     writes: std::sync::OnceLock<writable::CloudWrites>,
@@ -295,6 +298,19 @@ impl Workspace {
         close: impl Fn(&str) + Send + Sync + 'static,
     ) -> bool {
         self.before_bot_files_removed.set(Box::new(close)).is_ok()
+    }
+
+    #[cfg(unix)]
+    pub(super) fn memory_journal(
+        &self,
+        directory: &std::path::Path,
+    ) -> Arc<omb_backend::memory::MemoryJournal> {
+        self.memory_journal
+            .get_or_init(|| {
+                let files = omb_backend::memory::MemoryFiles::new(directory.to_owned());
+                Arc::new(omb_backend::memory::MemoryJournal::new(Arc::new(files)))
+            })
+            .clone()
     }
 
     #[cfg(unix)]
@@ -364,6 +380,8 @@ impl Workspace {
             updates: watch::channel(0).0,
             runs: Arc::default(),
             coordinator: Arc::default(),
+            #[cfg(unix)]
+            memory_journal: std::sync::OnceLock::new(),
             records: Arc::default(),
             writes: std::sync::OnceLock::new(),
             #[cfg(all(unix, feature = "data"))]

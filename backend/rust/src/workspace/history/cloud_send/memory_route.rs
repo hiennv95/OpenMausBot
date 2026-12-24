@@ -138,7 +138,7 @@ fn merged(
     if merge.teams || !about_alike || unserved_by(&files, merge, merge.bot.as_deref()) {
         return Ok(Merged::Unserved);
     }
-    let journal = MemoryJournal::new(files.clone());
+    let journal = reads.app.workspace.memory_journal(&dir);
     if let Some(bot) = &merge.bot {
         if merge.files.iter().any(|(path, _)| path == MEMORY_INDEX) {
             readable(&files.workspace_dir(bot).join(MEMORY_INDEX))?;

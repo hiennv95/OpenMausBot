@@ -204,7 +204,7 @@ async fn main() -> io::Result<()> {
                     .merge(workspace::wired::memory_router(
                         owner.clone(),
                         memory.clone(),
-                        files.clone(),
+                        events.memory_journal(&directory),
                     ))
                     .merge(workspace::wired::skills_router(
                         owner.clone(),

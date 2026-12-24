@@ -314,7 +314,7 @@ impl MemorySource for WorkspaceMemory {
             .find(|message| message["role"] == "user" && message["kind"] == "text")
         {
             Some(asked) => !truthy(asked.get("sender")) && !truthy(asked.get("peerAsk")),
-            None => has_more || false,
+            None => has_more,
         }
     }
 
@@ -526,7 +526,7 @@ async fn run_inner(front: &Front, request: Request) -> Response {
 pub(crate) fn memory_router(
     desktop: Arc<Desktop>,
     memory: Arc<WorkspaceMemory>,
-    files: Arc<MemoryFiles>,
+    journal: Arc<MemoryJournal>,
 ) -> Router {
     let (exists, owns, scoped, titles) = (
         memory.clone(),
@@ -534,15 +534,13 @@ pub(crate) fn memory_router(
         memory.clone(),
         memory.clone(),
     );
-    let inner = MemoryRoutes::new(Arc::new(MemoryJournal::new(files)), move |id| {
-        exists.bot_exists(id)
-    })
-    .with_task_titles(move |bot, thread| titles.task_title(bot, thread))
-    .with_thread_notes(
-        move |bot, thread| owns.owns_thread(bot, thread),
-        move |bot, thread| scoped.scoped(bot, thread),
-    )
-    .router();
+    let inner = MemoryRoutes::new(journal, move |id| exists.bot_exists(id))
+        .with_task_titles(move |bot, thread| titles.task_title(bot, thread))
+        .with_thread_notes(
+            move |bot, thread| owns.owns_thread(bot, thread),
+            move |bot, thread| scoped.scoped(bot, thread),
+        )
+        .router();
     let front = Arc::new(Front { inner, memory });
     let rule: Rule = rule;
     Router::new()

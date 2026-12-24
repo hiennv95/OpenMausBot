@@ -77,6 +77,7 @@ fn private_dir(path: &Path) -> io::Result<()> {
 /// `adoptMemoryJournal`: another server's changes to this bot's memory, by id, in time order among this server's own. They
 /// describe that server's files, so none of them can be reverted here. How many were added.
 pub fn adopt_journal(journal: &MemoryJournal, bot: &str, entries: &[Value]) -> io::Result<usize> {
+    let _turn = journal.turn();
     let held = journal.read(bot, WINDOW);
     let ids: HashSet<&str> = held.iter().filter_map(|row| row["id"].as_str()).collect();
     let added: Vec<String> = entries
