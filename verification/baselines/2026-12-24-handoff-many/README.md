@@ -165,3 +165,27 @@ final run below); the start also ends rows whose conversation is gone (`coordina
 
 Not done: a kill -9 exactly between the row and the thread creation cannot be placed from outside, so that window is argued from the audit and not tested; a deleted work thread cannot be made in Rust
 (no route), so the "row whose thread is missing" state is not built by a test.
+
+## Final run on the last tree
+
+Builds: default release (`--bins --examples`), `--features contract-fixture` release (for `OMB_RUST_CONTRACT_BIN`).
+
+- `final-node.log`: `coordinate-*`, `coordinator-*`, `handoff-*`, `runtime-*`, `agents-*`, `conversation-writes`, `task-writes`, `history` through `with-upstream.mjs`:
+  449 tests, 443 pass, 1 fail, 3 skipped, 2 todo. With the contract-fixture binary the eight `conversation-writes`/`task-writes` tests that failed in slice 3's run without it pass.
+  The one failure is `a new request goes to the work thread that closed itself on its result, and opens it again, on format 2`: the second request's root row differed
+  in this run; the same test passed 14 of 14 times run alone straight afterwards and passed in the runs before, so it is an intermittent difference under load whose cause was not found.
+- `final-cargo.log`: `cargo test --locked --all-features` through `with-upstream.mjs`: all suites ok, exit 0.
+- `final-clippy.log`: `cargo clippy --locked --all-targets -D warnings` with default, `--all-features` and `--no-default-features`: no warnings. `cargo fmt --check` clean.
+  `oxlint --deny-warnings backend/rust/tests/differential`: clean.
+
+## What is not done
+
+- Slice 1's launch notes: the pre-`<clock>` part of the first prompts (the "changed since this session started" wording on later turns, the computer paragraphs, the coordination
+  instructions and consent rule, the team availability wording, the thread-notes paragraph, the skill block) is not compared; only what follows is.
+- The turn limits (96 turns without progress, 300 for an outside request) at the server's own limits (slice 2).
+- Node's `keeps` rule of `besideBusy`, as a tested behaviour (slice 3); the thread-capacity limit (three busy threads: refused in words, nothing written).
+- A turn that fails in the engine (error result) is worded differently from Node (slice 4).
+- That `assignment_status` is already waiting when the teammate ends, in the done and stopped scenes (slice 5).
+- A kill -9 exactly between the row and the thread creation, and the state "row whose thread was deleted" (slice 6).
+- A second message sent while a first is still in preparation can fail the first turn with "configuration changed during preparation" (`PreparedTurn::revalidate`): found, not fixed.
+- Rust still starts the teammate only after the asker's turn ends and does not resume turns cut by a restart, as asked.
