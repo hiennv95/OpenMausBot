@@ -98,6 +98,21 @@ pub fn leave_room(group: &mut Value, bot: &str, gone: impl Fn(&str) -> bool) -> 
     true
 }
 
+/// A room at the front of a format-2 folder's `groups.json`, the whole file written at once.
+pub(super) fn insert_group(lease: &WorkspaceLease, id: &str, group: Value) -> io::Result<()> {
+    let directory = lease.directory();
+    let mut groups: Vec<Value> = serde_json::from_slice(&fs::read(directory.join("groups.json"))?)?;
+    if groups.iter().any(|known| known["id"] == id) {
+        return Err(io::Error::new(io::ErrorKind::AlreadyExists, "room exists"));
+    }
+    groups.insert(0, group);
+    let mut staged = NamedTempFile::new_in(directory)?;
+    staged.write_all(&serde_json::to_vec(&groups)?)?;
+    staged.as_file().sync_all()?;
+    lease.ensure_current()?;
+    publish(staged, directory, "groups.json")
+}
+
 pub(super) fn edit_groups(
     lease: &WorkspaceLease,
     mut edit: impl FnMut(&mut Value) -> bool,

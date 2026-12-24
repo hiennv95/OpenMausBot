@@ -1,0 +1,388 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 330
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.5s using pnpm v10.33.0
+✖ a room a send makes is made as Node makes it, on format 2 (2739.746792ms)
+✖ a room a send makes is made as Node makes it, on format 3 (2708.135584ms)
+✖ every caller is answered as Node answers it when it sends a room, format 2, one owner (2647.715916ms)
+✖ every caller is answered as Node answers it when it sends a room, format 2, two admins (2614.32675ms)
+✖ every caller is answered as Node answers it when it sends a room, format 2, a member (2609.985ms)
+✖ every caller is answered as Node answers it when it sends a room, format 3, one owner (3275.775166ms)
+✖ every caller is answered as Node answers it when it sends a room, format 3, two admins (5997.439709ms)
+✖ every caller is answered as Node answers it when it sends a room, format 3, a member (3185.666291ms)
+✖ a room a send made is whole after a restart, a kill -9 and each opening the other's folder, format 2 (3125.423458ms)
+✖ a room a send made is whole after a restart, a kill -9 and each opening the other's folder, format 3 (2729.8225ms)
+✖ a send killed while it makes a room leaves it whole or not at all, and the send again finishes it, format 2 (62978.180875ms)
+✖ a send killed while it makes a room leaves it whole or not at all, and the send again finishes it, format 3 (62640.073291ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 0
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 157725.250667
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:41:3
+✖ a room a send makes is made as Node makes it, on format 2 (2739.746792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  3 !== 2
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:45:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 3,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:41:3
+✖ a room a send makes is made as Node makes it, on format 3 (2708.135584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  3 !== 2
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:45:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 3,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:125:3
+✖ every caller is answered as Node answers it when it sends a room, format 2, one owner (2647.715916ms)
+  AssertionError [ERR_ASSERTION]: owner
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list. Nothing was changed."
+  -     accepted: [
+  -       'thread-made-50'
+  -     ],
+  -     conversations: 0,
+  -     messages: 2,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:134:19)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list. Nothing was changed." } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 2, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:125:3
+✖ every caller is answered as Node answers it when it sends a room, format 2, two admins (2614.32675ms)
+  AssertionError [ERR_ASSERTION]: owner
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list. Nothing was changed."
+  -     accepted: [
+  -       'thread-made-50'
+  -     ],
+  -     conversations: 0,
+  -     messages: 2,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:134:19)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list. Nothing was changed." } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 2, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:125:3
+✖ every caller is answered as Node answers it when it sends a room, format 2, a member (2609.985ms)
+  AssertionError [ERR_ASSERTION]: owner
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list. Nothing was changed."
+  -     accepted: [
+  -       'thread-made-50'
+  -     ],
+  -     conversations: 0,
+  -     messages: 2,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:134:19)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list. Nothing was changed." } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 2, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:125:3
+✖ every caller is answered as Node answers it when it sends a room, format 3, one owner (3275.775166ms)
+  AssertionError [ERR_ASSERTION]: owner
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list. Nothing was changed."
+  -     accepted: [
+  -       'thread-made-50'
+  -     ],
+  -     conversations: 0,
+  -     messages: 2,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:134:19)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list. Nothing was changed." } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 2, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:125:3
+✖ every caller is answered as Node answers it when it sends a room, format 3, two admins (5997.439709ms)
+  AssertionError [ERR_ASSERTION]: owner
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list. Nothing was changed."
+  -     accepted: [
+  -       'thread-made-50'
+  -     ],
+  -     conversations: 0,
+  -     messages: 2,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:134:19)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list. Nothing was changed." } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 2, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:125:3
+✖ every caller is answered as Node answers it when it sends a room, format 3, a member (3185.666291ms)
+  AssertionError [ERR_ASSERTION]: owner
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list. Nothing was changed."
+  -     accepted: [
+  -       'thread-made-50'
+  -     ],
+  -     conversations: 0,
+  -     messages: 2,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:134:19)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list. Nothing was changed." } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 2, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:148:3
+✖ a room a send made is whole after a restart, a kill -9 and each opening the other's folder, format 2 (3125.423458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list. Nothing was changed."
+  -     accepted: [
+  -       'thread-made-60'
+  -     ],
+  -     conversations: 0,
+  -     messages: 2,
+  -     removed: [],
+  -     waiting: []
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:165:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list. Nothing was changed." } },
+    expected: { status: 200, body: { conversations: 0, messages: 2, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:148:3
+✖ a room a send made is whole after a restart, a kill -9 and each opening the other's folder, format 3 (2729.8225ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list. Nothing was changed."
+  -     accepted: [
+  -       'thread-made-60'
+  -     ],
+  -     conversations: 0,
+  -     messages: 2,
+  -     removed: [],
+  -     waiting: []
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:165:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list. Nothing was changed." } },
+    expected: { status: 200, body: { conversations: 0, messages: 2, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:187:3
+✖ a send killed while it makes a room leaves it whole or not at all, and the send again finishes it, format 2 (62978.180875ms)
+  AssertionError [ERR_ASSERTION]: the room was never listed
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:199:14)
+      at runNextTicks (node:internal/process/task_queues:65:5)
+      at process.processImmediate (node:internal/timers:541:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:187:3
+✖ a send killed while it makes a room leaves it whole or not at all, and the send again finishes it, format 3 (62640.073291ms)
+  AssertionError [ERR_ASSERTION]: the room was never listed
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:199:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

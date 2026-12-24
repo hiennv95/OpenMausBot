@@ -906,9 +906,15 @@ async fn chats_post(reads: &Reads, caller: &Caller, body: Body) -> Response {
             rooms: &rooms,
         };
         let destination = dir.to_string_lossy().into_owned();
+        let sections = omb_backend::registry::department_names(&lease).ok();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |since| u64::try_from(since.as_millis()).unwrap_or(0));
         let context = sends::Context {
             owner: owner.as_ref(),
             destination: &destination,
+            sections: sections.as_deref(),
+            now,
         };
         Ok(
             match with_rows(&reads, |db| sends::decide(db, &roster, &sent, &context))? {

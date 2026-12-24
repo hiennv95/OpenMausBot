@@ -188,7 +188,7 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
     await stopAll();
     const crossRoot = await mkdtemp(join(tmpdir(), "omb-bot-move-cross-"));
     extraDirs.push(crossRoot);
-    for (const name of ["bots.json", "groups.json", "registry.db", "data-format.json", "messages.db", "registry.generation", "registry.db-wal", "messages.db-wal", "bot-arrivals.json", "config.json", ...AUTOMATION_FILES]) {
+    for (const name of ["bots.json", "groups.json", "registry.db", "data-format.json", "messages.db", "registry.generation", "registry.db-wal", "messages.db-wal", "bot-arrivals.json", "section-contexts.json", "config.json", ...AUTOMATION_FILES]) {
       await copyFile(join(nodeDir, name), join(crossRoot, name)).catch((error) => { if (error.code !== "ENOENT") throw error; });
     }
     await copyTrees(nodeDir, crossRoot);

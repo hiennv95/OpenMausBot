@@ -1,6 +1,7 @@
 //! `POST /api/cloud-send/chats`: what a send does here, as Node's `addSentChats` does it.
 
 use super::chats::{Person, Roster, array, stamped, truthy};
+use super::made::{self, Made, RoomInfo};
 use super::merge::merge_thread;
 use super::restore::Paths;
 use super::rows;
@@ -19,7 +20,7 @@ const ROOM_BULLETIN_MAX: usize = 12_000;
 pub struct Conversation {
     pub bot: Option<String>,
     pub room: Option<String>,
-    pub room_info: Option<Vec<String>>,
+    pub room_info: Option<RoomInfo>,
     pub thread: String,
     pub has_task: bool,
     pub task_thread: Option<String>,
@@ -50,6 +51,8 @@ pub struct Merge {
     pub task: Option<Value>,
     /// The sender had outside guests in this conversation.
     pub outside: bool,
+    /// The room this conversation's send makes, whose first task it is.
+    pub made: Option<Made>,
 }
 
 pub enum Verdict {
@@ -64,6 +67,10 @@ pub struct Context<'a> {
     /// The asker is the owner's own session on a computer that is not this one: the owner's lines arrive as theirs.
     pub owner: Option<&'a Person>,
     pub destination: &'a str,
+    /// The departments this server has registered; None when it cannot read them.
+    pub sections: Option<&'a [String]>,
+    /// Date.now(), which a room made here is stamped with.
+    pub now: u64,
 }
 
 fn length(text: &str) -> usize {
@@ -83,7 +90,7 @@ fn finite(value: &Value) -> bool {
     value.as_f64().is_some_and(f64::is_finite)
 }
 
-fn room_info(value: &Value) -> Option<Vec<String>> {
+fn room_info(value: &Value) -> Option<RoomInfo> {
     let info = value.as_object()?;
     let name = info.get("name")?.as_str()?;
     let bulletin = info.get("bulletin")?.as_str()?;
@@ -92,14 +99,25 @@ fn room_info(value: &Value) -> Option<Vec<String>> {
         && length(bulletin) <= ROOM_BULLETIN_MAX
         && members.len() <= ROOM_MEMBERS_MAX)
         .then_some(())?;
-    members
-        .iter()
-        .map(|id| {
-            id.as_str()
-                .filter(|id| length(id) <= 128)
-                .map(str::to_owned)
-        })
-        .collect()
+    Some(RoomInfo {
+        name: name.to_owned(),
+        bulletin: bulletin.to_owned(),
+        members: members
+            .iter()
+            .map(|id| {
+                id.as_str()
+                    .filter(|id| length(id) <= 128)
+                    .map(str::to_owned)
+            })
+            .collect::<Option<_>>()?,
+        responder: info.get("defaultResponder").cloned(),
+        section: info.get("section").cloned(),
+        set_up: info.get("setupCompletedAt").is_some_and(|at| !at.is_null()),
+        floor: info
+            .get("audienceFloor")
+            .filter(|floor| truthy(Some(floor)))
+            .cloned(),
+    })
 }
 
 fn conversation(value: &Value) -> Option<Conversation> {
@@ -218,6 +236,12 @@ fn held_ids(db: &Connection, thread: &str) -> io::Result<HashSet<String>> {
     ids.collect::<Result<_, _>>().map_err(io::Error::other)
 }
 
+const FLOOR: &str = "This server cannot make a room whose sender narrows its audience yet.";
+const SECTIONS: &str =
+    "This server cannot read which departments it has, so it cannot make a room in one.";
+const SHORT_THREAD: &str = "This server cannot make a room whose conversation has an ID of fewer than 8 or more than 128 characters.";
+const SAME_SEND: &str =
+    "This server cannot add a second conversation to a room the same send makes yet.";
 const ROOMS: &str = "This server cannot add rows to a room's conversation yet unless the room lists its conversations.";
 const FRESH: &str = "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list.";
 const PATHS: &str = "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text, which Node reads as Markdown, or a folder is a Windows one.";
@@ -358,9 +382,17 @@ pub fn decide(
             homes.insert(thread, owner);
         }
     }
-    let known = |id: &str| roster.bots.iter().any(|bot| bot["id"] == id);
+    let present: Vec<&str> = roster
+        .bots
+        .iter()
+        .filter_map(|bot| bot["id"].as_str())
+        .collect();
+    let chief = roster.bots.iter().any(|bot| bot["chiefOfStaff"] == true);
+    let mut created: HashSet<&str> = HashSet::new();
+    let mut registered: Vec<String> = Vec::new();
     let (mut accepted, mut waiting, mut removed) = (Vec::new(), Vec::new(), Vec::new());
     for entry in sent {
+        let mut made_now: Option<Made> = None;
         let thread = entry.thread.as_str();
         if busy.contains(thread) {
             waiting.push(thread);
@@ -386,6 +418,9 @@ pub fn decide(
             (format!("bot:{id}"), bot_yields(id, &tasks, main))
         } else {
             let id = entry.room.as_deref().unwrap_or_default();
+            if created.contains(id) {
+                return Ok(Verdict::Unserved(SAME_SEND));
+            }
             let found = roster.rooms.iter().find(|room| room["id"] == id);
             match found {
                 Some(room) if room["dm"] == true => {
@@ -397,13 +432,59 @@ pub fn decide(
                     continue;
                 }
                 None => {
-                    let members = entry.room_info.iter().flatten().any(|member| known(member));
-                    let live = homes.contains_key(thread);
-                    if members && !live {
-                        return Ok(Verdict::Unserved(FRESH));
+                    let Some(info) = &entry.room_info else {
+                        waiting.push(thread);
+                        continue;
+                    };
+                    if !info
+                        .members
+                        .iter()
+                        .any(|member| present.contains(&member.as_str()))
+                        || homes.contains_key(thread)
+                    {
+                        waiting.push(thread);
+                        continue;
                     }
-                    waiting.push(thread);
-                    continue;
+                    if info.floor.is_some() {
+                        return Ok(Verdict::Unserved(FLOOR));
+                    }
+                    if !(8..=128).contains(&thread.len()) {
+                        return Ok(Verdict::Unserved(SHORT_THREAD));
+                    }
+                    let wants_section =
+                        matches!(&info.section, Some(Value::String(name)) if !name.is_empty());
+                    let Some(registered_here) =
+                        context
+                            .sections
+                            .or(if wants_section { None } else { Some(&[]) })
+                    else {
+                        return Ok(Verdict::Unserved(SECTIONS));
+                    };
+                    let known: Vec<String> = registered_here
+                        .iter()
+                        .cloned()
+                        .chain(registered.iter().cloned())
+                        .collect();
+                    let made = match made::make(
+                        id,
+                        thread,
+                        info,
+                        entry.task.as_ref(),
+                        (&present, &known, chief),
+                        context.now,
+                    ) {
+                        Ok(made) => made,
+                        Err(why) => return Ok(Verdict::Unserved(why)),
+                    };
+                    registered.extend(made.department.clone());
+                    homes.insert(thread.to_owned(), format!("group:{id}"));
+                    created.insert(id);
+                    made_now = Some(made);
+                    let tasks: Vec<&str> = entry.task_thread.as_deref().into_iter().collect();
+                    (
+                        format!("group:{id}"),
+                        room_yields(id, false, &tasks, thread),
+                    )
                 }
                 Some(room) => {
                     let listed = room["threadId"] == thread || task_threads(room).contains(&thread);
@@ -459,7 +540,9 @@ pub fn decide(
                     .rooms
                     .iter()
                     .find(|candidate| candidate["id"] == bot)
-                    .map_or(0, |found| task_threads(found).len());
+                    .map_or(usize::from(made_now.is_some()), |found| {
+                        task_threads(found).len()
+                    });
                 if fresh {
                     return Ok(Verdict::Unserved(FRESH));
                 }
@@ -534,6 +617,22 @@ pub fn decide(
                         .task
                         .as_ref()
                         .is_some_and(|task| truthy(task.get("outside"))),
+                made: made_now.take(),
+            });
+        }
+        if let Some(made) = made_now.take() {
+            merges.push(Merge {
+                bot: entry.room.clone().unwrap_or_default(),
+                room: true,
+                thread: thread.to_owned(),
+                added: Vec::new(),
+                relinked: Vec::new(),
+                leaf: None,
+                newest: 0,
+                order: None,
+                task: None,
+                outside: false,
+                made: Some(made),
             });
         }
         accepted.push(thread);
@@ -603,6 +702,8 @@ mod tests {
             &Context {
                 owner: None,
                 destination: "/x",
+                sections: None,
+                now: 0,
             },
         )
         .unwrap()
@@ -642,6 +743,8 @@ mod tests {
             &Context {
                 owner: None,
                 destination: "/x",
+                sections: None,
+                now: 0,
             },
         )
         .unwrap();
@@ -680,6 +783,8 @@ mod tests {
             &Context {
                 owner: None,
                 destination: "/x",
+                sections: None,
+                now: 0,
             },
         )
         .unwrap()

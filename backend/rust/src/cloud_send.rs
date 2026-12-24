@@ -5,6 +5,7 @@ pub mod chats;
 pub mod copied;
 pub mod file_writes;
 pub mod files;
+pub mod made;
 pub mod merge;
 pub mod restore;
 pub mod rows;

@@ -1,0 +1,46 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 379
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+▶ a room a send makes is made as Node makes it, on format 2
+  ✔ a room with its department, a task, two rows and a member this server lacks (48.318959ms)
+  ✔ the same send again adds nothing (5.4005ms)
+  ✔ each way the default responder is said, and the department's name as Node keeps it (580.612792ms)
+  ✔ the sender's own task keys, and the room's first task when the sender sends none (27.614208ms)
+  ✔ a room with no rows is made, and rows that move a conversation to the top set its order (70.495916ms)
+  ✔ rows from before the present, and rows whose first line has a parent this server does not hold (65.061875ms)
+  ✔ a room whose bots are not here, one already listed, a thread that is live and one removed here wait or go (9.090875ms)
+  ✔ what this server cannot make is refused whole with nothing written (47.073334ms)
+✔ a room a send makes is made as Node makes it, on format 2 (3528.701166ms)
+▶ a room a send makes is made as Node makes it, on format 3
+  ✔ a room with its department, a task, two rows and a member this server lacks (111.281625ms)
+  ✔ the same send again adds nothing (19.895ms)
+  ✔ each way the default responder is said, and the department's name as Node keeps it (1326.615167ms)
+  ✔ the sender's own task keys, and the room's first task when the sender sends none (63.205042ms)
+  ✔ a room with no rows is made, and rows that move a conversation to the top set its order (145.552416ms)
+  ✔ rows from before the present, and rows whose first line has a parent this server does not hold (190.345125ms)
+  ✔ a room whose bots are not here, one already listed, a thread that is live and one removed here wait or go (14.788208ms)
+  ✔ what this server cannot make is refused whole with nothing written (129.527708ms)
+✔ a room a send makes is made as Node makes it, on format 3 (5067.554125ms)
+✔ every caller is answered as Node answers it when it sends a room, format 2, one owner (3003.375916ms)
+✔ every caller is answered as Node answers it when it sends a room, format 2, two admins (2754.970209ms)
+✔ every caller is answered as Node answers it when it sends a room, format 2, a member (2724.632125ms)
+✔ every caller is answered as Node answers it when it sends a room, format 3, one owner (3046.699209ms)
+✔ every caller is answered as Node answers it when it sends a room, format 3, two admins (3074.635333ms)
+✔ every caller is answered as Node answers it when it sends a room, format 3, a member (2981.842708ms)
+✔ a room a send made is whole after a restart, a kill -9 and each opening the other's folder, format 2 (5797.801166ms)
+✔ a room a send made is whole after a restart, a kill -9 and each opening the other's folder, format 3 (5909.7105ms)
+✔ a send killed while it makes a room leaves it whole or not at all, and the send again finishes it, format 2 (4525.808709ms)
+✔ a send killed while it makes a room leaves it whole or not at all, and the send again finishes it, format 3 (4634.7075ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47439.246334

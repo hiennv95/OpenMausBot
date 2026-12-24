@@ -1,7 +1,7 @@
 use super::departments::Departments;
 use super::js::{js_trim, truthy, utf16_len};
 use super::{counts_as_unread, group_snapshot_page, owns_thread, unsupported, visible_task_title};
-use crate::workspace::history::{Anchor, History, Newest};
+use crate::workspace::history::{Anchor, History, Newest, Page};
 use crate::workspace::{Fixture, MESSAGE_PAGE_MAX, SNAPSHOT_TAIL};
 use omb_backend::thread_link::ThreadLink;
 use serde_json::{Map, Number, Value, json};
@@ -195,6 +195,28 @@ impl Reprojection {
 }
 
 impl StoredBots {
+    /// A room as open apps are told of it, from its record as Node holds it in memory.
+    pub(in crate::workspace) fn wire_room(&self, room: &Record, page: Page) -> io::Result<Value> {
+        wire_group_with(room, &self.bots, page)
+    }
+
+    /// The same for a server that does not keep its bots, from the bots as the folder holds them.
+    pub(in crate::workspace) fn wire_room_among(
+        bots: &[Value],
+        room: &Record,
+        page: Page,
+    ) -> io::Result<Value> {
+        let bots: Vec<Record> = bots
+            .iter()
+            .map(|bot| {
+                bot.as_object()
+                    .cloned()
+                    .ok_or_else(|| unsupported("a bot that is not a record"))
+            })
+            .collect::<io::Result<_>>()?;
+        wire_group_with(room, &bots, page)
+    }
+
     pub(in crate::workspace) fn prepend(&mut self, record: Record) {
         self.bots.insert(0, record);
     }
@@ -1450,6 +1472,13 @@ fn chief_absent(group: &Record, bots: &[Record]) -> io::Result<Value> {
 }
 
 fn wire_group(group: &Record, bots: &[Record], history: &History) -> io::Result<Value> {
+    let page = history
+        .page(text(group, "threadId")?, MESSAGE_PAGE_MAX, Anchor::Latest)?
+        .unwrap_or_default();
+    wire_group_with(group, bots, page)
+}
+
+fn wire_group_with(group: &Record, bots: &[Record], page: Page) -> io::Result<Value> {
     let mut wire: Record = group
         .iter()
         .filter(|(key, _)| key.as_str() != "installedPackage")
@@ -1479,9 +1508,6 @@ fn wire_group(group: &Record, bots: &[Record], history: &History) -> io::Result<
         ("queue".into(), json!([])),
         ("chiefAbsent".into(), chief_absent(group, bots)?),
     ]);
-    let page = history
-        .page(text(group, "threadId")?, MESSAGE_PAGE_MAX, Anchor::Latest)?
-        .unwrap_or_default();
     let mut room = Value::Object(wire);
     group_snapshot_page(&mut room, page);
     Ok(room)

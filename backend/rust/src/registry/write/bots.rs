@@ -1051,6 +1051,82 @@ pub fn note_room_thread_activity(
     })
 }
 
+/// A room a send makes, at the front of the list with its first task, as Node's `createGroup` stores it. `room` is the record
+/// without its tasks.
+pub fn create_room(
+    lease: &WorkspaceLease,
+    room: &serde_json::Map<String, Value>,
+    task: &serde_json::Map<String, Value>,
+) -> io::Result<()> {
+    lease.ensure_current()?;
+    let directory = lease.directory();
+    let id = room["id"]
+        .as_str()
+        .ok_or_else(|| invalid("a room needs an ID"))?;
+    let thread = task["threadId"]
+        .as_str()
+        .ok_or_else(|| invalid("a task needs a thread ID"))?;
+    if inline::is_inline(directory)? {
+        let mut record = serde_json::Map::new();
+        for (key, value) in room {
+            if key == "setupCompletedAt" {
+                record.insert("tasks".into(), json!([task]));
+            }
+            record.insert(key.clone(), value.clone());
+        }
+        return lifecycle::insert_group(lease, id, Value::Object(record));
+    }
+    let mut db = open_settled_registry(directory)?;
+    sql(db.pragma_update(None, "synchronous", "FULL"))?;
+    sql(db.pragma_update(None, "fullfsync", true))?;
+    let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
+    let (database, generation) = checked_generation(directory, &tx)?;
+    checked_roster(directory, &tx, FILE, "bot", generation)?;
+    let groups = checked_roster(directory, &tx, "groups.json", "group", generation)?;
+    if groups.iter().any(|group| group["id"] == id) {
+        return Err(io::Error::new(io::ErrorKind::AlreadyExists, "room exists"));
+    }
+    sql(tx.execute(
+        "INSERT INTO threads(thread_id, owner_kind, owner_id, seq, record) VALUES (?1, 'group', ?2, 0, ?3)",
+        params![thread, id, Value::Object(task.clone()).to_string()],
+    ))?;
+    let next = generation + 1;
+    let mut record = Value::Object(room.clone());
+    record["threadsIn"] = json!({ "generation": next });
+    let (roster, file) = stage_roster(directory, Roster::Groups, &[record.to_string()], false)?;
+    let mut history = history_for(&tx, Roster::Groups)?;
+    history.retain(|entry| entry.hash != file.pending_hash);
+    history.push(HashEntry {
+        hash: file.pending_hash.clone(),
+        state: HashState::Pending,
+    });
+    write_history(&tx, Roster::Groups, &history)?;
+    let undo = Undo {
+        rust_bot_append: 5,
+        rust_previous_hash: None,
+        files: vec![file],
+        rows: vec![UndoRow {
+            id: thread.to_owned(),
+            prev: None,
+        }],
+        tombstones: [],
+        rust_department: None,
+    };
+    let marker = Generation::new(database, next).stage(directory)?;
+    sql(tx.execute(
+        "INSERT INTO registry_meta(key, value) VALUES ('undo', ?1)",
+        [serde_json::to_string(&undo)?],
+    ))?;
+    set_generation(&tx, next)?;
+    sql(tx.commit())?;
+    StagedRosterChange {
+        kind: Roster::Groups,
+        marker,
+        roster,
+    }
+    .finish(directory, &mut db, |_| {})
+}
+
 /// A time limit a room's conversation lacks takes the sender's, as Node's `patchGroupTask` does.
 pub fn adopt_room_turn_timeout(
     lease: &WorkspaceLease,

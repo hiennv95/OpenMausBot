@@ -1,0 +1,3074 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 323
+Progress: resolved 613, reused 613, downloaded 0, added 588
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.8s using pnpm v10.33.0
+▶ a room a send makes is made as Node makes it, on format 2
+  ✔ a room with its department, a task, two rows and a member this server lacks (30.521416ms)
+  ✔ the same send again adds nothing (7.360833ms)
+  ✖ each way the default responder is said, and the department's name as Node keeps it (22.01975ms)
+  ✖ the sender's own task keys, and the room's first task when the sender sends none (28.331708ms)
+  ✖ a room with no rows is made, and rows that move a conversation to the top set its order (19.776584ms)
+  ✖ rows from before the present, and rows whose first line has a parent this server does not hold (39.1145ms)
+  ✖ a room whose bots are not here, one already listed, a thread that is live and one removed here wait or go (8.813916ms)
+  ✔ what this server cannot make is refused whole with nothing written (37.956417ms)
+✖ a room a send makes is made as Node makes it, on format 2 (3897.777625ms)
+▶ a room a send makes is made as Node makes it, on format 3
+  ✔ a room with its department, a task, two rows and a member this server lacks (58.4695ms)
+  ✔ the same send again adds nothing (8.688458ms)
+  ✖ each way the default responder is said, and the department's name as Node keeps it (49.627167ms)
+  ✖ the sender's own task keys, and the room's first task when the sender sends none (44.763791ms)
+  ✖ a room with no rows is made, and rows that move a conversation to the top set its order (29.278333ms)
+  ✖ rows from before the present, and rows whose first line has a parent this server does not hold (51.783334ms)
+  ✖ a room whose bots are not here, one already listed, a thread that is live and one removed here wait or go (8.183291ms)
+  ✔ what this server cannot make is refused whole with nothing written (84.675375ms)
+✖ a room a send makes is made as Node makes it, on format 3 (3001.25525ms)
+✖ every caller is answered as Node answers it when it sends a room, format 2, one owner (2782.660666ms)
+✖ every caller is answered as Node answers it when it sends a room, format 2, two admins (2749.283292ms)
+✖ every caller is answered as Node answers it when it sends a room, format 2, a member (2719.807959ms)
+✖ every caller is answered as Node answers it when it sends a room, format 3, one owner (2981.729916ms)
+✖ every caller is answered as Node answers it when it sends a room, format 3, two admins (2962.292083ms)
+✖ every caller is answered as Node answers it when it sends a room, format 3, a member (2981.410792ms)
+✔ a room a send made is whole after a restart, a kill -9 and each opening the other's folder, format 2 (5798.453667ms)
+✔ a room a send made is whole after a restart, a kill -9 and each opening the other's folder, format 3 (5934.503125ms)
+✔ a send killed while it makes a room leaves it whole or not at all, and the send again finishes it, format 2 (4539.658875ms)
+✔ a send killed while it makes a room leaves it whole or not at all, and the send again finishes it, format 3 (4643.78775ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 10
+ℹ fail 18
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 45681.535625
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:85:13
+✖ each way the default responder is said, and the department's name as Node keeps it (22.01975ms)
+  AssertionError [ERR_ASSERTION]: room 2: bots and rooms
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: '631edcad-970a-4257-ab07-1463dd36a26a',
+  ...
+        {
+  +       activeLeafId: '1-2',
+  -       activeLeafId: '2-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  +         botId: '611e02bb-823c-4ca9-a8a6-30e917e2fce2',
+  +         kind: 'member'
+  -         kind: 'everyone'
+          },
+          description: null,
+          hasMore: true,
+  +       id: 'room-made-1',
+  -       id: 'room-made-2',
+          memberContext: null,
+          memberIds: [
+            'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+            '611e02bb-823c-4ca9-a8a6-30e917e2fce2'
+          ],
+          messages: [],
+  +       name: 'Made 1',
+  -       name: 'Made 2',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           openedByBotId: 'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+  +           pinned: true,
+  +           threadId: 'thread-made-1',
+  +           title: 'First 1',
+  +           titleMode: 'manual',
+  +           turnTimeoutMinutes: 30,
+  -           threadId: 'thread-made-2',
+  -           title: 'First 2',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-1',
+  -       threadId: 'thread-made-2',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '2-2',
+  -       activeLeafId: '1-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  +         kind: 'everyone'
+  -         botId: '611e02bb-823c-4ca9-a8a6-30e917e2fce2',
+  -         kind: 'member'
+          },
+          description: null,
+          hasMore: true,
+  +       id: 'room-made-2',
+  -       id: 'room-made-1',
+          memberContext: null,
+          memberIds: [
+            'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+            '611e02bb-823c-4ca9-a8a6-30e917e2fce2'
+          ],
+          messages: [],
+  +       name: 'Made 2',
+  -       name: 'Made 1',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-2',
+  +           title: 'First 2',
+  -           openedByBotId: 'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+  -           pinned: true,
+  -           threadId: 'thread-made-1',
+  -           title: 'First 1',
+  -           titleMode: 'manual',
+  -           turnTimeoutMinutes: 30,
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-2',
+  -       threadId: 'thread-made-1',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:93:38)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:85:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object] ], computerControl: { 'ffbb3ad7-2899-4499-83db-5fa41b215ab2': [Object], '611e02bb-823c-4ca9-a8a6-30e917e2fce2': [Object], '49890191-7a84-4a54-b558-bb8929362472': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object] ], computerControl: { 'ffbb3ad7-2899-4499-83db-5fa41b215ab2': [Object], '611e02bb-823c-4ca9-a8a6-30e917e2fce2': [Object], '49890191-7a84-4a54-b558-bb8929362472': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:96:13
+✖ the sender's own task keys, and the room's first task when the sender sends none (28.331708ms)
+  AssertionError [ERR_ASSERTION]: none: bots and rooms
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: '631edcad-970a-4257-ab07-1463dd36a26a',
+  ...
+        {
+  +       activeLeafId: '1-2',
+  -       activeLeafId: '20-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-1',
+  -       id: 'room-made-20',
+          memberContext: null,
+          memberIds: [
+            'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+            '611e02bb-823c-4ca9-a8a6-30e917e2fce2'
+          ],
+          messages: [],
+  +       name: 'Made 1',
+  -       name: 'Made 20',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+            {
+              busyBotId: null,
+  +           createdAt: 1000,
+  -           createdAt: '<now>',
+              lastThreadOrderAt: 1950000000002,
+  +           openedByBotId: 'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+  +           pinned: true,
+  +           threadId: 'thread-made-1',
+  +           title: 'First 1',
+  +           titleMode: 'manual',
+  +           turnTimeoutMinutes: 30,
+  -           threadId: 'thread-made-20',
+  -           title: 'New task',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-1',
+  -       threadId: 'thread-made-20',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+  ...
+        {
+  +       activeLeafId: '20-2',
+  -       activeLeafId: '1-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-20',
+  -       id: 'room-made-1',
+          memberContext: null,
+          memberIds: [
+            'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+            '611e02bb-823c-4ca9-a8a6-30e917e2fce2'
+          ],
+          messages: [],
+  +       name: 'Made 20',
+  -       name: 'Made 1',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+            {
+              busyBotId: null,
+  +           createdAt: '<now>',
+  -           createdAt: 1000,
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-20',
+  +           title: 'New task',
+  -           openedByBotId: 'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+  -           pinned: true,
+  -           threadId: 'thread-made-1',
+  -           title: 'First 1',
+  -           titleMode: 'manual',
+  -           turnTimeoutMinutes: 30,
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-20',
+  -       threadId: 'thread-made-1',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:97:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:96:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object] ], computerControl: { 'ffbb3ad7-2899-4499-83db-5fa41b215ab2': [Object], '611e02bb-823c-4ca9-a8a6-30e917e2fce2': [Object], '49890191-7a84-4a54-b558-bb8929362472': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object] ], computerControl: { 'ffbb3ad7-2899-4499-83db-5fa41b215ab2': [Object], '611e02bb-823c-4ca9-a8a6-30e917e2fce2': [Object], '49890191-7a84-4a54-b558-bb8929362472': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:100:13
+✖ a room with no rows is made, and rows that move a conversation to the top set its order (19.776584ms)
+  AssertionError [ERR_ASSERTION]: empty: bots and rooms
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: '631edcad-970a-4257-ab07-1463dd36a26a',
+  ...
+        {
+  +       activeLeafId: '1-2',
+  -       activeLeafId: null,
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          description: null,
+  +       hasMore: true,
+  +       id: 'room-made-1',
+  -       hasMore: false,
+  -       id: 'room-made-21',
+          memberContext: null,
+          memberIds: [
+            'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+            '611e02bb-823c-4ca9-a8a6-30e917e2fce2'
+          ],
+          messages: [],
+  +       name: 'Made 1',
+  -       name: 'Made 21',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           lastThreadOrderAt: 1950000000002,
+  +           openedByBotId: 'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+  +           pinned: true,
+  +           threadId: 'thread-made-1',
+  +           title: 'First 1',
+  +           titleMode: 'manual',
+  +           turnTimeoutMinutes: 30,
+  +           updatedAt: 1950000000002,
+  -           threadId: 'thread-made-21',
+  -           title: 'First 21',
+  -           updatedAt: '<now>',
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-1',
+  -       threadId: 'thread-made-21',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '2-2',
+  -       activeLeafId: '20-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  +         kind: 'everyone'
+  -         botId: '611e02bb-823c-4ca9-a8a6-30e917e2fce2',
+  -         kind: 'member'
+          },
+          description: null,
+          hasMore: true,
+  +       id: 'room-made-2',
+  -       id: 'room-made-20',
+          memberContext: null,
+          memberIds: [
+            'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+            '611e02bb-823c-4ca9-a8a6-30e917e2fce2'
+          ],
+          messages: [],
+  +       name: 'Made 2',
+  -       name: 'Made 20',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+            {
+              busyBotId: null,
+  +           createdAt: 1000,
+  -           createdAt: '<now>',
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-2',
+  +           title: 'First 2',
+  -           threadId: 'thread-made-20',
+  -           title: 'New task',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-2',
+  -       threadId: 'thread-made-20',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '20-2',
+  -       activeLeafId: '2-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  +         botId: '611e02bb-823c-4ca9-a8a6-30e917e2fce2',
+  +         kind: 'member'
+  -         kind: 'everyone'
+          },
+          description: null,
+          hasMore: true,
+  +       id: 'room-made-20',
+  -       id: 'room-made-2',
+          memberContext: null,
+          memberIds: [
+            'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+            '611e02bb-823c-4ca9-a8a6-30e917e2fce2'
+          ],
+          messages: [],
+  +       name: 'Made 20',
+  -       name: 'Made 2',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+            {
+              busyBotId: null,
+  +           createdAt: '<now>',
+  -           createdAt: 1000,
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-20',
+  +           title: 'New task',
+  -           threadId: 'thread-made-2',
+  -           title: 'First 2',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-20',
+  -       threadId: 'thread-made-2',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: null,
+  -       activeLeafId: '1-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          description: null,
+  +       hasMore: false,
+  +       id: 'room-made-21',
+  -       hasMore: true,
+  -       id: 'room-made-1',
+          memberContext: null,
+          memberIds: [
+            'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+            '611e02bb-823c-4ca9-a8a6-30e917e2fce2'
+          ],
+          messages: [],
+  +       name: 'Made 21',
+  -       name: 'Made 1',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           threadId: 'thread-made-21',
+  +           title: 'First 21',
+  +           updatedAt: '<now>',
+  -           lastThreadOrderAt: 1950000000002,
+  -           openedByBotId: 'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+  -           pinned: true,
+  -           threadId: 'thread-made-1',
+  -           title: 'First 1',
+  -           titleMode: 'manual',
+  -           turnTimeoutMinutes: 30,
+  -           updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-21',
+  -       threadId: 'thread-made-1',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:101:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:100:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object] ], computerControl: { 'ffbb3ad7-2899-4499-83db-5fa41b215ab2': [Object], '611e02bb-823c-4ca9-a8a6-30e917e2fce2': [Object], '49890191-7a84-4a54-b558-bb8929362472': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object] ], computerControl: { 'ffbb3ad7-2899-4499-83db-5fa41b215ab2': [Object], '611e02bb-823c-4ca9-a8a6-30e917e2fce2': [Object], '49890191-7a84-4a54-b558-bb8929362472': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:108:13
+✖ rows from before the present, and rows whose first line has a parent this server does not hold (39.1145ms)
+  AssertionError [ERR_ASSERTION]: past: bots and rooms
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: '631edcad-970a-4257-ab07-1463dd36a26a',
+  ...
+        {
+  +       activeLeafId: '1-2',
+  -       activeLeafId: '23-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-1',
+  -       id: 'room-made-23',
+          memberContext: null,
+          memberIds: [
+            'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+            '611e02bb-823c-4ca9-a8a6-30e917e2fce2'
+          ],
+          messages: [],
+  +       name: 'Made 1',
+  -       name: 'Made 23',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           lastThreadOrderAt: 1950000000002,
+  +           openedByBotId: 'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+  +           pinned: true,
+  +           threadId: 'thread-made-1',
+  +           title: 'First 1',
+  +           titleMode: 'manual',
+  +           turnTimeoutMinutes: 30,
+  +           updatedAt: 1950000000002,
+  -           lastThreadOrderAt: 2001,
+  -           threadId: 'thread-made-23',
+  -           title: 'First 23',
+  -           updatedAt: '<now>',
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-1',
+  -       threadId: 'thread-made-23',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '2-2',
+  -       activeLeafId: null,
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  +         kind: 'everyone'
+  -         botId: '611e02bb-823c-4ca9-a8a6-30e917e2fce2',
+  -         kind: 'member'
+          },
+          description: null,
+  +       hasMore: true,
+  +       id: 'room-made-2',
+  -       hasMore: false,
+  -       id: 'room-made-21',
+          memberContext: null,
+          memberIds: [
+            'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+            '611e02bb-823c-4ca9-a8a6-30e917e2fce2'
+          ],
+          messages: [],
+  +       name: 'Made 2',
+  -       name: 'Made 21',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-2',
+  +           title: 'First 2',
+  +           updatedAt: 1950000000002,
+  -           threadId: 'thread-made-21',
+  -           title: 'First 21',
+  -           updatedAt: '<now>',
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-2',
+  -       threadId: 'thread-made-21',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+  ...
+        {
+  +       activeLeafId: null,
+  -       activeLeafId: '2-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  +         botId: '611e02bb-823c-4ca9-a8a6-30e917e2fce2',
+  +         kind: 'member'
+  -         kind: 'everyone'
+          },
+          description: null,
+  +       hasMore: false,
+  +       id: 'room-made-21',
+  -       hasMore: true,
+  -       id: 'room-made-2',
+          memberContext: null,
+          memberIds: [
+            'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+            '611e02bb-823c-4ca9-a8a6-30e917e2fce2'
+          ],
+          messages: [],
+  +       name: 'Made 21',
+  -       name: 'Made 2',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           threadId: 'thread-made-21',
+  +           title: 'First 21',
+  +           updatedAt: '<now>',
+  -           lastThreadOrderAt: 1950000000002,
+  -           threadId: 'thread-made-2',
+  -           title: 'First 2',
+  -           updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-21',
+  -       threadId: 'thread-made-2',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '23-2',
+  -       activeLeafId: '1-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-23',
+  -       id: 'room-made-1',
+          memberContext: null,
+          memberIds: [
+            'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+            '611e02bb-823c-4ca9-a8a6-30e917e2fce2'
+          ],
+          messages: [],
+  +       name: 'Made 23',
+  -       name: 'Made 1',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           lastThreadOrderAt: 2001,
+  +           threadId: 'thread-made-23',
+  +           title: 'First 23',
+  +           updatedAt: '<now>',
+  -           lastThreadOrderAt: 1950000000002,
+  -           openedByBotId: 'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+  -           pinned: true,
+  -           threadId: 'thread-made-1',
+  -           title: 'First 1',
+  -           titleMode: 'manual',
+  -           turnTimeoutMinutes: 30,
+  -           updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-23',
+  -       threadId: 'thread-made-1',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:109:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:108:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { 'ffbb3ad7-2899-4499-83db-5fa41b215ab2': [Object], '611e02bb-823c-4ca9-a8a6-30e917e2fce2': [Object], '49890191-7a84-4a54-b558-bb8929362472': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { 'ffbb3ad7-2899-4499-83db-5fa41b215ab2': [Object], '611e02bb-823c-4ca9-a8a6-30e917e2fce2': [Object], '49890191-7a84-4a54-b558-bb8929362472': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:114:13
+✖ a room whose bots are not here, one already listed, a thread that is live and one removed here wait or go (8.813916ms)
+  AssertionError [ERR_ASSERTION]: waiting: bots and rooms
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: '631edcad-970a-4257-ab07-1463dd36a26a',
+  ...
+        {
+  +       activeLeafId: '1-2',
+  -       activeLeafId: '23-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-1',
+  -       id: 'room-made-23',
+          memberContext: null,
+          memberIds: [
+            'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+            '611e02bb-823c-4ca9-a8a6-30e917e2fce2'
+          ],
+          messages: [],
+  +       name: 'Made 1',
+  -       name: 'Made 23',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           lastThreadOrderAt: 1950000000002,
+  +           openedByBotId: 'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+  +           pinned: true,
+  +           threadId: 'thread-made-1',
+  +           title: 'First 1',
+  +           titleMode: 'manual',
+  +           turnTimeoutMinutes: 30,
+  +           updatedAt: 1950000000002,
+  -           lastThreadOrderAt: 2001,
+  -           threadId: 'thread-made-23',
+  -           title: 'First 23',
+  -           updatedAt: '<now>',
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-1',
+  -       threadId: 'thread-made-23',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '2-2',
+  -       activeLeafId: null,
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  +         kind: 'everyone'
+  -         botId: '611e02bb-823c-4ca9-a8a6-30e917e2fce2',
+  -         kind: 'member'
+          },
+          description: null,
+  +       hasMore: true,
+  +       id: 'room-made-2',
+  -       hasMore: false,
+  -       id: 'room-made-21',
+          memberContext: null,
+          memberIds: [
+            'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+            '611e02bb-823c-4ca9-a8a6-30e917e2fce2'
+          ],
+          messages: [],
+  +       name: 'Made 2',
+  -       name: 'Made 21',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-2',
+  +           title: 'First 2',
+  +           updatedAt: 1950000000002,
+  -           threadId: 'thread-made-21',
+  -           title: 'First 21',
+  -           updatedAt: '<now>',
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-2',
+  -       threadId: 'thread-made-21',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+  ...
+        {
+  +       activeLeafId: null,
+  -       activeLeafId: '2-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  +         botId: '611e02bb-823c-4ca9-a8a6-30e917e2fce2',
+  +         kind: 'member'
+  -         kind: 'everyone'
+          },
+          description: null,
+  +       hasMore: false,
+  +       id: 'room-made-21',
+  -       hasMore: true,
+  -       id: 'room-made-2',
+          memberContext: null,
+          memberIds: [
+            'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+            '611e02bb-823c-4ca9-a8a6-30e917e2fce2'
+          ],
+          messages: [],
+  +       name: 'Made 21',
+  -       name: 'Made 2',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           threadId: 'thread-made-21',
+  +           title: 'First 21',
+  +           updatedAt: '<now>',
+  -           lastThreadOrderAt: 1950000000002,
+  -           threadId: 'thread-made-2',
+  -           title: 'First 2',
+  -           updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-21',
+  -       threadId: 'thread-made-2',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '23-2',
+  -       activeLeafId: '1-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-23',
+  -       id: 'room-made-1',
+          memberContext: null,
+          memberIds: [
+            'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+            '611e02bb-823c-4ca9-a8a6-30e917e2fce2'
+          ],
+          messages: [],
+  +       name: 'Made 23',
+  -       name: 'Made 1',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           lastThreadOrderAt: 2001,
+  +           threadId: 'thread-made-23',
+  +           title: 'First 23',
+  +           updatedAt: '<now>',
+  -           lastThreadOrderAt: 1950000000002,
+  -           openedByBotId: 'ffbb3ad7-2899-4499-83db-5fa41b215ab2',
+  -           pinned: true,
+  -           threadId: 'thread-made-1',
+  -           title: 'First 1',
+  -           titleMode: 'manual',
+  -           turnTimeoutMinutes: 30,
+  -           updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-23',
+  -       threadId: 'thread-made-1',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:116:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:114:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { 'ffbb3ad7-2899-4499-83db-5fa41b215ab2': [Object], '611e02bb-823c-4ca9-a8a6-30e917e2fce2': [Object], '49890191-7a84-4a54-b558-bb8929362472': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { 'ffbb3ad7-2899-4499-83db-5fa41b215ab2': [Object], '611e02bb-823c-4ca9-a8a6-30e917e2fce2': [Object], '49890191-7a84-4a54-b558-bb8929362472': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:85:13
+✖ each way the default responder is said, and the department's name as Node keeps it (49.627167ms)
+  AssertionError [ERR_ASSERTION]: room 2: bots and rooms
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: '76ed6259-d8ca-4e34-b8a5-d2be46577f09',
+  ...
+        {
+  +       activeLeafId: '1-2',
+  -       activeLeafId: '2-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  +         botId: '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96',
+  +         kind: 'member'
+  -         kind: 'everyone'
+          },
+          description: null,
+          hasMore: true,
+  +       id: 'room-made-1',
+  -       id: 'room-made-2',
+          memberContext: null,
+          memberIds: [
+            'a769901d-b151-41ea-b127-d098ffc57253',
+            '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96'
+          ],
+          messages: [],
+  +       name: 'Made 1',
+  -       name: 'Made 2',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           openedByBotId: 'a769901d-b151-41ea-b127-d098ffc57253',
+  +           pinned: true,
+  +           threadId: 'thread-made-1',
+  +           title: 'First 1',
+  +           titleMode: 'manual',
+  +           turnTimeoutMinutes: 30,
+  -           threadId: 'thread-made-2',
+  -           title: 'First 2',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-1',
+  -       threadId: 'thread-made-2',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '2-2',
+  -       activeLeafId: '1-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  +         kind: 'everyone'
+  -         botId: '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96',
+  -         kind: 'member'
+          },
+          description: null,
+          hasMore: true,
+  +       id: 'room-made-2',
+  -       id: 'room-made-1',
+          memberContext: null,
+          memberIds: [
+            'a769901d-b151-41ea-b127-d098ffc57253',
+            '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96'
+          ],
+          messages: [],
+  +       name: 'Made 2',
+  -       name: 'Made 1',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-2',
+  +           title: 'First 2',
+  -           openedByBotId: 'a769901d-b151-41ea-b127-d098ffc57253',
+  -           pinned: true,
+  -           threadId: 'thread-made-1',
+  -           title: 'First 1',
+  -           titleMode: 'manual',
+  -           turnTimeoutMinutes: 30,
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-2',
+  -       threadId: 'thread-made-1',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:93:38)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:85:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object] ], computerControl: { 'a769901d-b151-41ea-b127-d098ffc57253': [Object], '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96': [Object], '992360f1-6b32-43e5-bcea-03626ed21506': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object] ], computerControl: { 'a769901d-b151-41ea-b127-d098ffc57253': [Object], '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96': [Object], '992360f1-6b32-43e5-bcea-03626ed21506': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:96:13
+✖ the sender's own task keys, and the room's first task when the sender sends none (44.763791ms)
+  AssertionError [ERR_ASSERTION]: none: bots and rooms
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: '76ed6259-d8ca-4e34-b8a5-d2be46577f09',
+  ...
+        {
+  +       activeLeafId: '1-2',
+  -       activeLeafId: '20-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-1',
+  -       id: 'room-made-20',
+          memberContext: null,
+          memberIds: [
+            'a769901d-b151-41ea-b127-d098ffc57253',
+            '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96'
+          ],
+          messages: [],
+  +       name: 'Made 1',
+  -       name: 'Made 20',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+            {
+              busyBotId: null,
+  +           createdAt: 1000,
+  -           createdAt: '<now>',
+              lastThreadOrderAt: 1950000000002,
+  +           openedByBotId: 'a769901d-b151-41ea-b127-d098ffc57253',
+  +           pinned: true,
+  +           threadId: 'thread-made-1',
+  +           title: 'First 1',
+  +           titleMode: 'manual',
+  +           turnTimeoutMinutes: 30,
+  -           threadId: 'thread-made-20',
+  -           title: 'New task',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-1',
+  -       threadId: 'thread-made-20',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+  ...
+        {
+  +       activeLeafId: '20-2',
+  -       activeLeafId: '1-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-20',
+  -       id: 'room-made-1',
+          memberContext: null,
+          memberIds: [
+            'a769901d-b151-41ea-b127-d098ffc57253',
+            '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96'
+          ],
+          messages: [],
+  +       name: 'Made 20',
+  -       name: 'Made 1',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+            {
+              busyBotId: null,
+  +           createdAt: '<now>',
+  -           createdAt: 1000,
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-20',
+  +           title: 'New task',
+  -           openedByBotId: 'a769901d-b151-41ea-b127-d098ffc57253',
+  -           pinned: true,
+  -           threadId: 'thread-made-1',
+  -           title: 'First 1',
+  -           titleMode: 'manual',
+  -           turnTimeoutMinutes: 30,
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-20',
+  -       threadId: 'thread-made-1',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:97:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:96:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object] ], computerControl: { 'a769901d-b151-41ea-b127-d098ffc57253': [Object], '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96': [Object], '992360f1-6b32-43e5-bcea-03626ed21506': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object] ], computerControl: { 'a769901d-b151-41ea-b127-d098ffc57253': [Object], '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96': [Object], '992360f1-6b32-43e5-bcea-03626ed21506': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:100:13
+✖ a room with no rows is made, and rows that move a conversation to the top set its order (29.278333ms)
+  AssertionError [ERR_ASSERTION]: empty: bots and rooms
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: '76ed6259-d8ca-4e34-b8a5-d2be46577f09',
+  ...
+        {
+  +       activeLeafId: '1-2',
+  -       activeLeafId: null,
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          description: null,
+  +       hasMore: true,
+  +       id: 'room-made-1',
+  -       hasMore: false,
+  -       id: 'room-made-21',
+          memberContext: null,
+          memberIds: [
+            'a769901d-b151-41ea-b127-d098ffc57253',
+            '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96'
+          ],
+          messages: [],
+  +       name: 'Made 1',
+  -       name: 'Made 21',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           lastThreadOrderAt: 1950000000002,
+  +           openedByBotId: 'a769901d-b151-41ea-b127-d098ffc57253',
+  +           pinned: true,
+  +           threadId: 'thread-made-1',
+  +           title: 'First 1',
+  +           titleMode: 'manual',
+  +           turnTimeoutMinutes: 30,
+  +           updatedAt: 1950000000002,
+  -           threadId: 'thread-made-21',
+  -           title: 'First 21',
+  -           updatedAt: '<now>',
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-1',
+  -       threadId: 'thread-made-21',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '2-2',
+  -       activeLeafId: '20-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  +         kind: 'everyone'
+  -         botId: '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96',
+  -         kind: 'member'
+          },
+          description: null,
+          hasMore: true,
+  +       id: 'room-made-2',
+  -       id: 'room-made-20',
+          memberContext: null,
+          memberIds: [
+            'a769901d-b151-41ea-b127-d098ffc57253',
+            '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96'
+          ],
+          messages: [],
+  +       name: 'Made 2',
+  -       name: 'Made 20',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+            {
+              busyBotId: null,
+  +           createdAt: 1000,
+  -           createdAt: '<now>',
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-2',
+  +           title: 'First 2',
+  -           threadId: 'thread-made-20',
+  -           title: 'New task',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-2',
+  -       threadId: 'thread-made-20',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '20-2',
+  -       activeLeafId: '2-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  +         botId: '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96',
+  +         kind: 'member'
+  -         kind: 'everyone'
+          },
+          description: null,
+          hasMore: true,
+  +       id: 'room-made-20',
+  -       id: 'room-made-2',
+          memberContext: null,
+          memberIds: [
+            'a769901d-b151-41ea-b127-d098ffc57253',
+            '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96'
+          ],
+          messages: [],
+  +       name: 'Made 20',
+  -       name: 'Made 2',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+            {
+              busyBotId: null,
+  +           createdAt: '<now>',
+  -           createdAt: 1000,
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-20',
+  +           title: 'New task',
+  -           threadId: 'thread-made-2',
+  -           title: 'First 2',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-20',
+  -       threadId: 'thread-made-2',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: null,
+  -       activeLeafId: '1-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          description: null,
+  +       hasMore: false,
+  +       id: 'room-made-21',
+  -       hasMore: true,
+  -       id: 'room-made-1',
+          memberContext: null,
+          memberIds: [
+            'a769901d-b151-41ea-b127-d098ffc57253',
+            '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96'
+          ],
+          messages: [],
+  +       name: 'Made 21',
+  -       name: 'Made 1',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           threadId: 'thread-made-21',
+  +           title: 'First 21',
+  +           updatedAt: '<now>',
+  -           lastThreadOrderAt: 1950000000002,
+  -           openedByBotId: 'a769901d-b151-41ea-b127-d098ffc57253',
+  -           pinned: true,
+  -           threadId: 'thread-made-1',
+  -           title: 'First 1',
+  -           titleMode: 'manual',
+  -           turnTimeoutMinutes: 30,
+  -           updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-21',
+  -       threadId: 'thread-made-1',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:101:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:100:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object] ], computerControl: { 'a769901d-b151-41ea-b127-d098ffc57253': [Object], '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96': [Object], '992360f1-6b32-43e5-bcea-03626ed21506': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object] ], computerControl: { 'a769901d-b151-41ea-b127-d098ffc57253': [Object], '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96': [Object], '992360f1-6b32-43e5-bcea-03626ed21506': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:108:13
+✖ rows from before the present, and rows whose first line has a parent this server does not hold (51.783334ms)
+  AssertionError [ERR_ASSERTION]: past: bots and rooms
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: '76ed6259-d8ca-4e34-b8a5-d2be46577f09',
+  ...
+        {
+  +       activeLeafId: '1-2',
+  -       activeLeafId: '23-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-1',
+  -       id: 'room-made-23',
+          memberContext: null,
+          memberIds: [
+            'a769901d-b151-41ea-b127-d098ffc57253',
+            '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96'
+          ],
+          messages: [],
+  +       name: 'Made 1',
+  -       name: 'Made 23',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           lastThreadOrderAt: 1950000000002,
+  +           openedByBotId: 'a769901d-b151-41ea-b127-d098ffc57253',
+  +           pinned: true,
+  +           threadId: 'thread-made-1',
+  +           title: 'First 1',
+  +           titleMode: 'manual',
+  +           turnTimeoutMinutes: 30,
+  +           updatedAt: 1950000000002,
+  -           lastThreadOrderAt: 2001,
+  -           threadId: 'thread-made-23',
+  -           title: 'First 23',
+  -           updatedAt: '<now>',
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-1',
+  -       threadId: 'thread-made-23',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '2-2',
+  -       activeLeafId: null,
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  +         kind: 'everyone'
+  -         botId: '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96',
+  -         kind: 'member'
+          },
+          description: null,
+  +       hasMore: true,
+  +       id: 'room-made-2',
+  -       hasMore: false,
+  -       id: 'room-made-21',
+          memberContext: null,
+          memberIds: [
+            'a769901d-b151-41ea-b127-d098ffc57253',
+            '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96'
+          ],
+          messages: [],
+  +       name: 'Made 2',
+  -       name: 'Made 21',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-2',
+  +           title: 'First 2',
+  +           updatedAt: 1950000000002,
+  -           threadId: 'thread-made-21',
+  -           title: 'First 21',
+  -           updatedAt: '<now>',
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-2',
+  -       threadId: 'thread-made-21',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+  ...
+        {
+  +       activeLeafId: null,
+  -       activeLeafId: '2-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  +         botId: '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96',
+  +         kind: 'member'
+  -         kind: 'everyone'
+          },
+          description: null,
+  +       hasMore: false,
+  +       id: 'room-made-21',
+  -       hasMore: true,
+  -       id: 'room-made-2',
+          memberContext: null,
+          memberIds: [
+            'a769901d-b151-41ea-b127-d098ffc57253',
+            '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96'
+          ],
+          messages: [],
+  +       name: 'Made 21',
+  -       name: 'Made 2',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           threadId: 'thread-made-21',
+  +           title: 'First 21',
+  +           updatedAt: '<now>',
+  -           lastThreadOrderAt: 1950000000002,
+  -           threadId: 'thread-made-2',
+  -           title: 'First 2',
+  -           updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-21',
+  -       threadId: 'thread-made-2',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '23-2',
+  -       activeLeafId: '1-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-23',
+  -       id: 'room-made-1',
+          memberContext: null,
+          memberIds: [
+            'a769901d-b151-41ea-b127-d098ffc57253',
+            '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96'
+          ],
+          messages: [],
+  +       name: 'Made 23',
+  -       name: 'Made 1',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           lastThreadOrderAt: 2001,
+  +           threadId: 'thread-made-23',
+  +           title: 'First 23',
+  +           updatedAt: '<now>',
+  -           lastThreadOrderAt: 1950000000002,
+  -           openedByBotId: 'a769901d-b151-41ea-b127-d098ffc57253',
+  -           pinned: true,
+  -           threadId: 'thread-made-1',
+  -           title: 'First 1',
+  -           titleMode: 'manual',
+  -           turnTimeoutMinutes: 30,
+  -           updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-23',
+  -       threadId: 'thread-made-1',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:109:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:108:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { 'a769901d-b151-41ea-b127-d098ffc57253': [Object], '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96': [Object], '992360f1-6b32-43e5-bcea-03626ed21506': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { 'a769901d-b151-41ea-b127-d098ffc57253': [Object], '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96': [Object], '992360f1-6b32-43e5-bcea-03626ed21506': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:114:13
+✖ a room whose bots are not here, one already listed, a thread that is live and one removed here wait or go (8.183291ms)
+  AssertionError [ERR_ASSERTION]: waiting: bots and rooms
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: '76ed6259-d8ca-4e34-b8a5-d2be46577f09',
+  ...
+        {
+  +       activeLeafId: '1-2',
+  -       activeLeafId: '23-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-1',
+  -       id: 'room-made-23',
+          memberContext: null,
+          memberIds: [
+            'a769901d-b151-41ea-b127-d098ffc57253',
+            '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96'
+          ],
+          messages: [],
+  +       name: 'Made 1',
+  -       name: 'Made 23',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           lastThreadOrderAt: 1950000000002,
+  +           openedByBotId: 'a769901d-b151-41ea-b127-d098ffc57253',
+  +           pinned: true,
+  +           threadId: 'thread-made-1',
+  +           title: 'First 1',
+  +           titleMode: 'manual',
+  +           turnTimeoutMinutes: 30,
+  +           updatedAt: 1950000000002,
+  -           lastThreadOrderAt: 2001,
+  -           threadId: 'thread-made-23',
+  -           title: 'First 23',
+  -           updatedAt: '<now>',
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-1',
+  -       threadId: 'thread-made-23',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '2-2',
+  -       activeLeafId: null,
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  +         kind: 'everyone'
+  -         botId: '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96',
+  -         kind: 'member'
+          },
+          description: null,
+  +       hasMore: true,
+  +       id: 'room-made-2',
+  -       hasMore: false,
+  -       id: 'room-made-21',
+          memberContext: null,
+          memberIds: [
+            'a769901d-b151-41ea-b127-d098ffc57253',
+            '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96'
+          ],
+          messages: [],
+  +       name: 'Made 2',
+  -       name: 'Made 21',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-2',
+  +           title: 'First 2',
+  +           updatedAt: 1950000000002,
+  -           threadId: 'thread-made-21',
+  -           title: 'First 21',
+  -           updatedAt: '<now>',
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-2',
+  -       threadId: 'thread-made-21',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+  ...
+        {
+  +       activeLeafId: null,
+  -       activeLeafId: '2-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  +         botId: '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96',
+  +         kind: 'member'
+  -         kind: 'everyone'
+          },
+          description: null,
+  +       hasMore: false,
+  +       id: 'room-made-21',
+  -       hasMore: true,
+  -       id: 'room-made-2',
+          memberContext: null,
+          memberIds: [
+            'a769901d-b151-41ea-b127-d098ffc57253',
+            '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96'
+          ],
+          messages: [],
+  +       name: 'Made 21',
+  -       name: 'Made 2',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           threadId: 'thread-made-21',
+  +           title: 'First 21',
+  +           updatedAt: '<now>',
+  -           lastThreadOrderAt: 1950000000002,
+  -           threadId: 'thread-made-2',
+  -           title: 'First 2',
+  -           updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-21',
+  -       threadId: 'thread-made-2',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '23-2',
+  -       activeLeafId: '1-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-23',
+  -       id: 'room-made-1',
+          memberContext: null,
+          memberIds: [
+            'a769901d-b151-41ea-b127-d098ffc57253',
+            '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96'
+          ],
+          messages: [],
+  +       name: 'Made 23',
+  -       name: 'Made 1',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              createdAt: 1000,
+  +           lastThreadOrderAt: 2001,
+  +           threadId: 'thread-made-23',
+  +           title: 'First 23',
+  +           updatedAt: '<now>',
+  -           lastThreadOrderAt: 1950000000002,
+  -           openedByBotId: 'a769901d-b151-41ea-b127-d098ffc57253',
+  -           pinned: true,
+  -           threadId: 'thread-made-1',
+  -           title: 'First 1',
+  -           titleMode: 'manual',
+  -           turnTimeoutMinutes: 30,
+  -           updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-23',
+  -       threadId: 'thread-made-1',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:116:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:114:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { 'a769901d-b151-41ea-b127-d098ffc57253': [Object], '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96': [Object], '992360f1-6b32-43e5-bcea-03626ed21506': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { 'a769901d-b151-41ea-b127-d098ffc57253': [Object], '8e06d996-bfb2-40ef-8fd3-9ac7e77cda96': [Object], '992360f1-6b32-43e5-bcea-03626ed21506': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:142:3
+✖ every caller is answered as Node answers it when it sends a room, format 2, one owner (2782.660666ms)
+  AssertionError [ERR_ASSERTION]: bots
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: '705cebf7-2db4-45b9-a6df-3a672d257b15',
+  ...
+        {
+  +       activeLeafId: '50-2',
+  -       activeLeafId: '58-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-50',
+  -       id: 'room-made-58',
+          memberContext: null,
+          memberIds: [
+            '07917f48-cdb4-4321-8073-718003fd6756',
+            'd2991ecd-d15c-4154-a636-b4290627cd75'
+          ],
+          messages: [],
+  +       name: 'Made 50',
+  -       name: 'Made 58',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-50',
+  +           title: 'First 50',
+  -           threadId: 'thread-made-58',
+  -           title: 'First 58',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-50',
+  -       threadId: 'thread-made-58',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '51-2',
+  -       activeLeafId: '55-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-51',
+  -       id: 'room-made-55',
+          memberContext: null,
+          memberIds: [
+            '07917f48-cdb4-4321-8073-718003fd6756',
+            'd2991ecd-d15c-4154-a636-b4290627cd75'
+          ],
+          messages: [],
+  +       name: 'Made 51',
+  -       name: 'Made 55',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-51',
+  +           title: 'First 51',
+  -           threadId: 'thread-made-55',
+  -           title: 'First 55',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-51',
+  -       threadId: 'thread-made-55',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+  ...
+        {
+  +       activeLeafId: '55-2',
+  -       activeLeafId: '51-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-55',
+  -       id: 'room-made-51',
+          memberContext: null,
+          memberIds: [
+            '07917f48-cdb4-4321-8073-718003fd6756',
+            'd2991ecd-d15c-4154-a636-b4290627cd75'
+          ],
+          messages: [],
+  +       name: 'Made 55',
+  -       name: 'Made 51',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-55',
+  +           title: 'First 55',
+  -           threadId: 'thread-made-51',
+  -           title: 'First 51',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-55',
+  -       threadId: 'thread-made-51',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '58-2',
+  -       activeLeafId: '50-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-58',
+  -       id: 'room-made-50',
+          memberContext: null,
+          memberIds: [
+            '07917f48-cdb4-4321-8073-718003fd6756',
+            'd2991ecd-d15c-4154-a636-b4290627cd75'
+          ],
+          messages: [],
+  +       name: 'Made 58',
+  -       name: 'Made 50',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-58',
+  +           title: 'First 58',
+  -           threadId: 'thread-made-50',
+  -           title: 'First 50',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-58',
+  -       threadId: 'thread-made-50',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { '07917f48-cdb4-4321-8073-718003fd6756': [Object], 'd2991ecd-d15c-4154-a636-b4290627cd75': [Object], 'b64389e8-1e29-417c-bce0-c06ab92b340d': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { '07917f48-cdb4-4321-8073-718003fd6756': [Object], 'd2991ecd-d15c-4154-a636-b4290627cd75': [Object], 'b64389e8-1e29-417c-bce0-c06ab92b340d': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:142:3
+✖ every caller is answered as Node answers it when it sends a room, format 2, two admins (2749.283292ms)
+  AssertionError [ERR_ASSERTION]: bots
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: 'ad6f8bd7-a403-480a-af37-5a3dba09493d',
+  ...
+        {
+  +       activeLeafId: '50-2',
+  -       activeLeafId: '58-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-50',
+  -       id: 'room-made-58',
+          memberContext: null,
+          memberIds: [
+            '59113b6f-f80b-4d9e-a959-328d601f9b4c',
+            '9d02778f-a622-4e0b-b4b3-8e1280061e7f'
+          ],
+          messages: [],
+  +       name: 'Made 50',
+  -       name: 'Made 58',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-50',
+  +           title: 'First 50',
+  -           threadId: 'thread-made-58',
+  -           title: 'First 58',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-50',
+  -       threadId: 'thread-made-58',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '51-2',
+  -       activeLeafId: '55-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-51',
+  -       id: 'room-made-55',
+          memberContext: null,
+          memberIds: [
+            '59113b6f-f80b-4d9e-a959-328d601f9b4c',
+            '9d02778f-a622-4e0b-b4b3-8e1280061e7f'
+          ],
+          messages: [],
+  +       name: 'Made 51',
+  -       name: 'Made 55',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-51',
+  +           title: 'First 51',
+  -           threadId: 'thread-made-55',
+  -           title: 'First 55',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-51',
+  -       threadId: 'thread-made-55',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+  ...
+        {
+  +       activeLeafId: '55-2',
+  -       activeLeafId: '51-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-55',
+  -       id: 'room-made-51',
+          memberContext: null,
+          memberIds: [
+            '59113b6f-f80b-4d9e-a959-328d601f9b4c',
+            '9d02778f-a622-4e0b-b4b3-8e1280061e7f'
+          ],
+          messages: [],
+  +       name: 'Made 55',
+  -       name: 'Made 51',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-55',
+  +           title: 'First 55',
+  -           threadId: 'thread-made-51',
+  -           title: 'First 51',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-55',
+  -       threadId: 'thread-made-51',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '58-2',
+  -       activeLeafId: '50-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-58',
+  -       id: 'room-made-50',
+          memberContext: null,
+          memberIds: [
+            '59113b6f-f80b-4d9e-a959-328d601f9b4c',
+            '9d02778f-a622-4e0b-b4b3-8e1280061e7f'
+          ],
+          messages: [],
+  +       name: 'Made 58',
+  -       name: 'Made 50',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-58',
+  +           title: 'First 58',
+  -           threadId: 'thread-made-50',
+  -           title: 'First 50',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-58',
+  -       threadId: 'thread-made-50',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { '59113b6f-f80b-4d9e-a959-328d601f9b4c': [Object], '9d02778f-a622-4e0b-b4b3-8e1280061e7f': [Object], '8fd99e1d-c24c-420d-9368-e19d142611b0': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { '59113b6f-f80b-4d9e-a959-328d601f9b4c': [Object], '9d02778f-a622-4e0b-b4b3-8e1280061e7f': [Object], '8fd99e1d-c24c-420d-9368-e19d142611b0': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:142:3
+✖ every caller is answered as Node answers it when it sends a room, format 2, a member (2719.807959ms)
+  AssertionError [ERR_ASSERTION]: bots
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: 'c140c20b-211e-4373-a0c1-1c2d2bb78cf8',
+  ...
+        {
+  +       activeLeafId: '50-2',
+  -       activeLeafId: '58-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-50',
+  -       id: 'room-made-58',
+          memberContext: null,
+          memberIds: [
+            '62f0538a-8cf9-4d01-9312-ed766fdd3e42',
+            'a406e330-e582-4103-8d0c-b66a891457e0'
+          ],
+          messages: [],
+  +       name: 'Made 50',
+  -       name: 'Made 58',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-50',
+  +           title: 'First 50',
+  -           threadId: 'thread-made-58',
+  -           title: 'First 58',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-50',
+  -       threadId: 'thread-made-58',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '51-2',
+  -       activeLeafId: '55-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-51',
+  -       id: 'room-made-55',
+          memberContext: null,
+          memberIds: [
+            '62f0538a-8cf9-4d01-9312-ed766fdd3e42',
+            'a406e330-e582-4103-8d0c-b66a891457e0'
+          ],
+          messages: [],
+  +       name: 'Made 51',
+  -       name: 'Made 55',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-51',
+  +           title: 'First 51',
+  -           threadId: 'thread-made-55',
+  -           title: 'First 55',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-51',
+  -       threadId: 'thread-made-55',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+  ...
+        {
+  +       activeLeafId: '55-2',
+  -       activeLeafId: '51-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-55',
+  -       id: 'room-made-51',
+          memberContext: null,
+          memberIds: [
+            '62f0538a-8cf9-4d01-9312-ed766fdd3e42',
+            'a406e330-e582-4103-8d0c-b66a891457e0'
+          ],
+          messages: [],
+  +       name: 'Made 55',
+  -       name: 'Made 51',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-55',
+  +           title: 'First 55',
+  -           threadId: 'thread-made-51',
+  -           title: 'First 51',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-55',
+  -       threadId: 'thread-made-51',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '58-2',
+  -       activeLeafId: '50-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-58',
+  -       id: 'room-made-50',
+          memberContext: null,
+          memberIds: [
+            '62f0538a-8cf9-4d01-9312-ed766fdd3e42',
+            'a406e330-e582-4103-8d0c-b66a891457e0'
+          ],
+          messages: [],
+  +       name: 'Made 58',
+  -       name: 'Made 50',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-58',
+  +           title: 'First 58',
+  -           threadId: 'thread-made-50',
+  -           title: 'First 50',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-58',
+  -       threadId: 'thread-made-50',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { '62f0538a-8cf9-4d01-9312-ed766fdd3e42': [Object], 'a406e330-e582-4103-8d0c-b66a891457e0': [Object], '81207196-4c3a-42a6-99c7-3a975a9d6e3a': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { '62f0538a-8cf9-4d01-9312-ed766fdd3e42': [Object], 'a406e330-e582-4103-8d0c-b66a891457e0': [Object], '81207196-4c3a-42a6-99c7-3a975a9d6e3a': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:142:3
+✖ every caller is answered as Node answers it when it sends a room, format 3, one owner (2981.729916ms)
+  AssertionError [ERR_ASSERTION]: bots
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: '093c0d4d-f447-4428-9c87-0d233d52ab24',
+  ...
+        {
+  +       activeLeafId: '50-2',
+  -       activeLeafId: '58-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-50',
+  -       id: 'room-made-58',
+          memberContext: null,
+          memberIds: [
+            'f01298aa-d20f-49b2-b385-5097a5364a59',
+            '6a4c2069-8e1c-4237-9552-ef376a805e5b'
+          ],
+          messages: [],
+  +       name: 'Made 50',
+  -       name: 'Made 58',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-50',
+  +           title: 'First 50',
+  -           threadId: 'thread-made-58',
+  -           title: 'First 58',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-50',
+  -       threadId: 'thread-made-58',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '51-2',
+  -       activeLeafId: '55-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-51',
+  -       id: 'room-made-55',
+          memberContext: null,
+          memberIds: [
+            'f01298aa-d20f-49b2-b385-5097a5364a59',
+            '6a4c2069-8e1c-4237-9552-ef376a805e5b'
+          ],
+          messages: [],
+  +       name: 'Made 51',
+  -       name: 'Made 55',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-51',
+  +           title: 'First 51',
+  -           threadId: 'thread-made-55',
+  -           title: 'First 55',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-51',
+  -       threadId: 'thread-made-55',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+  ...
+        {
+  +       activeLeafId: '55-2',
+  -       activeLeafId: '51-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-55',
+  -       id: 'room-made-51',
+          memberContext: null,
+          memberIds: [
+            'f01298aa-d20f-49b2-b385-5097a5364a59',
+            '6a4c2069-8e1c-4237-9552-ef376a805e5b'
+          ],
+          messages: [],
+  +       name: 'Made 55',
+  -       name: 'Made 51',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-55',
+  +           title: 'First 55',
+  -           threadId: 'thread-made-51',
+  -           title: 'First 51',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-55',
+  -       threadId: 'thread-made-51',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '58-2',
+  -       activeLeafId: '50-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-58',
+  -       id: 'room-made-50',
+          memberContext: null,
+          memberIds: [
+            'f01298aa-d20f-49b2-b385-5097a5364a59',
+            '6a4c2069-8e1c-4237-9552-ef376a805e5b'
+          ],
+          messages: [],
+  +       name: 'Made 58',
+  -       name: 'Made 50',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-58',
+  +           title: 'First 58',
+  -           threadId: 'thread-made-50',
+  -           title: 'First 50',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-58',
+  -       threadId: 'thread-made-50',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { 'f01298aa-d20f-49b2-b385-5097a5364a59': [Object], '6a4c2069-8e1c-4237-9552-ef376a805e5b': [Object], '3b6cffc5-bcbf-40f9-a226-26858c3ed901': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { 'f01298aa-d20f-49b2-b385-5097a5364a59': [Object], '6a4c2069-8e1c-4237-9552-ef376a805e5b': [Object], '3b6cffc5-bcbf-40f9-a226-26858c3ed901': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:142:3
+✖ every caller is answered as Node answers it when it sends a room, format 3, two admins (2962.292083ms)
+  AssertionError [ERR_ASSERTION]: bots
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: '3a7eaa33-57f3-4c17-ac4b-ede18b0ad5e1',
+  ...
+        {
+  +       activeLeafId: '50-2',
+  -       activeLeafId: '58-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-50',
+  -       id: 'room-made-58',
+          memberContext: null,
+          memberIds: [
+            '5b972ca9-d576-414a-a4bc-6fed7c30cdb5',
+            'eee6dde2-551b-4091-abe4-33e6776ea849'
+          ],
+          messages: [],
+  +       name: 'Made 50',
+  -       name: 'Made 58',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-50',
+  +           title: 'First 50',
+  -           threadId: 'thread-made-58',
+  -           title: 'First 58',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-50',
+  -       threadId: 'thread-made-58',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '51-2',
+  -       activeLeafId: '55-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-51',
+  -       id: 'room-made-55',
+          memberContext: null,
+          memberIds: [
+            '5b972ca9-d576-414a-a4bc-6fed7c30cdb5',
+            'eee6dde2-551b-4091-abe4-33e6776ea849'
+          ],
+          messages: [],
+  +       name: 'Made 51',
+  -       name: 'Made 55',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-51',
+  +           title: 'First 51',
+  -           threadId: 'thread-made-55',
+  -           title: 'First 55',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-51',
+  -       threadId: 'thread-made-55',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+  ...
+        {
+  +       activeLeafId: '55-2',
+  -       activeLeafId: '51-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-55',
+  -       id: 'room-made-51',
+          memberContext: null,
+          memberIds: [
+            '5b972ca9-d576-414a-a4bc-6fed7c30cdb5',
+            'eee6dde2-551b-4091-abe4-33e6776ea849'
+          ],
+          messages: [],
+  +       name: 'Made 55',
+  -       name: 'Made 51',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-55',
+  +           title: 'First 55',
+  -           threadId: 'thread-made-51',
+  -           title: 'First 51',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-55',
+  -       threadId: 'thread-made-51',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '58-2',
+  -       activeLeafId: '50-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-58',
+  -       id: 'room-made-50',
+          memberContext: null,
+          memberIds: [
+            '5b972ca9-d576-414a-a4bc-6fed7c30cdb5',
+            'eee6dde2-551b-4091-abe4-33e6776ea849'
+          ],
+          messages: [],
+  +       name: 'Made 58',
+  -       name: 'Made 50',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-58',
+  +           title: 'First 58',
+  -           threadId: 'thread-made-50',
+  -           title: 'First 50',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-58',
+  -       threadId: 'thread-made-50',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { '5b972ca9-d576-414a-a4bc-6fed7c30cdb5': [Object], 'eee6dde2-551b-4091-abe4-33e6776ea849': [Object], '99a2ded0-429a-43c0-b9ac-6d697aeb8d12': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { '5b972ca9-d576-414a-a4bc-6fed7c30cdb5': [Object], 'eee6dde2-551b-4091-abe4-33e6776ea849': [Object], '99a2ded0-429a-43c0-b9ac-6d697aeb8d12': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-made.test.mjs:142:3
+✖ every caller is answered as Node answers it when it sends a room, format 3, a member (2981.410792ms)
+  AssertionError [ERR_ASSERTION]: bots
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: 'ae7e3be3-d253-4730-9996-620e62839b72',
+  ...
+        {
+  +       activeLeafId: '50-2',
+  -       activeLeafId: '58-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-50',
+  -       id: 'room-made-58',
+          memberContext: null,
+          memberIds: [
+            'abc57c97-0bb8-49ab-8d4d-7b4cadb38add',
+            'c3f296be-100e-4e73-b467-3ef761a0af97'
+          ],
+          messages: [],
+  +       name: 'Made 50',
+  -       name: 'Made 58',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-50',
+  +           title: 'First 50',
+  -           threadId: 'thread-made-58',
+  -           title: 'First 58',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-50',
+  -       threadId: 'thread-made-58',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '51-2',
+  -       activeLeafId: '55-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-51',
+  -       id: 'room-made-55',
+          memberContext: null,
+          memberIds: [
+            'abc57c97-0bb8-49ab-8d4d-7b4cadb38add',
+            'c3f296be-100e-4e73-b467-3ef761a0af97'
+          ],
+          messages: [],
+  +       name: 'Made 51',
+  -       name: 'Made 55',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-51',
+  +           title: 'First 51',
+  -           threadId: 'thread-made-55',
+  -           title: 'First 55',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-51',
+  -       threadId: 'thread-made-55',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+  ...
+        {
+  +       activeLeafId: '55-2',
+  -       activeLeafId: '51-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-55',
+  -       id: 'room-made-51',
+          memberContext: null,
+          memberIds: [
+            'abc57c97-0bb8-49ab-8d4d-7b4cadb38add',
+            'c3f296be-100e-4e73-b467-3ef761a0af97'
+          ],
+          messages: [],
+  +       name: 'Made 55',
+  -       name: 'Made 51',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-55',
+  +           title: 'First 55',
+  -           threadId: 'thread-made-51',
+  -           title: 'First 51',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-55',
+  -       threadId: 'thread-made-51',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        },
+        {
+  +       activeLeafId: '58-2',
+  -       activeLeafId: '50-2',
+          bulletin: 'Be kind',
+          busyBotId: null,
+          chiefAbsent: null,
+          createdAt: '<now>',
+          defaultResponder: {
+  ...
+          hasMore: true,
+  +       id: 'room-made-58',
+  -       id: 'room-made-50',
+          memberContext: null,
+          memberIds: [
+            'abc57c97-0bb8-49ab-8d4d-7b4cadb38add',
+            'c3f296be-100e-4e73-b467-3ef761a0af97'
+          ],
+          messages: [],
+  +       name: 'Made 58',
+  -       name: 'Made 50',
+          queue: [],
+          section: 'Ops',
+          setupCompletedAt: '<now>',
+          setupSkippedAt: null,
+          tasks: [
+  ...
+              lastThreadOrderAt: 1950000000002,
+  +           threadId: 'thread-made-58',
+  +           title: 'First 58',
+  -           threadId: 'thread-made-50',
+  -           title: 'First 50',
+              updatedAt: 1950000000002,
+              working: false
+            }
+          ],
+  +       threadId: 'thread-made-58',
+  -       threadId: 'thread-made-50',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+          working: false
+        }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { 'abc57c97-0bb8-49ab-8d4d-7b4cadb38add': [Object], 'c3f296be-100e-4e73-b467-3ef761a0af97': [Object], '69277e3a-cf9f-46a6-9c7b-b45c8d5ebaa0': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [ 'Ops' ], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object], [Object], [Object], [Object], [Object] ], computerControl: { 'abc57c97-0bb8-49ab-8d4d-7b4cadb38add': [Object], 'c3f296be-100e-4e73-b467-3ef761a0af97': [Object], '69277e3a-cf9f-46a6-9c7b-b45c8d5ebaa0': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

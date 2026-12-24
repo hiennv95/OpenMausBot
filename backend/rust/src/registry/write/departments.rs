@@ -131,6 +131,17 @@ pub fn department_names(lease: &WorkspaceLease) -> io::Result<Vec<String>> {
     Ok(load(lease.directory())?.sections)
 }
 
+/// Adds a department to the registered ones, as Node's `ensureSections` does; false when it is registered already.
+pub fn register_department(lease: &WorkspaceLease, name: &str) -> io::Result<bool> {
+    lease.ensure_current()?;
+    let directory = lease.directory();
+    if load(directory)?.sections.iter().any(|known| known == name) {
+        return Ok(false);
+    }
+    Department::new(name.to_owned()).ensure_registered(directory)?;
+    Ok(true)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

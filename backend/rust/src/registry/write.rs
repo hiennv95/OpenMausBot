@@ -19,14 +19,14 @@ pub(crate) use bots::confirm_bot_turn_cursor;
 pub use bots::{
     ApprovalSuggestion, BotDraft, CreatedBot, FilePackage, ModelChoice, RequiredApp, RoomDraft,
     RoomResponder, RoomTaskSave, TeamBatch, add_personal_bots, add_team, adopt_room_turn_timeout,
-    apply_bot_thread_selection, bots_without_model, create_personal_bot, create_room_task,
-    give_bots_a_model, note_bot_thread_activity, note_bot_thread_asked, note_bot_thread_usage,
-    note_room_thread_activity, patch_bot_profile, pin_bot_turn_folder, read_bot_turn_records,
-    recover_pending_bot_append, save_bot_resume_cursor, select_bot_thread, select_room_task,
-    set_bot_main_thread,
+    apply_bot_thread_selection, bots_without_model, create_personal_bot, create_room,
+    create_room_task, give_bots_a_model, note_bot_thread_activity, note_bot_thread_asked,
+    note_bot_thread_usage, note_room_thread_activity, patch_bot_profile, pin_bot_turn_folder,
+    read_bot_turn_records, recover_pending_bot_append, save_bot_resume_cursor, select_bot_thread,
+    select_room_task, set_bot_main_thread,
 };
 pub use bots::{delete_bot, leave_room, leave_rooms, patch_bot_fields, prune_bot_from_group};
-pub use departments::department_names;
+pub use departments::{department_names, register_department};
 
 const GENERATION: &str = "registry.generation";
 const MAX_GENERATION: u64 = (1 << 53) - 1;

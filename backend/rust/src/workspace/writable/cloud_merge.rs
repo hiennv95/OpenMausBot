@@ -1,13 +1,15 @@
+use super::super::projection::StoredBots;
 use super::{CloudWrites, settings};
 use crate::workspace::Workspace;
 use crate::workspace::projection::{
     counts_as_unread, group_snapshot_page, mirror_active_task, wired_new_task,
 };
 use crate::workspace::{SNAPSHOT_TAIL, history};
+use omb_backend::cloud_send::made::Made;
 use omb_backend::cloud_send::sends::Merge;
 use omb_backend::registry::{
-    adopt_room_turn_timeout, adopt_task_settings, append_carried_task, note_bot_thread_activity,
-    note_room_thread_activity,
+    Part, adopt_room_turn_timeout, adopt_task_settings, append_carried_task, create_room,
+    note_bot_thread_activity, note_room_thread_activity, read_leased_part, register_department,
 };
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::json;
@@ -74,6 +76,76 @@ fn add_task(
         groups.as_array().expect("groups"),
     );
     workspace.publish(&mut state, published);
+    Ok(())
+}
+
+/// A room as Node holds it in memory right after `createGroup`: the stored record, its transient `busyBotId` and its tasks.
+fn remembered(
+    made: &Made,
+    task: &serde_json::Map<String, serde_json::Value>,
+) -> serde_json::Map<String, serde_json::Value> {
+    let mut room = serde_json::Map::new();
+    for (key, value) in &made.room {
+        room.insert(key.clone(), value.clone());
+        if key == "createdAt" {
+            room.insert("busyBotId".into(), serde_json::Value::Null);
+        }
+        if key == "section" || (key == "createdAt" && !made.room.contains_key("section")) {
+            room.insert("tasks".into(), json!([task]));
+        }
+    }
+    room
+}
+
+/// A room the send makes: its department, then the room with its first task, then what open apps are told in the order Node tells it.
+fn make_room(
+    workspace: &Workspace,
+    writes: &CloudWrites,
+    lease: &mut WorkspaceLease,
+    made: &Made,
+) -> io::Result<()> {
+    let department = match &made.department {
+        Some(name) => register_department(lease, name)?.then_some(name),
+        None => None,
+    };
+    create_room(lease, &made.room, &made.task)?;
+    let wire = |task: &serde_json::Map<String, serde_json::Value>| match writes.writable.stored() {
+        Some(stored) => stored.wire_room(&remembered(made, task), Default::default()),
+        None => {
+            let bots = read_leased_part(lease, Part::Bots)
+                .map_err(|cause| io::Error::other(format!("{cause:?}")))?;
+            StoredBots::wire_room_among(
+                bots.as_array().map_or(&[], Vec::as_slice),
+                &remembered(made, task),
+                Default::default(),
+            )
+        }
+    };
+    let first = wire(&made.untitled)?;
+    let shown = wire(&made.task)?;
+    let mut state = workspace.state.lock().expect("workspace lock");
+    state.snapshot["groups"]
+        .as_array_mut()
+        .expect("projected rooms")
+        .insert(0, shown.clone());
+    let (bots, groups) = (
+        state.snapshot["bots"].clone(),
+        state.snapshot["groups"].clone(),
+    );
+    writes.refresh_roster(
+        bots.as_array().expect("bots"),
+        groups.as_array().expect("groups"),
+    );
+    if let Some(name) = department {
+        state.snapshot["sections"]
+            .as_array_mut()
+            .expect("projected sections")
+            .push(json!(name));
+        let sections = state.snapshot["sections"].clone();
+        workspace.publish_frame(&mut state, "sections", json!({ "sections": sections }));
+    }
+    workspace.publish_frame(&mut state, "group", json!({ "group": first }));
+    workspace.publish_frame(&mut state, "group", json!({ "group": settings(&shown) }));
     Ok(())
 }
 
@@ -188,6 +260,12 @@ pub(in crate::workspace) fn apply(
     merges: &[Merge],
 ) -> io::Result<()> {
     for merge in merges {
+        if let Some(made) = &merge.made {
+            make_room(workspace, writes, lease, made)?;
+            if merge.added.is_empty() {
+                continue;
+            }
+        }
         if merge.room {
             add_to_room(workspace, writes, lease, merge)?;
             continue;
