@@ -116,6 +116,10 @@ fn parse_size(text: &str) -> Option<f64> {
 
 /// One bot's open database: the connection its tool calls use, one statement at a time.
 pub struct BotDb {
+    folder: PathBuf,
+    settings: Vec<(String, String)>,
+    /// The folders statements may read files in, links resolved; `None` when no database file is open.
+    roots: Option<Vec<PathBuf>>,
     conn: Connection,
     interrupt: Arc<InterruptHandle>,
     reserved: HashSet<String>,
@@ -158,6 +162,16 @@ pub fn failure_from(message: String, sql: &str, interrupted: Option<Interrupted>
                 limits::SQL_TIMEOUT_MS
             )),
         Some(Interrupted::Cancelled) => DataError::new("cancelled", &message).with_sql(sql),
+        None if message.starts_with("Permission Error")
+            && message.contains("disabled by configuration") =>
+        {
+            DataError::new(
+                "source_unsupported",
+                "Only files in this conversation's own folders can be read.",
+            )
+            .with_sql(sql)
+            .with_hint("Copy the file into the working folder, then read it from there.")
+        }
         None => {
             let line = parse_line(&message);
             let code = if missing_table_name(&message).is_some() {
@@ -264,7 +278,14 @@ const PLAIN_IDENTIFIER: &str = r"^[a-z_][a-z0-9_]*$";
 
 impl BotDb {
     /// Opens (creating) `<folder>/data.duckdb` with Node's instance settings and the results schema.
-    pub fn open(folder: &Path, settings: &[(String, String)]) -> Result<Self, DataError> {
+    ///
+    /// Security: statements reach files only inside `roots`, besides this database and its temporary folder. DuckDB
+    /// 1.5.6 resolves links before it checks a path, and neither setting can be changed back while the database is open.
+    pub fn open(
+        folder: &Path,
+        settings: &[(String, String)],
+        roots: &[PathBuf],
+    ) -> Result<Self, DataError> {
         std::fs::create_dir_all(folder)
             .map_err(|error| DataError::new("engine_unavailable", &error.to_string()))?;
         #[cfg(unix)]
@@ -291,14 +312,38 @@ impl BotDb {
                 .map(|keyword| keyword.to_lowercase())
                 .collect();
             drop(statement);
+            let allowed = roots
+                .iter()
+                .map(|root| format!("'{}'", root.to_string_lossy().replace('\'', "''")))
+                .collect::<Vec<_>>()
+                .join(", ");
+            conn.execute_batch(&format!(
+                "SET allowed_directories = [{allowed}]; SET enable_external_access = false"
+            ))?;
             let interrupt = conn.interrupt_handle();
             Ok(Self {
+                folder: folder.to_owned(),
+                settings: settings.to_vec(),
+                roots: Some(roots.to_vec()),
                 conn,
                 interrupt,
                 reserved,
             })
         };
         open().map_err(|error| DataError::new("engine_unavailable", &duck_message(&error)))
+    }
+
+    /// Reopens the database when `roots` differ from those it was opened with; its temporary tables end then.
+    pub fn confine(&mut self, roots: &[PathBuf]) -> Result<(), DataError> {
+        if self.roots.as_deref() == Some(roots) {
+            return Ok(());
+        }
+        self.roots = None;
+        // DuckDB opens a file once per process, so the old connection goes first.
+        self.conn = Connection::open_in_memory()
+            .map_err(|error| DataError::new("engine_unavailable", &duck_message(&error)))?;
+        *self = Self::open(&self.folder, &self.settings, roots)?;
+        Ok(())
     }
 
     pub fn interrupt_handle(&self) -> Arc<InterruptHandle> {

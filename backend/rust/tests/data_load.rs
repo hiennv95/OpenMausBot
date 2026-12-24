@@ -84,7 +84,14 @@ fn sampled(item: &Value, work: &str) -> Value {
     }
 }
 
-/// Masks what differs from run to run: the folder, times, cut paths and the order of `list(DISTINCT …)` samples.
+fn holds_paths(column: &serde_json::Map<String, Value>) -> bool {
+    column
+        .get("min")
+        .and_then(Value::as_str)
+        .is_some_and(|text| text.starts_with(['/', '<']))
+}
+
+/// Masks what differs from run to run: the folder, times, cut paths, DuckDB's estimate over paths and the order of `list(DISTINCT …)` samples.
 fn normalized(value: &Value, work: &str) -> Value {
     match value {
         Value::Object(fields) => fields
@@ -92,6 +99,7 @@ fn normalized(value: &Value, work: &str) -> Value {
             .map(|(key, value)| {
                 let value = match (key.as_str(), value) {
                     ("elapsedMs", _) => json!(0),
+                    ("approxUnique", _) if holds_paths(fields) => json!("<estimate>"),
                     ("loadedAt", _) => json!("<time>"),
                     ("sample", Value::Array(sample)) => {
                         let mut sample: Vec<Value> =
@@ -265,4 +273,122 @@ async fn without_known_folders_nothing_is_loaded() {
     let data = DataService::new(at.root.join("other"), |_| None);
     let refused = call(&data, "data_load", json!({"source": "sales.csv"})).await;
     assert_eq!(refused["structuredContent"]["code"], "engine_unavailable");
+}
+
+async fn sql(data: &DataService, sql: String) -> Value {
+    call(data, "data_sql", json!({"sql": sql})).await["structuredContent"].clone()
+}
+
+#[tokio::test]
+async fn statements_read_files_only_inside_the_conversation() {
+    let at = fixture();
+    let outside = at.root.join("outside");
+    fs::create_dir(&outside).unwrap();
+    fs::write(outside.join("secret.csv"), "key\nhidden\n").unwrap();
+    fs::write(outside.join("secret.json"), "[{\"key\":\"hidden\"}]").unwrap();
+    at.write("ok.csv", "id\n1\n");
+    symlink(outside.join("secret.csv"), at.work.join("link.csv")).unwrap();
+    symlink(&outside, at.work.join("linked")).unwrap();
+    let work = at.work.to_str().unwrap();
+    let out = outside.to_str().unwrap();
+
+    let read = sql(&at.data, format!("SELECT * FROM '{work}/ok.csv'")).await;
+    assert_eq!(read["rows"], json!([["1"]]), "{read}");
+    for from in [
+        format!("'{out}/secret.csv'"),
+        format!("read_csv('{out}/secret.csv')"),
+        format!("read_csv('{out}/*.csv')"),
+        format!("read_csv(['{work}/ok.csv', '{out}/secret.csv'], union_by_name=true)"),
+        format!("read_text('{out}/secret.csv')"),
+        format!("read_blob('{out}/secret.csv')"),
+        format!("read_json('{out}/secret.json')"),
+        format!("sniff_csv('{out}/secret.csv')"),
+        format!("read_text('{work}/../outside/secret.csv')"),
+        format!("read_text('{work}/link.csv')"),
+        format!("read_text('{work}/linked/secret.csv')"),
+        format!("read_text('{out}/no-such-file')"),
+        format!("read_text('{out}-beside')"),
+        format!("read_text('file://{out}/secret.csv')"),
+        "read_text('/etc/passwd')".to_owned(),
+        "read_text('Cargo.toml')".to_owned(),
+    ] {
+        for statement in [
+            format!("SELECT * FROM {from}"),
+            format!("CREATE TABLE taken AS SELECT * FROM {from}"),
+            format!("SELECT (SELECT count(*) FROM {from})"),
+        ] {
+            let refused = sql(&at.data, statement.clone()).await;
+            assert_eq!(
+                refused["code"], "source_unsupported",
+                "{statement}: {refused}"
+            );
+            assert!(!refused.to_string().contains("hidden"), "{refused}");
+        }
+    }
+    let listed = sql(&at.data, format!("SELECT * FROM glob('{out}/*')")).await;
+    assert!(!listed.to_string().contains("secret."), "{listed}");
+    for change in [
+        "SET enable_external_access = true",
+        "RESET allowed_directories",
+        "ATTACH ':memory:' AS other",
+    ] {
+        let refused = sql(&at.data, change.to_owned()).await;
+        assert_eq!(refused["code"], "write_refused", "{change}: {refused}");
+    }
+    assert_eq!(at.tables().await, json!([]));
+}
+
+#[tokio::test]
+async fn another_conversation_of_the_bot_reads_its_own_folders() {
+    let at = fixture();
+    let other = at.root.join("other work");
+    fs::create_dir(&other).unwrap();
+    at.write("one.csv", "id\n1\n");
+    fs::write(other.join("two.csv"), "id\n2\n").unwrap();
+    let current = Arc::new(std::sync::Mutex::new(at.work.clone()));
+    let shown = current.clone();
+    let data = DataService::new(at.root.join("data"), |_| None).with_load_scope(move |_| {
+        let cwd = shown.lock().unwrap().clone();
+        Some(LoadScope {
+            roots: vec![cwd.clone()],
+            cwd,
+        })
+    });
+    let one = format!("SELECT * FROM '{}/one.csv'", at.work.display());
+    let two = format!("SELECT * FROM '{}/two.csv'", other.display());
+    call(&data, "data_load", json!({"source": "one.csv"})).await;
+    sql(&data, format!("CREATE VIEW seen AS {one}")).await;
+    assert_eq!(sql(&data, two.clone()).await["code"], "source_unsupported");
+    *current.lock().unwrap() = other.clone();
+    assert_eq!(sql(&data, two).await["rows"], json!([["2"]]));
+    for refused in [one, "SELECT * FROM seen".to_owned()] {
+        assert_eq!(
+            sql(&data, refused).await["code"],
+            "source_unsupported",
+            "a file of the first conversation"
+        );
+    }
+    let kept = sql(&data, "SELECT * FROM one".to_owned()).await;
+    assert_eq!(kept["rows"], json!([["1"]]), "a loaded table is the bot's");
+}
+
+#[tokio::test]
+async fn a_statement_larger_than_memory_still_spills_to_its_own_folder() {
+    let at = fixture();
+    let work = at.work.clone();
+    let data = DataService::new(at.root.join("small"), |key| {
+        (key == "OMB_DUCKDB_MEMORY_LIMIT").then(|| "40MiB".to_owned())
+    })
+    .with_load_scope(move |_| {
+        Some(LoadScope {
+            cwd: work.clone(),
+            roots: vec![work.clone()],
+        })
+    });
+    let sorted = sql(
+        &data,
+        "SELECT count(*)::INTEGER AS n FROM (SELECT hash(i) AS h, i FROM range(4000000) t(i) ORDER BY h OFFSET 1)".to_owned(),
+    )
+    .await;
+    assert_eq!(sorted["rows"], json!([[3999999]]), "{sorted}");
 }

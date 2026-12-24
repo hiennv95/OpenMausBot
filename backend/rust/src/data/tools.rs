@@ -24,7 +24,7 @@ pub enum RpcRefusal {
 /// Each bot's database stays open across its calls, one call at a time.
 /// A bot folder's DuckDB instance settings.
 type Settings = Box<dyn Fn(&Path) -> Vec<(String, String)> + Send + Sync>;
-/// The folders a bot's `data_load` may read; `None` leaves the tool refused.
+/// The folders a bot's `data_load` and `data_sql` may read files in; `None` refuses `data_load` and every file.
 type Scopes = Box<dyn Fn(&str) -> Option<LoadScope> + Send + Sync>;
 
 pub struct DataService {
@@ -65,7 +65,7 @@ impl DataService {
         engine::folder_for(&self.data_dir, bot_id)
     }
 
-    fn database(&self, bot_id: &str) -> Result<Arc<Mutex<BotDb>>, DataError> {
+    fn database(&self, bot_id: &str, roots: &[PathBuf]) -> Result<Arc<Mutex<BotDb>>, DataError> {
         let mut bots = self
             .bots
             .lock()
@@ -74,7 +74,11 @@ impl DataService {
             return Ok(open.clone());
         }
         let folder = self.folder(bot_id);
-        let open = Arc::new(Mutex::new(BotDb::open(&folder, &(self.settings)(&folder))?));
+        let open = Arc::new(Mutex::new(BotDb::open(
+            &folder,
+            &(self.settings)(&folder),
+            roots,
+        )?));
         bots.insert(bot_id.to_owned(), open.clone());
         Ok(open)
     }
@@ -87,8 +91,13 @@ impl DataService {
         request: &Value,
         is_active: Arc<dyn Fn() -> bool + Send + Sync>,
     ) -> Result<Value, RpcRefusal> {
+        let scope = self.scopes.as_ref().and_then(|scopes| scopes(bot_id));
+        let roots = scope
+            .as_ref()
+            .map(LoadScope::real_roots)
+            .unwrap_or_default();
         let database = self
-            .database(bot_id)
+            .database(bot_id, &roots)
             .map_err(|error| RpcRefusal::Unavailable(error.message))?;
         if !is_active() {
             return Err(RpcRefusal::TurnEnded);
@@ -115,12 +124,8 @@ impl DataService {
         let name = name.as_str().unwrap_or_default().to_owned();
         let folder = self.folder(bot_id);
         let bot = bot_id.to_owned();
-        let scope = self.scopes.as_ref().and_then(|scopes| scopes(bot_id));
         let watch = Arc::new(Watch::default());
-        let interrupt = database
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .interrupt_handle();
+        let interrupt = Running::default();
         let stop = StopOnDrop {
             watch: watch.clone(),
             interrupt: interrupt.clone(),
@@ -129,18 +134,26 @@ impl DataService {
         let work = {
             let watch = watch.clone();
             let done = stop.done.clone();
+            let interrupt = interrupt.clone();
             tokio::task::spawn_blocking(move || {
-                let database = database
+                let mut database = database
                     .lock()
                     .unwrap_or_else(|poisoned| poisoned.into_inner());
-                let result = run_tool(
-                    &database,
-                    (&folder, scope.as_ref()),
-                    &bot,
-                    &name,
-                    &args,
-                    &watch,
-                );
+                let result = match database.confine(&roots) {
+                    Ok(()) => {
+                        interrupt.set(Some(database.interrupt_handle()));
+                        run_tool(
+                            &database,
+                            (&folder, scope.as_ref()),
+                            &bot,
+                            &name,
+                            &args,
+                            &watch,
+                        )
+                    }
+                    Err(error) => error.tool_result(),
+                };
+                interrupt.set(None);
                 done.store(true, std::sync::atomic::Ordering::SeqCst);
                 result
             })
@@ -177,10 +190,33 @@ impl DataService {
     }
 }
 
+/// The connection this call is running on, once it has its turn: a call that still waits interrupts nobody.
+#[derive(Clone, Default)]
+struct Running(Arc<Mutex<Option<Arc<duckdb::InterruptHandle>>>>);
+
+impl Running {
+    fn set(&self, handle: Option<Arc<duckdb::InterruptHandle>>) {
+        *self
+            .0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = handle;
+    }
+
+    fn interrupt(&self) {
+        if let Some(handle) = &*self
+            .0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+        {
+            handle.interrupt();
+        }
+    }
+}
+
 /// The request went away (the engine's proxy timed out or closed): the statement is cancelled, as Node aborts it.
 struct StopOnDrop {
     watch: Arc<Watch>,
-    interrupt: Arc<duckdb::InterruptHandle>,
+    interrupt: Running,
     done: Arc<std::sync::atomic::AtomicBool>,
 }
 

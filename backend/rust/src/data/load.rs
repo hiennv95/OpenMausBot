@@ -2,9 +2,9 @@
 //! txt, json, ndjson and parquet, one file, a folder or a glob, compressed or not.
 //!
 //! Security: Node reads any file the server can. Here a source must lie, links resolved, inside one of the
-//! conversation's folders, and every file a folder or glob matches is checked before DuckDB opens it. Known open risks
-//! (milind-soni/OpenMausBot#9726): a file swapped for a link between the check and the read, and `data_sql`, which reads
-//! any file the server can.
+//! conversation's folders, and every file a folder or glob matches is checked before DuckDB opens it. DuckDB checks
+//! each file again as it opens it. Known open risk: a file swapped for a link between that check and the open
+//! (milind-soni/OpenMausBot#9726).
 
 use std::collections::BTreeSet;
 use std::io::ErrorKind;
@@ -23,7 +23,7 @@ use super::{DataError, limits};
 const LOAD_COLUMNS_MAX: usize = 200;
 const FOLDER_ENTRIES_MAX: usize = 20_000;
 
-/// Where one conversation's `data_load` may read.
+/// Where one conversation's `data_load` and `data_sql` may read files.
 #[derive(Debug, Clone)]
 pub struct LoadScope {
     /// Relative sources start here.
@@ -176,6 +176,18 @@ fn lexical(cwd: &Path, source: &str) -> PathBuf {
 }
 
 impl LoadScope {
+    /// The folders that exist, links resolved.
+    pub fn real_roots(&self) -> Vec<PathBuf> {
+        let mut roots: Vec<PathBuf> = self
+            .roots
+            .iter()
+            .filter_map(|root| root.canonicalize().ok())
+            .collect();
+        roots.sort();
+        roots.dedup();
+        roots
+    }
+
     /// The nearest part of `path` that exists, links resolved, must lie in one of the roots.
     fn admits(&self, path: &Path) -> bool {
         let mut at = path;
@@ -194,10 +206,7 @@ impl LoadScope {
                 Err(_) => return false,
             }
         };
-        self.roots
-            .iter()
-            .filter_map(|root| root.canonicalize().ok())
-            .any(|root| real.starts_with(root))
+        self.real_roots().iter().any(|root| real.starts_with(root))
     }
 
     fn check(&self, path: &Path) -> Result<(), DataError> {
