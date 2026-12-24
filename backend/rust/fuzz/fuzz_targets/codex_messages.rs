@@ -14,6 +14,7 @@ fuzz_target!(|data: &[u8]| {
     // Nothing the app-server prints answers a permission request on its own.
     for write in &writes {
         assert!(write["result"]["decision"] != "accept" && write["result"]["decision"] != "acceptForSession");
+        assert!(write["result"]["action"] != "accept");
     }
     let _ = replay_output(text, false);
     let _ = Turn::parse(text);

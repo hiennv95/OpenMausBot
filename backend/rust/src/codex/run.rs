@@ -1066,7 +1066,8 @@ impl Runner {
         )
         .map_err(Failure::Plain)?;
         if let Some(reason) = sync.reset {
-            return Ok(self.drop_session(run, reason));
+            self.drop_session(run, reason);
+            return Ok(());
         }
         if let Some(inject) = &sync.inject {
             match self.call(run, "thread/inject_items", inject.clone()).await {
@@ -1078,7 +1079,8 @@ impl Runner {
                     let message = failure.message();
                     if method_missing(&message) {
                         if recovery.is_some_and(|text| !trim(text).is_empty()) {
-                            return Ok(self.drop_session(run, "instruction-unsupported"));
+                            self.drop_session(run, "instruction-unsupported");
+                            return Ok(());
                         }
                         return Err(Failure::Plain(format!(
                             "This Codex version cannot update bot instructions in a resumed session. Update Codex and retry: {message}"

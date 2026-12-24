@@ -29,30 +29,30 @@ Source: pinned Node `7e949472` (v0.1.213), `server/drivers/codex.ts` (1552 lines
 | --- | --- | --- |
 | `initialize` `{clientInfo:{name:"openmausbot",title:"OpenMausBot",version},capabilities:{experimentalApi:true}}` then `initialized` notification | every launch | yes |
 | `config/read` `{cwd,includeLayers:false}` | every launch; `invalid configuration` and other errors get fixed messages | yes (the result is checked for the fields the piece uses) |
-| `thread/start` | no resume cursor | yes: developerInstructions, cwd, model, modelProvider, approval params, `ephemeral`; `environments: []` for a shell-off turn: left |
+| `thread/start` | no resume cursor | yes: developerInstructions, cwd, model, modelProvider, approval params, `ephemeral`; `environments: []` for a shell-off turn: left; the person's own stdio MCP servers go in `config` (second piece) |
 | `thread/resume` | resume cursor; archived thread: `thread/unarchive` then resume again | yes |
 | `thread/inject_items` | instructions changed since the thread's receipt | yes, whole-block replacements only; a receipt from a split-prompt turn (sections, roster, openings) is refused |
-| `turn/start` | every turn; the same again with the legacy approval fields when a profile is refused | yes; images, `additionalContext` (skills of an ephemeral split prompt): left |
+| `turn/start` | every turn; the same again with the legacy approval fields when a profile is refused | yes, with images (second piece); `additionalContext` (skills of an ephemeral split prompt): left |
 | `turn/steer` | steering a running turn | yes |
 | `turn/interrupt` | Stop | yes |
 | `thread/compact/start` | compaction (`codex-compact.ts`) | left |
 | `model/list`, `account/read`, `account/rateLimits/read` | catalog, identity, usage meter | Rust has `engine/codex_catalog.rs`; the others: left |
-| `login status` (CLI, not RPC) | before a ChatGPT-login turn | yes, with no login file only |
+| `login status` (CLI, not RPC) | before a ChatGPT-login turn | yes (second piece: a login file is stat-ed, never opened) |
 | `codex exec` | background text (titles, memory) | left |
 
 ## 3. What the app-server sends the driver
 
-Notifications: `mcpServer/startupStatus/updated` (left: no mounts), `error` (both shapes, `willRetry`), `guardianWarning`, `item/autoApprovalReview/completed`, `item/agentMessage/delta`, `item/reasoning/textDelta`, `item/reasoning/summaryTextDelta`, `item/fileChange/patchUpdated` (left: no `turn.progress`), `item/commandExecution/outputDelta`, `item/started`, `item/completed` (agentMessage incl. async questions, imageGeneration, commandExecution, fileChange, mcpToolCall, webSearch, reasoning, contextCompaction), `thread/tokenUsage/updated`, `turn/plan/updated`, `turn/completed`, `modelProvider/authRecoveryStarted|Completed`; all others are ignored as Node does. All in this piece except `mcpServer/startupStatus/updated`, MCP images in tool results, and `item/*` of mounted MCP servers beyond the plain tool event.
+Notifications: `mcpServer/startupStatus/updated` (second piece), `error` (both shapes, `willRetry`), `guardianWarning`, `item/autoApprovalReview/completed`, `item/agentMessage/delta`, `item/reasoning/textDelta`, `item/reasoning/summaryTextDelta`, `item/fileChange/patchUpdated` (second piece: `turn.progress`), `item/commandExecution/outputDelta`, `item/started`, `item/completed` (agentMessage incl. async questions, imageGeneration, commandExecution, fileChange, mcpToolCall, webSearch, reasoning, contextCompaction), `thread/tokenUsage/updated`, `turn/plan/updated`, `turn/completed`, `modelProvider/authRecoveryStarted|Completed`; all others are ignored as Node does. All in this piece except MCP images in tool results and `item/*` of mounted MCP servers beyond the plain tool event.
 
-Server requests: `execCommandApproval`, `applyPatchApproval`, `item/commandExecution/requestApproval`, `item/fileChange/requestApproval`, `item/permissions/requestApproval`, `mcpServer/elicitation/request` (tool-call permission, app-access form), `item/tool/requestUserInput`: in this piece. `mcpServer/elicitation/request` that is a form: Node opens a form card; Rust answers `{action:"decline"}` (left). Any other method: error `-32601 "Unsupported server request: <method>"`.
+Server requests: `execCommandApproval`, `applyPatchApproval`, `item/commandExecution/requestApproval`, `item/fileChange/requestApproval`, `item/permissions/requestApproval`, `mcpServer/elicitation/request` (tool-call permission, app-access form), `item/tool/requestUserInput`: in this piece. `mcpServer/elicitation/request` that is a form opens a question card, and an app-access form a permission card, as Node does (second piece); a form no card can collect is declined with a notice. Any other method: error `-32601 "Unsupported server request: <method>"`.
 
 ## 4. Events the driver emits
 
-`turn.started`, `session.started`, `runtime.notice`, `runtime.error` (with `setup`, `limit`, `limitResetsAt`), `turn.retrying`, `turn.completed` (`ok`, `stopReason`, `cost`, `usage`, `unsent`, `invalidatedSessionId`), `content.delta` (assistant_text, reasoning_text), `item.started`/`item.completed` (tool, assistant_text, assistant_image), `item.updated` (reasoning), `item.output`, `turn.progress` (patch), `context.compacted`, `thread.token-usage.updated`, `request.opened`, `request.resolved`. All in this piece. Not emitted: the notices of mounted MCP servers, `unsupported call` rollout notices, `team tools failed`.
+`turn.started`, `session.started`, `runtime.notice`, `runtime.error` (with `setup`, `limit`, `limitResetsAt`), `turn.retrying`, `turn.completed` (`ok`, `stopReason`, `cost`, `usage`, `unsent`, `invalidatedSessionId`), `content.delta` (assistant_text, reasoning_text), `item.started`/`item.completed` (tool, assistant_text, assistant_image), `item.updated` (reasoning), `item.output`, `turn.progress` (patch), `context.compacted`, `thread.token-usage.updated`, `request.opened`, `request.resolved`. All in this piece. Not emitted: the notices of the harness's own mounts (`agents`, `computer-use`).
 
 ## 5. Retries and recovery
 
-Transient launch failure before `turn/start` is acknowledged: up to 3 launches, backoff 1 s / 3 s / 8 s with ±25 % jitter (`FAKE_CODEX_RETRY_SCALE`), `turn.retrying`: this piece. Login race retry and plan-model hiding: left (need a login file). Session rebuild from `recoveryText` after a missing, archived, busy or mismatched thread, dropped sessions, instruction overflow reset: left (a failed resume is reported as the error Codex gave).
+Transient launch failure before `turn/start` is acknowledged: up to 3 launches, backoff 1 s / 3 s / 8 s with ±25 % jitter (`FAKE_CODEX_RETRY_SCALE`), `turn.retrying`: this piece. Login race retry and plan-model hiding, session rebuild from `recoveryText` after a missing, archived, busy or mismatched thread, the instruction overflow reset: second piece (`../2026-12-25-codex-driver-2/README.md`). The plan route's `unsupported-input` drop is unreachable while the plan route is refused.
 
 ## 6. What the Rust driver does now, and how it is proved
 
@@ -72,7 +72,7 @@ Rust unit tests: `cargo test --lib codex::` (12). Fuzz target `codex_messages` (
 
 ## 7. Left (from sections 1–5)
 
-Warm process reuse; compaction (`thread/compact/start`, `context.compacted` after a compaction item is handled but nothing starts one); images in and out; MCP mounts, tool scope, integrations, guest and shell-off turns, native skill denials, bot box and Team Cloud homes; `codex exec` background text; split prompts (`systemStable`, `systemVolatile`, roster, layout; a receipt that carries them is refused); launch slots; session rebuild from `recoveryText`; the login race retry and plan-model hiding; model catalog, identity and rate-limit reads (`engine/codex_catalog.rs` exists, not called); rollout `unsupported call` notices; `turn.progress` for patches; MCP app-access forms and elicitation forms (declined with a notice instead of opening a form card); the Custom approval level (refused); a `CODEX_HOME` holding `auth.json`, plan, managed and endpoint sign-in modes (refused); a model id naming a provider other than openai, ollama or lmstudio (refused); a CLI setting that carries arguments (refused); any turn field the driver does not honor (refused whole by `Turn::parse`); computing the augmented `PATH`.
+Warm process reuse; compaction (`thread/compact/start`, `context.compacted` after a compaction item is handled but nothing starts one); images in tool results and the harness's own MCP mounts (`harness_mcp`), guest and shell-off turns, bot box homes; `codex exec` background text; split prompts (`systemStable`, `systemVolatile`, roster, layout; a receipt that carries them is refused); launch slots; model catalog, identity and rate-limit reads (`engine/codex_catalog.rs` exists, not called); the Custom approval level (refused); plan, managed and endpoint sign-in modes (refused); a model id naming a provider other than openai, ollama or lmstudio (refused); a CLI setting that carries arguments (refused); any turn field the driver does not honor (refused whole by `Turn::parse`); computing the augmented `PATH`.
 
 ## 8. Deviations from Node
 
