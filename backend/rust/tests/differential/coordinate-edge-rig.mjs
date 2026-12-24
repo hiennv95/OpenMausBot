@@ -72,7 +72,7 @@ export async function scene(t, kind, format, { names = ["walk", "cloud"], calls,
 /** A held tool call has a row in Node from the moment it starts and in Rust only once it answers, which a cut turn never sees. */
 const bare = (rows) => rows.filter((row) => !(row.tool?.name === "Bash" && row.kind === "activity")).map((row) => {
   if (row.kind === "digest") return { ...row, text: undefined, digest: { ...row.digest, tools: undefined, toolCalls: undefined, hookCoverage: undefined } };
-  if (row.tool?.name === "coordinate_bots") return { ...row, tool: Object.fromEntries(Object.entries(row.tool).filter(([key]) => !/^(spoken|input|ok|output|fullResult)$/.test(key))) };
+  if (row.tool?.name === "coordinate_bots" || row.tool?.name === "attach_file") return { ...row, tool: Object.fromEntries(Object.entries(row.tool).filter(([key]) => !/^(spoken|input|ok|output|fullResult)$/.test(key))) };
   return row;
 });
 
