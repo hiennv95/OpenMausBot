@@ -47,7 +47,7 @@ test at backend/rust/tests/differential/move-rooms-windows.test.mjs:34:3
   -   status: 200
     }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-windows.test.mjs:48:14)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-windows.test.mjs:48:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
@@ -85,9 +85,9 @@ test at backend/rust/tests/differential/move-rooms-windows.test.mjs:60:3
   -   status: 200
     }
   
-      at keptWhole (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-rig.mjs:80:10)
+      at keptWhole (file://<worktree>/backend/rust/tests/differential/move-rooms-rig.mjs:80:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-windows.test.mjs:62:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-windows.test.mjs:62:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
     generatedMessage: true,
@@ -124,7 +124,7 @@ test at backend/rust/tests/differential/move-rooms-windows.test.mjs:34:3
   -   status: 200
     }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-windows.test.mjs:48:14)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-windows.test.mjs:48:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
@@ -162,9 +162,9 @@ test at backend/rust/tests/differential/move-rooms-windows.test.mjs:60:3
   -   status: 200
     }
   
-      at keptWhole (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-rig.mjs:80:10)
+      at keptWhole (file://<worktree>/backend/rust/tests/differential/move-rooms-rig.mjs:80:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-windows.test.mjs:62:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-windows.test.mjs:62:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
     generatedMessage: true,

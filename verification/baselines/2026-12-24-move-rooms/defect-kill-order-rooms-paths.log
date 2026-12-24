@@ -48,9 +48,9 @@ test at backend/rust/tests/differential/move-rooms-paths.test.mjs:114:3
               unread: false,
               updatedAt: 1798092894802
   
-      at held (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-paths.test.mjs:133:61)
+      at held (file://<worktree>/backend/rust/tests/differential/move-rooms-paths.test.mjs:133:61)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-paths.test.mjs:170:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-paths.test.mjs:170:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
     generatedMessage: false,
@@ -82,9 +82,9 @@ test at backend/rust/tests/differential/move-rooms-paths.test.mjs:114:3
             unread: false,
             updatedAt: 1798092899249
   
-      at held (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-paths.test.mjs:133:61)
+      at held (file://<worktree>/backend/rust/tests/differential/move-rooms-paths.test.mjs:133:61)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-paths.test.mjs:170:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-paths.test.mjs:170:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
     generatedMessage: false,

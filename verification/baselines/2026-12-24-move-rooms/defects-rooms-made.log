@@ -160,11 +160,11 @@ test at backend/rust/tests/differential/move-rooms-made.test.mjs:85:13
           working: false
         }
   
-      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at agree (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:93:38)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:93:38)
       at async Test.run (node:internal/test_runner/test:1409:7)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:85:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:85:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
     generatedMessage: false,
@@ -287,11 +287,11 @@ test at backend/rust/tests/differential/move-rooms-made.test.mjs:96:13
           working: false
         }
   
-      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at agree (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:97:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:97:7)
       at async Test.run (node:internal/test_runner/test:1409:7)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:96:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:96:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
     generatedMessage: false,
@@ -513,11 +513,11 @@ test at backend/rust/tests/differential/move-rooms-made.test.mjs:100:13
           working: false
         }
   
-      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at agree (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:101:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:101:7)
       at async Test.run (node:internal/test_runner/test:1409:7)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:100:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:100:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
     generatedMessage: false,
@@ -738,11 +738,11 @@ test at backend/rust/tests/differential/move-rooms-made.test.mjs:108:13
           working: false
         }
   
-      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at agree (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:109:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:109:7)
       at async Test.run (node:internal/test_runner/test:1409:7)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:108:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:108:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
     generatedMessage: false,
@@ -963,11 +963,11 @@ test at backend/rust/tests/differential/move-rooms-made.test.mjs:114:13
           working: false
         }
   
-      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at agree (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:116:20)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:116:20)
       at async Test.run (node:internal/test_runner/test:1409:7)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:114:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:114:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
     generatedMessage: false,
@@ -1091,11 +1091,11 @@ test at backend/rust/tests/differential/move-rooms-made.test.mjs:85:13
           working: false
         }
   
-      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at agree (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:93:38)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:93:38)
       at async Test.run (node:internal/test_runner/test:1409:7)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:85:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:85:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
     generatedMessage: false,
@@ -1218,11 +1218,11 @@ test at backend/rust/tests/differential/move-rooms-made.test.mjs:96:13
           working: false
         }
   
-      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at agree (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:97:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:97:7)
       at async Test.run (node:internal/test_runner/test:1409:7)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:96:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:96:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
     generatedMessage: false,
@@ -1444,11 +1444,11 @@ test at backend/rust/tests/differential/move-rooms-made.test.mjs:100:13
           working: false
         }
   
-      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at agree (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:101:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:101:7)
       at async Test.run (node:internal/test_runner/test:1409:7)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:100:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:100:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
     generatedMessage: false,
@@ -1669,11 +1669,11 @@ test at backend/rust/tests/differential/move-rooms-made.test.mjs:108:13
           working: false
         }
   
-      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at agree (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:109:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:109:7)
       at async Test.run (node:internal/test_runner/test:1409:7)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:108:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:108:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
     generatedMessage: false,
@@ -1894,11 +1894,11 @@ test at backend/rust/tests/differential/move-rooms-made.test.mjs:114:13
           working: false
         }
   
-      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
+      at agree (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:67:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:116:20)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:116:20)
       at async Test.run (node:internal/test_runner/test:1409:7)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:114:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:114:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
     generatedMessage: false,
@@ -2091,7 +2091,7 @@ test at backend/rust/tests/differential/move-rooms-made.test.mjs:142:3
           working: false
         }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
@@ -2285,7 +2285,7 @@ test at backend/rust/tests/differential/move-rooms-made.test.mjs:142:3
           working: false
         }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
@@ -2479,7 +2479,7 @@ test at backend/rust/tests/differential/move-rooms-made.test.mjs:142:3
           working: false
         }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
@@ -2673,7 +2673,7 @@ test at backend/rust/tests/differential/move-rooms-made.test.mjs:142:3
           working: false
         }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
@@ -2867,7 +2867,7 @@ test at backend/rust/tests/differential/move-rooms-made.test.mjs:142:3
           working: false
         }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
@@ -3061,7 +3061,7 @@ test at backend/rust/tests/differential/move-rooms-made.test.mjs:142:3
           working: false
         }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-made.test.mjs:156:68)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {

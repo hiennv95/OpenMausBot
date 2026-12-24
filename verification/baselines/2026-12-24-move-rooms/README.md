@@ -157,3 +157,28 @@ Not ported; what was found, and what stays refused.
   the other's folder; whole or nothing, sent again adds nothing. This is the test of slice 5 moved into `move-rooms-rig.mjs` (`keptWhole`).
 - Red: `red-rooms-windows.log` (all 4 fail: 501). Green: `green-rooms-windows.log` 4 of 4. Planted: case compare turned off (`defect-case-rooms-windows.log`, 2 of 4 fail), the
   validity check removed (`defect-valid-rooms-windows.log`, 2 of 4 fail). Both defects reach only the field test of each format, which is where they belong.
+
+## Final run, all affected files
+
+`final-all-affected.log`: every `move-*`, `cloud-send-*`, `bot-move-*` and `desktop-readiness` test file on the final tree, release binary, `OMB_TEST_WORKER_BASE=60`:
+**503 tests, 500 pass, 3 fail, 0 skipped.** The 3 are `cloud-send-chats` "one owner: every caller gets what pinned Node gives" and `move-files-write`
+"only the owner moves files in … one owner" on format 2 and 3. They assert that this server's bot-link sign-in guard omits `cache-control` and
+`x-content-type-options`, and it now sends them; none of the diff of this work touches `protocol.rs` or the guard, and the same 3 fail with the same
+messages on the merge base (`base-headers-cloud-send-chats-move-files-write.log`, 36 of 39 pass there; built from a detached worktree of the merge base with its own target dir).
+They are left as they are: the guard belongs to another slice.
+
+`move-chats-adopt` "a kill -9 while many conversations take settings…" passed on both formats in this and every other run of this work (it did not fail once in my runs),
+so its earlier failure under load could not be caught and its cause is unknown.
+
+Two tests of older refusals were removed because those cases are now served and have their own tests: "tags in the text" in `move-chats-merge` (that fixture's sender
+folder is its own, so nothing moves and both servers agree) and "a narrower audience floor" in `move-rooms-made` (slice 3).
+
+## Masks, all of them
+
+- Slice 1/2 (`unclock`): a made room's `createdAt`, its `setupCompletedAt` when marked set up, and its first task's `createdAt`/`updatedAt` while they equal that
+  reading — Node takes `Date.now()` for them; each is checked to be after the test began before it is replaced.
+- Person keys `p_…` of the phone's session (`unkeyed`): each server derives its own from its own secret.
+- `/api/bots` `cursor` (slice 3): a per-server counter.
+- The folder of each side is written `<dir>` (`dirless`), and after a restart or crossing, every earlier folder of a side.
+- Slice 5: the `parentId` of a stored row's JSON, which names the newest row before it and so differs where one server refused an earlier text of the corpus.
+- Nothing else is masked, and no comparison was loosened.

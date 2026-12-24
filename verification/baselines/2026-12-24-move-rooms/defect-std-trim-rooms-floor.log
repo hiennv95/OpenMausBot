@@ -41,7 +41,7 @@ Done in 2.2s using pnpm v10.33.0
 test at backend/rust/tests/differential/move-rooms-floor.test.mjs:78:13
 ✖ every floor a send may say, on a room that holds each kind (11792.113208ms)
   Error: no matching frame within 10000ms; saw: group, group, group, group
-      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at Timeout._onTimeout (file://<worktree>/server/testing/sse.ts:85:13)
       at listOnTimeout (node:internal/timers:685:17)
       at process.processTimers (node:internal/timers:618:7)
 
@@ -105,11 +105,11 @@ test at backend/rust/tests/differential/move-rooms-floor.test.mjs:83:13
           createdAt: 1798089105580,
           defaultResponder: {
   
-      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:73:70)
+      at agree (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:73:70)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:84:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:84:7)
       at async Test.run (node:internal/test_runner/test:1409:7)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:83:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:83:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
     generatedMessage: false,
@@ -224,11 +224,11 @@ test at backend/rust/tests/differential/move-rooms-floor.test.mjs:87:13
           createdAt: 1798089105580,
           defaultResponder: {
   
-      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:73:70)
+      at agree (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:73:70)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:88:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:88:7)
       at async Test.run (node:internal/test_runner/test:1409:7)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:87:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:87:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
     generatedMessage: false,
@@ -286,7 +286,7 @@ test at backend/rust/tests/differential/move-rooms-floor.test.mjs:87:13
 test at backend/rust/tests/differential/move-rooms-floor.test.mjs:78:13
 ✖ every floor a send may say, on a room that holds each kind (15122.085667ms)
   Error: no matching frame within 10000ms; saw: group, group, group, group, ping
-      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at Timeout._onTimeout (file://<worktree>/server/testing/sse.ts:85:13)
       at listOnTimeout (node:internal/timers:685:17)
       at process.processTimers (node:internal/timers:618:7)
 
@@ -350,11 +350,11 @@ test at backend/rust/tests/differential/move-rooms-floor.test.mjs:83:13
           createdAt: 1798089123266,
           defaultResponder: {
   
-      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:73:70)
+      at agree (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:73:70)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:84:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:84:7)
       at async Test.run (node:internal/test_runner/test:1409:7)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:83:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:83:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
     generatedMessage: false,
@@ -509,11 +509,11 @@ test at backend/rust/tests/differential/move-rooms-floor.test.mjs:87:13
           createdAt: 1798089123266,
           defaultResponder: {
   
-      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:73:70)
+      at agree (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:73:70)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:88:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:88:7)
       at async Test.run (node:internal/test_runner/test:1409:7)
-      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:87:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:87:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
     generatedMessage: false,

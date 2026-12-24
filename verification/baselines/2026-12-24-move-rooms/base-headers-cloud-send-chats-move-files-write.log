@@ -1,0 +1,131 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 303
+Progress: resolved 613, reused 613, downloaded 0, added 544
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3s using pnpm v10.33.0
+✔ cloud-send chats, format 2: every conversation by page, with rows bigger than a page (4130.987417ms)
+✔ cloud-send chats, format 2: a page never ends inside the active path (3610.1065ms)
+✔ cloud-send chats, format 2: a row added between two pages, and a conversation deleted (3544.066708ms)
+✔ cloud-send chats, format 3: every conversation by page, with rows bigger than a page (4132.393333ms)
+✔ cloud-send chats, format 3: a page never ends inside the active path (3577.283375ms)
+✔ cloud-send chats, format 3: a row added between two pages, and a conversation deleted (3562.936833ms)
+✔ cloud-send chats, format 2: attachments are served from the attachments folder only (4453.277792ms)
+✔ cloud-send chats, format 2: a symlinked attachments folder (3383.464625ms)
+✔ cloud-send chats, format 3: attachments are served from the attachments folder only (4268.999875ms)
+✔ cloud-send chats, format 3: a symlinked attachments folder (3592.314708ms)
+✔ cloud-send chats, format 2: a check of ids and paths (3142.865125ms)
+✔ cloud-send chats, format 3: a check of ids and paths (3403.132792ms)
+✖ cloud-send chats, one owner: every caller gets what pinned Node gives (3291.404542ms)
+✔ cloud-send chats, two admins: every caller gets what pinned Node gives (3275.461209ms)
+✔ cloud-send chats, a member: every caller gets what pinned Node gives (3279.556166ms)
+▶ bot files come in parts like pinned Node's, on format 2
+  ✔ a whole file lands, and asked again changes nothing (42.399584ms)
+  ✔ a file of no bytes, and one in parts that resumes where the copy ends (188.871417ms)
+  ✔ a part beyond 8 MiB is refused and a file that arrives different is dropped (37.215084ms)
+  ✔ a file that is there is a conflict unless the move names the one it replaces (83.737375ms)
+  ✔ what is not a bot file, has no bot, or is not well formed answers as Node does (424.995292ms)
+  ✔ nothing is written through a link, and a link in the way is a conflict (33.90425ms)
+  ✔ a hang-up part way through a part keeps nothing of it (38.293459ms)
+  ✔ a restart between parts goes on from the bytes kept, and each opens what the other wrote (4304.715125ms)
+✔ bot files come in parts like pinned Node's, on format 2 (8776.778542ms)
+▶ bot files come in parts like pinned Node's, on format 3
+  ✔ a whole file lands, and asked again changes nothing (20.642875ms)
+  ✔ a file of no bytes, and one in parts that resumes where the copy ends (180.375541ms)
+  ✔ a part beyond 8 MiB is refused and a file that arrives different is dropped (50.629834ms)
+  ✔ a file that is there is a conflict unless the move names the one it replaces (121.667375ms)
+  ✔ what is not a bot file, has no bot, or is not well formed answers as Node does (459.991208ms)
+  ✔ nothing is written through a link, and a link in the way is a conflict (31.069166ms)
+  ✔ a hang-up part way through a part keeps nothing of it (29.762958ms)
+  ✔ a restart between parts goes on from the bytes kept, and each opens what the other wrote (4603.521208ms)
+✔ bot files come in parts like pinned Node's, on format 3 (8682.199709ms)
+✖ only the owner moves files in, as Node says, format 2, one owner (3332.447708ms)
+✔ only the owner moves files in, as Node says, format 2, two admins (3625.788125ms)
+✔ only the owner moves files in, as Node says, format 2, a member (3464.914958ms)
+✖ only the owner moves files in, as Node says, format 3, one owner (3345.459708ms)
+✔ only the owner moves files in, as Node says, format 3, two admins (3421.661834ms)
+✔ only the owner moves files in, as Node says, format 3, a member (3389.990834ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 36
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 55149.48275
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:267:3
+✖ cloud-send chats, one owner: every caller gets what pinned Node gives (3291.404542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'no-store',
+  +   'nosniff'
+  -   null,
+  -   null
+    ]
+  
+      at TestContext.<anonymous> (file://<scratch>:289:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'no-store', 'nosniff' ],
+    expected: [ null, null ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:164:3
+✖ only the owner moves files in, as Node says, format 2, one owner (3332.447708ms)
+  AssertionError [ERR_ASSERTION]: the link guard's refusal lacks no-store, as the gate test pins
+  + actual - expected
+  
+    [
+  -   null,
+      'no-store',
+  +   'no-store'
+    ]
+  
+      at agree (file://<scratch>:173:16)
+      at TestContext.<anonymous> (file://<scratch>:179:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'no-store', 'no-store' ],
+    expected: [ null, 'no-store' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:164:3
+✖ only the owner moves files in, as Node says, format 3, one owner (3345.459708ms)
+  AssertionError [ERR_ASSERTION]: the link guard's refusal lacks no-store, as the gate test pins
+  + actual - expected
+  
+    [
+  -   null,
+      'no-store',
+  +   'no-store'
+    ]
+  
+      at agree (file://<scratch>:173:16)
+      at TestContext.<anonymous> (file://<scratch>:179:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'no-store', 'no-store' ],
+    expected: [ null, 'no-store' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

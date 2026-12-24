@@ -38,56 +38,56 @@ Done in 2.2s using pnpm v10.33.0
 test at backend/rust/tests/differential/move-rooms-floor.test.mjs:35:3
 ✖ a room a send makes holds the floor as sent, on format 2 (12748.145292ms)
   Error: no matching frame within 10000ms; saw: (none)
-      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at Timeout._onTimeout (file://<worktree>/server/testing/sse.ts:85:13)
       at listOnTimeout (node:internal/timers:685:17)
       at process.processTimers (node:internal/timers:618:7)
 
 test at backend/rust/tests/differential/move-rooms-floor.test.mjs:35:3
 ✖ a room a send makes holds the floor as sent, on format 3 (12774.228333ms)
   Error: no matching frame within 10000ms; saw: (none)
-      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at Timeout._onTimeout (file://<worktree>/server/testing/sse.ts:85:13)
       at listOnTimeout (node:internal/timers:685:17)
       at process.processTimers (node:internal/timers:618:7)
 
 test at backend/rust/tests/differential/move-rooms-floor.test.mjs:77:13
 ✖ every floor a send may say, on a room that holds each kind (10056.380291ms)
   Error: no matching frame within 10000ms; saw: (none)
-      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at Timeout._onTimeout (file://<worktree>/server/testing/sse.ts:85:13)
       at listOnTimeout (node:internal/timers:685:17)
       at process.processTimers (node:internal/timers:618:7)
 
 test at backend/rust/tests/differential/move-rooms-floor.test.mjs:82:13
 ✖ a floor beside a time limit, the same floor again, and a floor the room has (10034.134917ms)
   Error: no matching frame within 10000ms; saw: ping
-      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at Timeout._onTimeout (file://<worktree>/server/testing/sse.ts:85:13)
       at listOnTimeout (node:internal/timers:685:17)
       at process.processTimers (node:internal/timers:618:7)
 
 test at backend/rust/tests/differential/move-rooms-floor.test.mjs:86:13
 ✖ a thread of nobody's, and a bot's conversation beside a room's (10017.505709ms)
   Error: no matching frame within 10000ms; saw: ping
-      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at Timeout._onTimeout (file://<worktree>/server/testing/sse.ts:85:13)
       at listOnTimeout (node:internal/timers:685:17)
       at process.processTimers (node:internal/timers:618:7)
 
 test at backend/rust/tests/differential/move-rooms-floor.test.mjs:77:13
 ✖ every floor a send may say, on a room that holds each kind (10130.492833ms)
   Error: no matching frame within 10000ms; saw: (none)
-      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at Timeout._onTimeout (file://<worktree>/server/testing/sse.ts:85:13)
       at listOnTimeout (node:internal/timers:685:17)
       at process.processTimers (node:internal/timers:618:7)
 
 test at backend/rust/tests/differential/move-rooms-floor.test.mjs:82:13
 ✖ a floor beside a time limit, the same floor again, and a floor the room has (10034.154917ms)
   Error: no matching frame within 10000ms; saw: ping
-      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at Timeout._onTimeout (file://<worktree>/server/testing/sse.ts:85:13)
       at listOnTimeout (node:internal/timers:685:17)
       at process.processTimers (node:internal/timers:618:7)
 
 test at backend/rust/tests/differential/move-rooms-floor.test.mjs:86:13
 ✖ a thread of nobody's, and a bot's conversation beside a room's (10024.58725ms)
   Error: no matching frame within 10000ms; saw: ping
-      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/server/testing/sse.ts:85:13)
+      at Timeout._onTimeout (file://<worktree>/server/testing/sse.ts:85:13)
       at listOnTimeout (node:internal/timers:685:17)
       at process.processTimers (node:internal/timers:618:7)
 
@@ -112,7 +112,7 @@ test at backend/rust/tests/differential/move-rooms-floor.test.mjs:93:3
   -   status: 200
     }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
@@ -145,7 +145,7 @@ test at backend/rust/tests/differential/move-rooms-floor.test.mjs:93:3
   -   status: 200
     }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
@@ -178,7 +178,7 @@ test at backend/rust/tests/differential/move-rooms-floor.test.mjs:93:3
   -   status: 200
     }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
@@ -211,7 +211,7 @@ test at backend/rust/tests/differential/move-rooms-floor.test.mjs:93:3
   -   status: 200
     }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
@@ -244,7 +244,7 @@ test at backend/rust/tests/differential/move-rooms-floor.test.mjs:93:3
   -   status: 200
     }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
@@ -277,7 +277,7 @@ test at backend/rust/tests/differential/move-rooms-floor.test.mjs:93:3
   -   status: 200
     }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-floor.test.mjs:104:19)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {

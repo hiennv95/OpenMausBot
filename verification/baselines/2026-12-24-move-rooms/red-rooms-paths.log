@@ -24,7 +24,7 @@ served 136 of 1500, of which Node changed the text of 0 (it changed 471 in all);
 test at backend/rust/tests/differential/move-rooms-paths.test.mjs:55:3
 ✖ attachment tags in a sent row's text are moved as Node moves them or refused whole, format 2 (13859.898709ms)
   AssertionError [ERR_ASSERTION]: many texts that Node changes are served: 0
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-paths.test.mjs:89:12)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-paths.test.mjs:89:12)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
@@ -39,7 +39,7 @@ test at backend/rust/tests/differential/move-rooms-paths.test.mjs:55:3
 test at backend/rust/tests/differential/move-rooms-paths.test.mjs:55:3
 ✖ attachment tags in a sent row's text are moved as Node moves them or refused whole, format 3 (15438.490292ms)
   AssertionError [ERR_ASSERTION]: many texts that Node changes are served: 0
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-paths.test.mjs:89:12)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-paths.test.mjs:89:12)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {

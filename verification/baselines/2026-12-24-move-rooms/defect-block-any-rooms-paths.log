@@ -41,7 +41,7 @@ test at backend/rust/tests/differential/move-rooms-paths.test.mjs:63:3
       thread_id: '15b7eff8-2fb8-4d66-9689-af754c6e1fda'
     }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-paths.test.mjs:91:14)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-paths.test.mjs:91:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
@@ -77,7 +77,7 @@ test at backend/rust/tests/differential/move-rooms-paths.test.mjs:63:3
       thread_id: '135280cf-4e00-45ad-ad32-cf2854168615'
     }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-paths.test.mjs:91:14)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-paths.test.mjs:91:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
@@ -110,7 +110,7 @@ test at backend/rust/tests/differential/move-rooms-paths.test.mjs:63:3
       thread_id: '6aabadd9-c98c-4ba3-bae7-838ef063c1d7'
     }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-paths.test.mjs:91:14)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-paths.test.mjs:91:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
@@ -146,7 +146,7 @@ test at backend/rust/tests/differential/move-rooms-paths.test.mjs:63:3
       thread_id: '9df6ef47-0dd1-4313-b355-a17eca8743e4'
     }
   
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-paths.test.mjs:91:14)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/move-rooms-paths.test.mjs:91:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
