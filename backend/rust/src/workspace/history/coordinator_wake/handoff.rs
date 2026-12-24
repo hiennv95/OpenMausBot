@@ -543,14 +543,15 @@ impl Coordinator {
         if !engaged(standing) {
             return Ok(None);
         }
-        let busy = recipient["tasks"]
+        let full = recipient["tasks"]
             .as_array()
             .into_iter()
             .flatten()
             .filter(|task| engaged(task))
-            .count();
-        if busy >= 3 {
-            return Err("not ported to the Rust backend: coordinate_bots to a teammate that may be at its limit of parallel threads".to_owned());
+            .count()
+            >= super::super::records::thread_limit(lease.directory());
+        if full {
+            return Ok(None);
         }
         Ok(Some(
             tasks
@@ -1184,14 +1185,16 @@ impl Coordinator {
             "closedBy".into(),
             json!({"botId": opener, "name": name, "at": at}),
         );
-        let archives = task["archivedAt"].is_null()
+        let may_archive = task["archivedAt"].is_null()
             && opened["roomLane"] != true
             && task["pinned"] != true
-            && task["projectId"].is_null()
-            && task["unread"] != true
-            && task["activity"] != "waiting-on-you";
-        if archives {
+            && task["projectId"].is_null();
+        if may_archive && task["unread"] != true && task["activity"] != "waiting-on-you" {
             fields.insert("archivedAt".into(), json!(at));
+        } else if may_archive && task["activity"] != "waiting-on-you" {
+            let mut due = opened.clone();
+            due["closesAt"] = json!(at);
+            fields.insert("openedBy".into(), due);
         }
         self.change_task(reads, turns, lease, (bot, thread), fields, true);
     }
@@ -1261,14 +1264,19 @@ pub(in crate::workspace) fn reopen_handed(
     else {
         return;
     };
-    if !archived_on_result(task) {
+    let mut fields = serde_json::Map::new();
+    if task["openedBy"]["closesAt"].is_number() {
+        let mut kept = task["openedBy"].clone();
+        kept.as_object_mut().expect("opened by").remove("closesAt");
+        fields.insert("openedBy".into(), kept);
+    }
+    if archived_on_result(task) {
+        fields.insert("archivedAt".into(), Value::Null);
+        fields.insert("closedBy".into(), Value::Null);
+    }
+    if fields.is_empty() {
         return;
     }
-    let fields: serde_json::Map<String, Value> =
-        [("archivedAt", Value::Null), ("closedBy", Value::Null)]
-            .into_iter()
-            .map(|(key, value)| (key.to_owned(), value))
-            .collect();
     if let Err(cause) = omb_backend::registry::patch_bot_thread(held, bot, thread, &fields) {
         eprintln!("coordinator: a task was not saved: {cause}");
         return;

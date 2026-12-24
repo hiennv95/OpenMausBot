@@ -6,11 +6,15 @@ use omb_backend::runtime_record::{Limits, Rec, Runtime, Store};
 use omb_backend::workspace_lease::WorkspaceLease;
 use std::collections::{HashMap, HashSet};
 use std::io;
+use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 struct Facts {
+    name: String,
     hidden: bool,
     threads: HashSet<String>,
+    /// How many threads it may run at once when a bot starts the work.
+    limit: usize,
 }
 
 #[derive(Default)]
@@ -21,6 +25,18 @@ pub(in crate::workspace) struct Records {
 
 fn held<T>(lock: &Mutex<T>) -> MutexGuard<'_, T> {
     lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// `maxConcurrentChildThreads` of pinned Node server/bot-thread-limits.ts: the saved number, else the machine's default,
+/// else the ceiling where Node's memory gate decides instead (this backend has none). A bot's own `maxThreads` and a
+/// Starter plan's one thread are not read: no bot of this backend carries the first and there is no plan.
+pub(super) fn thread_limit(directory: &Path) -> usize {
+    let config: serde_json::Value = std::fs::read(directory.join("config.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_default();
+    omb_backend::settings_status::bot_thread_limit(&config, &|name| std::env::var(name).ok())
+        as usize
 }
 
 fn now() -> u64 {
@@ -79,7 +95,7 @@ impl Records {
         planned: Option<(&str, &str)>,
         act: impl FnOnce(&Runtime) -> io::Result<T>,
     ) -> io::Result<T> {
-        self.refresh(reads);
+        self.refresh(reads, _lease.directory());
         if let Some((bot, thread)) = planned
             && let Some(facts) = held(&self.roster).get_mut(bot)
         {
@@ -89,10 +105,26 @@ impl Records {
         if slot.is_none() {
             let store = Store::open(&_lease.directory().join("runtime.db"))?;
             let (dispatch, roster) = (dispatch.clone(), self.roster.clone());
+            let (engaged, valid, slots) = (dispatch.clone(), roster.clone(), roster);
             *slot = Some(
                 Runtime::new(store, Limits::default(), now)
-                    .engaging(move |thread| dispatch.engaged(thread))
-                    .validating(move |node, parent| problem(&held(&roster), node, parent)),
+                    .engaging(move |thread| engaged.engaged(thread))
+                    .validating(move |node, parent| problem(&held(&valid), node, parent))
+                    .slotting(move |bot, running| {
+                        let roster = held(&slots);
+                        let facts = roster.get(bot)?;
+                        let busy = facts
+                            .threads
+                            .iter()
+                            .filter(|thread| dispatch.engaged(thread) || running.contains(*thread))
+                            .count();
+                        (busy >= facts.limit).then(|| {
+                            format!(
+                                "waiting for a free thread slot: {} is already running {busy} of {} threads at once",
+                                facts.name, facts.limit
+                            )
+                        })
+                    }),
             );
         }
         act(slot.as_ref().expect("runtime opened"))
@@ -106,7 +138,8 @@ impl Records {
         found["name"].as_str().map(str::to_owned)
     }
 
-    fn refresh(&self, reads: &Reads) {
+    fn refresh(&self, reads: &Reads, directory: &Path) {
+        let limit = thread_limit(directory);
         let state = reads.app.workspace.state.lock().expect("workspace lock");
         let bots = state.snapshot["bots"]
             .as_array()
@@ -119,6 +152,8 @@ impl Records {
                 Some((
                     bot["id"].as_str()?.to_owned(),
                     Facts {
+                        name: bot["name"].as_str().unwrap_or("that teammate").to_owned(),
+                        limit,
                         hidden: bot["hidden"] == true,
                         threads: tasks
                             .iter()

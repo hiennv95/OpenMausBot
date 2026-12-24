@@ -1,0 +1,22 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 105
+Progress: resolved 613, reused 613, downloaded 0, added 288
+Progress: resolved 613, reused 613, downloaded 0, added 543
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 4.9s using pnpm v10.33.0
+✔ a hand-off to a teammate at its limit of threads waits for a free slot, in Node's words, on format 2 (22819.254375ms)
+✔ a second hand-off to a full teammate waits in the standing work thread instead of opening another, on format 2 (26342.05725ms)
+✔ a hand-off to a teammate at its limit of threads waits for a free slot, in Node's words, on format 3 (22489.866042ms)
+✔ a second hand-off to a full teammate waits in the standing work thread instead of opening another, on format 3 (25996.161166ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 98885.293083

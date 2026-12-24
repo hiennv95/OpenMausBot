@@ -1,0 +1,45 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 189
+Progress: resolved 613, reused 613, downloaded 0, added 430
+Progress: resolved 613, reused 613, downloaded 0, added 606
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 4.4s using pnpm v10.33.0
+✖ a hand-off to a teammate at its limit of threads waits for a free slot, in Node's words, on format 2 (75650.482209ms)
+✔ a second hand-off to a full teammate waits in the standing work thread instead of opening another, on format 2 (17853.708708ms)
+✖ a hand-off to a teammate at its limit of threads waits for a free slot, in Node's words, on format 3 (71307.374542ms)
+✔ a second hand-off to a full teammate waits in the standing work thread instead of opening another, on format 3 (17375.122ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 183390.046834
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-capacity.test.mjs:35:3
+✖ a hand-off to a teammate at its limit of threads waits for a free slot, in Node's words, on format 2 (75650.482209ms)
+  Error: timed out waiting (rust): {"rows":[{"id":"dd2370e3-b28a-4176-abc6-67d26d64ddae","parent_id":null,"status":"running","outcome":null,"detail":null},{"id":"6e98d6f0-2dc4-4789-9f1a-900ccd8c89b4","parent_id":null,"status":"completed","outcome":"done","detail":null},{"id":"d9ecf8cf-dc2e-430b-895e-66ef291b0951","parent_id":"6e98d6f0-2dc4-4789-9f1a-900ccd8c89b4","status":"completed","outcome":"done","detail":null}],"events":["enqueued: queued: root","started: running: turn 1 (host), level ask","enqueued: queued: root","started: running: turn 1 (host), level ask","enqueued: queued","waiting: waiting","admitted: admitted","started: running: turn 1, level ask","settled: completed: done","reported: reported","woken: settled","resume_due: resume","admitted: admitted","started: running: turn 2 (resume), level ask","settled: completed: done","reported: own turn"]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:27:85
+      at async Object.drive (file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:43:9)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:130:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:69:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:36:28)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/coordinate-capacity.test.mjs:35:3
+✖ a hand-off to a teammate at its limit of threads waits for a free slot, in Node's words, on format 3 (71307.374542ms)
+  Error: timed out waiting (rust): {"rows":[{"id":"1e4f172c-4c8e-4ed4-b38e-7a5f757e1fab","parent_id":null,"status":"running","outcome":null,"detail":null},{"id":"154ebaae-69af-4484-92c5-fe5996843509","parent_id":null,"status":"completed","outcome":"done","detail":null},{"id":"4bb99cb9-1056-4761-8288-6b1a1c83de2b","parent_id":"154ebaae-69af-4484-92c5-fe5996843509","status":"completed","outcome":"done","detail":null}],"events":["enqueued: queued: root","started: running: turn 1 (host), level ask","enqueued: queued: root","started: running: turn 1 (host), level ask","enqueued: queued","waiting: waiting","admitted: admitted","started: running: turn 1, level ask","settled: completed: done","reported: reported","woken: settled","resume_due: resume","admitted: admitted","started: running: turn 2 (resume), level ask","settled: completed: done","reported: own turn"]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:27:85
+      at async Object.drive (file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:43:9)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:130:5)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-many-rig.mjs:69:16)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-capacity.test.mjs:36:28)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

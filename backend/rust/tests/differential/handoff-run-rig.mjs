@@ -32,7 +32,7 @@ export async function request(origin, path, options = {}) {
   return { status: response.status, body: parsed };
 }
 
-const seedModule = (format, names) => `
+const seedModule = (format, names, patches = {}) => `
   import { acquireDataDirLease } from ${JSON.stringify(upstreamPath("server/data-dir-lease.ts"))};
   import { Store } from ${JSON.stringify(upstreamPath("server/store.ts"))};
   import { closeThreadRows } from ${JSON.stringify(upstreamPath("server/registry-dual.ts"))};
@@ -43,7 +43,7 @@ const seedModule = (format, names) => `
   const store = new Store(() => ({ instanceId: "claude", model: "claude-sonnet-5" }));
   const starter = store.bots[0].id;
   const bots = {};
-  for (const name of ${JSON.stringify(names)}) bots[name] = store.createBot({ name }, { seedMessages: false, settle: (bot) => { if (name !== "full-bot") store.patchBot(bot.id, { approvalMode: "ask", autoApprove: false }); } }).id;
+  for (const name of ${JSON.stringify(names)}) bots[name] = store.createBot({ name }, { seedMessages: false, settle: (bot) => { if (name !== "full-bot") store.patchBot(bot.id, { approvalMode: "ask", autoApprove: false }); if (${JSON.stringify(patches)}[name]) store.patchBot(bot.id, ${JSON.stringify(patches)}[name]); } }).id;
   flushLaterSaves();
   closeThreadRows();
   closeMessageDb();
@@ -51,12 +51,12 @@ const seedModule = (format, names) => `
   console.log(JSON.stringify({ starter, bots, threads: Object.fromEntries(Object.entries(bots).map(([name, id]) => [name, store.bot(id).threadId])), format: ${format} }));
 `;
 
-export function seedFixture(root, format, names = BOT_NAMES) {
+export function seedFixture(root, format, names = BOT_NAMES, patches = {}) {
   const env = { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off", PATH: process.env.PATH };
   return run(process.execPath, [
     upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), root,
     format === 2 ? "seed-conversation-writes-inline" : "seed-conversation-writes", randomUUID(),
-  ], { env, timeout: 30_000 }).then(() => run(process.execPath, ["--input-type=module", "--eval", seedModule(format, names)], { env, timeout: 30_000 }))
+  ], { env, timeout: 30_000 }).then(() => run(process.execPath, ["--input-type=module", "--eval", seedModule(format, names, patches)], { env, timeout: 30_000 }))
     .then(({ stdout }) => JSON.parse(stdout.trim().split("\n").at(-1)));
 }
 
@@ -86,10 +86,10 @@ async function engine(root, { reply, hold, failure, start, calls, capture, relea
 /** `kind` node or rust. The hold file ends a turn when it is written. `startHold`: the engine process waits on a pipe
  * before it runs (`place.started` appears when it does), so a test acts in the moment a turn has begun and no engine
  * has answered; `place.letStart()` lets it go. */
-export async function startPlace(kind, format, { reply = "Counted 42 orders.", hold = false, startHold = false, failure = false, env = {}, files = {}, scripted = false, names = BOT_NAMES, prepare, keep = [], calls, capture = false, releasable = false, apart } = {}) {
+export async function startPlace(kind, format, { reply = "Counted 42 orders.", hold = false, startHold = false, failure = false, env = {}, files = {}, scripted = false, names = BOT_NAMES, prepare, keep = [], calls, capture = false, releasable = false, apart, config: settings = {}, patches } = {}) {
   const root = await mkdtemp(join(tmpdir(), "omb-handoff-run-"));
   const owner = randomBytes(32).toString("base64url");
-  const seeded = await seedFixture(root, format, names);
+  const seeded = await seedFixture(root, format, names, patches);
   const environment = randomUUID();
   await prepare?.(root, seeded);
   await writeFile(join(root, "environment-id"), environment);
@@ -105,6 +105,7 @@ export async function startPlace(kind, format, { reply = "Counted 42 orders.", h
   if (kind === "node") {
     const node = await launchVerificationServer({ OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", ...env },
       undefined, undefined, undefined, undefined, scripted ? { scripted: true } : undefined, [], undefined, undefined, (config, copy) => {
+        Object.assign(config, settings);
         if (!scripted) config.instances = { ...config.instances, ...instances };
         copyVerificationWorkspace(root, copy);
         copyFileSync(join(root, "environment-id"), join(copy, "environment-id"));
@@ -114,7 +115,7 @@ export async function startPlace(kind, format, { reply = "Counted 42 orders.", h
       }, { starter: seeded.starter, members: [seeded.starter, ...Object.values(seeded.bots)] });
     Object.assign(place, { node, url: node.info.url, dir: node.info.dataDir });
   } else {
-    await writeFile(join(root, "config.json"), JSON.stringify({ instances }));
+    await writeFile(join(root, "config.json"), JSON.stringify({ ...settings, instances }));
     await mkdir(join(root, "tmp"), { recursive: true });
     const started = await startRust(root, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH, ...env });
     Object.assign(place, { rust: started, url: started.url, dir: root });
