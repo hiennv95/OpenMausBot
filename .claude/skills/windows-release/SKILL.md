@@ -1,34 +1,72 @@
 ---
 name: windows-release
-description: Build and verify the Windows desktop build (NSIS installer + latest.yml) for the canonical OpenMausBot release and its legacy updater mirror. Use when cutting a release, shipping a new version to Windows users, or when a Windows user reports they are stuck on an old version. Windows only — does not cover the macOS dmg/notarization flow.
+description: Ship and verify the Windows desktop build (NSIS installer + latest.yml) for the canonical OpenMausBot release and its legacy updater mirror. Use when cutting a release, shipping a new version to Windows users, or when a Windows user reports they are stuck on an old version. The normal path is the Release workflow, which builds every platform; an emergency manual Windows build is covered too.
 ---
 
 # Windows release
 
 Ships `OpenMausBot-<version>-setup.exe` and its update feed to
 [milind-soni/OpenMausBot](https://github.com/milind-soni/OpenMausBot/releases).
-The unified release workflow mirrors the same bytes to the legacy releases
+The release workflow mirrors the same bytes to the legacy releases
 repository for apps installed before the updater migration.
 
-**Scope: Windows only.** The macOS build is a separate flow (dmg + notarytool +
-staple) that must run on a Mac. This skill never touches mac artifacts — but see
-[Every release ships both](#every-release-ships-both) before you finish.
+## Normal path: the Release workflow
 
-## Preconditions
+The **Release** workflow (`.github/workflows/release.yml`) builds macOS,
+Windows and Ubuntu from one pinned commit, verifies every installer, feed,
+blockmap and digest, and assembles a draft in both repositories. Full details
+and the one-time secrets setup are in `docs/releasing.md`.
+
+1. Run **Actions → Prepare next release → Run workflow** with a patch, minor or
+   custom bump. It opens a version-bump PR.
+2. Merging that PR starts **Release** on the merge commit. For reruns and
+   recovery, use **Actions → Release → Run workflow**; a manual run still needs
+   `package.json`'s version bumped on the selected ref.
+3. Check the canonical draft carries the four Windows assets listed under
+   [Upload](#4-upload), then smoke-test its installer as in
+   [Smoke-test the installer](#smoke-test-the-installer).
+4. Publish the canonical draft in GitHub's UI (or tick **publish** on the run).
+   **Sync published release** then verifies and publishes the legacy mirror.
+   Never publish only the legacy draft.
+
+The workflow refuses to overwrite an already-published version and rejects a
+release with any asset missing or inconsistent, so a Windows-only failure stops
+the whole release rather than shipping mac-only.
+
+## Smoke-test the installer
+
+Run the installer and confirm:
+
+1. It installs per-user with no UAC prompt and launches.
+2. The chat window renders (not the error page). Server logs land in
+   `%APPDATA%\OpenMausBot\logs\server.log`.
+3. The model picker lists at least one provider — this exercises the `.cmd`-shim
+   resolution in `server/procs.ts`, which only ever runs for real on Windows.
+4. No update popup appears on launch. Background check failures are silent by
+   design; a popup here means that regressed.
+
+## Emergency: manual Windows build
+
+Use this only when the workflow cannot run. It builds Windows alone; the macOS
+build (dmg + notarytool + staple) must run on a Mac, and this path never touches
+mac artifacts — but see [Every release ships both](#every-release-ships-both)
+before you finish.
+
+### Preconditions
 
 - **Run on Windows.** NSIS packaging from macOS needs Wine; don't.
 - **Node 24+** (`package.json` `engines`). Node 23 builds fine but pnpm warns on
   every step and CI runs 24 — don't debug a runtime oddity on the wrong major.
 - **pnpm** via `corepack pnpm`. If `corepack enable` fails with EPERM (no admin),
   drop a `pnpm.cmd` shim containing `@echo off` / `corepack pnpm %*` somewhere on
-  PATH — `package:win` chains `pnpm build && …` and needs bare `pnpm` to resolve.
+  PATH — `package:win` chains `pnpm package:prepare && …` and needs bare `pnpm` to resolve.
 
-## 1. Version
+### 1. Version
 
 Bump `version` in `package.json`. It must match the tag on the GitHub release you
 upload to, and it becomes the version electron-updater compares against.
 
-## 2. Build
+### 2. Build
 
 ```powershell
 pnpm install
@@ -44,11 +82,11 @@ Output in `release/`:
 | File | Purpose |
 |---|---|
 | `OpenMausBot-<version>-setup.exe` | the installer |
-| `latest.yml` | **the update feed** — see step 4 |
+| `latest.yml` | **the update feed** — see [latest.yml is not optional](#latestyml-is-not-optional) |
 | `OpenMausBot-<version>-setup.exe.blockmap` | differential updates |
 | `OpenMausBot-<version>-x64.zip` | portable, not used by the updater |
 
-## 3. Verify before uploading
+### 3. Verify before uploading
 
 Three things silently produce a broken app if wrong. Check all three:
 
@@ -65,17 +103,9 @@ Get-Content release\win-unpacked\resources\app-update.yml  # feed config
   build is unsigned, **must not contain `publisherName`** — electron-updater would
   reject every update as untrusted.
 
-Then smoke-test the installer itself. Run it, and confirm:
+Then [smoke-test the installer](#smoke-test-the-installer).
 
-1. It installs per-user with no UAC prompt and launches.
-2. The chat window renders (not the error page). Server logs land in
-   `%APPDATA%\OpenMausBot\logs\server.log`.
-3. The model picker lists at least one provider — this exercises the `.cmd`-shim
-   resolution in `server/procs.ts`, which only ever runs for real on Windows.
-4. No update popup appears on launch. Background check failures are silent by
-   design; a popup here means that regressed.
-
-## 4. Publish
+### 4. Upload
 
 Upload to the **same tag** as the macOS release for that version, so one release
 carries both platforms.
@@ -89,16 +119,12 @@ gh release upload v<version> --repo milind-soni/OpenMausBot `
   release/latest.yml
 ```
 
-Prefer the repository's **Release** workflow, which builds all platforms from
-one pinned commit and mirrors the complete, byte-identical asset set safely.
-If this emergency manual path is used, the same four files must also be attached
-to the matching draft in `milind-soni/openmausbot-releases`; never replace the
-bytes of an already-published asset.
+The same four files must also be attached to the matching draft in
+`milind-soni/openmausbot-releases`; never replace the bytes of an
+already-published asset. After uploading, verify that all four asset names and
+SHA-256 digests on the matching release in each repository match the local files.
 
-After manual upload, verify that all four asset names and SHA-256 digests
-on the matching release in each repository match the local files.
-
-Both names are required, for different consumers:
+Both installer names are required, for different consumers:
 
 - **`OpenMausBot-<version>-setup.exe`** is what `latest.yml` references by name and
   sha512. The auto-updater downloads exactly this.
@@ -106,7 +132,7 @@ Both names are required, for different consumers:
   `/releases/latest/download/OpenMausBot-setup.exe` button a stable URL. This
   mirrors `OpenMausBot.dmg` sitting beside `OpenMausBot-<version>.dmg`.
 
-### latest.yml is not optional
+## latest.yml is not optional
 
 Without it every installed Windows app 404s on check and stays on its version
 forever. It is generated by `package:win` even under `--publish never`.
@@ -121,12 +147,13 @@ A version that exists on macOS but not on this release is a Windows user stuck o
 old code with no signal that anything is wrong — the updater reports "up to date"
 because `latest.yml` still describes the older build.
 
-So: **whenever a new version goes out, this flow runs too.** If Windows can't ship
-for some reason, don't publish the mac-only release under a new version tag either
-— or accept that Windows is knowingly frozen and say so in the release notes.
-
-Because the two builds must run on two machines, the tag is the join point: cut the
-release, attach mac artifacts from the Mac, attach Windows artifacts from here.
+The Release workflow guarantees this by assembling every platform before
+publishing. On the manual path, **whenever a new version goes out, the Windows
+build goes out too.** If Windows can't ship for some reason, don't publish the
+mac-only release under a new version tag either — or accept that Windows is
+knowingly frozen and say so in the release notes. There the tag is the join
+point: cut the release, attach mac artifacts from the Mac, attach Windows
+artifacts from a Windows machine.
 
 ## Known: the build is unsigned
 
