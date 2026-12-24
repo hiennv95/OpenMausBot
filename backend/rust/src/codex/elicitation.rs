@@ -54,24 +54,37 @@ fn whole(value: f64) -> bool {
 
 /// A flat pattern the card may run synchronously. Only what the `regex` crate reads exactly as JavaScript does is
 /// kept: ASCII literals, `\d`, `\w`, escaped punctuation, and classes without negation; anything else declines the form.
+/// In that crate `&&`, `--`, `~~` and an inner `[` have a meaning inside a class, and `\<` and `\>` are word boundaries.
 fn pattern(pattern: &str) -> Option<Regex> {
     if utf16_len(pattern) > 200
         || pattern.contains(['(', ')', '|', '.'])
-        || pattern.contains("[^")
+        || ["[^", "&&", "--", "~~"]
+            .iter()
+            .any(|odd| pattern.contains(odd))
         || !pattern.is_ascii()
     {
         return None;
     }
     let bytes = pattern.as_bytes();
     let mut unbounded = 0;
+    let mut class = false;
+    let mut escaping = false;
     for (at, byte) in bytes.iter().enumerate() {
-        let escaped = at > 0 && bytes[at - 1] == b'\\';
+        let escaped = escaping;
+        escaping = *byte == b'\\' && !escaped;
         if matches!(byte, b'*' | b'+') && !escaped {
             unbounded += 1;
         }
-        if *byte == b'\\' && !escaped {
+        match byte {
+            b'[' if !escaped && class => return None,
+            b'[' if !escaped => class = true,
+            b']' if !escaped => class = false,
+            _ => {}
+        }
+        if escaping {
             match bytes.get(at + 1) {
                 Some(b'd' | b'w') => {}
+                Some(b'<' | b'>') => return None,
                 Some(next) if next.is_ascii_punctuation() => {}
                 _ => return None,
             }
@@ -468,6 +481,13 @@ mod tests {
             "é",
             "[",
             "a{2,}b{1,}",
+            "[a-z&&b]",
+            "[a--b]",
+            "[a~~b]",
+            "[[:alpha:]]",
+            "\\<a\\>",
+            "\\\\[[:alpha:]]",
+            "\\\\+a+",
         ] {
             assert!(pattern(refused).is_none(), "{refused}");
         }
