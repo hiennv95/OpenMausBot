@@ -1,6 +1,7 @@
 //! `/api/workspace-backup/*` of pinned Node (server/workspace-backup-http.ts), for the desktop owner and admin sessions.
 //! Node's background jobs (`export-jobs`, `preview-jobs`) and uploads in parts (`uploads/<id>`) answer 501.
 
+use super::maintenance::{Maintenance, Refused};
 use crate::desktop::Desktop;
 use axum::body::Body;
 use axum::extract::State;
@@ -11,9 +12,8 @@ use axum::{Json, Router};
 use futures_util::StreamExt;
 use omb_backend::json_input;
 use omb_backend::workspace_backup::{
-    BackupError, ExportOptions, create_cancellable, read_last, remove_job, stage,
+    BackupError, ExportOptions, commit_pending, create_cancellable, read_last, remove_job, stage,
 };
-use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
@@ -36,7 +36,6 @@ const BUSY_TEXT: &str = "Another backup operation is in progress. Wait for it to
 const GONE_TEXT: &str =
     "This backup has expired or belongs to another session. Select the file again.";
 const NOT_JOBS: &str = "This server runs a backup in one request: use POST /api/workspace-backup/export, and POST /api/workspace-backup/upload for a file. Background jobs and uploads in parts are not available here.";
-const NOT_RESTORED: &str = "This server cannot restore a workspace yet: it does not hold new messages back until it restarts, so they would be lost. Nothing was changed.";
 const CLIENT_KEYS: [&str; 16] = [
     "omb-drafts",
     "omb-draft-attachments",
@@ -78,6 +77,12 @@ impl From<BackupError> for Failure {
     }
 }
 
+impl From<Refused> for Failure {
+    fn from((status, body): Refused) -> Self {
+        Failure(status, body)
+    }
+}
+
 impl From<std::io::Error> for Failure {
     fn from(error: std::io::Error) -> Self {
         BackupError::Io(error).into()
@@ -110,7 +115,7 @@ struct Inner {
 
 pub(super) struct Backups {
     desktop: Arc<Desktop>,
-    lease: Arc<tokio::sync::Mutex<WorkspaceLease>>,
+    maintenance: Arc<Maintenance>,
     dir: PathBuf,
     app_version: String,
     restored: Value,
@@ -119,7 +124,7 @@ pub(super) struct Backups {
 
 pub(crate) fn router(
     desktop: Arc<Desktop>,
-    lease: Arc<tokio::sync::Mutex<WorkspaceLease>>,
+    maintenance: Arc<Maintenance>,
     dir: PathBuf,
     started: Value,
 ) -> Router {
@@ -130,7 +135,7 @@ pub(crate) fn router(
     };
     let backups = Arc::new(Backups {
         desktop,
-        lease,
+        maintenance,
         dir,
         app_version: super::first_bot::WRITTEN_BY.to_owned(),
         restored,
@@ -438,10 +443,6 @@ impl Backups {
         }
         Ok(directory)
     }
-
-    fn pending_restore(&self) -> bool {
-        self.dir.join(".backups/pending-restore.json").exists()
-    }
 }
 
 fn changed_failure() -> Failure {
@@ -506,9 +507,9 @@ async fn route(
         (&Method::GET, "status") => {
             let restored = b.restored["restored"] == true;
             ok(json!({
-                "busy": b.lock().operating || b.pending_restore(),
-                "pendingRestore": b.pending_restore(),
-                "reasons": [],
+                "busy": b.maintenance.active(),
+                "pendingRestore": b.maintenance.restored(),
+                "reasons": b.maintenance.reasons(),
                 "lastRestoreId": if restored { b.restored["id"].clone() } else { Value::Null },
                 "safetyCopyPath": b.restored.get("safetyCopyPath").cloned().unwrap_or(Value::Null),
             }))
@@ -543,7 +544,7 @@ async fn route(
                 id?;
                 return Err(fail(400, "Invalid input: expected \"REPLACE\""));
             }
-            restore(b, method, headers, owner, &id?)
+            restore(b, method, headers, owner, id?).await
         }
         (&Method::GET, _) if rest.starts_with("download/") => {
             download(b, headers, owner, &rest["download/".len()..]).await
@@ -597,7 +598,7 @@ async fn export(
         limit.store(true, Ordering::Relaxed);
     });
     let made = {
-        let guard = b.lease.clone().lock_owned().await;
+        let exclusive = b.maintenance.take().await?;
         b.check(headers, method, owner)?;
         b.replace_previous(owner, &[Kind::Download]);
         if b.lock().artifacts.len() >= 4 {
@@ -608,7 +609,7 @@ async fn export(
         }
         let (dir, version, cancel) = (b.dir.clone(), b.app_version.clone(), cancel.clone());
         let made = tokio::task::spawn_blocking(move || {
-            guard.ensure_current()?;
+            exclusive.lease().ensure_current()?;
             create_cancellable(
                 &dir,
                 &ExportOptions {
@@ -945,15 +946,36 @@ async fn preview(
     ))
 }
 
-fn restore(
+async fn restore(
     b: &Arc<Backups>,
     method: &Method,
     headers: &HeaderMap,
     owner: &str,
-    id: &str,
+    id: String,
 ) -> R<Response> {
-    b.get(id, owner, Kind::Staged)?;
-    let _operation = b.operate()?;
+    b.get(&id, owner, Kind::Staged)?;
+    let operation = b.operate()?;
+    let exclusive = b.maintenance.take().await?;
     b.check(headers, method, owner)?;
-    Err(fail(501, NOT_RESTORED))
+    let (backups, restoring) = (b.clone(), id.clone());
+    // On a thread of its own: a client that hangs up must not open the workspace again once the restore is prepared.
+    let mut result = tokio::task::spawn_blocking(move || {
+        let _operation = operation;
+        exclusive.lease().ensure_current()?;
+        let result = commit_pending(&backups.dir, &restoring)?;
+        exclusive.keep();
+        backups.lock().artifacts.remove(&restoring);
+        Ok::<_, BackupError>(result)
+    })
+    .await
+    .map_err(|_| {
+        fail(
+            400,
+            "The backup worker stopped before completing. Try again.",
+        )
+    })??;
+    if let Some(map) = result.as_object_mut() {
+        map.insert("restoreId".into(), json!(id));
+    }
+    Ok(json_response(StatusCode::OK, &result))
 }

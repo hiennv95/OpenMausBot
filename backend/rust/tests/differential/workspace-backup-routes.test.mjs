@@ -5,8 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { importUpstream } from "../../../../verification/upstream-source.mjs";
-import { removeTempDir } from "../../../../server/testing/cleanup.ts";
+import { removeTempDir, waitForExit } from "../../../../server/testing/cleanup.ts";
 import { waitFor } from "../../../../companion/test/e2e/wait.ts";
+import { request, startPlace } from "./handoff-run-rig.mjs";
 import { SERVERS, callers, same, view, whole } from "./cloud-send-callers.mjs";
 
 // A backup is refused while the server's home folder is inside the workspace, which is where the fixture puts it.
@@ -76,7 +77,7 @@ async function staged(file) {
 }
 
 for (const format of [2, 3]) {
-  test(`workspace backup, format ${format}: export, download, upload and preview agree with pinned Node, and Rust refuses the restore`, { timeout: 900_000 }, async (t) => {
+  test(`workspace backup, format ${format}: export, download, upload, preview and restore agree with pinned Node`, { timeout: 900_000 }, async (t) => {
     const found = await callers(t, format, { names: ["one"], config: () => ({}) });
     const dirs = found.sides.map((side) => side.dir);
     const state = { "omb-skin": "dark", "openmausbot.sidebarDensity": "tight", "not-a-key": "dropped", "omb-drafts": "x".repeat(1000) };
@@ -115,6 +116,9 @@ for (const format of [2, 3]) {
     for (const summary of stagedBy) assert.equal(summary.format, "openmaus.workspace-backup");
     const strip = (summary) => ({ ...summary, id: "<id>", createdAt: "<x>", bytes: "<x>", files: "<x>", directories: "<x>" });
     assert.deepEqual(strip(stagedBy[1]), strip(stagedBy[0]));
+    // A change made after the backup, which the restore takes back.
+    const renamed = await Promise.all(sides(found).map(({ i }) => ask(found, "owner", i, "PATCH", `/api/bots/${found.live.ids.one}/profile`, json({ name: "Later" }))));
+    assert.deepEqual(renamed.map(({ status }) => status), [200, 200]);
     // Upload the file Node made to both, then check, wrong password first.
     const uploaded = await Promise.all(sides(found).map(({ side, i }) => fetch(side.url + "/api/workspace-backup/upload", { method: "POST", headers: { ...found.headers("owner", i), "content-type": "application/octet-stream" }, body: files[0].bytes }).then(async (r) => ({ status: r.status, value: await r.json() }))));
     assert.equal(uploaded[0].status, 200);
@@ -136,13 +140,46 @@ for (const format of [2, 3]) {
     assert.equal(other[0].status, 404);
     const restored = await Promise.all(sides(found).map(({ i }) => ask(found, "owner", i, "POST", "/api/workspace-backup/restore", json({ id: staging[i].id, confirmation: "REPLACE" }))));
     assert.equal(restored[0].status, 200, restored[0].bytes.toString());
-    // Rust checks the request as Node does, then refuses in words: it does not hold back what arrives before the restart.
-    assert.equal(restored[1].status, 501, restored[1].bytes.toString());
-    assert.match(JSON.parse(restored[1].bytes).error, /cannot restore a workspace yet.*Nothing was changed/);
+    assert.deepEqual(shape(found.sides[1], restored[1], [staging[1].id]), shape(found.sides[0], restored[0], [staging[0].id]));
     const status = await Promise.all(sides(found).map(({ i }) => ask(found, "owner", i, "GET", "/api/workspace-backup/status")));
-    assert.deepEqual(status.map(({ bytes }) => JSON.parse(bytes)).map(({ busy, pendingRestore }) => ({ busy, pendingRestore })), [{ busy: true, pendingRestore: true }, { busy: false, pendingRestore: false }]);
-    assert.equal(existsSync(join(dirs[1], ".backups", "pending-restore.json")), false);
-    assert.equal(existsSync(join(dirs[1], ".backups", staging[1].id, "apply")), false);
+    assert.deepEqual(shape(found.sides[1], status[1], [staging[1].id]), shape(found.sides[0], status[0], [staging[0].id]));
+    assert.equal(JSON.parse(status[0].bytes).pendingRestore, true);
+    const second = await Promise.all(sides(found).map(({ i }) => ask(found, "owner", i, "POST", "/api/workspace-backup/restore", json({ id: staging[i].id, confirmation: "REPLACE" }))));
+    assert.deepEqual(shape(found.sides[1], second[1], [staging[1].id]), shape(found.sides[0], second[0], [staging[0].id]));
+    for (const i of [0, 1]) {
+      const pending = JSON.parse(await readFile(join(dirs[i], ".backups", "pending-restore.json"), "utf8"));
+      assert.deepEqual(pending, { id: staging[i].id });
+      assert.ok(existsSync(join(dirs[i], ".backups", staging[i].id, "apply", "data")), `side ${i} prepared the new workspace`);
+    }
+    // Until the restart nothing is taken in, so nothing can be lost: every caller hears what pinned Node says.
+    const bot = found.live.ids.one;
+    // Rust's layer knows a caller, not what each path asks of it: a sign-in without the scope hears of the restore first, and
+    // a companion this fixture gives no token, or a page not signed in, gets the route's own refusal. None of them writes.
+    const own = (caller, path) => caller.startsWith("companion") || (path === "/api/nothing" && ["chat phone", "browser page"].includes(caller));
+    for (const caller of found.who) for (const [method, path, value] of [
+      ["GET", "/api/bots?messages=0"], ["PATCH", `/api/bots/${bot}/profile`, { name: "Renamed" }], ["GET", "/api/nothing"], ["GET", "/api/auth/session"],
+    ]) {
+      if (!own(caller, path)) await same(found, caller, method, path, value && json(value));
+      else if (method !== "GET") assert.ok((await ask(found, caller, 1, method, path, json(value))).status >= 400, `${caller} ${method} ${path}`);
+    }
+    assert.equal((await ask(found, "owner", 1, "POST", "/api/workspace-backup/export", json({ password: PASSWORD }))).status, 503);
+    const sessions = await Promise.all(sides(found).map(({ i }) => ask(found, "owner", i, "GET", "/api/auth/sessions")));
+    assert.deepEqual(sessions.map(({ status }) => status), [200, 200]);
+    // Started again, Rust has the workspace of the backup: the bot renamed after it was made has its old name.
+    const { child, lines } = found.live.live.rust;
+    await waitForExit(child, { signal: "SIGTERM" });
+    lines.close();
+    assert.equal(child.exitCode, 0, "the held server stops by itself");
+    const reopened = found.live.live.rust = await found.live.startRust(found.live.root);
+    const after = (path) => found.live.request(reopened.url, path, { headers: found.live.ownerHeaders(reopened.url) });
+    await waitFor(async () => (await after("/api/bots?messages=0")).status === 200, 15_000);
+    assert.equal((await after("/api/bots?messages=0")).body.bots.find(({ id }) => id === bot).name, "one");
+    const ended = (await after("/api/workspace-backup/status")).body;
+    assert.deepEqual({ busy: ended.busy, pendingRestore: ended.pendingRestore, lastRestoreId: ended.lastRestoreId }, { busy: false, pendingRestore: false, lastRestoreId: staging[1].id });
+    const send = (method, path, value) => found.live.request(reopened.url, path, { method, headers: { ...found.live.ownerHeaders(reopened.url), "content-type": "application/json" }, body: json(value) });
+    assert.equal((await send("PATCH", `/api/bots/${bot}/profile`, { name: "Written" })).status, 200, "the restored workspace takes changes");
+    const next = await send("POST", "/api/workspace-backup/export", { password: PASSWORD, clientState: {} });
+    assert.equal(next.status, 200, JSON.stringify(next.body));
   });
 }
 
@@ -205,4 +242,21 @@ test("workspace backup: upload limits and what is not served here", { timeout: 9
     const theirs = await ask(found, "chat phone", 0, method, path, method === "GET" ? undefined : "{}");
     assert.deepEqual(view(found.sides[1], refused), view(found.sides[0], theirs));
   }
+});
+
+for (const format of [2, 3]) test(`workspace backup, format ${format}: a bot at work keeps the workspace, as on pinned Node`, { timeout: 900_000 }, async (t) => {
+  const places = await Promise.all(["node", "rust"].map((kind) => startPlace(kind, format, { names: ["one", "two"], hold: true, env: { HOME: process.env.OMB_TEST_HOME } })));
+  t.after(() => Promise.all(places.map((place) => place.close())));
+  const ask = (place, method, path, body) => request(place.url, path, { method, headers: { ...place.desk, "content-type": "application/json" }, body: body && json(body) });
+  const working = async (place) => (await ask(place, "GET", "/api/bots?messages=0")).body.bots.find(({ id }) => id === place.bot("one")).busy === true;
+  const named = (place, answer) => JSON.parse(JSON.stringify(answer).replaceAll(place.bot("one"), "<one>"));
+  for (const place of places) assert.ok((await ask(place, "POST", `/api/bots/${place.bot("one")}/messages`, { text: "Count." })).status < 300);
+  for (const place of places) await waitFor(() => working(place), 30_000);
+  const refused = await Promise.all(places.map(async (place) => named(place, [await ask(place, "POST", "/api/workspace-backup/export", { password: PASSWORD, clientState: {} }), await ask(place, "GET", "/api/workspace-backup/status")])));
+  assert.deepEqual(refused[1], refused[0]);
+  assert.equal(refused[0][0].status, 409);
+  assert.equal(refused[0][0].body.reasons[0].kind, "turn");
+  for (const place of places) await place.release();
+  for (const place of places) await waitFor(async () => !(await working(place)), 30_000);
+  await Promise.all(places.map((place) => waitFor(async () => (await ask(place, "POST", "/api/workspace-backup/export", { password: PASSWORD, clientState: {} })).status === 200, 60_000)));
 });

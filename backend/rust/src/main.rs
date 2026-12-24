@@ -141,6 +141,8 @@ async fn main() -> io::Result<()> {
     #[cfg(unix)]
     let logins = std::sync::Arc::new(workspace::provider_startup::CodexLogins::default());
     #[cfg(unix)]
+    let mut maintenance = None;
+    #[cfg(unix)]
     let (router, workspace_events) = match (&desktop, &workspace_lease) {
         (Some(owner), Some(lease)) => {
             let (routes, workspace_events) = workspace::owned_reads(
@@ -152,12 +154,11 @@ async fn main() -> io::Result<()> {
             )
             .await?;
             let directory = lease.lock().await.configured_directory().to_owned();
-            let backups = workspace::backup_routes::router(
-                owner.clone(),
-                lease.clone(),
-                directory,
-                restore_at_start,
-            );
+            let hold =
+                workspace::maintenance::Maintenance::new(workspace_events.clone(), lease.clone());
+            maintenance = Some(hold.clone());
+            let backups =
+                workspace::backup_routes::router(owner.clone(), hold, directory, restore_at_start);
             (router.merge(routes).merge(backups), workspace_events)
         }
         _ => (router, None),
@@ -209,6 +210,17 @@ async fn main() -> io::Result<()> {
     let router = router.merge(omb_backend::harness_mcp::router(std::sync::Arc::new(
         harness,
     )));
+    #[cfg(unix)]
+    let router = match (&desktop, &maintenance) {
+        (Some(owner), Some(hold)) => router.layer(axum::middleware::from_fn_with_state(
+            workspace::maintenance::Closed {
+                maintenance: hold.clone(),
+                desktop: owner.clone(),
+            },
+            workspace::maintenance::closed,
+        )),
+        _ => router,
+    };
     #[cfg(unix)]
     let router = match (&desktop, &workspace_lease) {
         (Some(owner), Some(lease)) => {
@@ -303,6 +315,7 @@ async fn main() -> io::Result<()> {
     drop(running);
     #[cfg(unix)]
     if let Some(refresh) = provider_refresh
+        && !maintenance.is_some_and(|hold| hold.restored())
         && let Err(error) = refresh.await
     {
         eprintln!("Startup provider refresh task failed ({error})");

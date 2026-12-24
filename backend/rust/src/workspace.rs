@@ -63,6 +63,8 @@ mod engine_fill;
 #[cfg(unix)]
 mod first_bot;
 #[cfg(unix)]
+pub(super) mod maintenance;
+#[cfg(unix)]
 mod shell_reads;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod task_writes;
@@ -1228,7 +1230,9 @@ pub(super) async fn owned_reads(
     }
     refuse_unsettled_databases(directory)?;
     if omb_backend::registry::needs_format_3_marker(&held)? {
-        first_bot::stamp_format_3(directory)?;
+        first_bot::stamp_format(directory, 3)?;
+    } else if omb_backend::registry::holds_threads_inline_at_format_3(&held)? {
+        first_bot::stamp_format(directory, 2)?;
     }
     let row_backed = std::fs::read_to_string(directory.join("data-format.json"))
         .ok()

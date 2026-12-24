@@ -10,6 +10,7 @@ use crate::bot_move_files::{
 use crate::json_input;
 use crate::registry::{Part, read_part};
 use regex::Regex;
+use rusqlite::config::DbConfig;
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -178,8 +179,15 @@ pub(super) fn copy_regular(source: &Path, destination: &Path) -> Result<Copied, 
     })
 }
 
+/// SQLite cannot open a WAL database read-only when no `-shm` file is beside it, as after a clean close, so this one can write.
+fn open_source(database: &Path) -> rusqlite::Result<Connection> {
+    let db = Connection::open_with_flags(database, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+    db.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true)?;
+    Ok(db)
+}
+
 fn flipped(database: &Path) -> bool {
-    let Ok(db) = Connection::open_with_flags(database, OpenFlags::SQLITE_OPEN_READ_ONLY) else {
+    let Ok(db) = open_source(database) else {
         return false;
     };
     let Ok(version) = db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0)) else {
@@ -220,8 +228,7 @@ fn snapshot_database(root: &Path, name: &str, label: &str, to: &Path) -> Result<
     if fs::symlink_metadata(&source)?.file_type().is_symlink() {
         return refuse(format!("The {label} database must not be a symbolic link."));
     }
-    let db = Connection::open_with_flags(&source, OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .map_err(|e| BackupError::Refused(e.to_string()))?;
+    let db = open_source(&source).map_err(|e| BackupError::Refused(e.to_string()))?;
     db.busy_timeout(std::time::Duration::from_secs(5))
         .map_err(|e| BackupError::Refused(e.to_string()))?;
     db.execute("VACUUM INTO ?1", [to.to_string_lossy().as_ref()])

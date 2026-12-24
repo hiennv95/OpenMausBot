@@ -145,6 +145,33 @@ pub fn needs_format_3_marker(lease: &crate::workspace_lease::WorkspaceLease) -> 
     Ok(settled_rows(&database).unwrap_or(false))
 }
 
+/// Whether a leased folder marked data format 3 holds its threads inline. A restored backup leaves it so: a backup carries
+/// no `registry.db`, and the folder keeps its own marker. Pinned Node 7e949472 reads the layout from the records and keeps
+/// the marker; Rust reads it from the marker.
+#[cfg(unix)]
+pub fn holds_threads_inline_at_format_3(
+    lease: &crate::workspace_lease::WorkspaceLease,
+) -> io::Result<bool> {
+    let directory = lease.directory();
+    let Ok(text) = std::fs::read_to_string(directory.join("data-format.json")) else {
+        return Ok(false);
+    };
+    let marker = serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}'));
+    if !marker.is_ok_and(|marker| marker["format"] == 3) {
+        return Ok(false);
+    }
+    let database = directory.join("registry.db");
+    if database.try_exists()?
+        && !open_owned_registry_read(&database)
+            .and_then(|db| is_flipped(&db))
+            .is_ok_and(|flipped| !flipped)
+    {
+        return Ok(false);
+    }
+    Ok(read_inline_part(directory, Part::Bots).is_ok()
+        && read_inline_part(directory, Part::Rooms).is_ok())
+}
+
 #[cfg(unix)]
 fn settled_rows(database: &Path) -> rusqlite::Result<bool> {
     let db = open_owned_registry_read(database)?;

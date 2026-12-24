@@ -165,3 +165,15 @@ Not rerun: the other 6 tests of that file (the fixture change touches only the f
 * The layer order in `backend/rust/src/main.rs` changed for **every route**, not only the backup ones: `link_guard` now sits inside `private_json`, so a bot-link session's refusal carries `cache-control: no-store` and `nosniff` as pinned Node's gate refusal does. The test that shows it is `workspace-backup-routes.test.mjs` (the gate tests, "bot-link sign-in" caller, which compare headers); the older cloud-send gate test does not compare headers, so nothing there would have shown the difference.
 * The doc comment of `create` is back on `create`; the draft attachments of a backup are parsed with `json_input`; `rewrite_messages` reads and updates the messages in batches of 500 by `rowid` instead of loading them all. After these, `a_restore_is_installed_as_pinned_node_installs_it_on_formats_2_and_3` and the slice-3 test pass again (2 passed, 89 s); the other seven tests of that file were not rerun.
 * **Not done** (asked for, not reached; the quota ended): holding other work during and after a restore as Node does (`workspace-backup-maintenance.ts`: 409 and `reasons`, the write gate, the send racing a commit); the job and part routes (`export-jobs`, `preview-jobs`, `uploads`), which still answer 501; and the comparison of both servers after a restart. Until the hold exists, a message sent after a committed restore goes into the workspace the restart sets aside. This is the main reason the branch should not be merged yet.
+
+## The workspace is held, and a restored one starts (macOS, 2026-12-24)
+
+- `maintenance.rs` ports `workspace-backup-maintenance.ts`: 409 with `reasons` while a bot or room works or a request is being
+  answered; 503 for the rest while a backup runs; after a prepared restore the server keeps the workspace lease until it stops,
+  so no writer gets in. Compared with pinned Node: every caller after a restore, and a bot at work, formats 2 and 3.
+- Starting Rust on a folder it had restored had never been tried, and failed three ways. A folder marked format 3 whose
+  records the backup had put inline asked for a `registry.db` that no backup carries: Rust now marks such a folder format 2
+  (Node keeps the marker and reads the records). `messages.db` arrives in rollback mode: it is turned to WAL, as Node does.
+  The next backup could not open a cleanly closed WAL database read-only. The test now restores, starts, writes and backs up again.
+- Not as Node: a sign-in without the scope for a path hears 503 before its 403; `/api/bot-link/sync` is refused after a
+  prepared restore; only turns of bots and rooms and open requests count as work, which is all this server runs.

@@ -94,7 +94,7 @@ pub(super) fn create(directory: &Path) -> io::Result<()> {
     fs::remove_dir_all(&staging)
 }
 
-pub(super) fn stamp_format_3(directory: &Path) -> io::Result<()> {
+pub(super) fn stamp_format(directory: &Path, format: u8) -> io::Result<()> {
     use std::io::Write;
     let at = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -103,7 +103,7 @@ pub(super) fn stamp_format_3(directory: &Path) -> io::Result<()> {
     let mut staged = tempfile::NamedTempFile::new_in(directory)?;
     write!(
         staged,
-        "{{\n  \"format\": 3,\n  \"writtenBy\": \"{WRITTEN_BY}\",\n  \"writtenAt\": \"{}\"\n}}\n",
+        "{{\n  \"format\": {format},\n  \"writtenBy\": \"{WRITTEN_BY}\",\n  \"writtenAt\": \"{}\"\n}}\n",
         jiff_free_timestamp(at)
     )?;
     staged.as_file().sync_all()?;
