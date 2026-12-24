@@ -233,7 +233,7 @@ const roomed = `${arrange}
 `;
 
 for (const format of [2, 3]) {
-  test(`the owner's lines in a room are marked as Node marks them, by POST /chats/owner${format === 3 ? " and in a send" : ""}, format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
+  test(`the owner's lines in a room are marked as Node marks them, by POST /chats/owner and in a send, format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
     const found = await callers(t, format, { names: NAMES, arrange: roomed });
     const { dataDir, list } = await conversations(found);
     const second = list.find((entry) => entry.rows.some((row) => row.text === "second 0"));
@@ -249,13 +249,7 @@ for (const format of [2, 3]) {
     const ids = rows.map((row) => row.id);
     const [theirs, ours] = await post(found, OWNER, send(dataDir, [{ ...second, rows: [...second.rows, ...rows], leaf: rows.at(-1).id }]));
     assert.equal(theirs.status, 200);
-    assert.equal(ours.status, format === 3 ? 200 : 501);
-    if (format === 2) {
-      const [theirsHeld, oursHeld] = await Promise.all(found.sides.map((side, i) => found.ask(side, i, OWNER, "GET", `${CHATS}/rows?thread=${second.threadId}&after=0`)));
-      assert.equal(oursHeld.body.rows.length, second.rows.length, "nothing written");
-      assert.ok(theirsHeld.body.rows.length > second.rows.length);
-      return;
-    }
+    assert.equal(ours.status, 200);
     let count = 0;
     const { result: [mine, wanted], frames: seen } = await frames(found, () => ask(found, "admin phone", [{ threadId: second.threadId, ids }]), (frame) => frame.kind === "message.patch" && ++count >= 7);
     assert.deepEqual(view(found.sides[1], mine), view(found.sides[0], wanted), "the answer");

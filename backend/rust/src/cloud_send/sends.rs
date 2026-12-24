@@ -64,8 +64,6 @@ pub struct Context<'a> {
     /// The asker is the owner's own session on a computer that is not this one: the owner's lines arrive as theirs.
     pub owner: Option<&'a Person>,
     pub destination: &'a str,
-    /// The folder keeps its conversations' entries in the registry's thread rows, which is all a room's can be written to.
-    pub settled: bool,
 }
 
 fn length(text: &str) -> usize {
@@ -220,7 +218,7 @@ fn held_ids(db: &Connection, thread: &str) -> io::Result<HashSet<String>> {
     ids.collect::<Result<_, _>>().map_err(io::Error::other)
 }
 
-const ROOMS: &str = "This server cannot add rows to a room's conversation here yet: it writes a room's list only on a folder that keeps its conversations in thread rows, and only for a room that lists conversations.";
+const ROOMS: &str = "This server cannot add rows to a room's conversation yet unless the room lists its conversations.";
 const FRESH: &str = "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list.";
 const PATHS: &str = "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text, which Node reads as Markdown, or a folder is a Windows one.";
 const REPEATED: &str =
@@ -465,7 +463,7 @@ pub fn decide(
                 if fresh {
                     return Ok(Verdict::Unserved(FRESH));
                 }
-                if !context.settled || tasks == 0 {
+                if tasks == 0 {
                     return Ok(Verdict::Unserved(ROOMS));
                 }
             }
@@ -605,7 +603,6 @@ mod tests {
             &Context {
                 owner: None,
                 destination: "/x",
-                settled: true,
             },
         )
         .unwrap()
@@ -645,7 +642,6 @@ mod tests {
             &Context {
                 owner: None,
                 destination: "/x",
-                settled: true,
             },
         )
         .unwrap();
@@ -667,7 +663,7 @@ mod tests {
         assert_eq!(answer["waiting"], json!(["rt"]));
     }
 
-    fn in_rooms(settled: bool, body: Value) -> Verdict {
+    fn in_rooms(body: Value) -> Verdict {
         let bots = [json!({"id": "b1", "threadId": "t1", "tasks": []})];
         let rooms = [
             json!({"id": "r1", "threadId": "rt1", "tasks": [{"threadId": "rt1"}, {"threadId": "rt2"}]}),
@@ -684,7 +680,6 @@ mod tests {
             &Context {
                 owner: None,
                 destination: "/x",
-                settled,
             },
         )
         .unwrap()
@@ -696,24 +691,19 @@ mod tests {
 
     #[test]
     fn a_room_that_lists_conversations_takes_rows_where_the_folder_keeps_thread_rows() {
-        let Verdict::Writes(merges, _) = in_rooms(true, of_room("r1", "rt1")) else {
+        let Verdict::Writes(merges, _) = in_rooms(of_room("r1", "rt1")) else {
             panic!("writes");
         };
         assert!(merges[0].room && merges[0].bot == "r1" && !merges[0].outside);
-        assert!(
-            matches!(in_rooms(false, of_room("r1", "rt1")), Verdict::Unserved(why) if why == ROOMS)
-        );
-        assert!(
-            matches!(in_rooms(true, of_room("r3", "lt1")), Verdict::Unserved(why) if why == ROOMS)
-        );
+        assert!(matches!(in_rooms(of_room("r3", "lt1")), Verdict::Unserved(why) if why == ROOMS));
         let mut fresh = of_room("r1", "rt9");
         fresh["task"] = json!({"threadId": "rt9", "createdAt": 1});
-        assert!(matches!(in_rooms(true, fresh), Verdict::Unserved(why) if why == FRESH));
+        assert!(matches!(in_rooms(fresh), Verdict::Unserved(why) if why == FRESH));
     }
 
     #[test]
     fn a_room_whose_turn_is_running_waits() {
-        let Verdict::Nothing(answer) = in_rooms(true, of_room("r2", "bt1")) else {
+        let Verdict::Nothing(answer) = in_rooms(of_room("r2", "bt1")) else {
             panic!("waits");
         };
         assert_eq!(answer["waiting"], json!(["bt1"]));

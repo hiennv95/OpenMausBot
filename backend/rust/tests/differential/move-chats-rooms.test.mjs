@@ -20,7 +20,7 @@ const FUTURE = 1_900_000_000_000;
 /** The person key each server gives the phone's session differs; the rule that makes it does not. */
 const unkeyed = (value) => JSON.parse(JSON.stringify(value).replace(/p_[\w-]{22}/g, "<owner>"));
 
-for (const format of [3]) {
+for (const format of [2, 3]) {
   test(`rows a send adds to a room's conversation are added as Node adds them, on format ${format}`, { skip: process.platform === "win32", timeout: 1_200_000 }, async (t) => {
     const found = await callers(t, format, { names: NAMES, arrange });
     const { dataDir, list } = await conversations(found);
@@ -79,23 +79,9 @@ for (const format of [3]) {
   });
 }
 
-for (const format of [2]) {
-  test(`rows for a room's conversation are refused in words and nothing is written where the folder keeps no thread rows, format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
-    const found = await callers(t, format, { names: NAMES, arrange });
-    const { dataDir, list } = await conversations(found);
-    const second = list.find((entry) => entry.rows.some((row) => row.text === "second 0"));
-    const before = await state(found, 1, format);
-    const [theirs, ours] = await post(found, OWNER, send(dataDir, [{ ...second, rows: [...second.rows, user("n-1", FUTURE, second.leaf)], leaf: "n-1" }]));
-    assert.equal(theirs.status, 200);
-    assert.equal(ours.status, 501);
-    assert.match(answered(ours).body.error, /room.*Nothing was changed/);
-    assert.deepEqual(await state(found, 1, format), before);
-  });
-}
-
-for (const [server, config] of Object.entries(SERVERS)) {
-  test(`every caller sends rows into a room as Node says, ${server}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
-    const found = await callers(t, 3, { names: NAMES, arrange, config });
+for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVERS)) {
+  test(`every caller sends rows into a room as Node says, format ${format}, ${server}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
+    const found = await callers(t, format, { names: NAMES, arrange, config });
     const { dataDir, list } = await conversations(found);
     const second = list.find((entry) => entry.rows.some((row) => row.text === "second 0"));
     let parent = second.leaf;
@@ -107,7 +93,7 @@ for (const [server, config] of Object.entries(SERVERS)) {
       else assert.deepEqual(mine, wanted, caller);
       if (theirs.status === 200) parent = row.id;
     }
-    const [node, rust] = [await state(found, 0, 3), await state(found, 1, 3)];
+    const [node, rust] = [await state(found, 0, format), await state(found, 1, format)];
     for (const part of ["db", "registry", "bots", "chats"]) assert.deepEqual(unkeyed(rust[part]), unkeyed(node[part]), part);
   });
 }
@@ -119,8 +105,8 @@ async function reopened(found, how) {
   for (const [i, side] of found.sides.entries()) found.admin[i] = await pair(side, found.live.owner, ["admin", "client"]);
 }
 
-test("a room's rows stay after a restart, a kill -9 and each opening the other's folder", { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
-  const found = await callers(t, 3, { names: NAMES, arrange });
+for (const format of [2, 3]) test(`a room's rows stay after a restart, a kill -9 and each opening the other's folder, format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
+  const found = await callers(t, format, { names: NAMES, arrange });
   const f = found.live;
   const { dataDir, list } = await conversations(found);
   const second = list.find((entry) => entry.rows.some((row) => row.text === "second 0"));
@@ -131,7 +117,7 @@ test("a room's rows stay after a restart, a kill -9 and each opening the other's
     const [theirs, ours] = await post(found, OWNER, send(dataDir, [{ ...second, rows, leaf: parent }]));
     assert.deepEqual(view(found.sides[1], ours), view(found.sides[0], theirs), label);
     assert.equal(answered(theirs).body.messages, count, label);
-    const [node, rust] = [await state(found, 0, 3), await state(found, 1, 3)];
+    const [node, rust] = [await state(found, 0, format), await state(found, 1, format)];
     for (const part of ["db", "registry", "bots", "chats"]) assert.deepEqual(rust[part], node[part], `${label}: ${part}`);
   };
   await added("first", 2);
@@ -149,8 +135,8 @@ test("a room's rows stay after a restart, a kill -9 and each opening the other's
   await added("each on the other's folder", 1);
 });
 
-test("a kill -9 while a send's conversations are added leaves each whole, and sending again finishes it", { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
-  const found = await callers(t, 3, { names: NAMES, arrange });
+for (const format of [2, 3]) test(`a kill -9 while a send's conversations are added leaves each whole, and sending again finishes it, format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
+  const found = await callers(t, format, { names: NAMES, arrange });
   const f = found.live;
   const { dataDir, list } = await conversations(found);
   const rooms = list.filter((entry) => entry.room);
@@ -179,7 +165,7 @@ test("a kill -9 while a send's conversations are added leaves each whole, and se
   });
   const [theirs, ours] = await post(found, OWNER, body);
   assert.deepEqual([theirs.status, ours.status], [200, 200]);
-  const [node, rust] = [await state(found, 0, 3), await state(found, 1, 3)];
+  const [node, rust] = [await state(found, 0, format), await state(found, 1, format)];
   assert.deepEqual(rust.db.rows.map((row) => row.id).sort(), node.db.rows.map((row) => row.id).sort(), "the same rows");
   assert.deepEqual(rust.registry, node.registry);
   assert.deepEqual(rust.bots, node.bots);

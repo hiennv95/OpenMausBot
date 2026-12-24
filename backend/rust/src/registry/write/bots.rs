@@ -1039,6 +1039,28 @@ pub fn note_room_thread_activity(
 ) -> io::Result<()> {
     lease.ensure_current()?;
     let directory = lease.directory();
+    let times = [("updatedAt", updated), ("lastThreadOrderAt", ordered)];
+    let take = |task: &mut Value| {
+        let mut changed = false;
+        for (key, at) in times {
+            if let Some(at) = at
+                && task[key].as_u64() != Some(at)
+            {
+                task[key] = json!(at);
+                changed = true;
+            }
+        }
+        changed
+    };
+    if inline::is_inline(directory)? {
+        return lifecycle::edit_groups(lease, |group| {
+            group["id"] == room
+                && group["tasks"]
+                    .as_array_mut()
+                    .and_then(|tasks| tasks.iter_mut().find(|task| task["threadId"] == thread))
+                    .is_some_and(take)
+        });
+    }
     let mut db = open_settled_registry(directory)?;
     sql(db.pragma_update(None, "synchronous", "FULL"))?;
     sql(db.pragma_update(None, "fullfsync", true))?;
@@ -1056,15 +1078,7 @@ pub fn note_room_thread_activity(
         |row| Ok((row.get(0)?, row.get(1)?)),
     ))?;
     let mut task: Value = serde_json::from_str(&record)?;
-    let mut changed = false;
-    for (key, at) in [("updatedAt", updated), ("lastThreadOrderAt", ordered)] {
-        if let Some(at) = at
-            && task[key].as_u64() != Some(at)
-        {
-            task[key] = json!(at);
-            changed = true;
-        }
-    }
+    let changed = take(&mut task);
     if !changed {
         return Ok(());
     }

@@ -98,7 +98,10 @@ pub fn leave_room(group: &mut Value, bot: &str, gone: impl Fn(&str) -> bool) -> 
     true
 }
 
-fn edit_groups(lease: &WorkspaceLease, mut edit: impl FnMut(&mut Value) -> bool) -> io::Result<()> {
+pub(super) fn edit_groups(
+    lease: &WorkspaceLease,
+    mut edit: impl FnMut(&mut Value) -> bool,
+) -> io::Result<()> {
     let directory = lease.directory();
     if inline::is_inline(directory)? {
         let mut groups: Vec<Value> =

@@ -909,9 +909,6 @@ async fn chats_post(reads: &Reads, caller: &Caller, body: Body) -> Response {
         let context = sends::Context {
             owner: owner.as_ref(),
             destination: &destination,
-            settled: writes
-                .as_ref()
-                .is_some_and(|writes| writes.writable.stored().is_some()),
         };
         Ok(
             match with_rows(&reads, |db| sends::decide(db, &roster, &sent, &context))? {
