@@ -73,6 +73,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
 - [ ] **B3 · Vòng đời bot** — Tạo, đổi, pause, chuyển máy và resume. Khi xóa bot đang chạy, so Stop, queue, đường dẫn journal còn lại, tombstone và undo sau restart.
   Đợt ba 22/12: điện thoại quản trị giữ, chuyển và nhả bot được; Rust nhận bot chuyển đến (`arriving`), chỉ khi máy chủ có một người dùng ([bằng chứng](../verification/baselines/2026-12-22-bot-link/README.md)). Phần `botLink` không cần nơi khác, phía nhận ghép nối và phía nhận đồng bộ đã khớp Node, thử với Node thật. Còn: gửi file, phía chủ động gọi và nhận việc chạy thật của `botLink`, bot có lịch, webhook hoặc việc đang chờ, `move`; `paired` vẫn đỏ vì chưa báo ba khả năng này.
+  Tiến độ 24/12 (`move`): ghi chú, nhật ký, điều bot đã học và About me được đọc và gộp như Node trên format 2 và 3; file có mà không đọc được thì Rust báo lỗi, không ghi đè ([bằng chứng](../verification/baselines/2026-12-24-move-memory/README.md)). Còn: cài đặt riêng của bot khi chuyển máy (`PUT kind` với khóa `bot:`), chờ thư viện skill và E2.
 
   Đợt bốn mở 23/12, chia ba phần. `paired` chỉ xanh khi cả ba xong và Rust báo được cùng lúc `botLink: 3`, `botMove: 1`, `move: 1`: (1) `botLink` gọi đi, giao và chạy việc thật, gửi file; (2) `botMove` cho bot có lịch, webhook, app event hoặc việc đang chờ; (3) `move`, tức `cloud-send` của Node, chưa có gì trong Rust.
   Tiến độ 23/12: phía nhận đã nhận file qua liên kết như Node trên format 2 và 3 ([bằng chứng](../verification/baselines/2026-12-23-bot-link-work/README.md)). Bản mặc định chưa chạy lượt bot nào, nên không nhận được việc máy khác giao: `paired` còn phải chờ #9726 (D1), ngoài ba phần trên. Trước đó, việc nhận từ máy khác chỉ làm và thử với `OMB_CLAUDE_DISPATCH=1` và engine giả.
@@ -128,6 +129,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `rooms-teams-and-delegation`, `conversation-sharing`, `collaboration-board-and-undo`
 
 - [ ] **E4 · Skill và bộ nhớ** — Kiểm tra thứ tự ưu tiên skill, quyền gọi tool, memory từng bot và lịch sử chạy skill nhiều bước, kể cả khi ngắt giữa chừng.
+  Tiến độ 24/12: bộ nhớ và skill đã nối vào server đang chạy cho mọi loại người gọi, khớp Node trên format 2 và 3 ([bằng chứng](../verification/baselines/2026-12-24-wiring/README.md)). Còn: nhập skill, thư viện, skill nhiều bước (`run_workflow`), dọn bộ nhớ, và thẻ tạo, sửa, đổi tên skill.
 
   `skills-and-tools`, `agent-memory`, `skill-burgers`
 
@@ -150,6 +152,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `media-and-voice`, `meetings`
 
 - [ ] **E9 · Data workspace** — Đối chiếu từng nguồn dữ liệu trong inventory, bảng, sheet, chart và quyền truy cập qua MCP. Kiểm tra mở lại và từ chối nguồn ngoài quyền.
+  Tiến độ 24/12: trang Data và công cụ Data của bot đã nối vào server khi build với `--features data`; bản mặc định chưa có ([bằng chứng](../verification/baselines/2026-12-24-wiring/README.md)). Còn: `data_load` theo thư mục hội thoại, tin báo `data` trực tiếp.
 
   Tiến độ 24/12: nạp file, bảng, chart và xuất csv, parquet khớp Node trong test sau cờ biên dịch `data` ([bằng chứng](../verification/baselines/2026-12-24-e9-charts/README.md)). Còn: nối vào backend đang chạy, ảnh chart, chart viết tay; Excel, SQLite và URL tạm chặn theo quyết định 24/12.
 
