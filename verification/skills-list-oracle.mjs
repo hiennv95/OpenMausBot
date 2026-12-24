@@ -2,7 +2,7 @@
 // skills_list: what GET /api/internal/skills answers (built from pinned Node's own listing and staging) and the tool's text.
 import assert from "node:assert/strict";
 import { lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { importUpstream, upstreamPath } from "./upstream-source.mjs";
 
 const given = process.env.OMB_DATA_DIR;
