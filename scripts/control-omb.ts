@@ -2,9 +2,9 @@
 // The openmausbot headless verbs for verifying an isolated fixture. A verb that
 // changes something never runs on a server it merely found.
 import { spawn, type ChildProcess } from "node:child_process";
-import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join } from "node:path";
+import { delimiter, dirname, join, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 
@@ -128,6 +128,13 @@ export interface VerificationServer {
   close(): Promise<void>;
 }
 
+/** A home outside the data folder is only ever a folder inside the system's temporary folder, never a person's own. */
+function temporaryHome(folder: string): string {
+  const root = realpathSync(tmpdir()), real = realpathSync(folder);
+  if (real === root || !real.startsWith(root + sep)) throw new ControlOmbError("OMB_TEST_HOME must be a folder inside the temporary folder");
+  return real;
+}
+
 /** A temporary home in `dataDir`, the fake engine's knobs from `parentEnv`, node
  * on PATH, and nothing else from the parent shell or this machine's CLIs. */
 export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, dataDir: string, port: number): NodeJS.ProcessEnv {
@@ -138,18 +145,19 @@ export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, data
     if (value && platformKeys.has(normalized)) childEnv[normalized] = value;
   }
   const fixtureTemp = join(dataDir, "tmp");
+  const home = parentEnv.OMB_TEST_HOME ? temporaryHome(parentEnv.OMB_TEST_HOME) : dataDir;
   Object.assign(childEnv, {
-    HOME: dataDir,
-    USERPROFILE: dataDir,
-    APPDATA: join(dataDir, "AppData", "Roaming"),
-    LOCALAPPDATA: join(dataDir, "AppData", "Local"),
-    XDG_CONFIG_HOME: join(dataDir, ".config"),
-    XDG_CACHE_HOME: join(dataDir, ".cache"),
-    XDG_DATA_HOME: join(dataDir, ".local", "share"),
+    HOME: home,
+    USERPROFILE: home,
+    APPDATA: join(home, "AppData", "Roaming"),
+    LOCALAPPDATA: join(home, "AppData", "Local"),
+    XDG_CONFIG_HOME: join(home, ".config"),
+    XDG_CACHE_HOME: join(home, ".cache"),
+    XDG_DATA_HOME: join(home, ".local", "share"),
     TEMP: fixtureTemp,
     TMP: fixtureTemp,
     TMPDIR: fixtureTemp,
-    HERMES_HOME: join(dataDir, ".hermes"),
+    HERMES_HOME: join(home, ".hermes"),
     OMB_DATA_DIR: dataDir,
     OMB_PORT: String(port),
     OMB_WEBHOOK_PORT: String(port + 1),

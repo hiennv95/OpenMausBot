@@ -1,0 +1,21 @@
+✖ workspace backup, format 3: export, download, upload, preview and restore agree with pinned Node (3510.651458ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4158.517875
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/workspace-backup-routes.test.mjs:79:3
+✖ workspace backup, format 3: export, download, upload, preview and restore agree with pinned Node (3510.651458ms)
+  SyntaxError [Error]: Unexpected token 'O', "OMB-WORKSP"... is not valid JSON
+      at JSON.parse (<anonymous>)
+      at shape (file://<worktree>/backend/rust/tests/differential/workspace-backup-routes.test.mjs:56:20)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/workspace-backup-routes.test.mjs:93:22)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)

@@ -1,0 +1,208 @@
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { importUpstream } from "../../../../verification/upstream-source.mjs";
+import { removeTempDir } from "../../../../server/testing/cleanup.ts";
+import { waitFor } from "../../../../companion/test/e2e/wait.ts";
+import { SERVERS, callers, same, view, whole } from "./cloud-send-callers.mjs";
+
+// A backup is refused while the server's home folder is inside the workspace, which is where the fixture puts it.
+process.env.OMB_TEST_HOME = mkdtempSync(join(tmpdir(), "omb-backup-home-"));
+process.once("exit", () => rmSync(process.env.OMB_TEST_HOME, { recursive: true, force: true }));
+const { stageWorkspaceBackup } = await importUpstream("server/workspace-backup.ts");
+const PASSWORD = "correct horse battery";
+const ID = "00000000-0000-4000-8000-000000000000";
+const json = (value) => JSON.stringify(value);
+const post = (path, value) => ["POST", `/api/workspace-backup/${path}`, typeof value === "string" ? value : json(value)];
+
+/** Requests that change nothing on a server, whoever asks. */
+const GATE = [
+  ["GET", "/api/workspace-backup/status"],
+  post("client-state", { restoreId: ID }), post("client-state", {}), post("client-state", "{"),
+  ["GET", "/api/workspace-backup/nothing"], ["GET", "/api/workspace-backup/"], ["PUT", "/api/workspace-backup/status"],
+  post("export", { password: "short" }), post("export", {}), post("export", []), post("export", { password: PASSWORD, clientState: 5 }),
+  post("export", { password: PASSWORD, clientState: { a: 1 } }), post("export", { password: "x".repeat(1025) }),
+  post("preview", {}), post("preview", { id: "x", password: PASSWORD }), post("preview", { id: ID, password: "short" }), post("preview", { id: ID, password: PASSWORD }),
+  post("restore", {}), post("restore", { id: "x", confirmation: "REPLACE" }), post("restore", { id: ID, confirmation: "no" }), post("restore", { id: ID, confirmation: "REPLACE" }),
+  ["GET", `/api/workspace-backup/download/${ID}`], ["GET", "/api/workspace-backup/download/a%20b"],
+];
+
+for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVERS)) {
+  test(`workspace backup gate, format ${format}, ${server}: every caller is answered as pinned Node answers`, { timeout: 900_000 }, async (t) => {
+    const found = await callers(t, format, { names: ["one"], config });
+    let admitted = 0;
+    let refused = 0;
+    for (const caller of found.who) {
+      for (const [method, path, body] of GATE) {
+        const answer = await same(found, caller, method, path, body);
+        if (answer.status === 403 || answer.status === 401) refused++; else admitted++;
+        for (const secret of [PASSWORD, found.live.owner, found.live.root]) assert.ok(!answer.bytes.toString().includes(secret), `${caller} ${method} ${path} leaks`);
+      }
+    }
+    assert.ok(admitted > 0 && refused > 0, `${admitted} admitted, ${refused} refused`);
+  });
+}
+
+const sides = (found) => found.sides.map((side, i) => ({ side, i }));
+const ask = (found, caller, i, method, path, body, extra = {}) => whole(found.sides[i], { ...found.headers(caller, i), ...extra }, method, path, body);
+
+/** Node's copy of the fixture also holds its own launch folders, so file and folder counts are the one thing that cannot agree.
+ * The answer as JSON with the parts two servers cannot share (ids, times, sizes, folders) replaced. */
+function shape(side, answer, ids = []) {
+  const text = answer.bytes.toString();
+  let value = JSON.parse(text);
+  const walk = (item) => {
+    if (Array.isArray(item)) return item.map(walk);
+    if (item && typeof item === "object") return Object.fromEntries(Object.entries(item).map(([key, inner]) => [key, ["createdAt", "bytes", "expiresAt", "files", "directories"].includes(key) ? "<x>" : walk(inner)]));
+    if (typeof item === "string") return ids.reduce((left, id) => left.split(id).join("<id>"), item).replace(side.dir, "<dir>").replace(/OpenMausBot-\d{4}-\d\d-\d\d/, "OpenMausBot-<date>");
+    return item;
+  };
+  value = walk(value);
+  return { status: answer.status, headers: { "content-type": answer.headers["content-type"], "cache-control": answer.headers["cache-control"] }, value };
+}
+
+async function staged(file) {
+  const dir = await mkdtemp(join(tmpdir(), "omb-backup-staged-"));
+  try {
+    const bytes = await readFile(file);
+    const path = join(dir, "in.ombbackup");
+    await writeFile(path, bytes);
+    const result = await stageWorkspaceBackup(dir, path, { password: PASSWORD, currentAppVersion: "9.9.9" });
+    return result.summary;
+  } finally { await removeTempDir(dir); }
+}
+
+for (const format of [2, 3]) {
+  test(`workspace backup, format ${format}: export, download, upload and preview agree with pinned Node, and Rust refuses the restore`, { timeout: 900_000 }, async (t) => {
+    const found = await callers(t, format, { names: ["one"], config: () => ({}) });
+    const dirs = found.sides.map((side) => side.dir);
+    const state = { "omb-skin": "dark", "openmausbot.sidebarDensity": "tight", "not-a-key": "dropped", "omb-drafts": "x".repeat(1000) };
+    // Export: one answer each, then the file downloaded as the owner and as an admin phone.
+    const exported = await Promise.all(sides(found).map(({ i }) => ask(found, "owner", i, "POST", "/api/workspace-backup/export", json({ password: PASSWORD, clientState: state }))));
+    const [theirs, ours] = exported;
+    assert.equal(theirs.status, 200, theirs.bytes.toString());
+    const ids = exported.map((answer) => JSON.parse(answer.bytes).id);
+    assert.deepEqual(shape(found.sides[1], ours, [ids[1]]), shape(found.sides[0], theirs, [ids[0]]));
+    const meta = exported.map((answer) => JSON.parse(answer.bytes));
+    assert.ok(meta.every(({ bytes }) => bytes > 0 && /^OpenMausBot-\d{4}-\d\d-\d\d\.ombbackup$/.test(meta[0].filename)));
+    // Another session's file is not served; the owner's is.
+    const strangers = await Promise.all(sides(found).map(({ i }) => ask(found, "admin phone", i, "GET", `/api/workspace-backup/download/${ids[i]}`)));
+    assert.deepEqual(shape(found.sides[1], strangers[1], [ids[1]]), shape(found.sides[0], strangers[0], [ids[0]]));
+    assert.equal(strangers[0].status, 404);
+    const files = await Promise.all(sides(found).map(({ i }) => ask(found, "owner", i, "GET", `/api/workspace-backup/download/${ids[i]}`)));
+    for (const file of files) assert.equal(file.status, 200);
+    assert.deepEqual(files.map((file) => file.headers["content-type"]), ["application/octet-stream", "application/octet-stream"]);
+    for (const [i, file] of files.entries()) assert.equal(file.headers["x-content-type-options"], "nosniff", `side ${i}`);
+    const disposition = await Promise.all(sides(found).map(async ({ i }) => (await fetch(found.sides[i].url + `/api/workspace-backup/download/${ids[i]}`, { headers: found.headers("owner", i) })).headers.get("content-disposition")));
+    assert.equal(disposition[1], disposition[0]);
+    // Ranges: the same statuses and headers, and the bytes are those of the file.
+    for (const range of ["bytes=0-9", "bytes=5-", "bytes=999999999999-", "bytes=9-3", "items=0-3", "bytes=-5"]) {
+      const answers = await Promise.all(sides(found).map(async ({ i }) => {
+        const response = await fetch(found.sides[i].url + `/api/workspace-backup/download/${ids[i]}`, { headers: { ...found.headers("owner", i), range } });
+        const body = Buffer.from(await response.arrayBuffer());
+        return { response, body, size: files[i].bytes.length };
+      }));
+      const same = answers.map(({ response, body, size }) => ({
+        status: response.status, accept: response.headers.get("accept-ranges"), length: Number(response.headers.get("content-length")) === body.length,
+        range: response.headers.get("content-range")?.replace(`-${size - 1}/`, "-<last>/").replace(String(size), "<size>"), ok: body.length === 0 || range === "bytes=5-" || body.length <= 10,
+      }));
+      assert.deepEqual(same[1], same[0], range);
+    }
+    const stagedBy = await Promise.all(files.map((file) => staged(writeTemp(file.bytes))));
+    for (const summary of stagedBy) assert.equal(summary.format, "openmaus.workspace-backup");
+    const strip = (summary) => ({ ...summary, id: "<id>", createdAt: "<x>", bytes: "<x>", files: "<x>", directories: "<x>" });
+    assert.deepEqual(strip(stagedBy[1]), strip(stagedBy[0]));
+    // Upload the file Node made to both, then check, wrong password first.
+    const uploaded = await Promise.all(sides(found).map(({ side, i }) => fetch(side.url + "/api/workspace-backup/upload", { method: "POST", headers: { ...found.headers("owner", i), "content-type": "application/octet-stream" }, body: files[0].bytes }).then(async (r) => ({ status: r.status, value: await r.json() }))));
+    assert.equal(uploaded[0].status, 200);
+    assert.deepEqual(Object.keys(uploaded[1].value), Object.keys(uploaded[0].value));
+    const uploads = uploaded.map(({ value }) => value.id);
+    const wrong = await Promise.all(sides(found).map(({ i }) => ask(found, "owner", i, "POST", "/api/workspace-backup/preview", json({ id: uploads[i], password: "another password entirely" }))));
+    assert.deepEqual(shape(found.sides[1], wrong[1], uploads), shape(found.sides[0], wrong[0], uploads));
+    assert.equal(wrong[0].status, 400);
+    const previews = await Promise.all(sides(found).map(({ i }) => ask(found, "owner", i, "POST", "/api/workspace-backup/preview", json({ id: uploads[i], password: PASSWORD }))));
+    assert.equal(previews[0].status, 200, previews[0].bytes.toString());
+    const staging = previews.map((p) => JSON.parse(p.bytes));
+    assert.deepEqual(shape(found.sides[1], previews[1], [staging[1].id]), shape(found.sides[0], previews[0], [staging[0].id]));
+    // A second request for the same upload finds it gone.
+    const again = await Promise.all(sides(found).map(({ i }) => ask(found, "owner", i, "POST", "/api/workspace-backup/preview", json({ id: uploads[i], password: PASSWORD }))));
+    assert.deepEqual(shape(found.sides[1], again[1], [uploads[1]]), shape(found.sides[0], again[0], [uploads[0]]));
+    // Restore: another session cannot, a wrong word does not, the right one prepares it and keeps the app waiting.
+    const other = await Promise.all(sides(found).map(({ i }) => ask(found, "admin phone", i, "POST", "/api/workspace-backup/restore", json({ id: staging[i].id, confirmation: "REPLACE" }))));
+    assert.deepEqual(shape(found.sides[1], other[1], [staging[1].id]), shape(found.sides[0], other[0], [staging[0].id]));
+    assert.equal(other[0].status, 404);
+    const restored = await Promise.all(sides(found).map(({ i }) => ask(found, "owner", i, "POST", "/api/workspace-backup/restore", json({ id: staging[i].id, confirmation: "REPLACE" }))));
+    assert.equal(restored[0].status, 200, restored[0].bytes.toString());
+    // Rust checks the request as Node does, then refuses in words: it does not hold back what arrives before the restart.
+    assert.equal(restored[1].status, 501, restored[1].bytes.toString());
+    assert.match(JSON.parse(restored[1].bytes).error, /cannot restore a workspace yet.*Nothing was changed/);
+    const status = await Promise.all(sides(found).map(({ i }) => ask(found, "owner", i, "GET", "/api/workspace-backup/status")));
+    assert.deepEqual(status.map(({ bytes }) => JSON.parse(bytes)).map(({ busy, pendingRestore }) => ({ busy, pendingRestore })), [{ busy: true, pendingRestore: true }, { busy: false, pendingRestore: false }]);
+    assert.equal(existsSync(join(dirs[1], ".backups", "pending-restore.json")), false);
+    assert.equal(existsSync(join(dirs[1], ".backups", staging[1].id, "apply")), false);
+  });
+}
+
+let temp = 0;
+function writeTemp(bytes) {
+  const path = join(tmpdir(), `omb-backup-file-${process.pid}-${temp++}.ombbackup`);
+  writeFileSyncSafe(path, bytes);
+  return path;
+}
+function writeFileSyncSafe(path, bytes) {
+  writeFileSync(path, bytes);
+  process.once("exit", () => rmSync(path, { force: true }));
+}
+
+test("workspace backup: a second request while one runs, and a client that hangs up", { timeout: 900_000 }, async (t) => {
+  const found = await callers(t, 3, { names: ["one"], config: () => ({}) });
+  const body = json({ password: PASSWORD, clientState: {} });
+  // Two exports at once: one is made, the other told to wait, as on pinned Node.
+  const both = await Promise.all(sides(found).map(async ({ i }) => {
+    const answers = await Promise.all([0, 1].map(() => ask(found, "owner", i, "POST", "/api/workspace-backup/export", body)));
+    return answers.map((a) => ({ status: a.status, text: a.status === 200 ? "made" : JSON.parse(a.bytes).error })).sort((a, b) => a.status - b.status);
+  }));
+  assert.deepEqual(both[1], both[0]);
+  assert.deepEqual(both[0].map(({ status }) => status), [200, 409]);
+  assert.equal(both[0][1].text, "Another backup operation is in progress. Wait for it to finish.");
+  // A client that hangs up before the answer: the job is dropped and the next export is made.
+  for (const { side, i } of sides(found)) {
+    const jobs = () => readdirSync(join(side.dir, ".backups")).filter((name) => /^[0-9a-f-]{36}$/.test(name));
+    const before = new Set(jobs());
+    const controller = new AbortController();
+    const pending = fetch(side.url + "/api/workspace-backup/export", { method: "POST", headers: { ...found.headers("owner", i), "content-type": "application/json" }, body, signal: controller.signal }).catch(() => "hung up");
+    await waitFor(() => jobs().some((name) => !before.has(name)), 15_000);
+    controller.abort();
+    assert.equal(await pending, "hung up");
+    await waitFor(() => jobs().every((name) => before.has(name)), 30_000);
+    await waitFor(async () => JSON.parse((await ask(found, "owner", i, "GET", "/api/workspace-backup/status")).bytes).busy === false, 30_000);
+    const next = await ask(found, "owner", i, "POST", "/api/workspace-backup/export", body);
+    assert.equal(next.status, 200, `side ${i}: ${next.bytes.toString()}`);
+  }
+});
+
+test("workspace backup: upload limits and what is not served here", { timeout: 900_000 }, async (t) => {
+  const found = await callers(t, 3, { names: ["one"], config: () => ({}) });
+  const upload = (i, init) => fetch(found.sides[i].url + "/api/workspace-backup/upload", { method: "POST", headers: { ...found.headers("owner", i) }, ...init });
+  const texts = await Promise.all(sides(found).map(async ({ i }) => {
+    const empty = await upload(i, { body: "" });
+    const chunked = await upload(i, { body: new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array([1, 2, 3])); controller.close(); } }), duplex: "half" });
+    return [empty, chunked].map(async (r) => ({ status: r.status, value: await r.json() }));
+  }));
+  const resolved = await Promise.all(texts.map((list) => Promise.all(list)));
+  assert.deepEqual(resolved[1], resolved[0]);
+  assert.deepEqual(resolved[0].map(({ status }) => status), [413, 413]);
+  // Node's background jobs and uploads in parts are answered 501 in words here, after the same rights as the rest.
+  const rust = 1;
+  for (const [method, path] of [["POST", `/api/workspace-backup/export-jobs/${ID}`], ["GET", `/api/workspace-backup/export-jobs/${ID}`], ["POST", `/api/workspace-backup/preview-jobs/${ID}`], ["PUT", `/api/workspace-backup/uploads/${ID}`], ["GET", `/api/workspace-backup/uploads/${ID}`], ["DELETE", `/api/workspace-backup/uploads/${ID}`]]) {
+    const ours = await ask(found, "owner", rust, method, path, method === "GET" ? undefined : "{}");
+    assert.equal(ours.status, 501, `${method} ${path}`);
+    assert.match(JSON.parse(ours.bytes).error, /Background jobs and uploads in parts are not available here/);
+    const refused = await ask(found, "chat phone", rust, method, path, method === "GET" ? undefined : "{}");
+    const theirs = await ask(found, "chat phone", 0, method, path, method === "GET" ? undefined : "{}");
+    assert.deepEqual(view(found.sides[1], refused), view(found.sides[0], theirs));
+  }
+});

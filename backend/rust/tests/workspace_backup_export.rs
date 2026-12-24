@@ -85,6 +85,8 @@ fn fixture(root: &Path) -> Connection {
     );
     write("workspaces/bot-1/node_modules/x/index.js", "dep");
     write("workspaces/bot-1/src/__pycache__/m.pyc", "x");
+    write("workspaces/bot-1/chrome/Local State", "{}");
+    write("workspaces/bot-1/chrome/Default/Cookies", "cookie");
     write("sessions.json", "{}");
     write("providers/codex/auth.json", "secret");
     write("logins-key", "secret");
@@ -189,6 +191,7 @@ fn pinned_node_restores_a_rust_export_and_lists_what_its_own_export_lists() {
         "messages.db-wal",
         "workspaces/bot-1/node_modules",
         "workspaces/bot-1/src/__pycache__",
+        "workspaces/bot-1/chrome",
     ] {
         assert!(
             !paths

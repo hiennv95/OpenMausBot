@@ -1,0 +1,35 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 21.08s
+     Running tests/workspace_restore_apply.rs (target/debug/build/omb-backend/82615efccbe7093f/out/workspace_restore_apply-82615efccbe7093f)
+
+running 8 tests
+test child_that_commits_a_restore ... ok
+test child_that_applies_a_restore_and_dies ... ok
+Error: Custom { kind: AlreadyExists, error: "workspace lease owner is still active" }
+workspace restore: installing restore 200ec448-3723-4f12-8336-a48b434f3a23, start 1 of at most 2
+Error: Custom { kind: InvalidData, error: "unsupported workspace layout: task writes require workspace format 3; workspace roster does not hold all threads inline" }
+test the_server_installs_a_waiting_restore_once_it_holds_the_lease_and_a_held_lease_is_refused ... ok
+14 damages ended as on Node; the words differ in:
+a staged file deleted
+  Node:   | The server could not read or write the backup's files. Try again.
+  Rust:   | No such file or directory (os error 2)
+a request naming no backup
+  Node:   | The server could not read or write the backup's files. Try again.
+  Rust:   | No such file or directory (os error 2)
+a journal that is not JSON
+  Node:  Unexpected end of JSON input | Unexpected end of JSON input
+  Rust:  EOF while parsing a value at line 1 column 6 | EOF while parsing a value at line 1 column 6
+test damage_after_a_restore_is_committed_changes_nothing_and_ends_as_it_does_on_pinned_node ... ok
+test links_in_the_workspace_are_moved_never_followed ... ok
+test a_kill_at_every_step_leaves_the_old_workspace_or_the_new_one_whole_and_either_server_finishes_it has been running for over 60 seconds
+test a_restore_is_installed_as_pinned_node_installs_it_on_formats_2_and_3 has been running for over 60 seconds
+test a_restore_that_cannot_be_prepared_leaves_the_old_workspace_byte_for_byte has been running for over 60 seconds
+test a_restore_is_installed_as_pinned_node_installs_it_on_formats_2_and_3 ... ok
+test a_restore_that_cannot_be_prepared_leaves_the_old_workspace_byte_for_byte ... ok
+Rust stopped at each of 50 steps, Node recovered: 45 rolled back whole, 5 finished whole
+Rust stopped at each of 50 steps, Rust recovered: 45 rolled back whole, 5 finished whole
+Node stopped at each of 59 steps, Rust recovered: 43 rolled back whole, 16 finished whole
+Node stopped at each of 59 steps, Node recovered: 43 rolled back whole, 16 finished whole
+test a_kill_at_every_step_leaves_the_old_workspace_or_the_new_one_whole_and_either_server_finishes_it ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 365.43s
+

@@ -57,24 +57,26 @@ pub struct Staged {
     pub summary: Value,
 }
 
-struct Declared {
-    path: String,
-    directory: bool,
-    size: u64,
-    mode: u32,
-    sha256: String,
+pub(super) struct Declared {
+    pub(super) path: String,
+    pub(super) directory: bool,
+    pub(super) size: u64,
+    pub(super) mode: u32,
+    pub(super) sha256: String,
 }
 
-struct Manifest {
-    summary: Value,
-    entries: Vec<Declared>,
+pub(super) struct Manifest {
+    pub(super) summary: Value,
+    pub(super) source_data_dir: String,
+    pub(super) client_state: Value,
+    pub(super) entries: Vec<Declared>,
 }
 
 fn bad<T>(text: &str) -> Result<T, BackupError> {
     refuse(text)
 }
 
-fn is_v4(id: &str) -> bool {
+pub(super) fn is_v4(id: &str) -> bool {
     let b = id.as_bytes();
     b.len() == 36
         && [8, 13, 18, 23].iter().all(|&i| b[i] == b'-')
@@ -106,7 +108,7 @@ fn count(value: &Value) -> Option<u64> {
 }
 
 /// `validateManifest`.
-fn validate_manifest(value: &Value) -> Result<Manifest, BackupError> {
+pub(super) fn validate_manifest(value: &Value) -> Result<Manifest, BackupError> {
     const METADATA: &str = "Invalid or unsupported workspace backup metadata.";
     let (Some(top), Some(summary)) = (value.as_object(), value["summary"].as_object()) else {
         return bad(METADATA);
@@ -236,6 +238,8 @@ fn validate_manifest(value: &Value) -> Result<Manifest, BackupError> {
     }
     Ok(Manifest {
         summary: value["summary"].clone(),
+        source_data_dir: source.unwrap_or_default().to_owned(),
+        client_state: value["clientState"].clone(),
         entries,
     })
 }
@@ -344,15 +348,19 @@ fn walk_declared(root: &Path, prefix: &str, declared: &HashSet<&str>) -> Result<
 }
 
 /// `validateStaged`.
-fn validate_staged(staged: &Path, expected: &[Entry]) -> Result<Manifest, BackupError> {
+pub(super) fn validate_staged(
+    staged: &Path,
+    expected: Option<&[Entry]>,
+) -> Result<Manifest, BackupError> {
     let manifest = validate_manifest(&private_json(&staged.join("manifest.json"))?)?;
-    if expected.len() != manifest.entries.len() + 2 {
+    if expected.is_some_and(|expected| expected.len() != manifest.entries.len() + 2) {
         return bad("Archive entries do not match the backup manifest.");
     }
     let data = staged.join("data");
     let declared: HashSet<&str> = manifest.entries.iter().map(|e| e.path.as_str()).collect();
     walk_declared(&data, "", &declared)?;
-    let archived: HashMap<&str, &Entry> = expected.iter().map(|e| (e.name.as_str(), e)).collect();
+    let archived: Option<HashMap<&str, &Entry>> =
+        expected.map(|expected| expected.iter().map(|e| (e.name.as_str(), e)).collect());
     for entry in &manifest.entries {
         let path = data.join(&entry.path);
         let meta = fs::symlink_metadata(&path)?;
@@ -365,11 +373,13 @@ fn validate_staged(staged: &Path, expected: &[Entry]) -> Result<Manifest, Backup
         if !matches {
             return bad("Staged workspace files do not match the backup manifest.");
         }
-        let in_archive = archived.get(format!("data/{}", entry.path).as_str());
-        if !in_archive
-            .is_some_and(|a| (a.kind == Kind::Directory) == entry.directory && a.size == entry.size)
-        {
-            return bad("Archive contents do not match the backup manifest.");
+        if let Some(archived) = &archived {
+            let in_archive = archived.get(format!("data/{}", entry.path).as_str());
+            if !in_archive.is_some_and(|a| {
+                (a.kind == Kind::Directory) == entry.directory && a.size == entry.size
+            }) {
+                return bad("Archive contents do not match the backup manifest.");
+            }
         }
         if !entry.directory {
             let Copied { sha256, .. } = hash_file(&path)?;
@@ -453,7 +463,7 @@ pub fn stage(
         let folder = job.join("staged");
         fs::DirBuilder::new().mode(0o700).create(&folder)?;
         extract(&plaintext, &entries, &folder)?;
-        let manifest = validate_staged(&folder, &entries)?;
+        let manifest = validate_staged(&folder, Some(&entries))?;
         if current_app_version.is_some_and(|current| {
             newer(
                 manifest.summary["appVersion"].as_str().unwrap_or_default(),

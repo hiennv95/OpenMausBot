@@ -1,0 +1,29 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+     Running tests/workspace_restore_apply.rs (target/debug/build/omb-backend/82615efccbe7093f/out/workspace_restore_apply-82615efccbe7093f)
+
+running 4 tests
+test child_that_applies_a_restore_and_dies ... ok
+
+thread 'damage_after_a_restore_is_committed_changes_nothing_and_ends_as_it_does_on_pinned_node' (16010366) panicked at tests/workspace_restore_apply.rs:555:9:
+assertion `left == right` failed: the apply folder a link out: the workspace changed
+  left: {"app-triggers.json": "file 600 {\"version\":1,\"triggers\":[{\"id\":\"t\",\"enabled\":false}],\"attempts\":[],\"deleted\":[]}", "attachments": "dir 700", "attachments/a.png": "file 600 png-bytes", "bot-link.json": "file 644 {\"owner\":\"dest\"}", "bots": "dir 700", "bots.json": "file 600 [{\"id\":\"bot-1\",\"name\":\"One\",\"threadId\":\"t1\",\"cwd\":\"@dest/task-workspaces/bot-1/t1\",\"soul\":\"Read @dest/notes.md and @dest/bots/bot-1/SOUL.md.\",\"tasks\":[{\"threadId\":\"t2\",\"cwd\":\"/elsewhere/project\",\"pinnedCwd\":\"@dest/x\"}]}]", "bots/bot-1": "dir 700", "bots/bot-1/SOUL.md": "file 600 Remember @dest/notes.md, not @dest, and @dest/attachments/a.png.", "calendar-calls.json": "file 600 {\"version\":1,\"calls\":[{\"id\":\"c\",\"nextRunAt\":null}]}", "config.json": "file 600 {\"profile\":{\"name\":\"source\"},\"language\":\"ja\",\"features\":{\"skillAuthoring\":true,\"sharedComputers\":true}}", "data-format.json": "file 644 {\"format\":2,\"writtenBy\":\"0.1.213\",\"writtenAt\":\"2026-12-01T00:00:00.000Z\"}", "delegation-receipts.json": "file 600 [{\"id\":\"receipt\"}]", "delegations.json": "file 600 {}", "environment-id": "file 644 dest-environment", "groups.json": "file 600 [{\"id\":\"room\",\"memberIds\":[\"bot-1\"],\"cwd\":\"@dest/rooms/room\",\"bulletin\":\"See @dest/b.md.\"}]", "logins-key": "file 644 dest-secret", "messages-t9.json": "file 600 [{\"id\":\"j1\",\"text\":\"see <tmp>/.tmpZRjtxd/source/n.md\",\"attachments\":[{\"path\":\"@dest/attachments/a.png\"}]}]", "messages.db": "file 600 # chat_followups\ncancelled | bot | bot-1 | t1 | send-cancelled | cancelled | {\"text\":\"Again <tmp>/.tmpZRjtxd/source/notes.md\",\"replyToId\":\"m1\",\"prompt\":\"Source-only co
+ right: {"app-triggers.json": "file 644 {\"version\":1,\"triggers\":[{\"id\":\"t\",\"enabled\":true}],\"attempts\":[],\"deleted\":[]}", "attachments": "dir 755", "attachments/a.png": "file 644 png-bytes", "bot-link.json": "file 644 {\"owner\":\"dest\"}", "bots": "dir 755", "bots.json": "file 644 [{\"id\":\"bot-1\",\"name\":\"One\",\"threadId\":\"t1\",\"cwd\":\"@dest/task-workspaces/bot-1/t1\",\"soul\":\"Read @dest/notes.md and @dest/bots/bot-1/SOUL.md.\",\"voice\":\"v\",\"tasks\":[{\"threadId\":\"t2\",\"cwd\":\"/elsewhere/project\",\"pinnedCwd\":\"@dest/x\"}]}]", "bots/bot-1": "dir 755", "bots/bot-1/SOUL.md": "file 644 Remember @dest/notes.md, not @dest, and @dest/attachments/a.png.", "calendar-calls.json": "file 644 {\"version\":1,\"calls\":[{\"id\":\"c\",\"nextRunAt\":100}]}", "config.json": "file 644 {\"profile\":{\"name\":\"dest\"},\"language\":\"en\",\"features\":{\"skillAuthoring\":true,\"sharedComputers\":true}}", "data-format.json": "file 644 {\"format\":2,\"writtenBy\":\"0.1.213\",\"writtenAt\":\"2026-12-01T00:00:00.000Z\"}", "delegation-receipts.json": "file 644 [{\"id\":\"receipt\"}]", "delegations.json": "file 644 {\"thread\":[{\"id\":\"pending\"}]}", "environment-id": "file 644 dest-environment", "groups.json": "file 644 [{\"id\":\"room\",\"memberIds\":[\"bot-1\"],\"cwd\":\"@dest/rooms/room\",\"bulletin\":\"See @dest/b.md.\"}]", "logins-key": "file 644 dest-secret", "messages-t9.json": "file 644 [{\"id\":\"j1\",\"text\":\"see @dest/n.md\",\"attachments\":[{\"path\":\"@dest/attachments/a.png\"}]}]", "messages.db": "file 644 # chat_followups\ncancelled | bot | bot-1 | t1 | send-cancelled | cancelled | {\"text\":\"Again @dest/notes.md\",\"replyToId\":\"m1\",\"prompt\":\"Source-only context\",\"attachments\":[{\"path\":\"@dest/attachments/a.png\"}]}\ndispatchin
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test damage_after_a_restore_is_committed_changes_nothing_and_ends_as_it_does_on_pinned_node ... FAILED
+test a_kill_at_every_step_leaves_the_old_workspace_or_the_new_one_whole_and_either_server_finishes_it has been running for over 60 seconds
+test a_restore_is_installed_as_pinned_node_installs_it_on_formats_2_and_3 has been running for over 60 seconds
+test a_restore_is_installed_as_pinned_node_installs_it_on_formats_2_and_3 ... ok
+Rust stopped at each of 50 steps, Node recovered: 44 rolled back whole, 6 finished whole
+Rust stopped at each of 50 steps, Rust recovered: 44 rolled back whole, 6 finished whole
+Node stopped at each of 59 steps, Rust recovered: 43 rolled back whole, 16 finished whole
+Node stopped at each of 59 steps, Node recovered: 43 rolled back whole, 16 finished whole
+test a_kill_at_every_step_leaves_the_old_workspace_or_the_new_one_whole_and_either_server_finishes_it ... ok
+
+failures:
+
+failures:
+    damage_after_a_restore_is_committed_changes_nothing_and_ends_as_it_does_on_pinned_node
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 293.23s
+
+error: test failed, to rerun pass `--test workspace_restore_apply`

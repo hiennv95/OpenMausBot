@@ -1,0 +1,8 @@
+== clippy 
+    Blocking waiting for file lock on build directory
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.78s
+== clippy --all-features
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2m 41s
+== clippy --no-default-features
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.42s
+done
