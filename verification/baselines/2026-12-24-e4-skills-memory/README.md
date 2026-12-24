@@ -162,7 +162,8 @@ verification/<oracle>.mjs > <file>.json` for `memory-oracle`, `memory-update-ora
 | Commit | What |
 | ------ | ---- |
 | `a2e12c687` | Skills library routes, skills from a folder or a template, `workflow_edit` and its Undo (5a, 5d, 5f) |
-| the commit that adds this section | `skill_manage` `batch`, the file and page executors, the library migration and rollback sweeps, skill-share and its glue (5b, 5c, 5c2, 5e, 5g) |
+| `d8f1994dc` | `skill_manage` `batch`, the file and page executors, the library migration and rollback sweeps, skill-share and its glue (5b, 5c, 5c2, 5e, 5g) |
+| `da679ba4a` | Merge of `codex/rust-backend-replay-baseline` at `b2b9683d5`; `workspace/wired/skills.rs` (new on the base) reads a bot's `assignedSkills` and `createdAt` into `SkillBot` |
 
 The base `codex/rust-backend-replay-baseline` was fetched before the run and had not moved (`619c9f3f2`, already in
 `a2e12c687`). The checks below ran on `a2e12c687` with every 5b, 5c, 5c2, 5e and 5g change in the working tree: the
@@ -188,3 +189,22 @@ against a changed recording (an item status, a restore outcome) and failed as th
 Recorded the same way with `skills-library-oracle`, `skill-burger-edit-oracle`, `skill-batch-oracle`,
 `skill-burger-executors-oracle`, `skills-library-migration-oracle`, `skill-share-oracle` and `skill-share-host-oracle`.
 `tests/skill_share_host.rs` was also checked against a changed recording and failed as it should.
+
+### On the merge `da679ba4a`
+
+The base had moved to `b2b9683d5`. The merge kept both new agents tools in `harness_mcp/agents_call.rs` (`attach_file` from
+the base, `workflow_edit` from E4). Every check below ran on `da679ba4a` itself (the commit after it adds only these
+lines), macOS arm64, `CARGO_BUILD_JOBS=4`, one build at a time:
+
+| Check | Result |
+| ----- | ------ |
+| `cargo fmt --check` | exit 0 |
+| `cargo build --locked --release --bins --examples` (before the Node comparisons) | exit 0 |
+| `tests/differential/agents-tools.test.mjs` against pinned Node | 20 tests, 20 pass, 0 fail |
+| `cargo clippy --locked --all-targets -- -D warnings` | exit 0 |
+| same with `--features data` | exit 0 |
+| same with `--features contract-fixture` | exit 0 |
+| same with `--all-features` | exit 0 |
+| `./test-without-node.sh` | exit 0, 819 passed, 0 failed, 15 ignored |
+| `./test-without-node.sh --features data` | exit 0, 854 passed, 0 failed, 15 ignored |
+| `tests/differential/move-freeze.test.mjs` against pinned Node | 24 tests, 24 pass, 0 fail |
