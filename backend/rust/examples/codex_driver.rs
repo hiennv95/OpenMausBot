@@ -56,6 +56,7 @@ async fn main() {
         engine_tag: scenario["engineTag"].as_str().map(str::to_owned),
         version: env.get("OMB_APP_VERSION").cloned().unwrap_or_default(),
         notice_plan: true,
+        team_cloud: false,
         timing: Timing {
             retry_scale: std::env::var("FAKE_CODEX_RETRY_SCALE")
                 .ok()

@@ -176,6 +176,17 @@ pub(super) struct Relaunch {
     pub failed_stop: &'static str,
 }
 
+/// What a turn on Codex's own ChatGPT login needs to tell a refused or half-written login from other failures.
+pub(super) struct LoginWatch {
+    /// The login file's stamp now, when Codex's own ChatGPT login is stored there.
+    pub mark: std::sync::Arc<dyn Fn() -> Option<String> + Send + Sync>,
+    /// The login file's stamp when this launch started.
+    pub launched: Option<String>,
+    pub attempt: u32,
+    pub max_attempts: u32,
+    pub race_retried: bool,
+}
+
 pub(super) enum Closed {
     Relaunch(Relaunch),
     Settled,
@@ -193,6 +204,9 @@ pub(super) struct Core {
     pub interrupt_requested: bool,
     pub resumed_native_thread: bool,
     pub forget_login: bool,
+    pub login: Option<LoginWatch>,
+    pub relaunch_request: Option<Relaunch>,
+    auth_recovery: bool,
     pub stderr: String,
     pub stderr_since_output: String,
     pub route: Route,
@@ -344,6 +358,9 @@ impl Core {
             interrupt_requested: false,
             resumed_native_thread: false,
             forget_login: false,
+            login: None,
+            relaunch_request: None,
+            auth_recovery: false,
             stderr: String::new(),
             stderr_since_output: String::new(),
             route,

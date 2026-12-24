@@ -1,0 +1,27 @@
+Defects planted in the Rust driver, one per step, each seen failing the differential, then reverted. Output scrubbed (hash and temp folder).
+
+== step 1: history.jsonl removed from the entries that are never linked (home.rs CHATS) ==
+✖ codex driver: signed in, whole home matches Node (1807.813084ms)
+✖ codex driver: signed in, whole home matches Node (1807.813084ms)
+  + actual - expected
+  +     '<root>/data/providers/codex-own/<hash>/codex/history.jsonl': {
+  +       link: '<root>/home/.codex/history.jsonl',
+  +       mode: '755',
+  +       resolves: '<root>/home/.codex/history.jsonl'
+  +     },
+
+== step 1: the login-race retry never fires for a missing bearer (events.rs retry_login_race) ==
+✖ codex driver: missing bearer, one launch matches Node (1937.449833ms)
+✖ codex driver: missing bearer, one launch matches Node (1937.449833ms)
+  + actual - expected
+  +       message: "Codex's ChatGPT sign-in has expired. Sign in again in Settings → AI → Providers, on Codex. Codex said: unexpected status 401 Unauthorized: Missing bearer or basic authentication in header, url: https://api.openai.com/v1/responses",
+  -       attempt: 1,
+  -       delayMs: '<jittered>',
+  +       setup: true,
+  -       reason: 'auth',
+  +       type: 'runtime.error'
+  -       type: 'turn.retrying'
+  -       model: 'fake-codex-model',
+  -       provider: 'codex',
+  -       selectedModel: 'gpt-fake-default',
+  -       sessionId: 'codex-thread-<pid>-1',

@@ -445,6 +445,47 @@ pub(super) fn needs_auth(raw: &str) -> bool {
     re!(r"\b401\b|unauthorized|missing bearer|authentication required").is_match(raw)
 }
 
+pub(super) fn unauthorized(raw: &str) -> bool {
+    re!(r"\b401\b|unauthorized").is_match(raw)
+}
+
+pub(super) fn forbidden(raw: &str) -> bool {
+    re!(r"\b403\b|forbidden").is_match(raw)
+}
+
+/// Codex's own words when OpenAI refuses its stored ChatGPT login (codex-cli 0.160 login/src/auth).
+fn sign_in_refused_text(text: &str) -> bool {
+    re!(r"workspace routing discovery unauthorized|access token could not be refreshed|authentication session could not be refreshed|ChatGPT login is required|auth data is not available|please (?:log out and )?sign in again").is_match(text)
+}
+
+/// A turn error saying Codex's own sign-in was refused (`unauthorized`, a model-backend 401, or its sign-in words). A 401 from an
+/// MCP server or tool reaches the model as a tool result, never here.
+pub(super) fn sign_in_refused(error: &Value) -> bool {
+    let info = &error["codexErrorInfo"];
+    if info.as_str() == Some("unauthorized") {
+        return true;
+    }
+    let variants: Vec<&Value> = match info {
+        Value::Object(map) => map.values().collect(),
+        Value::Array(list) => list.iter().collect(),
+        _ => Vec::new(),
+    };
+    if variants
+        .iter()
+        .any(|variant| variant["httpStatusCode"].as_f64() == Some(401.0))
+    {
+        return true;
+    }
+    error["message"].as_str().is_some_and(sign_in_refused_text)
+}
+
+pub(super) fn sign_in_expired(raw: &str) -> String {
+    format!(
+        "Codex's ChatGPT sign-in has expired. Sign in again in Settings → AI → Providers, on Codex. Codex said: {}",
+        slice_utf16(raw, 300)
+    )
+}
+
 pub(super) fn invalid_encrypted_content(error: &Value) -> bool {
     ["message", "additionalDetails", "codexErrorInfo"]
         .iter()

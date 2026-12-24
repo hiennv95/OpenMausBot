@@ -243,16 +243,29 @@ impl Core {
             self.note_invalid_encrypted(session);
         }
         let raw = js_string(&error["message"]);
-        if self.route == Route::Own && errors::missing_credentials(&raw) {
+        let refused = self
+            .login
+            .as_ref()
+            .is_some_and(|login| (login.mark)().is_some())
+            && (errors::sign_in_refused(error)
+                || (self.auth_recovery && !errors::forbidden(&raw) && errors::unauthorized(&raw)));
+        if self.retry_login_race(&raw, refused) {
+            return;
+        }
+        if !refused && self.route == Route::Own && errors::missing_credentials(&raw) {
             self.forget_login = true;
         }
-        let message = errors::user_error(
-            &raw,
-            self.route,
-            Some(&error["codexErrorInfo"]),
-            self.notice_plan,
-        );
-        let setup = errors::classify(&raw, None).reason == "auth";
+        let message = if refused {
+            errors::sign_in_expired(&raw)
+        } else {
+            errors::user_error(
+                &raw,
+                self.route,
+                Some(&error["codexErrorInfo"]),
+                self.notice_plan,
+            )
+        };
+        let setup = refused || errors::classify(&raw, None).reason == "auth";
         if message == self.last_error && (self.last_error_setup || !setup) {
             return;
         }
@@ -270,6 +283,36 @@ impl Core {
             jiff::Timestamp::now().as_millisecond(),
         );
         self.emit(fields);
+    }
+
+    /// Each bot's Codex reads auth.json when it starts, possibly while another one rewrites it: relaunch once.
+    fn retry_login_race(&mut self, raw: &str, refused: bool) -> bool {
+        let missing = errors::missing_credentials(raw);
+        let streamed = self.streamed;
+        let Some(login) = self.login.as_mut() else {
+            return false;
+        };
+        if login.race_retried
+            || streamed
+            || login.attempt >= login.max_attempts - 1
+            || !(refused || missing)
+        {
+            return false;
+        }
+        let Some(mark) = (login.mark)() else {
+            return false;
+        };
+        if !missing && login.launched.as_deref() == Some(&mark) {
+            return false;
+        }
+        login.race_retried = true;
+        self.abandoned = true;
+        self.relaunch_request = Some(Relaunch {
+            reason: "auth".into(),
+            message: raw.to_owned(),
+            failed_stop: "auth_required",
+        });
+        true
     }
 
     pub(super) fn notification(&mut self, msg: &Value) {
@@ -383,6 +426,8 @@ impl Core {
                 }
             }
             "turn/completed" => self.turn_completed(params),
+            "modelProvider/authRecoveryStarted" => self.auth_recovery = true,
+            "modelProvider/authRecoveryCompleted" => self.auth_recovery = false,
             "error" => {
                 let error = if params["error"].is_object() {
                     params["error"].clone()

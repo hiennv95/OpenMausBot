@@ -1,7 +1,7 @@
 // Runs one scenario through pinned Node's Codex driver (codex-driver-node.mjs) and through the Rust driver
 // (examples/codex_driver.rs) against the same fake app-server, and reads what the fake received.
 import { execFile } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,6 +40,14 @@ export async function play(engine, scenario) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), `omb-codex-${engine}-`)));
   try {
     for (const dir of ["home/.codex", "data", "work"]) mkdirSync(join(root, dir), { recursive: true });
+    for (const item of scenario.setup ?? []) {
+      const path = join(root, item.path);
+      mkdirSync(dirname(path), { recursive: true });
+      if (item.target !== undefined) symlinkSync(item.target.replaceAll("<root>", root), path);
+      else if (item.dir) mkdirSync(path, { recursive: true, mode: item.mode ?? 0o755 });
+      else writeFileSync(path, item.content ?? "", { mode: item.mode ?? 0o644 });
+      if (item.mode !== undefined && item.target === undefined) chmodSync(path, item.mode);
+    }
     const dump = join(root, "dump.json");
     const calls = join(root, "calls.jsonl");
     const state = join(root, "state");
@@ -50,7 +58,7 @@ export async function play(engine, scenario) {
       FAKE_CODEX_STATE: state,
       FAKE_CODEX_THREAD_IDS: "distinct",
       ...(scenario.gated ? { FAKE_CODEX_COMMAND_GATE: join(root, "gate") } : {}),
-      ...scenario.hostEnv,
+      ...Object.fromEntries(Object.entries(scenario.hostEnv ?? {}).map(([key, value]) => [key, value.replaceAll("<root>", root)])),
       ...scenario.fake,
     };
     const input = { instanceId: "codex-test", fullAuto: false, gate: join(root, "gate"), ...scenario, cli: fakeCli(), turn: { cwd: join(root, "work"), ...scenario.turn } };

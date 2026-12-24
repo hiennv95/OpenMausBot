@@ -5,8 +5,10 @@ mod args;
 mod ask;
 mod core;
 mod errors;
+mod home;
 mod instructions;
 mod json;
+mod login;
 mod preview;
 mod run;
 #[cfg(test)]
@@ -51,6 +53,8 @@ pub struct Host {
     pub version: String,
     /// Whether this server's usage-limit words set OpenAI's limit apart from the product's plan (`setNoticePlan`).
     pub notice_plan: bool,
+    /// Whether a Team Cloud's engine homes are active: Codex's home is then theirs and is not linked.
+    pub team_cloud: bool,
     pub timing: Timing,
 }
 

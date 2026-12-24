@@ -2,7 +2,8 @@
 // fake app-server, and compares what the fake received (argv, environment, JSON-RPC calls), the events emitted in order,
 // and the receipt the driver left on disk.
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { test } from "node:test";
 import { basePath as baseEnvPath, cleanup, play } from "./codex-driver-rig.mjs";
@@ -59,6 +60,31 @@ function receipts(root) {
     .map((text) => JSON.parse(text));
 }
 
+/** What the run left in the Codex home and the data folder: kind, mode, where a link points and where it ends. Never what a login file holds. */
+function files(root) {
+  const out = {};
+  const mark = (value) => value.replaceAll(root, "<root>");
+  const visit = (dir) => {
+    for (const name of readdirSync(dir).sort()) {
+      const path = join(dir, name);
+      const stat = lstatSync(path);
+      const entry = { mode: (stat.mode & 0o7777).toString(8) };
+      if (stat.isSymbolicLink()) {
+        entry.link = mark(readlinkSync(path));
+        try { entry.resolves = mark(realpathSync(path)); } catch { entry.resolves = null; }
+      } else if (stat.isDirectory()) {
+        entry.dir = true;
+      } else if (name !== "auth.json") entry.size = stat.size;
+      out[mark(path)] = entry;
+      if (entry.dir) visit(path);
+    }
+  };
+  // The receipts are compared on their own; Node's model-list cache under providers/engine-models is the catalog's, not a turn's.
+  for (const dir of ["home/.codex", "data/providers/codex-own"]) if (existsSync(join(root, dir))) visit(join(root, dir));
+  out["<data>"] = readdirSync(join(root, "data")).filter((name) => name !== "providers").sort();
+  return out;
+}
+
 function view(result) {
   const { event, walk } = normalizer(result);
   const dump = result.dump ?? {};
@@ -72,6 +98,7 @@ function view(result) {
     env: dump.env && walk(Object.fromEntries(Object.entries(dump.env).sort())),
     calls: walk(turnCalls(result.calls)),
     receipts: walk(receipts(result.root)),
+    files: files(result.root),
   };
 }
 
@@ -89,7 +116,63 @@ async function both(scenario) {
   }
 }
 
+/** A login file holding obviously fake words: neither driver may read it, both only link it. */
+const login = { path: "home/.codex/auth.json", content: JSON.stringify({ note: "fake sign-in words, not a login" }), mode: 0o600 };
+const signedIn = { FAKE_CODEX_DUMP_TURNS_ONLY: "1" };
+const isolated = `data/providers/codex-own/${createHash("sha256").update("codex-test").digest("hex")}/codex`;
+const file = (path, content = "fake") => ({ path: `home/.codex/${path}`, content });
+const directory = (path) => ({ path: `home/.codex/${path}`, dir: true });
+const retry = { FAKE_CODEX_RETRY_SCALE: "0.001" };
+
+const loginScenarios = {
+  "signed in": { fake: signedIn, setup: [login] },
+  "signed in, whole home": {
+    fake: signedIn,
+    setup: [login, file("config.toml", 'model = "fake"\n'), file("AGENTS.md"), file("AGENTS.override.md"), file("history.jsonl"), file("state_5.sqlite"),
+      file("state_5.sqlite-wal"), file("models_cache.json"), file("auth.lock"), file("themes.json"), file("log/x.log"), file("memories/m.md"), file(".DS_Store"),
+      file("skills/a/SKILL.md"), directory("plugins"), file("sessions/2026/s.jsonl"), directory("archived_sessions"), file("session_index.jsonl.lock")],
+  },
+  "signed in, keyring": { fake: signedIn, setup: [login, file("config.toml", 'cli_auth_credentials_store = "keyring"\n')] },
+  "signed in, auto store": { fake: signedIn, setup: [login, file("config.toml", "  cli_auth_credentials_store = 'auto'\n[x]\n")] },
+  "signed in, file store": { fake: signedIn, setup: [login, file("config.toml", 'cli_auth_credentials_store = "file"\n')] },
+  "signed in, store named in a later section": { fake: signedIn, setup: [login, file("config.toml", '[profile]\ncli_auth_credentials_store = "keyring"\n')] },
+  "signed in, home inside the data folder": {
+    fake: signedIn,
+    hostEnv: { CODEX_HOME: "<root>/data/own-codex" },
+    setup: [{ path: "data/own-codex/auth.json", content: "fake words" }],
+  },
+  "signed in, dangling login": { fake: signedIn, setup: [{ path: "home/.codex/auth.json", target: "<root>/nowhere" }] },
+  "signed in, login is a link": {
+    fake: signedIn,
+    setup: [{ path: "elsewhere/auth.json", content: "fake words" }, { path: "home/.codex/auth.json", target: "<root>/elsewhere/auth.json" }],
+  },
+  "signed in, earlier home": {
+    fake: signedIn,
+    setup: [login, file("skills/own.md"), file("plugins/.system/x"), file("cache/c"), { path: `${isolated}/skills/mine.md`, content: "mine" },
+      { path: `${isolated}/plugins/.system/y`, content: "rebuilt" }, { path: `${isolated}/sessions`, target: "<root>/home/.codex/sessions" },
+      { path: `${isolated}/history.jsonl`, target: "<root>/home/.codex/history.jsonl" }, { path: `${isolated}/cache`, target: "<root>/elsewhere" },
+      { path: `${isolated}/mcp-oauth-locks/held.lock`, content: "" }, { path: `${isolated}/log/own.log`, content: "own" }, file("mcp-oauth-locks/.coordination.lock")],
+  },
+  "signed in, earlier home with its own login": {
+    fake: signedIn,
+    setup: [login, file("skills/a.md"), { path: `${isolated}/auth.json`, content: "other fake words", mode: 0o600 }],
+  },
+  "signed in, earlier home links the login": {
+    fake: signedIn,
+    setup: [login, { path: `${isolated}/auth.json`, target: "<root>/home/.codex/auth.json" }],
+  },
+  "signed out with a login file": { fake: { ...signedIn, FAKE_CODEX_MODE: "logged-out" }, setup: [login] },
+  "login account unreadable": { fake: { ...signedIn, FAKE_CODEX_ACCOUNT_MODE: "error" }, setup: [login] },
+  "login account unnamed": { fake: { ...signedIn, FAKE_CODEX_ACCOUNT_MODE: "none" }, setup: [login] },
+  "login account hangs": { fake: { ...signedIn, FAKE_CODEX_ACCOUNT_MODE: "hang" }, setup: [login] },
+  "missing bearer, one launch": { fake: { ...signedIn, ...retry, FAKE_CODEX_MISSING_BEARER: "1" }, setup: [login] },
+  "missing bearer, every launch": { fake: { ...signedIn, ...retry, FAKE_CODEX_MISSING_BEARER: "9" }, setup: [login] },
+  "sign-in refused with a login": { fake: { ...signedIn, ...retry, FAKE_CODEX_MODE: "signin-refused" }, setup: [login] },
+  "sign-in refused, API key login": { fake: { ...signedIn, ...retry, FAKE_CODEX_MODE: "signin-refused", FAKE_CODEX_ACCOUNT_MODE: "api-key" }, setup: [login] },
+};
+
 const scenarios = {
+  ...loginScenarios,
   happy: {},
   stream: { fake: { FAKE_CODEX_MODE: "stream" } },
   resume: { fake: { FAKE_CODEX_MODE: "resume" }, turn: { resumeCursor: "codex-thread-resume" } },

@@ -200,6 +200,7 @@ fn failing_driver(home: &std::path::Path) -> Driver {
             engine_tag: None,
             version: "test".into(),
             notice_plan: true,
+            team_cloud: false,
             timing: Timing {
                 retry_scale: 0.001,
                 ..Timing::default()
@@ -261,4 +262,79 @@ async fn a_turn_whose_handle_was_dropped_still_retries_and_ends() {
         .await
         .expect("the turn ends");
     assert_eq!(retries, 2);
+}
+
+fn watched_core(mark: &'static str, launched: &'static str, attempt: u32) -> super::core::Core {
+    let mut core = super::core::Core::new(
+        Route::Own,
+        None,
+        "ask",
+        std::time::Duration::from_secs(10),
+        true,
+        Box::new(|| "id".into()),
+    );
+    core.codex_thread_id = Some("thread".into());
+    core.codex_turn_id = Some("turn".into());
+    core.login = Some(super::core::LoginWatch {
+        mark: Arc::new(move || Some(mark.to_owned())),
+        launched: Some(launched.to_owned()),
+        attempt,
+        max_attempts: 3,
+        race_retried: false,
+    });
+    core
+}
+
+fn error_line(message: &str) -> String {
+    json!({"method": "error", "params": {"threadId": "thread", "turnId": "turn", "error": {"message": message}}}).to_string()
+}
+
+#[test]
+fn a_login_rewritten_since_launch_is_retried_once_and_not_reported() {
+    let mut core = watched_core("new", "old", 0);
+    core.on_line(
+        &error_line("unexpected status 401 Unauthorized: access token could not be refreshed"),
+        std::time::Instant::now(),
+    );
+    assert!(core.relaunch_request.is_some());
+    assert!(core.effects.is_empty());
+    assert!(core.abandoned);
+    core.relaunch_request = None;
+    core.abandoned = false;
+    core.on_line(
+        &error_line("unexpected status 401 Unauthorized: access token could not be refreshed"),
+        std::time::Instant::now(),
+    );
+    assert!(core.relaunch_request.is_none(), "only once");
+    assert_eq!(core.effects.len(), 1);
+}
+
+#[test]
+fn a_refused_login_that_did_not_change_is_reported_as_expired() {
+    let mut core = watched_core("same", "same", 0);
+    core.on_line(
+        &error_line("unexpected status 401 Unauthorized: access token could not be refreshed"),
+        std::time::Instant::now(),
+    );
+    assert!(core.relaunch_request.is_none());
+    let [super::core::Effect::Emit(fields)] = &core.effects[..] else {
+        panic!("one notice");
+    };
+    assert_eq!(fields["setup"], true);
+    assert!(
+        fields["message"]
+            .as_str()
+            .expect("message")
+            .starts_with("Codex's ChatGPT sign-in has expired.")
+    );
+}
+
+#[test]
+fn the_last_attempt_is_never_retried_for_a_login_race() {
+    let mut core = watched_core("new", "old", 2);
+    core.on_line(
+        &error_line("Missing bearer or basic authentication in header"),
+        std::time::Instant::now(),
+    );
+    assert!(core.relaunch_request.is_none());
 }

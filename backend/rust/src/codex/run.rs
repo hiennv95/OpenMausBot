@@ -1,8 +1,10 @@
-use super::core::{Closed, Core, Effect, Failure, Relaunch, Respond, SteerOutcome, fields_of};
+use super::core::{
+    Closed, Core, Effect, Failure, LoginWatch, Relaunch, Respond, SteerOutcome, fields_of,
+};
 use super::errors::{self, Route};
 use super::json::Fields;
-use super::{Config, Control, Handle, Host, Sink, Turn, args, instructions};
-use crate::engine::codex_login::{self, Status};
+use super::login::{Logins, Present};
+use super::{Config, Control, Handle, Host, Sink, Turn, args, home, instructions};
 use crate::engine::probe_process::ProbeProcess;
 use rustix::process::{Pid, Signal, kill_process_group};
 use serde_json::{Value, json};
@@ -40,7 +42,7 @@ pub(super) struct Shared {
     host: Host,
     config: Config,
     active: Mutex<HashSet<String>>,
-    login_confirmed: Mutex<bool>,
+    logins: Arc<Logins>,
 }
 
 impl Shared {
@@ -49,7 +51,7 @@ impl Shared {
             host,
             config,
             active: Mutex::default(),
-            login_confirmed: Mutex::default(),
+            logins: Arc::default(),
         }
     }
 
@@ -233,17 +235,6 @@ fn with_trailing_clock(text: &str) -> String {
     }
 }
 
-fn codex_home_has_login(env: &crate::engine::claude_invocation::Entries<String>) -> bool {
-    let home = match env.get("CODEX_HOME").filter(|home| !home.is_empty()) {
-        Some(home) => std::path::PathBuf::from(home),
-        None => match env.get("HOME").filter(|home| !home.is_empty()) {
-            Some(home) => std::path::Path::new(home).join(".codex"),
-            None => return false,
-        },
-    };
-    home.join("auth.json").exists()
-}
-
 pub(super) async fn send_turn(
     shared: &Arc<Shared>,
     turn: Turn,
@@ -262,13 +253,13 @@ pub(super) async fn send_turn(
     let approval = args::named_approval(&mode)?;
     let route = selection_route(turn.model.as_deref());
     let env = shared.child_env();
-    if route == Route::Own && codex_home_has_login(&env) {
-        return Err(
-            "A Codex home that holds a sign-in file is not supported by this driver yet.".into(),
-        );
-    }
     let running = Running::claim(shared, &turn.thread_id)?;
-    let signed_out = route == Route::Own && login_missing(shared, &env).await;
+    let signed_out = route == Route::Own
+        && shared
+            .logins
+            .check(&shared.config.cli, &env, &shared.host.home)
+            .await
+            == Present::Missing;
     let turn_id = uuid::Uuid::new_v4().to_string();
     let (control, ctl) = mpsc::unbounded_channel();
     let (done_tx, done) = oneshot::channel();
@@ -302,6 +293,7 @@ pub(super) async fn send_turn(
         ctl,
         pid,
         stop_requested: false,
+        race_retried: false,
         ctl_open: true,
         waiters: Vec::new(),
     };
@@ -322,33 +314,6 @@ pub(super) async fn send_turn(
     Ok(handle)
 }
 
-async fn login_missing(
-    shared: &Shared,
-    env: &crate::engine::claude_invocation::Entries<String>,
-) -> bool {
-    if *shared
-        .login_confirmed
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-    {
-        return false;
-    }
-    let mut command = Command::new(&shared.config.cli);
-    command.env_clear().envs(env.iter());
-    let Ok(observation) =
-        codex_login::read(&mut command, Duration::from_secs(8), std::future::pending()).await
-    else {
-        return false;
-    };
-    if observation.status == Status::SignedIn {
-        *shared
-            .login_confirmed
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = true;
-    }
-    observation.status == Status::SignedOut
-}
-
 struct Runner {
     shared: Arc<Shared>,
     turn: Turn,
@@ -363,6 +328,7 @@ struct Runner {
     ctl: mpsc::UnboundedReceiver<Control>,
     pid: Arc<Mutex<Option<u32>>>,
     stop_requested: bool,
+    race_retried: bool,
     ctl_open: bool,
     waiters: Vec<oneshot::Sender<()>>,
 }
@@ -417,6 +383,17 @@ struct Attempt {
 }
 
 impl Runner {
+    /// The login file's stamp now, when Codex's own ChatGPT login is stored there (the person's home, as before the link).
+    fn login_mark(&self) -> Arc<dyn Fn() -> Option<String> + Send + Sync> {
+        let (logins, cli, env, home) = (
+            self.shared.logins.clone(),
+            self.shared.config.cli.clone(),
+            self.shared.child_env(),
+            self.shared.host.home.clone(),
+        );
+        Arc::new(move || logins.mark(&cli, &env, &home))
+    }
+
     fn emit(&self, fields: Fields) {
         let mut event = Fields::new();
         event.insert("eventId".into(), json!(event_id()));
@@ -594,11 +571,15 @@ impl Runner {
         let now = Instant::now();
         if run.core.forget_login {
             run.core.forget_login = false;
-            *self
-                .shared
-                .login_confirmed
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner()) = false;
+            self.shared.logins.forget();
+        }
+        if let Some(login) = &run.core.login {
+            self.race_retried = login.race_retried;
+        }
+        if let Some(relaunch) = run.core.relaunch_request.take()
+            && run.relaunch.is_none()
+        {
+            run.relaunch = Some(relaunch);
         }
         if run.core.compacted && !run.compaction_handled {
             run.compaction_handled = true;
@@ -806,6 +787,25 @@ impl Runner {
 
     async fn attempt(&mut self, number: u32) -> End {
         let mut env = self.shared.child_env();
+        let launched_login = (self.route == Route::Own)
+            .then(|| super::login::stamp(&env, &self.shared.host.home))
+            .flatten();
+        let kept = {
+            let (shared, mut moved) = (self.shared.clone(), env);
+            tokio::task::spawn_blocking(move || {
+                home::keep_chats_out_of_history(
+                    &mut moved,
+                    &shared.host.home,
+                    &shared.host.instance_id,
+                    &shared.host.data_dir,
+                    shared.host.team_cloud,
+                    &home::MANAGED_CONFIGS.map(std::path::Path::new),
+                );
+                moved
+            })
+            .await
+        };
+        env = kept.expect("the home linking task ends");
         if let Some(tag) = &self.shared.host.engine_tag {
             env.set("OMB_ENGINE_TAG", tag.clone());
         }
@@ -813,7 +813,7 @@ impl Runner {
         app_server.extend(self.provider_args.clone());
         app_server.extend(args::tool_surface_args());
         app_server.extend(args::turn_config_args(self.turn.no_engine_images));
-        let core = Core::new(
+        let mut core = Core::new(
             self.route,
             self.command_cwd.clone(),
             &self.mode,
@@ -821,6 +821,15 @@ impl Runner {
             self.shared.host.notice_plan,
             Box::new(|| uuid::Uuid::new_v4().to_string()),
         );
+        if self.route == Route::Own {
+            core.login = Some(LoginWatch {
+                mark: self.login_mark(),
+                launched: launched_login,
+                attempt: number,
+                max_attempts: MAX_ATTEMPTS,
+                race_retried: self.race_retried,
+            });
+        }
         let mut run = Attempt {
             number,
             core,
@@ -1012,8 +1021,15 @@ impl Runner {
             return None;
         }
         let raw = failure.message();
-        let reported = errors::user_error(&raw, self.route, None, self.shared.host.notice_plan);
-        let needs_auth = errors::needs_auth(&raw);
+        let refused = self.route == Route::Own
+            && (self.login_mark())().is_some()
+            && errors::sign_in_refused(&json!({"message": raw}));
+        let reported = if refused {
+            errors::sign_in_expired(&raw)
+        } else {
+            errors::user_error(&raw, self.route, None, self.shared.host.notice_plan)
+        };
+        let needs_auth = refused || errors::needs_auth(&raw);
         let verdict = errors::classify(&raw, None);
         let invalid = errors::invalid_encrypted_content(&failure.as_error_value());
         if !invalid
@@ -1041,12 +1057,8 @@ impl Runner {
             );
             run.core.note_invalid_encrypted(broken);
         }
-        if self.route == Route::Own && errors::missing_credentials(&raw) {
-            *self
-                .shared
-                .login_confirmed
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner()) = false;
+        if !refused && self.route == Route::Own && errors::missing_credentials(&raw) {
+            self.shared.logins.forget();
         }
         let mut fields = errors::action_failure(&reported, run.core.early_ran_tool());
         if needs_auth {
