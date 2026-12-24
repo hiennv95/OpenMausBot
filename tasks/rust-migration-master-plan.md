@@ -48,6 +48,7 @@ Chỗ nào trong roadmap hoặc file thực thi ghi khác thì theo phần này.
 3. **Thứ tự nền tảng:** xong macOS rồi mới tới Windows. Điều kiện Windows của các mục vẫn giữ.
 4. **Provider:** `A2` đóng bằng CLI giả. Một lượt chạy thật cho từng provider chuyển sang `R4`, bắt buộc trước khi phát hành.
 5. **Luôn hỏi khi [#9726](../verification/sandbox-decision.md) còn mở:** bot cài từ gói luôn ở mức `ask`, kể cả khi người dùng đã đặt mức mặc định khác cho bot mới. Bot thường cũng luôn hỏi trước khi chạy lệnh, dù Node mặc định `full`. Mức quyền sau khi #9726 đóng chưa được quyết.
+6. **Thứ tự provider (`A2`):** sau Claude, Rust chạy được Codex trước. Thứ tự các provider còn lại chưa quyết.
 
 ### Kiến trúc tổng thể
 
