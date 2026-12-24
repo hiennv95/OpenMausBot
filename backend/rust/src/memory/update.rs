@@ -188,7 +188,7 @@ fn dropping_lines(text: &str, dropped: &std::collections::HashSet<usize>) -> Str
         .join("\n")
 }
 
-fn without_expired(text: &str, today: &str) -> String {
+pub(crate) fn without_expired(text: &str, today: &str) -> String {
     let dropped: std::collections::HashSet<usize> = parse_entries(text)
         .iter()
         .filter(|entry| is_expired(entry, today))
@@ -201,7 +201,7 @@ fn without_expired(text: &str, today: &str) -> String {
     }
 }
 
-fn without_superseded(text: &str) -> String {
+pub(crate) fn without_superseded(text: &str) -> String {
     let dropped = parse_entries(text)
         .iter()
         .filter(|entry| entry.struck)

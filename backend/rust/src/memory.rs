@@ -4,6 +4,7 @@
 
 pub mod journal;
 pub mod routes;
+pub mod search;
 pub mod store;
 pub mod update;
 

@@ -1,0 +1,328 @@
+{
+  "upstream": "pinned",
+  "files": [
+    [
+      "bot-a",
+      "MEMORY.md",
+      "# Memory\n- 2026-01-02 · from setup · drinks oolong tea every morning\n- 2026-01-03 · travelling in Lisbon this week · until 2020-01-01\n- 2026-01-04 · ~~lives in Porto~~ · superseded 2026-02-01\n- 2026-02-01 · lives in Braga · updated 2026-02-01\nHand-written fact about the garden\n",
+      1700000000
+    ],
+    [
+      "bot-a",
+      "memory/projects.md",
+      "# Projects\n- 2026-01-05 · garden shed project with cedar wood\n- 2026-01-06 · 我喜欢喝绿茶 every morning\n",
+      1700000100
+    ],
+    [
+      "bot-a",
+      "memory/archive.md",
+      "# Archive\n- 2025-12-01 · ~~old garden plan~~ · superseded 2026-01-01\n- 2025-12-02 · gone fact · expired 2026-01-01\n",
+      1700000200
+    ],
+    [
+      "bot-a",
+      "memory/log/2026-01-07.md",
+      "# 2026-01-07\n\n- 09:00 · Wrote about tea and the garden shed\n",
+      1700000300
+    ],
+    [
+      "bot-b",
+      "MEMORY.md",
+      "# Memory\n- 2026-01-02 · secret word banana\n- 2026-01-03 · drinks oolong tea too\n",
+      1700000000
+    ]
+  ],
+  "steps": [
+    {
+      "label": "tea",
+      "bot": "bot-a",
+      "query": "tea",
+      "limit": 12,
+      "hits": [
+        {
+          "file": "memory/log/2026-01-07.md",
+          "at": 1700000300000,
+          "snippet": "# 2026-01-07 - 09:00 · Wrote about [tea] and the garden shed"
+        },
+        {
+          "file": "MEMORY.md",
+          "at": 1700000000000,
+          "snippet": "# Memory - 2026-01-02 · from setup · drinks oolong [tea] every morning - 2026-02-01 · lives in Braga · updated 2026-02-01 Hand-written fact about the garden"
+        }
+      ]
+    },
+    {
+      "label": "oolong only for each bot",
+      "bot": "bot-b",
+      "query": "oolong",
+      "limit": 12,
+      "hits": [
+        {
+          "file": "MEMORY.md",
+          "at": 1700000000000,
+          "snippet": "# Memory - 2026-01-02 · secret word banana - 2026-01-03 · drinks [oolong] tea too"
+        }
+      ]
+    },
+    {
+      "label": "banana stays in bot-b",
+      "bot": "bot-a",
+      "query": "banana",
+      "limit": 12,
+      "hits": []
+    },
+    {
+      "label": "expired is not indexed",
+      "bot": "bot-a",
+      "query": "Lisbon",
+      "limit": 12,
+      "hits": []
+    },
+    {
+      "label": "superseded is not indexed",
+      "bot": "bot-a",
+      "query": "Porto",
+      "limit": 12,
+      "hits": []
+    },
+    {
+      "label": "current replaces it",
+      "bot": "bot-a",
+      "query": "Braga",
+      "limit": 12,
+      "hits": [
+        {
+          "file": "MEMORY.md",
+          "at": 1700000000000,
+          "snippet": "# Memory - 2026-01-02 · from setup · drinks oolong tea every morning - 2026-02-01 · lives in [Braga] · updated 2026-02-01 Hand-written fact about the garden"
+        }
+      ]
+    },
+    {
+      "label": "archive keeps struck entries",
+      "bot": "bot-a",
+      "query": "old garden plan",
+      "limit": 12,
+      "hits": [
+        {
+          "file": "memory/archive.md",
+          "at": 1700000200000,
+          "snippet": "# Archive - 2025-12-01 · ~~[old] [garden] [plan]~~ · superseded 2026-01-01 - 2025-12-02 · gone fact · expired 2026-01-01"
+        }
+      ]
+    },
+    {
+      "label": "garden everywhere",
+      "bot": "bot-a",
+      "query": "garden",
+      "limit": 12,
+      "hits": [
+        {
+          "file": "memory/log/2026-01-07.md",
+          "at": 1700000300000,
+          "snippet": "# 2026-01-07 - 09:00 · Wrote about tea and the [garden] shed"
+        },
+        {
+          "file": "memory/archive.md",
+          "at": 1700000200000,
+          "snippet": "# Archive - 2025-12-01 · ~~old [garden] plan~~ · superseded 2026-01-01 - 2025-12-02 · gone fact · expired 2026-01-01"
+        },
+        {
+          "file": "memory/projects.md",
+          "at": 1700000100000,
+          "snippet": "# Projects - 2026-01-05 · [garden] shed project with cedar wood - 2026-01-06 · 我喜欢喝绿茶 every morning"
+        },
+        {
+          "file": "MEMORY.md",
+          "at": 1700000000000,
+          "snippet": "# Memory - 2026-01-02 · from setup · drinks oolong tea every morning - 2026-02-01 · lives in Braga · updated 2026-02-01 Hand-written fact about the [garden]"
+        }
+      ]
+    },
+    {
+      "label": "limit",
+      "bot": "bot-a",
+      "query": "garden",
+      "limit": 2,
+      "hits": [
+        {
+          "file": "memory/log/2026-01-07.md",
+          "at": 1700000300000,
+          "snippet": "# 2026-01-07 - 09:00 · Wrote about tea and the [garden] shed"
+        },
+        {
+          "file": "memory/archive.md",
+          "at": 1700000200000,
+          "snippet": "# Archive - 2025-12-01 · ~~old [garden] plan~~ · superseded 2026-01-01 - 2025-12-02 · gone fact · expired 2026-01-01"
+        }
+      ]
+    },
+    {
+      "label": "hand-written",
+      "bot": "bot-a",
+      "query": "hand-written",
+      "limit": 12,
+      "hits": [
+        {
+          "file": "MEMORY.md",
+          "at": 1700000000000,
+          "snippet": "# Memory - 2026-01-02 · from setup · drinks oolong tea every morning - 2026-02-01 · lives in Braga · updated 2026-02-01 [Hand-written] fact about the garden"
+        }
+      ]
+    },
+    {
+      "label": "cjk word",
+      "bot": "bot-a",
+      "query": "绿茶",
+      "limit": 12,
+      "hits": [
+        {
+          "file": "memory/projects.md",
+          "at": 1700000100000,
+          "snippet": "# Projects - 2026-01-05 · garden shed project with cedar wood - 2026-01-06 · 我喜欢喝[绿茶] every morning"
+        }
+      ]
+    },
+    {
+      "label": "cjk sentence",
+      "bot": "bot-a",
+      "query": "喜欢",
+      "limit": 12,
+      "hits": [
+        {
+          "file": "memory/projects.md",
+          "at": 1700000100000,
+          "snippet": "# Projects - 2026-01-05 · garden shed project with cedar wood - 2026-01-06 · 我[喜欢]喝绿茶 every morning"
+        }
+      ]
+    },
+    {
+      "label": "operators are words",
+      "bot": "bot-a",
+      "query": "garden AND NOT shed*",
+      "limit": 12,
+      "hits": []
+    },
+    {
+      "label": "stop words only",
+      "bot": "bot-a",
+      "query": "the and",
+      "limit": 12,
+      "hits": [
+        {
+          "file": "memory/log/2026-01-07.md",
+          "at": 1700000300000,
+          "snippet": "# 2026-01-07 - 09:00 · Wrote about tea [and] [the] garden shed"
+        }
+      ]
+    },
+    {
+      "label": "quote marks",
+      "bot": "bot-a",
+      "query": "\"cedar\"",
+      "limit": 12,
+      "hits": [
+        {
+          "file": "memory/projects.md",
+          "at": 1700000100000,
+          "snippet": "# Projects - 2026-01-05 · garden shed project with [cedar] wood - 2026-01-06 · 我喜欢喝绿茶 every morning"
+        }
+      ]
+    },
+    {
+      "label": "seed is not indexed",
+      "bot": "bot-c",
+      "query": "memory",
+      "limit": 12,
+      "hits": []
+    },
+    {
+      "label": "nothing",
+      "bot": "bot-a",
+      "query": "zebra",
+      "limit": 12,
+      "hits": []
+    },
+    {
+      "action": [
+        "PUT",
+        "bot-a",
+        "memory/projects.md",
+        "# Projects\n- 2026-01-05 · greenhouse project with glass\n",
+        1700000400
+      ]
+    },
+    {
+      "label": "after change old words gone",
+      "bot": "bot-a",
+      "query": "cedar",
+      "limit": 12,
+      "hits": []
+    },
+    {
+      "label": "after change new words",
+      "bot": "bot-a",
+      "query": "greenhouse",
+      "limit": 12,
+      "hits": [
+        {
+          "file": "memory/projects.md",
+          "at": 1700000400000,
+          "snippet": "# Projects - 2026-01-05 · [greenhouse] project with glass"
+        }
+      ]
+    },
+    {
+      "action": [
+        "RM",
+        "bot-a",
+        "memory/log/2026-01-07.md"
+      ]
+    },
+    {
+      "label": "after removal",
+      "bot": "bot-a",
+      "query": "shed",
+      "limit": 12,
+      "hits": []
+    },
+    {
+      "action": [
+        "PUT",
+        "bot-a",
+        "memory/notes.md",
+        "fresh topic about kites",
+        1700000500
+      ]
+    },
+    {
+      "label": "new topic",
+      "bot": "bot-a",
+      "query": "kites",
+      "limit": 12,
+      "hits": [
+        {
+          "file": "memory/notes.md",
+          "at": 1700000500000,
+          "snippet": "fresh topic about [kites]"
+        }
+      ]
+    },
+    {
+      "action": [
+        "PUT",
+        "bot-a",
+        "memory/not a topic.txt",
+        "kites in a stray file",
+        1700000600
+      ]
+    },
+    {
+      "label": "stray files are not memory",
+      "bot": "bot-a",
+      "query": "stray",
+      "limit": 12,
+      "hits": []
+    }
+  ]
+}

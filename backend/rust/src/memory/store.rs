@@ -232,7 +232,7 @@ pub fn locale_compare(a: &str, b: &str) -> Ordering {
     })
 }
 
-fn modified_ms(meta: &fs::Metadata) -> f64 {
+pub(crate) fn modified_ms(meta: &fs::Metadata) -> f64 {
     meta.modified()
         .ok()
         .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())

@@ -452,11 +452,9 @@ test("what this backend does not hold is refused in words, never answered short"
   skip: process.platform === "win32", timeout: 120_000,
 }, async (t) => {
   const rigged = await rig(t, "rust", sessionSpec());
-  for (const scope of ["memory", "team", "threads"]) {
-    const refused = await rigged.tools("session_search", { query: "pricing", scope });
-    assert.equal(refused.result.isError, true, scope);
-    assert.match(refused.result.content[0].text, /not ported to the Rust backend/, scope);
-  }
+  const refused = await rigged.tools("session_search", { query: "pricing", scope: "threads" });
+  assert.equal(refused.result.isError, true);
+  assert.match(refused.result.content[0].text, /not ported to the Rust backend/);
   for (const since of ["last 2 tuesdays", "2026-01-01 10:00", "Jan 1 2026"]) {
     const refused = await rigged.tools("session_search", { query: "pricing", since });
     assert.equal(refused.result.isError, true, since);
@@ -471,6 +469,18 @@ test("what this backend does not hold is refused in words, never answered short"
   assert.match(all.result.content[0].text, /not ported to the Rust backend/);
   const mine = await on.tools("session_search", { query: "pricing", scope: "conversations" });
   assert.equal(mine.result.isError, false, JSON.stringify(mine));
+});
+
+test("a bot whose memory is off searches no memory and no team notes, like pinned Node", {
+  skip: process.platform === "win32", timeout: 300_000,
+}, async (t) => {
+  const { node, rust } = await both(t, sessionSpec(), async (rigged) => ({
+    memory: await rigged.tools("session_search", { query: "pricing", scope: "memory" }),
+    team: await rigged.tools("session_search", { query: "pricing", scope: "team" }),
+  }));
+  assert.equal(node.team.result.isError, false, JSON.stringify(node.team));
+  assert.match(node.team.result.content[0].text, /teamMemoryDisabled/);
+  for (const key of Object.keys(node)) assert.deepEqual(rust[key], node[key], key);
 });
 
 const recallNode = fileURLToPath(new URL("../fixtures/recall-node.mjs", import.meta.url));
