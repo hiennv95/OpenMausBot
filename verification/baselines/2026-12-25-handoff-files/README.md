@@ -9,9 +9,9 @@ Run through `verification/with-upstream.mjs`. The default release build is used 
 | Step | Test | Compared |
 | --- | --- | --- |
 | `attach_file` in a person's turn | `attach-file.test.mjs` (formats 2, 3) | the conversation's rows and chips, the frames a phone hears, the store's file names, modes and bytes, and a follow-up turn in the same conversation |
-| | `attach-file-words.test.mjs` | the tool answer of 45 cases word for word: success, rename, absolute and nested paths, `..`, links (file and folder), a link back inside, secret folder, directory, device, `/etc`, URL and `file://`, unsupported type, empty file, over 100 MB and over 10 MB (image), bad arguments, the 11th in a turn, a wrong token |
+| | `attach-file-words.test.mjs` | the tool answer of 44 cases word for word: success, rename, absolute and nested paths, `..`, links (file and folder), a link back inside, secret folder, directory, device, `/etc`, URL and `file://`, unsupported type, empty file, over 100 MB and over 10 MB (image), bad arguments, the 11th in a turn, a wrong token |
 | `files` on `coordinate_bots` | `coordinate-files.test.mjs` | runtime rows, events, conversations, tasks, prompts (with the receiver's note), the ledger `handoff-files.json`, the inbox folders and the store, with names, bytes and modes |
-| | `coordinate-files-words.test.mjs` | 13 refusals in Node's words (6 files, missing, outside, link, directory, type, 101 MB, answers with files, bad arguments); store and ledger stay empty |
+| | `coordinate-files-words.test.mjs` | 13 cases in Node's words (6 files, missing, outside, link, directory, type, 101 MB, answers with files, bad arguments); store and ledger stay empty |
 | Files returned with a result | `coordinate-files-returned.test.mjs` | the same as above for files a teammate attaches while it works (chips on the result line, copies in the asker's inbox, told once to the resumed turn); a result withheld because its asker was deleted places nothing |
 | Clean-up | `coordinate-files-cleanup.test.mjs` | a deleted receiver, 30-day and 2000-batch retention on a seeded ledger, a teammate stopped while it holds files (record, conversations, disk), and a restart in the middle (Rust only: ledger, copies and store unchanged) |
 
@@ -29,4 +29,10 @@ Red runs: `attach-red.log`, `attach-words-red.log`, `files-red.log` (baseline bi
 
 ## Where Rust is stricter or refuses
 
-See the report of the change; the list is repeated in the commit messages.
+- Hard links inside an allowed folder are accepted, as in Node (refusing them would break package-manager trees); a file swapped
+  while it is read is stricter than Node: the copy is made in one pass that hashes what it stores.
+- Pictures with a hand-off are refused whole (`not ported to the Rust backend: coordinate_bots with pictures`): Rust turns have no
+  native image input, where Node turns the tag into an image block.
+- Not ported: bot-link `crossed`/`carried` files, the Local VM mirror, Full-access reach, media cards (`mediaCards.shows`).
+- Paths kept in rows and in the ledger use the data folder as configured, as Node does; the test masks the macOS `/private` prefix.
+- Rust does not delete `task-workspaces/<bot>` when a bot is deleted (pre-existing); the ledger and inbox copies of that bot go.
