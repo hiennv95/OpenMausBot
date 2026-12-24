@@ -36,3 +36,18 @@ Red runs: `attach-red.log`, `attach-words-red.log`, `files-red.log` (baseline bi
 - Not ported: bot-link `crossed`/`carried` files, the Local VM mirror, Full-access reach, media cards (`mediaCards.shows`).
 - Paths kept in rows and in the ledger use the data folder as configured, as Node does; the test masks the macOS `/private` prefix.
 - Rust does not delete `task-workspaces/<bot>` when a bot is deleted (pre-existing); the ledger and inbox copies of that bot go.
+
+## Review
+
+Found by reading, fixed after the runs above, 21 of 21 tests on the fixed build:
+
+- A resumed asker that works in its own folder was given the whole path of each returned file; Node gives `inbox/...`. New scene
+  in `coordinate-files-returned`, 2 of 2 red before the fix.
+- A turn that could not start kept its returned files marked as told, so no later turn heard of them. Taking that back also
+  used a position in the ledger that moves when old batches leave it (`ledger::tests`).
+- A call whose caller hung up (a stopped turn) could stop half-way: a stored file nobody names, a day's allowance kept.
+- The turn is checked again once the workspace lease is held, so a file is not posted after its turn ended.
+- A link where a conversation's folder was is no longer followed when copies are placed or removed (`ledger::tests`).
+- The key for stored names is written whole or not at all.
+- A result withheld from a deleted asker now also compares the record, conversations and tasks. One count is masked: the
+  request's `executions`, which Rust counts after the asker's turn renews the budget because it starts the teammate later.
