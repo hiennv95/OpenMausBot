@@ -14,6 +14,7 @@ macOS arm64 only. Two trees were tested: `e27807fd2` (hand-off, rooms, Data part
 | Rust tests with Node | `81ba6ff89` | stopped before the end to merge newer work: 885 pass, 0 fail so far |
 | Rust tests without and with Node | `9b9ca2b0` (with the move routes, E10, E1 and E8) | 801 pass, 0 fail; 910 pass, 0 fail |
 | 11 affected differential files | `9b9ca2b0` | 138 of 139 pass; the allowlist of default write routes lacked the two new diagnostics routes, since added |
+| Rust tests without and with Node, `desktop-readiness` | `a636b8f5` (with E4 skills) | 812 pass, 0 fail; 921 pass, 0 fail; 11 of 11 pass |
 | Against pinned Node: desktop-readiness, agents-tools, move-freeze, appearance-usage, steer-gaps | `81ba6ff89` | 75 of 75 |
 | `move-files-write` | `81ba6ff89` | 26 of 26, four times |
 
