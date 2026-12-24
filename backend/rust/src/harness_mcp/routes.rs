@@ -33,6 +33,7 @@ pub struct Harness {
     handoffs: Option<Arc<dyn HandoffSource>>,
     memory: Option<Arc<dyn MemorySource>>,
     skills: Option<Arc<dyn SkillToolSource>>,
+    burgers: Option<Arc<dyn BurgerSource>>,
     #[cfg(feature = "data")]
     data: Option<Arc<crate::data::tools::DataService>>,
 }
@@ -72,6 +73,12 @@ pub trait SkillToolSource: Send + Sync {
     }
 }
 
+/// What `run_workflow` needs: the saved burgers' runs, and the calling turn with the doors its steps go through.
+pub trait BurgerSource: Send + Sync {
+    fn runs(&self) -> &crate::skill_burger::runs::SkillBurgerRuns;
+    fn turn(&self, capability: &Capability) -> Arc<dyn crate::skill_burger::runs::BurgerTurn>;
+}
+
 pub const OUTSIDE_STAYS_HERE: &str = "This work came in from outside, so it stays in this conversation and can't reach that one. Finish it here and say plainly what a person would need to do.";
 
 impl Harness {
@@ -92,6 +99,7 @@ impl Harness {
             handoffs: None,
             memory: None,
             skills: None,
+            burgers: None,
             #[cfg(feature = "data")]
             data: None,
         }
@@ -106,6 +114,12 @@ impl Harness {
     /// The bots' skills behind `skills_list`; without them it answers not ported.
     pub fn with_skills(mut self, skills: impl SkillToolSource + 'static) -> Self {
         self.skills = Some(Arc::new(skills));
+        self
+    }
+
+    /// Saved Skill Burgers' runs behind `run_workflow`; without them it answers not ported.
+    pub fn with_burgers(mut self, burgers: impl BurgerSource + 'static) -> Self {
+        self.burgers = Some(Arc::new(burgers));
         self
     }
 
@@ -289,6 +303,10 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
         (&Method::POST, "/api/internal/skills/stage") => {
             skill_stage(&harness, &capability, body).await
         }
+        (
+            &Method::POST,
+            path @ (crate::skill_burger::runs::RUN_PATH | crate::skill_burger::runs::RESUME_PATH),
+        ) => burger_run(&harness, &capability, path, body).await,
         (&Method::POST, "/api/internal/hook") => {
             hook_event(&harness, &capability, authorization, body).await
         }
@@ -447,6 +465,51 @@ async fn skill_stage(harness: &Arc<Harness>, capability: &Capability, body: Body
         Err(_) => error(
             StatusCode::SERVICE_UNAVAILABLE,
             "The bot's skills could not be changed",
+        ),
+    }
+}
+
+/// `POST /api/internal/skill-burgers/run` and `/resume`: run_workflow from the bot's turn.
+async fn burger_run(
+    harness: &Arc<Harness>,
+    capability: &Capability,
+    path: &str,
+    body: Body,
+) -> Response {
+    let Some(source) = harness.burgers.clone() else {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            &format!("not ported to the Rust backend: POST {path}"),
+        );
+    };
+    let body = match read_body(body).await {
+        Ok(body) => serde_json::to_value(&body).unwrap_or_default(),
+        Err((status, message)) => return error(status, message),
+    };
+    let (capability, resume) = (
+        capability.clone(),
+        path == crate::skill_burger::runs::RESUME_PATH,
+    );
+    let answered = tokio::task::spawn_blocking(move || {
+        let turn = source.turn(&capability);
+        let stop = crate::skill_burger::runner::Stop::default();
+        if resume {
+            source.runs().resume(turn.as_ref(), &body, stop)
+        } else {
+            source.runs().run(turn.as_ref(), &body, stop)
+        }
+    })
+    .await;
+    match answered {
+        Ok((status, body)) => (
+            StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            [(header::CONTENT_TYPE, "application/json")],
+            body.to_string(),
+        )
+            .into_response(),
+        Err(_) => error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "The Skill Burger couldn't run.",
         ),
     }
 }

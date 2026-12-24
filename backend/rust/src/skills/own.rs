@@ -411,6 +411,18 @@ impl OwnSkills {
         self.state_dir(bot_id).join("skills.json")
     }
 
+    /// `manifestIfReadable`: None when the protected manifest exists but can't be read, where `manifest` answers empty.
+    pub(crate) fn manifest_if_readable(&self, bot_id: &str) -> Option<Map<String, Value>> {
+        let path = self.manifest_path(bot_id);
+        match fs::symlink_metadata(&path) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                Some(self.manifest(bot_id))
+            }
+            Err(_) => None,
+            Ok(_) => manifest_from_file(&path),
+        }
+    }
+
     pub(crate) fn existing_root(&self, bot_id: &str) -> Option<PathBuf> {
         let root = self.skills_dir(bot_id);
         (directory_state(&root) == EntryState::Directory).then_some(root)
