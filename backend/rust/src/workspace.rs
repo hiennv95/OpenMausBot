@@ -61,6 +61,8 @@ mod attachments;
 pub(super) mod backup_routes;
 mod bot_lifecycle;
 #[cfg(unix)]
+mod diagnostics;
+#[cfg(unix)]
 mod engine_fill;
 #[cfg(unix)]
 mod first_bot;
@@ -1225,6 +1227,7 @@ pub(super) async fn owned_reads(
         return Ok((
             settings
                 .merge(themes::router(desktop.clone(), lease.clone(), None))
+                .merge(diagnostics::router(desktop.clone(), &data_dir, None))
                 .merge(usage::router(desktop.clone(), lease.clone(), None))
                 .merge(provider_settings::router(
                     desktop.clone(),
@@ -1306,6 +1309,11 @@ pub(super) async fn owned_reads(
         .merge(themes::router(
             app.desktop.clone(),
             lease.clone(),
+            Some(workspace.clone()),
+        ))
+        .merge(diagnostics::router(
+            app.desktop.clone(),
+            &data_dir,
             Some(workspace.clone()),
         ))
         .merge(usage::router(
