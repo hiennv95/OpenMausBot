@@ -2,7 +2,7 @@
 
 Task E9, part 3, branch `rust/team2-e9-part3`, from `2c6893947`. macOS arm64 only. Everything here is behind the Cargo feature `data`, which the default build does not have.
 
-Code commit: `02d47f45d`. This README was added on top of it and changes no code.
+Code commits: `02d47f45d`, and `aa772144c`, which fixes two Clippy findings with the `data` feature. This README changes no code.
 
 **No running backend serves any of this yet.** `main.rs` does not mount it (see "Wiring").
 
@@ -41,9 +41,9 @@ Code commit: `02d47f45d`. This README was added on top of it and changes no code
 - `backend/rust/tests/data_routes.rs`: the test of refused charts and exports became `raw_vega_lite_and_exports_without_folders_are_refused_and_change_nothing`. Node's 89 recorded requests still match.
 - The three Node recordings were made again on this branch. `data-charts` and `data-routes` came out the same; `data-load` differed only in elapsed milliseconds and the order of sample values, which its test masks.
 
-## Checks on `02d47f45d`
+## Checks on `aa772144c`
 
-See `checks.txt`.
+All passed; see `checks.txt` for each command. `./test-without-node.sh`: 663 passed, 0 failed, 15 ignored; with `--features data`: 698 passed, 0 failed, 15 ignored.
 
 ## Gaps
 
