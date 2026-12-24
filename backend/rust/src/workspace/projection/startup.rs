@@ -473,6 +473,12 @@ fn refuse_runtime_state(directory: &Path, bots: &[Record]) -> io::Result<()> {
             "conversations Node removes as unused prepared threads",
         ));
     }
+    let coordinates = std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1");
+    if !coordinates && listed("handoff-lines.json", Some("lines"))? {
+        return Err(unsupported(
+            "tracked hand-offs whose status Node reads from its coordinator",
+        ));
+    }
     if bots.iter().any(|bot| bot.contains_key("browserProfile")) {
         return Err(unsupported(
             "browser profiles Node reconciles with its configuration",

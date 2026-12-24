@@ -404,7 +404,13 @@ impl Coordinator {
                 },
             );
             if !response.status().is_success() {
-                return Err("The recipient no longer exists".to_owned());
+                const GONE: &str = "The recipient no longer exists";
+                let id = text(&queued.node, "id");
+                self.with_runtime(reads, lease, &turns.dispatch, |runtime| {
+                    runtime.interrupted(id, GONE)
+                })
+                .map_err(|cause| cause.to_string())?;
+                return Err(GONE.to_owned());
             }
         }
         let thread = thread_of(&queued.node).to_owned();
