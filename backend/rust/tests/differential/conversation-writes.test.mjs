@@ -2872,6 +2872,35 @@ async function claudeBusyTrace(t, side, { second, settle, tailOnly = false, bash
   };
 }
 
+test("a bot whose conversation is read while its turn runs is still shown as working like pinned Node", {
+  skip: process.platform === "win32", timeout: 180_000,
+}, async (t) => {
+  const watched = async (side) => {
+    const shown = {};
+    const state = (bot) => ({
+      busy: bot.busy, activity: bot.activity,
+      tasks: bot.tasks.map((task) => [task.busy, task.activity, Number.isFinite(task.turnStartedAt)]),
+    });
+    const settle = async ({ api, bot, thread, finish, steers, stream }) => {
+      const read = async () => state((await call(api, "GET", "/api/bots?messages=1")).body.bots.find((one) => one.id === bot));
+      await waitFor(() => existsSync(steers), 60_000);
+      shown.before = await read();
+      const seen = await call(api, "POST", `/api/bots/${bot}/read`, { threadId: thread });
+      shown.answer = [seen.status, state(seen.body.bot)];
+      shown.during = await read();
+      await writeFile(finish, "ok");
+      await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed", 60_000);
+      await waitFor(async () => !(await read()).busy, 20_000);
+      shown.after = await read();
+    };
+    await claudeBusyTrace(t, side, { second: { text: "Second." }, settle });
+    return shown;
+  };
+  const [node, rust] = await Promise.all(["node", "rust"].map(watched));
+  assert.equal(node.during.activity, "working", JSON.stringify(node));
+  assert.deepEqual(rust, node);
+});
+
 for (const [name, second] of [["a plain send", { text: "Second." }], ["followUp steer", { text: "Second.", followUp: "steer" }]]) {
   test(`Claude ${name} while a turn runs steers it like pinned Node`, {
     skip: process.platform === "win32", timeout: 180_000,
