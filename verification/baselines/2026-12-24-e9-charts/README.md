@@ -41,9 +41,9 @@ Code commits: `02d47f45d`, and `aa772144c`, which fixes two Clippy findings with
 - `backend/rust/tests/data_routes.rs`: the test of refused charts and exports became `raw_vega_lite_and_exports_without_folders_are_refused_and_change_nothing`. Node's 89 recorded requests still match.
 - The three Node recordings were made again on this branch. `data-charts` and `data-routes` came out the same; `data-load` differed only in elapsed milliseconds and the order of sample values, which its test masks.
 
-## Checks on `aa772144c`
+## Checks on `aa772144c` and the merged `c6014d354`
 
-All passed; see `checks.txt` for each command. `./test-without-node.sh`: 663 passed, 0 failed, 15 ignored; with `--features data`: 698 passed, 0 failed, 15 ignored.
+All passed; see `checks.txt` for each command. On `aa772144c`, `./test-without-node.sh`: 663 passed, 0 failed, 15 ignored; with `--features data`: 698 passed. On `c6014d354`, after merging the base at `85017b949`: 671 and 706 passed, 0 failed, 15 ignored each.
 
 ## Gaps
 

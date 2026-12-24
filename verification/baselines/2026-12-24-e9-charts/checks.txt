@@ -26,3 +26,22 @@ verification/data-load-oracle.mjs     same as ../2026-12-24-e9-data-load/node.js
 examples/data_read_gap against ../2026-12-19-data-read/node.json fails as on its own commit: the example
 builds the harness without Data (Harness::new), so every call answers 503. It records the harness gap that
 main.rs wiring closes; data_mcp.rs runs the same fixture with the Data service and passes.
+
+Merged commit c6014d354 (aa772144c's branch merged with the base at 85017b949, backup and restore work), same
+machine and settings, clean tree. Each line is the command's exit status.
+
+cargo fmt --check                                                               0
+cargo clippy --locked --all-targets -- -D warnings                              0
+cargo clippy --locked --all-targets --features data -- -D warnings              0
+cargo clippy --locked --all-targets --features contract-fixture -- -D warnings  0
+cargo clippy --locked --all-targets --all-features -- -D warnings               0
+cargo build --locked --release --examples                                       0
+cargo build --locked --release --examples --features data                       0
+./test-without-node.sh                    0   671 passed, 0 failed, 15 ignored
+./test-without-node.sh --features data    0   706 passed, 0 failed, 15 ignored
+verification/data-charts-oracle.mjs   same as node.json here
+verification/data-routes-oracle.mjs   same as ../2026-12-24-e9-data-routes/node.json
+verification/data-load-oracle.mjs     same as ../2026-12-24-e9-data-load/node.json
+
+The commit that adds these lines changes only this file and README.md; the same checks were run on it before it
+was pushed.
