@@ -2,10 +2,12 @@
 // who acts at moments the test waits for, and one look at everything the hand-off left, with ids and times named.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { openSse } from "../../../../server/testing/sse.ts";
+import { removeTempDir } from "../../../../server/testing/cleanup.ts";
 import { startPlace, request, waitFor } from "./handoff-run-rig.mjs";
 import { dump } from "./runtime-record-rig.mjs";
 import { ASK, BRIEF, UUID, VARYING } from "./coordinate-rig.mjs";
@@ -29,8 +31,8 @@ export const asRows = (place) => {
 };
 
 /** Starts a place and the person's phone feed; `send` types a request to a bot, `rows` reads the record. */
-export async function scene(t, kind, format, { names = ["walk", "cloud"], calls, hold = false, failure = false, env = {}, prepare, keep, startHold = false, apart } = {}) {
-  const place = await startPlace(kind, format, { names, calls, capture: true, releasable: true, apart, hold, failure, startHold, prepare, keep, env: { FAKE_CLAUDE_HOOKS: "1", ...env } });
+export async function scene(t, kind, format, { names = ["walk", "cloud"], calls, hold = false, failure = false, env = {}, prepare, keep, startHold = false, apart, config, patches } = {}) {
+  const place = await startPlace(kind, format, { names, calls, capture: true, releasable: true, apart, hold, failure, startHold, prepare, keep, config, patches, env: { FAKE_CLAUDE_HOOKS: "1", ...env } });
   t.after(() => place.close());
   const heard = await openSse(`${place.url}/api/events?frames=thread`, { ...place.desk, "sec-fetch-site": "same-origin" });
   await heard.until((frame) => frame.kind === "hello");
@@ -43,6 +45,19 @@ export async function scene(t, kind, format, { names = ["walk", "cloud"], calls,
       const sent = await request(place.url, `/api/bots/${place.bot(name)}/messages`, { method: "POST", headers: json, body: JSON.stringify({ threadId: place.seeded.threads[name], text, sendId: randomUUID() }) });
       assert.equal(sent.status, 202, JSON.stringify(sent.body));
       return sent.body;
+    },
+    sendTo: async (name, threadId, text) => {
+      const sent = await request(place.url, `/api/bots/${place.bot(name)}/messages`, { method: "POST", headers: json, body: JSON.stringify({ threadId, text, sendId: randomUUID() }) });
+      assert.equal(sent.status, 202, JSON.stringify(sent.body));
+    },
+    /** A conversation of `name` that works in a project folder of its own, outside the place's data. */
+    projectThread: async (name) => {
+      place.project = await mkdtemp(join(tmpdir(), "omb-project-"));
+      const closed = place.close;
+      place.close = async () => { await closed(); await removeTempDir(place.project); };
+      const made = await request(place.url, `/api/bots/${place.bot(name)}/tasks`, { method: "POST", headers: json, body: JSON.stringify({ title: "Project", select: false, cwd: place.project }) });
+      assert.equal(made.status, 201, JSON.stringify(made.body));
+      return made.body.task?.threadId ?? made.body.threadId;
     },
     stop: async (name, threadId = place.seeded.threads[name]) => {
       return request(place.url, `/api/bots/${place.bot(name)}/interrupt`, { method: "POST", headers: json, body: JSON.stringify({ threadId }) });
@@ -79,8 +94,8 @@ export async function look(place, { drop = [] } = {}) {
       threads.set(label, task.threadId);
     }
   }
-  const label = (text) => text.replaceAll(place.dir, "<dir>").replaceAll(place.root, "<dir>").replace(UUID, (id) => (roots.includes(id) ? `<root${roots.indexOf(id)}>` : children.includes(id) ? `<child${children.indexOf(id)}>` : names.get(id) ?? "<id>"));
-  const clean = (value, more = []) => JSON.parse(label(JSON.stringify(value, (key, one) => (VARYING.test(key) || more.includes(key) ? undefined : one))));
+  const label = (text) => (place.project ? text.replaceAll(place.project, "<project>") : text).replaceAll(place.dir, "<dir>").replaceAll(place.root, "<dir>").replace(UUID, (id) => (roots.includes(id) ? `<root${roots.indexOf(id)}>` : children.includes(id) ? `<child${children.indexOf(id)}>` : names.get(id) ?? "<id>"));
+  const clean = (value, more = []) => JSON.parse(label(JSON.stringify(value, (key, one) => (VARYING.test(key) || more.includes(key) ? undefined : key === "closesAt" ? "<due>" : one))));
   const aliases = Object.fromEntries([...roots.map((id, index) => [`root${index}`, id]), ...children.map((id, index) => [`child${index}`, id])]);
   const rows = dump(place.dir, { aliases, results: [], reads: [] });
   const perAssignment = {};
@@ -89,7 +104,7 @@ export async function look(place, { drop = [] } = {}) {
   for (const [name, thread] of [...threads].sort(([a], [b]) => a.localeCompare(b))) {
     messages[name] = bare(clean((await request(place.url, `/api/threads/${thread}/messages?limit=80`, { headers: place.desk })).body.messages, drop));
   }
-  const tasks = clean(Object.fromEntries(Object.keys(place.seeded.bots).map((name) => [name, bots.find((bot) => bot.id === place.bot(name))?.tasks ?? null])), ["lastThreadOrderAt", "titleFromFirstMessage", "titleMode", "cwd", ...drop]);
+  const tasks = clean(Object.fromEntries(Object.keys(place.seeded.bots).map((name) => [name, bots.find((bot) => bot.id === place.bot(name))?.tasks ?? null])), ["lastThreadOrderAt", "titleFromFirstMessage", "titleMode", ...(place.project ? [] : ["cwd"]), ...drop]);
   const prompts = (await readFile(join(place.root, "prompts.jsonl"), "utf8").catch(() => "")).trim().split("\n").filter(Boolean).map((line) => JSON.parse(line))
     .map((line) => label(typeof line.message?.content === "string" ? line.message.content : JSON.stringify(line.message?.content)));
   return { runtime: { assignments: rows.assignments, events: perAssignment, inbox: rows.inbox }, messages, tasks, prompts };

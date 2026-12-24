@@ -1294,6 +1294,34 @@ impl RunningTurn {
                     .await;
             }
         };
+        if let Some(cwd) = &prepared.pinned_cwd {
+            let fields = serde_json::Map::from_iter([("cwd".to_owned(), json!(cwd))]);
+            if let Some(mut stored) = self.conversations.writable.stored() {
+                stored.set_task_fields(&self.target.bot_id, &self.target.thread, &fields);
+            }
+            let mut state = self
+                .conversations
+                .app
+                .workspace
+                .state
+                .lock()
+                .expect("workspace lock");
+            if let Some(task) = state.snapshot["bots"]
+                .as_array_mut()
+                .into_iter()
+                .flatten()
+                .find(|bot| bot["id"] == self.target.bot_id)
+                .and_then(|bot| bot["tasks"].as_array_mut())
+                .and_then(|tasks| {
+                    tasks
+                        .iter_mut()
+                        .find(|task| task["threadId"] == self.target.thread)
+                })
+                .and_then(Value::as_object_mut)
+            {
+                task.insert("cwd".into(), json!(cwd));
+            }
+        }
         let provider = prepared.instance.instance_id.as_str();
         let launched = async {
             let directory = tempfile::tempdir()?;

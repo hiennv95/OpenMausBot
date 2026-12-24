@@ -31,6 +31,7 @@ pub(super) struct PreparedTurn {
     roster: Value,
     bot_id: String,
     thread_id: String,
+    pub pinned_cwd: Option<String>,
 }
 
 impl PreparedTurn {
@@ -111,7 +112,9 @@ pub(super) fn prepare(
     if second.pinned.is_some() || second.cwd != first.cwd {
         return Err(invalid("Claude turn folder changed during preparation"));
     }
-    Ok(second.turn)
+    let mut turn = second.turn;
+    turn.pinned_cwd = cwd;
+    Ok(turn)
 }
 
 struct Places<'a> {
@@ -281,6 +284,7 @@ fn build(
             roster: launch_roster(roster, &target.bot_id, &target.thread),
             bot_id: target.bot_id.clone(),
             thread_id: target.thread.clone(),
+            pinned_cwd: None,
         },
         cwd: selected,
         pinned,

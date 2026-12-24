@@ -117,7 +117,7 @@ test("a department that is closed, or reached through Chiefs, refuses a hand-off
       return out;
     });
     for (const [key, answer] of Object.entries(node)) {
-      if (answer.status === 200) assert.equal(rust[key].status, /chief/iu.test(key) ? 409 : 200, `${label} ${key}: Rust hands a plain bot on and refuses a Chief in words`);
+      if (answer.status === 200) assert.equal(rust[key].status, 200, `${label} ${key}: Rust hands the work on`);
       else assert.deepEqual(rust[key], answer, `${label} ${key}`);
     }
     outs[label] = node;

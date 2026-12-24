@@ -7,7 +7,7 @@ use serde_json::json;
 use super::Workspace;
 use super::snapshot_cache::Snapshot;
 
-const NOT_ROOMS: &str = "not ported to the Rust backend: coordinate_bots in a room";
+const NOT_ROOMS: &str = "not ported to the Rust backend: coordinate_bots in a room (this backend runs no bot turns in rooms, and its work record has no room destination)";
 
 pub(crate) struct WorkspaceHandoffs {
     pub workspace: Weak<Workspace>,
