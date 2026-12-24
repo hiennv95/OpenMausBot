@@ -60,7 +60,8 @@ export function seedFixture(root, format, names = BOT_NAMES) {
     .then(({ stdout }) => JSON.parse(stdout.trim().split("\n").at(-1)));
 }
 
-/** The engine both sides run: the repository's fake, answering `reply`, held at `hold` (a file that is made to let it end). */
+/** The engine both sides run: the repository's fake, answering `reply`, held at `hold` (a file that is made to let it end).
+ * `failure`: true fails every turn; a string fails the first turn whose working folder holds it, and no other. */
 async function engine(root, { reply, hold, failure, start, calls, capture, release }) {
   const cli = join(root, "claude-fake");
   const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
@@ -73,7 +74,8 @@ async function engine(root, { reply, hold, failure, start, calls, capture, relea
     `export FAKE_CLAUDE_PROMPTS=${quote(join(root, "prompts.jsonl"))}`,
     `export FAKE_CLAUDE_REPLIES=${quote(JSON.stringify([reply, reply, reply, reply]))}`,
     ...(hold ? ["export FAKE_CLAUDE_MODE=slow", `export FAKE_CLAUDE_SLOW_FINISH_GATE=${quote(hold)}`] : []),
-    ...(failure ? ["export FAKE_CLAUDE_MODE=error-result"] : []),
+    ...(failure === true ? ["export FAKE_CLAUDE_MODE=error-result"] : []),
+    ...(typeof failure === "string" ? ['case "$*" in *--mcp-config*)', `  case "$PWD" in *${failure}*) [ -e ${quote(join(root, "failed"))} ] || { : > ${quote(join(root, "failed"))}; export FAKE_CLAUDE_MODE=error-result; } ;; esac ;;`, "esac"] : []),
     `exec ${executable} "$@"`, "",
   ].join("\n"), { mode: 0o700 });
   return { claude: { driver: "claudeAgent", config: { cli, tools: [] } } };

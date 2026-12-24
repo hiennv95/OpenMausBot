@@ -7,6 +7,7 @@ pub(super) use bot_link_run::Runs;
 mod coordinator_wake;
 mod records;
 pub(super) use coordinator_wake::Coordinator;
+pub(in crate::workspace) use coordinator_wake::reopen_handed;
 pub(super) use records::Records;
 mod bot_link_sync;
 pub(crate) use bot_link_local::{LinkSession, guard};
@@ -361,6 +362,93 @@ impl MessageWriter {
             }
             update_message(tx, thread, &row)?;
             Ok(Some(row))
+        })
+    }
+
+    /// The quiet line in a bot's main chat that a hand-off was worked in another thread (pinned Node `postHandedLine`): none when
+    /// a line there already opens `work`; folded into the last such line, with a count, when that one is from the same bot and the
+    /// person wrote nothing since; else a new line. `line` makes the row from the count and threads a folded line remembers.
+    /// Returns the row as it now stands and whether it was folded.
+    pub(super) fn append_asked_line(
+        &self,
+        held: &WorkspaceLease,
+        (main, from_bot, work): (&str, &str, &str),
+        line: impl FnOnce(u64, Vec<String>) -> Value,
+    ) -> io::Result<Option<(Value, bool)>> {
+        const THREADS_KEPT: usize = 50;
+        self.write(held, |tx| {
+            let mut path = Vec::new();
+            let mut at = active_leaf(tx, main)?;
+            while let Some(id) = at {
+                let Some(raw) = sql(tx
+                    .query_row(
+                        "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2",
+                        params![main, id],
+                        |row| row.get::<_, String>(0),
+                    )
+                    .optional())?
+                else {
+                    break;
+                };
+                let row: Value = serde_json::from_str(&raw)?;
+                at = row["parentId"].as_str().map(str::to_owned);
+                path.push(row);
+            }
+            path.reverse();
+            let lines: Vec<usize> = (0..path.len())
+                .filter(|at| path[*at]["askedBy"].is_object())
+                .collect();
+            if lines.iter().any(|at| {
+                path[*at]["askedBy"]["threadIds"]
+                    .as_array()
+                    .is_some_and(|ids| ids.iter().any(|id| id == work))
+                    || path[*at]["threadRef"]["threadId"] == work
+            }) {
+                return Ok(None);
+            }
+            let set = |value: &Value| !(value.is_null() || *value == false);
+            let person = |row: &Value| {
+                row["role"] == "user"
+                    && !set(&row["automated"])
+                    && !set(&row["peerAsk"])
+                    && !set(&row["aside"])
+            };
+            if let Some(last) = lines.last().copied()
+                && path[last]["askedBy"]["botId"] == from_bot
+                && !path[last + 1..].iter().any(person)
+            {
+                let was = &path[last]["askedBy"];
+                let mut threads: Vec<String> = was["threadIds"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|id| id.as_str().map(str::to_owned))
+                    .collect();
+                threads.push(work.to_owned());
+                let skip = threads.len().saturating_sub(THREADS_KEPT);
+                threads.drain(..skip);
+                let count = was["count"].as_u64().unwrap_or(1) + 1;
+                let mut row = path[last].clone();
+                if let (Some(row), Value::Object(fields)) =
+                    (row.as_object_mut(), line(count, threads))
+                {
+                    row.extend(fields);
+                }
+                update_message(tx, main, &row)?;
+                return Ok(Some((row, true)));
+            }
+            let id = uuid::Uuid::new_v4().to_string();
+            let mut row = json!({
+                "id": id, "at": now_ms()?, "parentId": active_leaf(tx, main)?, "role": "bot",
+            });
+            if let (Some(row), Value::Object(fields)) =
+                (row.as_object_mut(), line(1, vec![work.to_owned()]))
+            {
+                row.extend(fields);
+            }
+            insert_live_summary(tx, main, &row)?;
+            set_leaf(tx, main, &id)?;
+            Ok(Some((row, false)))
         })
     }
 

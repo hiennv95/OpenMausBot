@@ -381,6 +381,49 @@ pub(super) fn pause_refusal(
     }
 }
 
+/// What a bot that tried to hand a paused bot work is told (pinned Node `botHolds.handoff`); none when it is not paused.
+pub(super) fn handoff_hold_message(
+    workspace: &Workspace,
+    lease: &WorkspaceLease,
+    id: &str,
+) -> io::Result<Option<String>> {
+    lease.ensure_current()?;
+    let root = lease.open_root()?;
+    let paused = super::provider_settings::paused_by_person(&root)
+        .ok_or_else(|| io::Error::other("could not read bot pause state"))?;
+    use super::provider_settings::HoldReason;
+    let lookup = paused.lookup();
+    let state = workspace.state.lock().expect("workspace lock");
+    let Some(bot) = state.snapshot["bots"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|bot| bot["id"] == id)
+    else {
+        return Ok(None);
+    };
+    let Some(reason) = lookup.reason(bot) else {
+        return Ok(None);
+    };
+    let name = bot["name"].as_str().unwrap_or(id);
+    let by = match reason {
+        HoldReason::All => " (every bot is paused)".to_owned(),
+        HoldReason::Bot => String::new(),
+        HoldReason::Department => format!(
+            " (its {} department is paused)",
+            omb_backend::js_data::trim(bot["section"].as_str().unwrap_or_default())
+        ),
+    };
+    let resume = if matches!(reason, HoldReason::All) {
+        "they can resume every bot from any bot's menu in the sidebar"
+    } else {
+        "they can resume it from its menu in the sidebar"
+    };
+    Ok(Some(format!(
+        "@{name} is paused by the person{by}, so nothing was handed to it. Tell the person in one line that {resume}. Do not retry, and do not hand this to another bot to work around the pause."
+    )))
+}
+
 pub(super) fn hold_message(
     workspace: &Workspace,
     lease: &WorkspaceLease,

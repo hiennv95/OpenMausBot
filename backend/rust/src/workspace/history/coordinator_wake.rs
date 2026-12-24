@@ -3,6 +3,7 @@
 use super::Reads;
 mod evidence;
 mod handoff;
+pub(in crate::workspace) use handoff::reopen_handed;
 mod status;
 use super::bot_link_dial::Asker;
 use super::records::Records;
@@ -440,6 +441,18 @@ impl Coordinator {
 
     /// Ends the row; a failure is also said in the conversation of the bot it ran in.
     async fn settle(self: &Arc<Self>, id: &str, ok: bool, words: &str, said: Option<(&str, &str)>) {
+        self.settle_as(id, ok, words, said, false).await;
+    }
+
+    /// `bare`: the turn never ran, so it has no evidence to leave.
+    async fn settle_as(
+        self: &Arc<Self>,
+        id: &str,
+        ok: bool,
+        words: &str,
+        said: Option<(&str, &str)>,
+        bare: bool,
+    ) {
         let (Some(reads), Some(turns)) = (self.reads(), held(&self.turns).clone()) else {
             return;
         };
@@ -452,13 +465,15 @@ impl Coordinator {
             }
             let ended = this.with_runtime(&reads, &lease, &turns.dispatch, |runtime| {
                 let already = runtime.store().get(&id)?.is_some_and(|row| ended(&row));
-                let evidence = if said.is_some() {
-                    json!({
+                let evidence = if bare {
+                    None
+                } else if said.is_some() {
+                    Some(json!({
                         "toolCalls": 0, "okToolCalls": 0,
                         "errors": [format!("error: {words}")],
-                    })
+                    }))
                 } else {
-                    this.left(&reads, runtime, &id)
+                    Some(this.left(&reads, runtime, &id))
                 };
                 runtime.turn_ended(
                     &id,
@@ -466,7 +481,7 @@ impl Coordinator {
                         ok,
                         text: words.clone(),
                         stalled: false,
-                        evidence: Some(evidence),
+                        evidence,
                     },
                 )?;
                 let child = runtime.store().get(&id)?;

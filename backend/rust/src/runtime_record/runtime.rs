@@ -133,6 +133,8 @@ pub struct Runtime {
     now: Box<dyn Fn() -> u64 + Send>,
     validate: Validate,
     engaged: Box<dyn Fn(&str) -> bool + Send>,
+    /// A host that reports busy threads gives its own words for a turn held behind one.
+    hosted: bool,
     limiter: Limiter,
     naming: Naming,
     stops: RefCell<Vec<Stop>>,
@@ -199,6 +201,7 @@ impl Runtime {
             now: Box::new(now),
             validate: Box::new(|_, _| None),
             engaged: Box::new(|_| false),
+            hosted: false,
             limiter: Box::new(|_, _, _| None),
             naming: Box::new(|_, parent| {
                 parent.map_or("person".to_owned(), |parent| {
@@ -223,6 +226,7 @@ impl Runtime {
     /// Conversations that something outside the record is working in, so queued work for them waits.
     pub fn engaging(mut self, engaged: impl Fn(&str) -> bool + Send + 'static) -> Self {
         self.engaged = Box::new(engaged);
+        self.hosted = true;
         self
     }
 
@@ -915,8 +919,16 @@ impl Runtime {
             }
             let id = text(&n, "id").to_owned();
             let thread = text_at(&n, &["assignee", "destination", "threadId"]);
-            if busy.contains(&thread) || (self.engaged)(&thread) {
-                self.held(&id, "an earlier turn in its conversation is running")?;
+            let engaged = (self.engaged)(&thread);
+            if busy.contains(&thread) || engaged {
+                self.held(
+                    &id,
+                    if self.hosted {
+                        "waiting for an earlier turn in that thread to finish"
+                    } else {
+                        "an earlier turn in its conversation is running"
+                    },
+                )?;
                 continue;
             }
             let parent = match n.get("parentId").and_then(Value::as_str) {

@@ -64,3 +64,42 @@ the asker's turn still runs and renews the count when that turn ends or any team
 bites depends on timing: a probe of 100 held teammates started 99 and ended 1 (waiting/1, running/99, failed/1). Rust starts teammates after
 the asker's turn, so it cannot reproduce that count. The limits of turns (96, 300 in all for an outside request) and of wakes keep
 being compared at small limits in `runtime-coordinator.test.mjs` and `runtime-wake.test.mjs`.
+
+## Slice 3: a teammate that is busy, paused, or held by a move
+
+`coordinate-busy.test.mjs` (a teammate busy in its standing work thread; two sends in one turn to it) and `coordinate-held.test.mjs`
+(a teammate paused by the person; a teammate held by a move to another team), each on data formats 2 and 3, Node against Rust, compared on the
+record, every conversation, the tasks and the prompts.
+
+**Busy (`besideBusy`).** Rust used to refuse a hand-off to a teammate that was busy in its standing thread. It now does what Node does: the
+teammate's standing thread is used when it is idle; when it is busy a thread of the same asker that is idle is used; otherwise a new thread
+`@asker · work` opens, and a second send in the same turn shares that new thread. A thread that holds work this turn (or direct work still
+outstanding) is kept first. The held teammate's row gets Node's words "waiting for an earlier turn in that thread to finish". The
+main-chat line "X asked me: title" folds into "X asked me N times: title" (`askedBy.count`, `threadIds`, at most 50) as Node's does, and a person's
+message into a work thread that closed itself on its result reopens it (archive and `closedBy` cleared).
+
+**Paused.** Node refuses the send itself, in `botHolds.handoff` words; Rust now refuses it in the same words, writing no row. For Rust the
+fixture writes `paused-bots.json`; for Node it calls `POST /api/paused`.
+
+**Held by a move.** Node records the hand-off, writes the request line in the teammate's thread, and fails the teammate's turn as it starts
+(`Error: <name> is moving to Acme. …`, no evidence). Rust now does the same (`Coordinator::start_child` writes the request line and settles the row
+without evidence) and no longer closes the work thread of a failed result.
+
+Masked: for the held-by-move scene the count of `wakes` in the asker's budget (Node's asker still ends its turn after the teammate failed at start, so it counts
+none; Rust starts the teammate after that turn). Nothing else; `coordinate-many-rig.mjs` `wakesMasked` documents it.
+
+Logs: `s3-busy-red.log` (Rust refused the send), `s3-busy-defect.log` (a build that ignores the busy standing thread fails 4 of 4),
+`s3-held-red.log`, `s3-held-green.log`, `s3-affected.log` (the whole neighbouring set, which includes both busy tests, the green run).
+
+Not done / differences:
+- Rust has no thread-capacity limit as Node has; when three of the teammate's threads are busy Rust refuses with "not ported … limit of parallel
+  threads", writing nothing.
+- Node's `keeps` rule (a thread holding work delegated this turn is kept) cannot be told apart from the standing thread in Rust's
+  start-after-the-turn timing: a build without it passed the busy tests. It is ported but not proven by a test.
+- A busy teammate cannot be addressed while another message is being prepared: Rust's `PreparedTurn::revalidate` fails a turn whose roster changed
+  during preparation ("configuration changed during preparation"). It existed before this work; the tests wait for the turn to be prompted before the next message.
+
+Neighbouring set after slice 3 (`s3-affected.log`): 425 tests, 411 pass, 9 fail; all nine are in `conversation-writes` and `task-writes` (rooms, desktop
+main conversation, owned SQLite snapshot, one SSE stream under load). `s3-baseline-failures.log` runs them on a binary built from the tree before this
+work: eight fail there too (the ninth, "long streamed reply", failed once under load, passes alone twice and on the baseline). The final-gate run in the last section says
+whether the contract-fixture build changes the eight.

@@ -1193,6 +1193,14 @@ impl RunningTurn {
     fn started(&self, held: &WorkspaceLease, user: &Value, receipt: &Value) {
         let workspace = &self.conversations.app.workspace;
         let mut state = workspace.state.lock().expect("workspace lock");
+        if user["role"] == "user" {
+            super::history::reopen_handed(
+                workspace,
+                &mut state,
+                held,
+                (&self.target.bot_id, &self.target.thread),
+            );
+        }
         self.set_activity(&mut state, Some(&user["at"]));
         publish_thread_activity_read_state(
             workspace,
