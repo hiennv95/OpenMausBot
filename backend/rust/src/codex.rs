@@ -6,18 +6,24 @@ mod ask;
 mod core;
 mod errors;
 mod home;
+mod images;
 mod instructions;
 mod json;
 mod login;
 mod mcp;
 mod preview;
+mod progress;
+mod rollout;
 mod run;
+mod skills;
 #[cfg(test)]
 mod tests;
 mod text;
 
 pub use self::core::{Decision, Respond, SteerOutcome};
+pub use self::images::Image;
 pub use self::mcp::Stdio;
+pub use self::skills::Denied;
 use crate::engine::claude_invocation::Entries;
 use serde_json::Value;
 pub use std::future::Future;
@@ -29,7 +35,7 @@ use std::{
 };
 use tokio::sync::{mpsc, oneshot};
 
-const TURN_FIELDS: [&str; 12] = [
+const TURN_FIELDS: [&str; 14] = [
     "threadId",
     "text",
     "cwd",
@@ -42,6 +48,8 @@ const TURN_FIELDS: [&str; 12] = [
     "noEngineImages",
     "mentionTurn",
     "integrations",
+    "images",
+    "deniedNativeSkills",
 ];
 
 /// What the server around the driver knows: where its data lives and the environment a Codex process starts from.
@@ -123,6 +131,8 @@ pub struct Turn {
     pub no_engine_images: bool,
     /// The person's own stdio MCP servers, mounted for this turn.
     pub custom_mcp: Vec<(String, Stdio)>,
+    pub images: Vec<Image>,
+    pub denied_skills: Denied,
 }
 
 impl Turn {
@@ -165,6 +175,8 @@ impl Turn {
             effort: string("effort")?,
             no_engine_images: flag("noEngineImages")?,
             custom_mcp: custom_mcp(map.get("integrations"))?,
+            images: images(map.get("images"))?,
+            denied_skills: denied_skills(map.get("deniedNativeSkills"))?,
         })
     }
 }
@@ -361,4 +373,35 @@ fn custom_mcp(integrations: Option<&Value>) -> Result<Vec<(String, Stdio)>, Stri
             Ok((name.clone(), Stdio { command, args, env }))
         })
         .collect()
+}
+
+fn images(value: Option<&Value>) -> Result<Vec<Image>, String> {
+    match value {
+        None | Some(Value::Null) => Ok(Vec::new()),
+        Some(Value::Array(list)) => list.iter().map(Image::parse).collect(),
+        Some(_) => Err("The turn field \"images\" must be a list.".into()),
+    }
+}
+
+fn denied_skills(value: Option<&Value>) -> Result<Denied, String> {
+    let Some(value) = value.filter(|value| !value.is_null()) else {
+        return Ok(Denied::default());
+    };
+    let list = |key: &str| -> Result<Vec<String>, String> {
+        match &value[key] {
+            Value::Null => Ok(Vec::new()),
+            Value::Array(items) => items
+                .iter()
+                .map(|item| item.as_str().map(str::to_owned))
+                .collect::<Option<_>>()
+                .ok_or_else(|| format!("The denied skill {key} must be strings.")),
+            _ => Err(format!("The denied skill {key} must be a list.")),
+        }
+    };
+    let denied = Denied {
+        names: list("names")?,
+        origins: list("origins")?,
+    };
+    denied.check()?;
+    Ok(denied)
 }

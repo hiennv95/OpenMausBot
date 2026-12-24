@@ -208,6 +208,7 @@ pub(super) struct Core {
     pub relaunch_request: Option<Relaunch>,
     auth_recovery: bool,
     pub startup: super::mcp::Startup,
+    pub rollout: Option<super::rollout::Mark>,
     pub stderr: String,
     pub stderr_since_output: String,
     pub route: Route,
@@ -363,6 +364,7 @@ impl Core {
             relaunch_request: None,
             auth_recovery: false,
             startup: Default::default(),
+            rollout: None,
             stderr: String::new(),
             stderr_since_output: String::new(),
             route,
@@ -667,6 +669,7 @@ impl Core {
             }
         };
         if method == "thread/start" || method == "thread/resume" {
+            self.rollout = super::rollout::mark(&value["thread"]["path"]);
             match non_empty_str(&value["thread"]["id"]) {
                 Some(id) => self.codex_thread_id = Some(id.to_owned()),
                 None => {

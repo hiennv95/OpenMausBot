@@ -92,7 +92,7 @@ function view(result) {
     events: result.events.map(event),
     responses: walk(result.responses ?? []).map((response) => ({ ...response, requestId: undefined })),
     error: result.error,
-    argv: dump.argv,
+    argv: walk(dump.argv),
     // What the client answered the app-server's last request with.
     decision: walk(dump.decision),
     // Whether every mounted server had reported when `turn/start` arrived.
@@ -189,7 +189,27 @@ const mcpScenarios = {
   "team tools failed to start": { fake: { FAKE_CODEX_MCP_FAILED: "agents" } },
 };
 
+const pictures = [{ path: "<root>/work/one.png", mime: "image/png" }, { path: "<root>/work/two.jpg", mime: "image/jpeg" }];
+const pictureFiles = [{ path: "work/one.png", content: "fake picture words" }, { path: "work/two.jpg", content: "more fake picture words" }];
+const rollout = { path: "rollout.jsonl", content: `${JSON.stringify({ type: "response_item", payload: { type: "function_call_output", output: "unsupported call: before_the_turn" } })}\n` };
+const skillFiles = [{ path: "data/skill-state/bot-1/native-skills.json", content: JSON.stringify({ off: ["alpha", "beta", "gone"] }) },
+  { path: "home/.codex/skills/alpha/SKILL.md", content: "a" }, { path: "home/.agents/skills/beta/SKILL.md", content: "b" }, { path: "home/.agents/skills/alpha/SKILL.md", content: "c" }];
+const turnExtras = {
+  "images": { setup: pictureFiles, turn: { images: pictures }, nodeTurn: {}, rustTurn: {} },
+  "images, no text": { setup: pictureFiles, turn: { text: "", images: pictures.slice(0, 1) } },
+  "images, a missing file": { turn: { images: [{ path: "<root>/work/none.png", mime: "image/png" }] } },
+  "images, a folder": { setup: [{ path: "work/dir.png/inside", content: "x" }], turn: { images: [{ path: "<root>/work/dir.png", mime: "image/png" }] } },
+  "patch progress": { fake: { FAKE_CODEX_PATCH_BYTES: "2048" } },
+  "unsupported call notice": { setup: [rollout], fake: { FAKE_CODEX_ROLLOUT: "<root>/rollout.jsonl" } },
+  "unsupported call notice, resumed": { setup: [rollout], fake: { FAKE_CODEX_MODE: "resume", FAKE_CODEX_ROLLOUT: "<root>/rollout.jsonl" }, turn: { resumeCursor: "codex-thread-resume" } },
+  "unsupported call, no rollout file": { fake: { FAKE_CODEX_ROLLOUT: "<root>/missing.jsonl" } },
+  "native skills denied": { setup: skillFiles, nodeTurn: { botId: "bot-1" }, rustTurn: { deniedNativeSkills: { names: ["alpha", "beta", "gone"], origins: [] } } },
+  "native skills denied, none on disk": { nodeTurn: { botId: "bot-1" }, rustTurn: { deniedNativeSkills: { names: ["alpha"], origins: [] } } },
+  "native skills denied, with no engine images": { setup: skillFiles, turn: { noEngineImages: true }, nodeTurn: { botId: "bot-1" }, rustTurn: { deniedNativeSkills: { names: ["alpha", "beta", "gone"], origins: [] } } },
+};
+
 const scenarios = {
+  ...turnExtras,
   ...loginScenarios,
   ...mcpScenarios,
   happy: {},

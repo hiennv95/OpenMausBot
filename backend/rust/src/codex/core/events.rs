@@ -440,6 +440,11 @@ impl Core {
                 }
             }
             "turn/completed" => self.turn_completed(params),
+            "item/fileChange/patchUpdated" => {
+                if let Some(Value::Object(progress)) = super::super::progress::patch(params) {
+                    self.emit(progress);
+                }
+            }
             "modelProvider/authRecoveryStarted" => self.auth_recovery = true,
             "modelProvider/authRecoveryCompleted" => self.auth_recovery = false,
             "error" => {
@@ -731,6 +736,9 @@ impl Core {
         }
         if self.abandoned {
             return;
+        }
+        if let Some(Value::Object(notice)) = super::super::rollout::notice(self.rollout.as_ref()) {
+            self.emit(with(event("runtime.notice", json!({})), notice));
         }
         let ok = status == Some("completed");
         let reason = if ok {

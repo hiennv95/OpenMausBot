@@ -32,3 +32,12 @@ Defects planted in the Rust driver, one per step, each seen failing the differen
   + actual - expected
   -     '-c',
   -     'features.shell_snapshot=false'
+
+== step 3: a patch of new files reported as an edit (progress.rs) ==
+✖ codex driver: patch progress matches Node (1947.494375ms)
+✖ codex driver: patch progress matches Node (1947.494375ms)
+  + actual - expected
+  +       activity: 'edit',
+  -       activity: 'write',
+  +       activity: 'edit',
+  -       activity: 'write',

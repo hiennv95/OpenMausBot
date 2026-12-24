@@ -4,7 +4,7 @@ use super::core::{
 use super::errors::{self, Route};
 use super::json::Fields;
 use super::login::{Logins, Present};
-use super::{Config, Control, Handle, Host, Sink, Turn, args, home, instructions, mcp};
+use super::{Config, Control, Handle, Host, Sink, Turn, args, home, instructions, mcp, skills};
 use crate::engine::probe_process::ProbeProcess;
 use rustix::process::{Pid, Signal, kill_process_group};
 use serde_json::{Map, Value, json};
@@ -837,7 +837,14 @@ impl Runner {
         let mut app_server = vec!["app-server".to_owned()];
         app_server.extend(self.provider_args.clone());
         app_server.extend(args::tool_surface_args());
-        app_server.extend(args::turn_config_args(self.turn.no_engine_images));
+        app_server.extend(args::turn_config_args(
+            self.turn.no_engine_images,
+            skills::args(
+                &self.turn.denied_skills,
+                &self.shared.child_env(),
+                &self.shared.host.home,
+            ),
+        ));
         if !mounted.private_env.is_empty() {
             app_server.extend(["-c".to_owned(), "features.shell_snapshot=false".to_owned()]);
         }
@@ -1043,11 +1050,16 @@ impl Runner {
         }
         self.emit(fields_of(session));
         let text = with_trailing_clock(&self.turn.text);
-        let input = if text.is_empty() {
-            json!([])
+        let mut input = if text.is_empty() {
+            Vec::new()
         } else {
-            json!([{"type": "text", "text": text}])
+            vec![json!({"type": "text", "text": text})]
         };
+        input.extend(
+            super::images::inputs(&self.turn.images)
+                .await
+                .map_err(Failure::Plain)?,
+        );
         let waiting = if mcp::supports_startup(&initialized["userAgent"]) {
             mcp::enabled(&run.mounted.names, &config)
         } else {

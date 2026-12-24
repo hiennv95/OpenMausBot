@@ -59,11 +59,12 @@ export async function play(engine, scenario) {
       FAKE_CODEX_THREAD_IDS: "distinct",
       ...(scenario.gated ? { FAKE_CODEX_COMMAND_GATE: join(root, "gate") } : {}),
       ...Object.fromEntries(Object.entries(scenario.hostEnv ?? {}).map(([key, value]) => [key, value.replaceAll("<root>", root)])),
-      ...scenario.fake,
+      ...Object.fromEntries(Object.entries(scenario.fake ?? {}).map(([key, value]) => [key, value.replaceAll("<root>", root)])),
     };
-    const input = { instanceId: "codex-test", fullAuto: false, gate: join(root, "gate"), ...scenario, cli: fakeCli(), turn: { cwd: join(root, "work"), ...scenario.turn } };
+    const extras = engine === "node" ? scenario.nodeTurn : scenario.rustTurn;
+    const input = { instanceId: "codex-test", fullAuto: false, gate: join(root, "gate"), ...scenario, cli: fakeCli(), turn: { cwd: join(root, "work"), ...scenario.turn, ...extras } };
     const file = join(root, "scenario.json");
-    writeFileSync(file, JSON.stringify(input));
+    writeFileSync(file, JSON.stringify(input).replaceAll("<root>", root));
     const started = Date.now();
     const [command, args] = engine === "node" ? [process.execPath, [nodeHarness, file]] : [rustDriver, [file]];
     const { stdout } = await run(command, args, { env, maxBuffer: 64 * 1024 * 1024, timeout: 60_000 });

@@ -98,12 +98,16 @@ pub(super) fn tool_surface_args() -> Vec<String> {
     .collect()
 }
 
-pub(super) fn turn_config_args(no_engine_images: bool) -> Vec<String> {
+pub(super) fn turn_config_args(no_engine_images: bool, skills: Vec<String>) -> Vec<String> {
+    let mut args = Vec::new();
     if no_engine_images {
-        vec!["-c".into(), "features.image_generation=false".into()]
-    } else {
-        Vec::new()
+        args.extend([
+            "-c".to_owned(),
+            "features.image_generation=false".to_owned(),
+        ]);
     }
+    args.extend(skills);
+    args
 }
 
 /// A CLI setting that carries arguments of its own is refused: Codex drops root-level `-c` once the subcommand has its own
