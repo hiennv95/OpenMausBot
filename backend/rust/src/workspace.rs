@@ -25,7 +25,7 @@ pub(crate) mod harness_history;
 pub(crate) mod harness_roster;
 #[cfg(unix)]
 pub(crate) mod history;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "companion-direct"))]
 pub(crate) mod wired;
 #[cfg(unix)]
 pub(crate) use history::guard as link_guard;

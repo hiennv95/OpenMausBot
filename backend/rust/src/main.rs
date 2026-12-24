@@ -178,25 +178,42 @@ async fn main() -> io::Result<()> {
             },
         )
     };
-    #[cfg(unix)]
+    #[cfg(all(unix, feature = "companion-direct"))]
     let mut wired_routes = axum::Router::new();
     #[cfg(unix)]
     let harness = match (&workspace_lease, &workspace_events, &desktop) {
         (Some(lease), Some(events), Some(owner)) => {
             let directory = lease.lock().await.directory().to_owned();
+            #[cfg(all(unix, feature = "companion-direct"))]
             let files =
                 std::sync::Arc::new(omb_backend::memory::MemoryFiles::new(directory.clone()));
+            #[cfg(all(unix, feature = "companion-direct"))]
             let memory = std::sync::Arc::new(workspace::wired::WorkspaceMemory::new(
                 std::sync::Arc::downgrade(events),
                 directory.clone(),
                 files.clone(),
             ));
-            wired_routes = wired_routes.merge(workspace::wired::memory_router(
-                owner.clone(),
-                memory.clone(),
-                files.clone(),
-            ));
-            harness
+            #[cfg(all(unix, feature = "companion-direct"))]
+            let skills = workspace::wired::WorkspaceSkills {
+                workspace: std::sync::Arc::downgrade(events),
+                directory: directory.clone(),
+            };
+            #[cfg(all(unix, feature = "companion-direct"))]
+            {
+                wired_routes = wired_routes
+                    .merge(workspace::wired::memory_router(
+                        owner.clone(),
+                        memory.clone(),
+                        files.clone(),
+                    ))
+                    .merge(workspace::wired::skills_router(
+                        owner.clone(),
+                        skills.clone(),
+                    ));
+            }
+            #[cfg(not(feature = "companion-direct"))]
+            let _ = owner;
+            let harness = harness
                 .with_roster(workspace::harness_roster::WorkspaceRoster {
                     workspace: std::sync::Arc::downgrade(events),
                     directory: directory.clone(),
@@ -204,12 +221,19 @@ async fn main() -> io::Result<()> {
                 .with_history(workspace::harness_history::WorkspaceHistory {
                     workspace: std::sync::Arc::downgrade(events),
                     directory,
+                    #[cfg(all(unix, feature = "companion-direct"))]
                     memory: std::sync::Arc::new(workspace::wired::MemoryIndexing::new(files)),
                 })
                 .with_handoffs(workspace::harness_handoffs::WorkspaceHandoffs {
                     workspace: std::sync::Arc::downgrade(events),
-                })
+                });
+            #[cfg(all(unix, feature = "companion-direct"))]
+            let harness = harness
                 .with_memory(workspace::wired::SharedMemory(memory))
+                .with_skills(workspace::wired::SharedSkillTools(std::sync::Arc::new(
+                    workspace::wired::SkillTools::new(skills),
+                )));
+            harness
         }
         _ => harness,
     };
@@ -228,7 +252,7 @@ async fn main() -> io::Result<()> {
     let router = router.merge(omb_backend::harness_mcp::router(std::sync::Arc::new(
         harness,
     )));
-    #[cfg(unix)]
+    #[cfg(all(unix, feature = "companion-direct"))]
     let router = router.merge(wired_routes);
     #[cfg(unix)]
     let router = match (&desktop, &maintenance) {

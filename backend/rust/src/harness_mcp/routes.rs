@@ -75,6 +75,10 @@ pub trait SkillToolSource: Send + Sync {
     fn cards(&self) -> Option<&dyn crate::skills::manage::SkillCards> {
         None
     }
+    /// What this server cannot answer as pinned Node does for the turn; the call is refused whole with 501.
+    fn unported(&self, _capability: &Capability) -> Option<&'static str> {
+        None
+    }
 }
 
 /// What `run_workflow` needs: the saved burgers' runs, and the calling turn with the doors its steps go through.
@@ -339,6 +343,12 @@ fn room_skills_refusal(handoff: bool) -> String {
 fn skill_gate(source: &dyn SkillToolSource, capability: &Capability) -> Option<Response> {
     if !source.authoring_enabled() {
         return Some(error(StatusCode::FORBIDDEN, SKILL_AUTHORING_OFF));
+    }
+    if let Some(what) = source.unported(capability) {
+        return Some(error(
+            StatusCode::NOT_IMPLEMENTED,
+            &format!("{what} is not ported to the Rust backend, so this call was not answered"),
+        ));
     }
     if !source.turn_writes_skills(capability) {
         let refusal = source.room_turn(capability).map_or_else(
