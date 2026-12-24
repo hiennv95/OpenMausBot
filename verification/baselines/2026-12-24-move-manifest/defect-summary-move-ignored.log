@@ -1,0 +1,22 @@
+▶ the summary of a move, format 3, one owner
+  ✖ every kind of caller is answered alike, on every method (5.816292ms)
+  ✖ what each query asks for (5.154833ms)
+  ✔ a bot a copy made is answered with what it was made with (120.669209ms)
+  ✖ a scope of bots limits the summary, as for the manifest (5.813666ms)
+  ✔ what Rust does not keep is refused whole where a file of it holds something (3.868292ms)
+✖ the summary of a move, format 3, one owner (4138.499458ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 2
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4539.380458
+✖ failing tests:
+✖ every kind of caller is answered alike, on every method (5.816292ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send?move=1  /body/items/0/parts/archived: Rust undefined / Node "-"
+✖ what each query asks for (5.154833ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send?move=1  /body/items/0/parts/archived: Rust undefined / Node "-"
+✖ a scope of bots limits the summary, as for the manifest (5.813666ms)
+  AssertionError [ERR_ASSERTION]: &move=1 /body/items/0/parts/archived: Rust undefined / Node "-"

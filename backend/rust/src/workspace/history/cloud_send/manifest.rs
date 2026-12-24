@@ -105,12 +105,12 @@ fn utf16_sorted(mut list: Vec<String>) -> Vec<String> {
 }
 
 /// What a read of a move needs of this server, or `None` where a store Rust does not run holds something of it.
-struct Gathered {
-    summary: Value,
-    bots: Vec<Value>,
-    rooms: Vec<Value>,
-    dir: String,
-    root: File,
+pub(super) struct Gathered {
+    pub(super) summary: Value,
+    pub(super) bots: Vec<Value>,
+    pub(super) rooms: Vec<Value>,
+    pub(super) dir: String,
+    pub(super) root: File,
 }
 
 pub(super) struct Asked {
@@ -121,7 +121,7 @@ pub(super) struct Asked {
 }
 
 /// The summary of this server for a move or a comparison, and what it was made from; `Err` is the answer to give instead.
-fn gather(
+pub(super) fn gather(
     reads: &Reads,
     bots: &[Value],
     rooms: &[Value],

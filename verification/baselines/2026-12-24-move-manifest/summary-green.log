@@ -1,0 +1,42 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 357
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.7s using pnpm v10.33.0
+▶ the summary of a move, format 2, one owner
+  ✔ every kind of caller is answered alike, on every method (161.636542ms)
+  ✔ what each query asks for (14.243583ms)
+  ✔ a bot a copy made is answered with what it was made with (33.618041ms)
+  ✔ a scope of bots limits the summary, as for the manifest (4.232959ms)
+  ✔ what Rust does not keep is refused whole where a file of it holds something (1.305375ms)
+✔ the summary of a move, format 2, one owner (3132.586125ms)
+▶ the summary of a move, format 2, two admins
+  ✔ every kind of caller is answered alike, on every method (109.728959ms)
+✔ the summary of a move, format 2, two admins (2787.684166ms)
+▶ the summary of a move, format 2, a member
+  ✔ every kind of caller is answered alike, on every method (135.812083ms)
+✔ the summary of a move, format 2, a member (3667.554292ms)
+▶ the summary of a move, format 3, one owner
+  ✔ every kind of caller is answered alike, on every method (168.117417ms)
+  ✔ what each query asks for (65.5335ms)
+  ✔ a bot a copy made is answered with what it was made with (102.678209ms)
+  ✔ a scope of bots limits the summary, as for the manifest (12.094083ms)
+  ✔ what Rust does not keep is refused whole where a file of it holds something (3.176667ms)
+✔ the summary of a move, format 3, one owner (4279.847ms)
+▶ the summary of a move, format 3, two admins
+  ✔ every kind of caller is answered alike, on every method (210.505625ms)
+✔ the summary of a move, format 3, two admins (3482.819084ms)
+▶ the summary of a move, format 3, a member
+  ✔ every kind of caller is answered alike, on every method (160.464083ms)
+✔ the summary of a move, format 3, a member (3811.359416ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21637.007375
