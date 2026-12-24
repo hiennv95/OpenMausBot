@@ -305,14 +305,11 @@ impl Coordinator {
             .into_iter()
             .flatten()
             .find(|task| task["threadId"] == calling.thread_id.as_str());
-        if from_task.is_some_and(|task| task["cwd"].is_string()) && call.in_my_folder != Some(false)
-        {
-            if from_task.is_some_and(|task| {
-                !std::path::Path::new(task["cwd"].as_str().unwrap_or(""))
-                    .starts_with(lease.directory())
-            }) {
-                return Err("not ported to the Rust backend: coordinate_bots from a conversation in a project folder".to_owned());
-            }
+        let outside = from_task
+            .and_then(|task| task["cwd"].as_str())
+            .is_some_and(|cwd| !std::path::Path::new(cwd).starts_with(lease.directory()));
+        if outside && call.in_my_folder != Some(false) {
+            return Err("not ported to the Rust backend: coordinate_bots from a conversation in a project folder".to_owned());
         }
         let standing = recipient["tasks"]
             .as_array()
