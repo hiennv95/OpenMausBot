@@ -219,6 +219,17 @@ Checks at this commit: fmt, clippy (default, all-features, no-default-features) 
 with pinned Node 285 pass / 4 ignored; coordinate-handoff 4, coordinate-route 4, runtime-wake, coordinator-restart,
 runtime-*, handoff-run*, agents-tools pass; `conversation-writes.test.mjs` 96 pass, 2 fail (the two known phone tests:
 "the phone receives Node's Stop label…", "a phone follows send, first text, Stop…"). A failure the root rows caused
-(an extra restart notice on reopen) was fixed: recovery says nothing for a root row, whose own turn already says it.
+(an extra restart notice on reopen) was fixed: recovery says nothing for a root row whose turn was running, whose own
+turn already says it.
 Node begins a root row for every turn; Rust also does, so `runtime.db` of a turn that hands off nothing has a row Node
 also has (earlier Rust versions had none).
+
+## Merged (macOS, Rust 1.100.1, 2026-12-24)
+
+- Rust without Node 701 pass, 0 fail; all features with pinned Node 803 pass, 0 fail; Clippy (three sets) and oxlint clean.
+- Differential group, 947 tests: 938 pass, 4 fail: `paired` and its parent, and both `coordinator-restart` tests. Recovery
+  had stopped telling the asker when its own turn had ended and only waited for a teammate. Fixed: only a root row whose
+  turn was running is left to that turn's notice. `coordinator-restart` 2 of 2 and the six crash and shutdown tests of
+  `conversation-writes` then pass; the whole group was not run again at that commit.
+- Fuzz, 60 seconds each: `cloud_send_bodies` 418,536 inputs and `coordinate_input` 438,048, no crash.
+- The folder check of a hand-off compares paths by component, not by text.

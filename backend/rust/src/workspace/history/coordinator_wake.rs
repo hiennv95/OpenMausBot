@@ -113,7 +113,8 @@ impl Coordinator {
     }
 
     /// Work this process did not start does not run again: every live row that is not waiting to be woken ends with a
-    /// reason, deepest first, and the conversation of each says so. Work handed in from another place ends on its own.
+    /// reason, deepest first, and the conversation of each says so, but for a person's own turn that was cut, which
+    /// already ends with its own notice. Work handed in from another place ends on its own.
     fn recover(
         &self,
         runtime: &Runtime,
@@ -136,10 +137,10 @@ impl Coordinator {
             runtime.interrupted(text(row, "id"), RESTARTED)?;
         }
         for row in &live {
+            let own_turn =
+                text(row, "rootId") == text(row, "id") && text(row, "status") == "running";
             let ended = runtime.store().get(text(row, "id"))?;
-            if ended.is_some_and(|row| {
-                text(&row, "status") == "failed" && text(&row, "rootId") != text(&row, "id")
-            }) {
+            if !own_turn && ended.is_some_and(|row| text(&row, "status") == "failed") {
                 let bot = row["assignee"]["botId"].as_str().unwrap_or("");
                 self.say(reads, turns, lease, bot, thread_of(row), RESTARTED);
             }
