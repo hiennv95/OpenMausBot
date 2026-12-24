@@ -307,7 +307,32 @@ const rebuilds = {
   "instructions unsupported, no chat": { setup: [receipt("codex-thread-resume", { instructions: "a".repeat(64) })], turn: { resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "instructions-unsupported" } },
 };
 
+
+const sha = (text) => createHash("sha256").update(text).digest("hex");
+const slice16 = (text) => sha(text).slice(0, 16);
+const persona = "You are a test bot.";
+const rules = "\n\nRules: be brief.";
+const reply = "\n\nReply: plain.";
+const rosterText = "\n\nTeam roster: Ann.";
+const stable = persona + rules + rosterText + reply;
+const layout = [["persona", persona.length, "Identity"], ["rules", rules.length, "Rules"], ["roster", rosterText.length, "Team roster"], ["reply", reply.length, "Reply"]];
+const split = (extra = {}) => ({ system: stable, systemStable: stable, systemVolatile: "\n\nToday: Monday.", systemRoster: rosterText, systemStableLayout: layout, ...extra });
+const keyed = (text) => text.replace(rosterText, "");
+const sections = (rulesText, replyText = reply) => ({ persona: slice16(persona), rules: slice16(rulesText), reply: slice16(replyText) });
+const oldRules = "\n\nRules: be long.";
+const splitScenarios = {
+  "split prompt, first turn": { turn: split() },
+  "split prompt, resumed unchanged": { setup: [receipt("codex-thread-resume", { instructions: sha(keyed(stable)), volatile: sha("\n\nToday: Monday."), roster: sha(rosterText), injected: 100, sections: sections(rules) })], turn: { ...split(), resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+  "split prompt, resumed, volatile changed": { setup: [receipt("codex-thread-resume", { instructions: sha(keyed(stable)), volatile: sha("older"), roster: sha(rosterText), injected: 100, sections: sections(rules) })], turn: { ...split(), resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+  "split prompt, resumed, volatile cleared": { setup: [receipt("codex-thread-resume", { instructions: sha(keyed(stable)), volatile: sha("older"), roster: sha(rosterText), injected: 100, sections: sections(rules) })], turn: { ...split({ systemVolatile: "" }), resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+  "split prompt, resumed, roster changed": { setup: [receipt("codex-thread-resume", { instructions: sha(keyed(stable)), volatile: sha("\n\nToday: Monday."), roster: sha("\n\nTeam roster: Bo."), injected: 100, sections: sections(rules) })], turn: { ...split(), resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+  "split prompt, resumed, one section changed": { setup: [receipt("codex-thread-resume", { instructions: sha(keyed(persona + oldRules + reply)), volatile: sha("\n\nToday: Monday."), roster: sha(rosterText), injected: 100, sections: sections(oldRules), openings: { [slice16(oldRules)]: ["Rules", "Rules: be long."] } })], turn: { ...split(), resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+  "split prompt, resumed, changed without layout": { setup: [receipt("codex-thread-resume", { instructions: sha("older"), volatile: sha("\n\nToday: Monday."), roster: sha(rosterText), injected: 100 })], turn: { ...split({ systemStableLayout: undefined }), resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+  "split prompt, mention turn": { setup: [receipt("codex-thread-resume", { instructions: sha(keyed(stable)), volatile: sha("\n\nToday: Monday."), roster: sha(rosterText), injected: 100, sections: sections(rules) })], turn: { ...split({ mentionTurn: true }), resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+};
+
 const scenarios = {
+  ...splitScenarios,
   ...rebuilds,
   ...elicitations,
   ...turnExtras,

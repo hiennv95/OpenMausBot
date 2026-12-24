@@ -37,7 +37,7 @@ use std::{
 };
 use tokio::sync::{mpsc, oneshot};
 
-const TURN_FIELDS: [&str; 15] = [
+const TURN_FIELDS: [&str; 19] = [
     "threadId",
     "text",
     "cwd",
@@ -46,6 +46,10 @@ const TURN_FIELDS: [&str; 15] = [
     "resumeCursor",
     "ephemeral",
     "system",
+    "systemStable",
+    "systemVolatile",
+    "systemRoster",
+    "systemStableLayout",
     "effort",
     "noEngineImages",
     "mentionTurn",
@@ -130,6 +134,12 @@ pub struct Turn {
     pub resume_cursor: Option<String>,
     pub ephemeral: bool,
     pub system: Option<String>,
+    /// A split prompt: the stable half is the thread's developer block, the volatile half rides in the turn when it changed.
+    pub system_stable: Option<String>,
+    pub system_volatile: Option<String>,
+    pub system_roster: Option<String>,
+    pub system_layout: Option<instructions::Layout>,
+    pub mention_turn: bool,
     pub effort: Option<String>,
     pub no_engine_images: bool,
     /// The person's own stdio MCP servers, mounted for this turn.
@@ -164,7 +174,6 @@ impl Turn {
                 Some(_) => Err(format!("The turn field {key:?} must be true or false.")),
             }
         };
-        flag("mentionTurn")?;
         Ok(Self {
             thread_id: string("threadId")?
                 .filter(|id| !id.is_empty())
@@ -176,6 +185,11 @@ impl Turn {
             resume_cursor: string("resumeCursor")?,
             ephemeral: flag("ephemeral")?,
             system: string("system")?,
+            system_stable: string("systemStable")?,
+            system_volatile: string("systemVolatile")?,
+            system_roster: string("systemRoster")?,
+            system_layout: layout(map.get("systemStableLayout"))?,
+            mention_turn: flag("mentionTurn")?,
             effort: string("effort")?,
             no_engine_images: flag("noEngineImages")?,
             custom_mcp: custom_mcp(map.get("integrations"))?,
@@ -378,6 +392,35 @@ fn custom_mcp(integrations: Option<&Value>) -> Result<Vec<(String, Stdio)>, Stri
             Ok((name.clone(), Stdio { command, args, env }))
         })
         .collect()
+}
+
+fn layout(value: Option<&Value>) -> Result<Option<instructions::Layout>, String> {
+    let bad = || "The turn field \"systemStableLayout\" must list [id, length, label].".to_owned();
+    let Some(list) = value.filter(|value| !value.is_null()) else {
+        return Ok(None);
+    };
+    list.as_array()
+        .ok_or_else(bad)?
+        .iter()
+        .map(|entry| {
+            let entry = entry.as_array().ok_or_else(bad)?;
+            let length = entry
+                .get(1)
+                .and_then(Value::as_u64)
+                .and_then(|n| usize::try_from(n).ok())
+                .ok_or_else(bad)?;
+            Ok((
+                entry
+                    .first()
+                    .and_then(Value::as_str)
+                    .ok_or_else(bad)?
+                    .to_owned(),
+                length,
+                entry.get(2).and_then(Value::as_str).map(str::to_owned),
+            ))
+        })
+        .collect::<Result<_, String>>()
+        .map(Some)
 }
 
 fn images(value: Option<&Value>) -> Result<Vec<Image>, String> {

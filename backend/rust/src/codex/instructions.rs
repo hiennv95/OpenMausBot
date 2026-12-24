@@ -85,30 +85,58 @@ pub(super) fn limit(chatgpt_login: bool, provider: Option<&str>) -> u64 {
     }
 }
 
+type Sections = std::collections::BTreeMap<String, String>;
+type Openings = std::collections::BTreeMap<String, [String; 2]>;
+
+/// The stable prompt's sections, in order: id, length in UTF-16 units, and the label people read.
+pub type Layout = Vec<(String, usize, Option<String>)>;
+
 #[derive(Clone, Default)]
 struct Receipt {
     instructions: String,
     volatile: Option<String>,
+    roster: Option<String>,
     launched_instructions: Option<String>,
+    launched_roster: Option<String>,
     launched_length: Option<u64>,
     injected: Option<u64>,
+    sections: Option<Sections>,
+    launched_sections: Option<Sections>,
+    openings: Option<Openings>,
 }
 
 impl Receipt {
     fn to_json(&self) -> Value {
         let mut map = Map::new();
         map.insert("instructions".into(), json!(self.instructions));
-        if let Some(volatile) = &self.volatile {
-            map.insert("volatile".into(), json!(volatile));
+        for (key, value) in [
+            ("volatile", &self.volatile),
+            ("roster", &self.roster),
+            ("launchedInstructions", &self.launched_instructions),
+            ("launchedRoster", &self.launched_roster),
+        ] {
+            if let Some(value) = value {
+                map.insert(key.into(), json!(value));
+            }
         }
-        if let Some(launched) = &self.launched_instructions {
-            map.insert("launchedInstructions".into(), json!(launched));
+        for (key, value) in [
+            ("launchedLength", self.launched_length),
+            ("injected", self.injected),
+        ] {
+            if let Some(value) = value {
+                map.insert(key.into(), json!(value));
+            }
         }
-        if let Some(length) = self.launched_length {
-            map.insert("launchedLength".into(), json!(length));
+        for (key, value) in [
+            ("sections", &self.sections),
+            ("launchedSections", &self.launched_sections),
+        ] {
+            if let Some(value) = value {
+                map.insert(key.into(), json!(value));
+            }
         }
-        if let Some(injected) = self.injected {
-            map.insert("injected".into(), json!(injected));
+        if let Some(openings) = &self.openings {
+            map.insert("openings".into(), json!(openings));
         }
         Value::Object(map)
     }
@@ -120,6 +148,35 @@ fn is_fingerprint(text: &str) -> bool {
 
 fn safe_count(value: &Value) -> Option<u64> {
     value.as_u64().filter(|n| *n <= 9_007_199_254_740_991)
+}
+
+fn section_digests(value: Option<&Value>) -> Option<Sections> {
+    let map = value?.as_object()?;
+    map.iter()
+        .map(|(key, digest)| {
+            let digest = digest.as_str()?;
+            (digest.len() == 16
+                && digest
+                    .bytes()
+                    .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
+            .then(|| (key.clone(), digest.to_owned()))
+        })
+        .collect()
+}
+
+fn read_openings(value: Option<&Value>) -> Option<Openings> {
+    let map = value?.as_object()?;
+    map.iter()
+        .map(|(key, pair)| {
+            let [label, text] = pair.as_array()?.as_slice() else {
+                return None;
+            };
+            Some((
+                key.clone(),
+                [label.as_str()?.to_owned(), text.as_str()?.to_owned()],
+            ))
+        })
+        .collect()
 }
 
 fn parse_receipt(raw: &str) -> Result<Option<Receipt>, String> {
@@ -150,40 +207,18 @@ fn parse_receipt(raw: &str) -> Result<Option<Receipt>, String> {
             .filter(|text| is_fingerprint(text))
             .map(str::to_owned)
     };
-    let split = ["roster", "launchedRoster"]
-        .iter()
-        .any(|key| fingerprint(key).is_some())
-        || ["sections", "launchedSections"].iter().any(|key| {
-            record.get(*key).is_some_and(|v| {
-                v.as_object().is_some_and(|m| {
-                    m.values().all(|d| {
-                        d.as_str().is_some_and(|s| {
-                            s.len() == 16
-                                && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-                        })
-                    })
-                })
-            })
-        })
-        || record.get("openings").is_some_and(Value::is_object);
-    if split {
-        return Err("This conversation's instruction receipt comes from a split prompt, which this driver does not support yet.".into());
-    }
-    let receipt = Receipt {
+    Ok(Some(Receipt {
         instructions: instructions.to_owned(),
         volatile: fingerprint("volatile"),
+        roster: fingerprint("roster"),
         launched_instructions: fingerprint("launchedInstructions"),
+        launched_roster: fingerprint("launchedRoster"),
         launched_length: record.get("launchedLength").and_then(safe_count),
         injected: record.get("injected").and_then(safe_count),
-    };
-    if receipt
-        .volatile
-        .as_deref()
-        .is_some_and(|volatile| volatile != digest(""))
-    {
-        return Err("This conversation's instruction receipt comes from a split prompt, which this driver does not support yet.".into());
-    }
-    Ok(Some(receipt))
+        sections: section_digests(record.get("sections")),
+        launched_sections: section_digests(record.get("launchedSections")),
+        openings: read_openings(record.get("openings")),
+    }))
 }
 
 fn receipt_path(data_dir: &Path, key: &str, native_thread_id: &str) -> PathBuf {
@@ -220,11 +255,197 @@ fn write_atomic(path: &Path, value: &Value) -> Result<(), String> {
     Ok(())
 }
 
+const EMPTY_SECTION_TEXT: &str = "";
+const OPENING_CHARS: usize = 100;
+const SECTIONS_PREFIX: &str = "The following updates the developer instruction block supplied by OpenMausBot. Only the sections named below changed: each one replaces or withdraws the earlier text it quotes, and every other part of the latest block, its native configured rules included, still applies. Other Codex instructions and permissions still apply.";
+
+fn section_digest(text: &str) -> String {
+    digest(text)[..16].to_owned()
+}
+
+fn units(text: &str) -> Vec<u16> {
+    text.encode_utf16().collect()
+}
+
+fn slice(units: &[u16], from: usize, to: usize) -> String {
+    let (from, to) = (from.min(units.len()), to.min(units.len()));
+    String::from_utf16_lossy(&units[from.min(to)..to])
+}
+
+fn opening(text: &str) -> String {
+    let words = super::text::trim(text)
+        .split(super::text::is_js_space)
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let all = units(&words);
+    if all.len() <= OPENING_CHARS {
+        return words;
+    }
+    let cut = slice(&all, 0, OPENING_CHARS);
+    let space = cut
+        .encode_utf16()
+        .collect::<Vec<_>>()
+        .iter()
+        .rposition(|unit| *unit == 32);
+    match space {
+        Some(at) if at > OPENING_CHARS / 2 => slice(&all, 0, at),
+        _ => cut,
+    }
+}
+
+fn section_openings(
+    instructions: &[u16],
+    layout: Option<&Layout>,
+    previous: Option<&Receipt>,
+    keep: &[Option<&Sections>],
+) -> Option<Openings> {
+    let layout = layout?;
+    let mut all = previous
+        .and_then(|p| p.openings.clone())
+        .unwrap_or_default();
+    let mut offset = 0;
+    for (id, length, label) in layout {
+        let text = slice(instructions, offset, offset + length);
+        offset += length;
+        if !super::text::trim(&text).is_empty() {
+            all.insert(
+                section_digest(&text),
+                [label.clone().unwrap_or_else(|| id.clone()), opening(&text)],
+            );
+        }
+    }
+    let wanted: std::collections::HashSet<&String> = keep
+        .iter()
+        .flatten()
+        .flat_map(|sections| sections.values())
+        .collect();
+    let kept: Openings = all
+        .into_iter()
+        .filter(|(key, _)| wanted.contains(key))
+        .collect();
+    (!kept.is_empty()).then_some(kept)
+}
+
+fn section_digests_without_roster(
+    instructions: &[u16],
+    layout: Option<&Layout>,
+    roster: &str,
+) -> Option<Sections> {
+    let layout = layout.filter(|layout| !layout.is_empty())?;
+    let mut sections = Sections::new();
+    let mut offset = 0;
+    for (id, length, _) in layout {
+        let text = slice(instructions, offset, offset + length);
+        offset += length;
+        if roster.is_empty() || text != roster {
+            sections.insert(id.clone(), section_digest(&text));
+        }
+    }
+    let native = slice(instructions, offset, instructions.len());
+    if offset > instructions.len()
+        || (!native.is_empty() && !native.starts_with(NATIVE_RULES_SEPARATOR))
+    {
+        return None;
+    }
+    if !native.is_empty() {
+        sections.insert("native-rules".into(), section_digest(&native));
+    }
+    Some(sections)
+}
+
+fn sections_update(
+    instructions: &[u16],
+    layout: Option<&Layout>,
+    roster: &str,
+    before: Option<&Sections>,
+    after: Option<&Sections>,
+    openings: Option<&Openings>,
+) -> Option<String> {
+    let (layout, before, after) = (layout?, before?, after?);
+    if before.get("native-rules") != after.get("native-rules") {
+        return None;
+    }
+    let kept = |from: &Sections, other: &Sections| {
+        from.keys()
+            .filter(|id| other.contains_key(*id))
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    if kept(before, after) != kept(after, before) {
+        return None;
+    }
+    let empty = section_digest(EMPTY_SECTION_TEXT);
+    let mut parts = Vec::new();
+    let mut skipped = false;
+    let mut offset = 0;
+    for (id, length, label) in layout {
+        let text = slice(instructions, offset, offset + length);
+        offset += length;
+        if !roster.is_empty() && text == roster {
+            continue;
+        }
+        if before.get(id) == after.get(id) {
+            skipped |= !super::text::trim(&text).is_empty();
+            continue;
+        }
+        let earlier = before
+            .get(id)
+            .filter(|digest| **digest != empty)
+            .and_then(|digest| openings.and_then(|o| o.get(digest)));
+        if before.get(id).is_some_and(|digest| *digest != empty) && earlier.is_none() {
+            return None;
+        }
+        let name = format!(
+            "\"{}\"",
+            label
+                .clone()
+                .or_else(|| earlier.map(|e| e[0].clone()))
+                .unwrap_or_else(|| id.clone())
+        );
+        let trimmed = super::text::trim(&text);
+        if !trimmed.is_empty() {
+            parts.push(match earlier {
+                Some(earlier) => format!("## {name} section: the earlier text that began \"{}\" is replaced and now reads:\n{trimmed}", earlier[1]),
+                None => format!("## {name} section, new:\n{trimmed}"),
+            });
+        } else if let Some(earlier) = earlier {
+            parts.push(format!("## {name} section is withdrawn: the earlier text that began \"{}\" no longer applies. Disregard it.", earlier[1]));
+        }
+    }
+    for (id, was) in before {
+        if after.contains_key(id) || id == "native-rules" || *was == empty {
+            continue;
+        }
+        let earlier = openings?.get(was)?;
+        parts.push(format!("## \"{}\" section is withdrawn: the earlier text that began \"{}\" no longer applies. Disregard it.", earlier[0], earlier[1]));
+    }
+    (skipped && !parts.is_empty()).then(|| format!("{SECTIONS_PREFIX}\n\n{}", parts.join("\n\n")))
+}
+
+/// What the turn hands `sync`: the block, the split halves, and what Codex already carries.
+pub(super) struct Block<'a> {
+    pub instructions: &'a str,
+    pub volatile: &'a str,
+    pub roster: &'a str,
+    pub layout: Option<&'a Layout>,
+    pub resumed: bool,
+    pub limit: u64,
+    pub can_reset: bool,
+    pub mention: bool,
+    /// False only for a warm connection Node reuses; Rust launches every turn's process itself.
+    pub config_updated: bool,
+}
+
 /// What a turn must still do after the receipt is read: send an update first, and write the receipt once Codex took the input.
 pub(super) struct Sync {
     pub inject: Option<Value>,
     /// The session is replaced instead: its instructions would outgrow what the provider takes.
     pub reset: Option<&'static str>,
+    pub deliver_volatile: bool,
+    pub had_volatile: bool,
+    pub deliver_roster: bool,
+    pub had_roster: bool,
     path: PathBuf,
     previous: Option<Receipt>,
     after_inject: Option<Receipt>,
@@ -237,22 +458,65 @@ pub(super) fn sync(
     data_dir: &Path,
     key: &str,
     native_thread_id: &str,
-    instructions: &str,
-    resumed: bool,
-    limit: u64,
-    can_reset: bool,
+    block: Block<'_>,
 ) -> Result<Sync, String> {
+    let Block {
+        instructions,
+        volatile,
+        roster,
+        layout,
+        resumed,
+        limit,
+        can_reset,
+        mention,
+        config_updated,
+    } = block;
     let path = receipt_path(data_dir, key, native_thread_id);
     let previous = read_receipt(&path)?;
-    let fingerprint = digest(instructions);
-    let length = utf16_len(instructions) as u64;
+    let keyed = if !roster.is_empty() && instructions.contains(roster) {
+        instructions.replacen(roster, "", 1)
+    } else {
+        instructions.to_owned()
+    };
+    let fingerprint = digest(&keyed);
+    let full_fingerprint = digest(instructions);
+    let roster_fingerprint = digest(roster);
+    let volatile_fingerprint = digest(volatile);
+    let empty = digest("");
+    let all = units(instructions);
+    let length = all.len() as u64;
     let injected = previous
         .as_ref()
         .and_then(|p| p.injected.or(p.launched_length))
         .unwrap_or(if resumed { length } else { 0 });
-    let changed =
-        resumed && previous.as_ref().map(|p| p.instructions.as_str()) != Some(fingerprint.as_str());
-    let replacement = format!(
+    let sections = section_digests_without_roster(&all, layout, roster);
+    let had_volatile = previous
+        .as_ref()
+        .and_then(|p| p.volatile.as_deref())
+        .is_some_and(|v| v != empty);
+    let had_roster = previous
+        .as_ref()
+        .and_then(|p| p.roster.as_deref())
+        .is_some_and(|v| v != empty);
+    let legacy_unchanged = previous.as_ref().is_some_and(|p| {
+        p.roster.is_none() && !roster.is_empty() && p.instructions == full_fingerprint
+    });
+    let changed = resumed
+        && previous.as_ref().map(|p| p.instructions.as_str()) != Some(fingerprint.as_str())
+        && !legacy_unchanged;
+    let sections_only = if changed {
+        sections_update(
+            &all,
+            layout,
+            roster,
+            previous.as_ref().and_then(|p| p.sections.as_ref()),
+            sections.as_ref(),
+            previous.as_ref().and_then(|p| p.openings.as_ref()),
+        )
+    } else {
+        None
+    };
+    let full_block = format!(
         "{REPLACEMENT_PREFIX}{}",
         if instructions.is_empty() {
             NO_BOT_RULES
@@ -260,11 +524,19 @@ pub(super) fn sync(
             instructions
         }
     );
+    let replacement = match sections_only {
+        Some(update) if utf16_len(&update) < utf16_len(&full_block) => update,
+        _ => full_block.clone(),
+    };
     let replacement_length = utf16_len(&replacement) as u64;
     if can_reset && changed && injected + replacement_length > limit {
         return Ok(Sync {
             inject: None,
             reset: Some("instruction-overflow"),
+            deliver_volatile: false,
+            had_volatile,
+            deliver_roster: false,
+            had_roster,
             path,
             previous,
             after_inject: None,
@@ -273,8 +545,67 @@ pub(super) fn sync(
             persisted: None,
         });
     }
-    let launched_instructions = Some(fingerprint.clone());
-    let launched_length = Some(length);
+    let tracking_roster = !roster.is_empty()
+        || previous
+            .as_ref()
+            .is_some_and(|p| p.roster.is_some() || p.launched_roster.is_some());
+    let roster_in_developer =
+        !resumed || (changed && replacement == full_block) || legacy_unchanged;
+    let deliver_roster = !roster_in_developer
+        && match previous.as_ref().and_then(|p| p.roster.as_ref()) {
+            Some(had) => *had != roster_fingerprint,
+            None => !roster.is_empty(),
+        };
+    let deliver_volatile = !resumed
+        || previous.as_ref().and_then(|p| p.volatile.as_deref())
+            != Some(volatile_fingerprint.as_str())
+        || mention;
+    let previous_launched = previous
+        .as_ref()
+        .and_then(|p| p.launched_instructions.clone());
+    let launched_instructions = if config_updated {
+        Some(fingerprint.clone())
+    } else {
+        previous_launched.clone().or_else(|| {
+            previous.as_ref().map(|p| {
+                if legacy_unchanged {
+                    fingerprint.clone()
+                } else {
+                    p.instructions.clone()
+                }
+            })
+        })
+    };
+    let launched_roster = tracking_roster.then(|| {
+        if config_updated {
+            roster_fingerprint.clone()
+        } else {
+            previous
+                .as_ref()
+                .and_then(|p| p.launched_roster.clone())
+                .or_else(|| legacy_unchanged.then(|| roster_fingerprint.clone()))
+                .or_else(|| previous.as_ref().and_then(|p| p.roster.clone()))
+                .unwrap_or_else(|| empty.clone())
+        }
+    });
+    let launched_length = if config_updated {
+        Some(length)
+    } else {
+        previous.as_ref().and_then(|p| p.launched_length)
+    };
+    let launched_sections = if config_updated {
+        sections.clone()
+    } else if previous_launched.is_some() {
+        previous.as_ref().and_then(|p| p.launched_sections.clone())
+    } else {
+        previous.as_ref().and_then(|p| p.sections.clone())
+    };
+    let openings = section_openings(
+        &all,
+        layout,
+        previous.as_ref(),
+        &[sections.as_ref(), launched_sections.as_ref()],
+    );
     let next_injected = if !resumed {
         length
     } else if changed {
@@ -282,44 +613,70 @@ pub(super) fn sync(
     } else {
         injected
     };
+    let launched_differs = launched_instructions
+        .as_ref()
+        .filter(|launched| **launched != fingerprint)
+        .cloned();
+    let acknowledged_roster = if roster_in_developer {
+        tracking_roster.then(|| roster_fingerprint.clone())
+    } else {
+        previous.as_ref().and_then(|p| p.roster.clone())
+    };
     let acknowledged = Receipt {
         instructions: fingerprint.clone(),
         volatile: None,
-        launched_instructions: launched_instructions
-            .clone()
-            .filter(|launched| *launched != fingerprint),
+        roster: acknowledged_roster,
+        launched_instructions: launched_differs.clone(),
+        launched_roster: launched_roster.clone(),
         launched_length,
         injected: Some(next_injected),
+        sections: sections.clone(),
+        launched_sections: launched_sections
+            .clone()
+            .filter(|_| launched_differs.is_some()),
+        openings,
     };
-    let launched_changed = launched_instructions
-        .as_ref()
-        .filter(|launched| **launched != fingerprint)
-        != previous
-            .as_ref()
-            .and_then(|p| p.launched_instructions.as_ref())
+    let launched_changed = launched_differs != previous_launched
+        || launched_roster != previous.as_ref().and_then(|p| p.launched_roster.clone())
         || launched_length != previous.as_ref().and_then(|p| p.launched_length);
-    let pending = changed.then(|| Receipt {
-        instructions: digest("\0unconfirmed"),
-        volatile: previous.as_ref().and_then(|p| p.volatile.clone()),
-        launched_instructions: previous.as_ref().map(|p| {
-            p.launched_instructions
-                .clone()
-                .unwrap_or_else(|| p.instructions.clone())
-        }),
-        launched_length: previous.as_ref().and_then(|p| p.launched_length),
-        injected: Some(injected + replacement_length),
+    let pending = changed.then(|| {
+        let mut rest = previous.clone().unwrap_or_default();
+        rest.sections = None;
+        Receipt {
+            instructions: digest("\0unconfirmed"),
+            injected: Some(injected + replacement_length),
+            launched_instructions: previous.as_ref().map(|p| {
+                p.launched_instructions
+                    .clone()
+                    .unwrap_or_else(|| p.instructions.clone())
+            }),
+            launched_sections: previous.as_ref().and_then(|p| {
+                if p.launched_instructions.is_some() {
+                    p.launched_sections.clone()
+                } else {
+                    p.sections.clone()
+                }
+            }),
+            ..rest
+        }
     });
-    let persisted = (!resumed || changed || launched_changed).then(|| Receipt {
-        volatile: (resumed && !changed)
-            .then(|| previous.as_ref().and_then(|p| p.volatile.clone()))
-            .flatten(),
-        ..acknowledged.clone()
-    });
+    let persisted =
+        (!resumed || changed || legacy_unchanged || launched_changed).then(|| Receipt {
+            volatile: (resumed && !changed)
+                .then(|| previous.as_ref().and_then(|p| p.volatile.clone()))
+                .flatten(),
+            ..acknowledged.clone()
+        });
+    let final_roster = tracking_roster.then(|| roster_fingerprint.clone());
     let needs_commit = !resumed
         || changed
-        || previous.as_ref().and_then(|p| p.volatile.as_deref()) != Some(digest("").as_str());
+        || legacy_unchanged
+        || previous.as_ref().and_then(|p| p.volatile.as_deref())
+            != Some(volatile_fingerprint.as_str())
+        || final_roster != previous.as_ref().and_then(|p| p.roster.clone());
     let committed = needs_commit.then(|| Receipt {
-        volatile: Some(digest("")),
+        volatile: Some(volatile_fingerprint.clone()),
+        roster: final_roster.or(acknowledged.roster.clone()),
         ..acknowledged.clone()
     });
     let inject = changed.then(|| json!({
@@ -329,6 +686,10 @@ pub(super) fn sync(
     Sync {
         inject,
         reset: None,
+        deliver_volatile,
+        had_volatile,
+        deliver_roster,
+        had_roster,
         path,
         previous,
         after_inject: None,
@@ -381,15 +742,65 @@ pub(super) fn note_compaction(data_dir: &Path, key: &str, native_thread_id: &str
     let Ok(Some(previous)) = read_receipt(&path) else {
         return;
     };
+    let launched_sections = if previous.launched_instructions.is_some() {
+        previous.launched_sections.clone()
+    } else {
+        previous.sections.clone()
+    };
     let compacted = Receipt {
         instructions: previous
             .launched_instructions
             .clone()
-            .unwrap_or(previous.instructions),
+            .unwrap_or(previous.instructions.clone()),
         volatile: None,
-        launched_instructions: previous.launched_instructions,
+        roster: previous.launched_roster.clone(),
+        launched_instructions: previous.launched_instructions.clone(),
+        launched_roster: previous.launched_roster.clone(),
         launched_length: previous.launched_length,
         injected: previous.launched_length,
+        sections: launched_sections.clone(),
+        launched_sections: previous
+            .launched_instructions
+            .is_some()
+            .then(|| launched_sections.clone())
+            .flatten(),
+        openings: previous.openings.clone(),
     };
     let _ = write_atomic(&path, &compacted.to_json());
+}
+
+const VOLATILE_NOTE: &str = "Context from OpenMausBot updated since this conversation started; it replaces any earlier copy:";
+const VOLATILE_CLEARED: &str = "The OpenMausBot context notes from earlier in this conversation have been cleared; the standing instructions still apply.";
+const ROSTER_NOTE: &str = "The team roster changed since this session started. It replaces the roster in your instructions:";
+const ROSTER_CLEARED: &str =
+    "The team roster in your instructions is out of date: it has no members now.";
+
+pub(super) fn volatile_note(volatile: &str, had: bool) -> String {
+    let text = super::text::trim(volatile);
+    if !text.is_empty() {
+        format!("{VOLATILE_NOTE}\n\n{text}")
+    } else if had {
+        VOLATILE_CLEARED.to_owned()
+    } else {
+        String::new()
+    }
+}
+
+pub(super) fn roster_note(roster: &str, had: bool) -> String {
+    let text = super::text::trim(roster);
+    if !text.is_empty() {
+        format!("{ROSTER_NOTE}\n\n{text}")
+    } else if had {
+        ROSTER_CLEARED.to_owned()
+    } else {
+        String::new()
+    }
+}
+
+pub(super) fn with_note(note: &str, text: &str) -> String {
+    match (note.is_empty(), text.is_empty()) {
+        (true, _) => text.to_owned(),
+        (false, true) => note.to_owned(),
+        (false, false) => format!("{note}\n\n{text}"),
+    }
 }
