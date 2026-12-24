@@ -29,9 +29,8 @@ fn held<T>(lock: &Mutex<T>) -> MutexGuard<'_, T> {
     lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-/// `maxConcurrentChildThreads` of pinned Node server/bot-thread-limits.ts: the saved number, else the machine's default,
-/// else the ceiling where Node's memory gate decides instead (this backend has none). A bot's own `maxThreads` and a
-/// Starter plan's one thread are not read: no bot of this backend carries the first and there is no plan.
+/// `maxConcurrentChildThreads` of pinned Node server/bot-thread-limits.ts without a bot's own number: the saved one, else
+/// the machine's default, else the ceiling where Node's memory gate decides instead (this backend has none).
 pub(super) fn thread_limit(directory: &Path) -> usize {
     let config: serde_json::Value = std::fs::read(directory.join("config.json"))
         .ok()
@@ -39,6 +38,11 @@ pub(super) fn thread_limit(directory: &Path) -> usize {
         .unwrap_or_default();
     omb_backend::settings_status::bot_thread_limit(&config, &|name| std::env::var(name).ok())
         as usize
+}
+
+/// The bot's own `maxThreads`, which outranks the saved number.
+pub(super) fn bot_limit(bot: &Value, saved: usize) -> usize {
+    bot["maxThreads"].as_u64().map_or(saved, |own| own as usize)
 }
 
 fn now() -> u64 {
@@ -156,7 +160,7 @@ impl Records {
                     bot["id"].as_str()?.to_owned(),
                     Facts {
                         name: bot["name"].as_str().unwrap_or("that teammate").to_owned(),
-                        limit,
+                        limit: bot_limit(bot, limit),
                         hidden: bot["hidden"] == true,
                         chief: bot["chiefOfStaff"] == true
                             || bot["defaultBot"].as_object().is_some_and(|me| {

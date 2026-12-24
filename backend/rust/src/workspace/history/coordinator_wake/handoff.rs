@@ -5,7 +5,7 @@ use super::evidence::evidence;
 use super::{Coordinator, Turns, ended, held, text, thread_of};
 use crate::desktop::FixturePeer;
 use crate::workspace::claude_dispatch::{Began, SendOrigin, publish_row};
-use crate::workspace::history::Reads;
+use crate::workspace::history::{Reads, records};
 use crate::workspace::turn_target::TurnTarget;
 use crate::workspace::turn_text::TurnText;
 use crate::workspace::writable::{publish_thread_activity_read_state, task_create};
@@ -577,7 +577,7 @@ impl Coordinator {
             .flatten()
             .filter(|task| engaged(task))
             .count()
-            >= super::super::records::thread_limit(lease.directory());
+            >= records::bot_limit(recipient, records::thread_limit(lease.directory()));
         if full {
             return Ok(None);
         }

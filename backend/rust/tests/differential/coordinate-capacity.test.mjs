@@ -31,10 +31,10 @@ async function interject(s, thread) {
   assert.equal(sent.status, 202, JSON.stringify(sent.body));
 }
 
-for (const format of [2, 3]) {
-  test(`a hand-off to a teammate at its limit of threads waits for a free slot, in Node's words, on format ${format}`, { timeout: 300_000 }, async (t) => {
-    const { node, rust } = await both(t, format, "capacity-slot", {
-      names: ["walk", "cloud"], rows: 2, config: ONE,
+for (const format of [2, 3]) for (const [whose, limits] of [["the saved limit of threads", { config: ONE }], ["its own limit of threads, over a higher saved one,", { config: { threads: { maxConcurrentPerBot: 5 } }, patches: { cloud: { maxThreads: 1 } } }]]) {
+  test(`a hand-off to a teammate at ${whose} waits for a free slot, in Node's words, on format ${format}`, { timeout: 300_000 }, async (t) => {
+    const { node, rust } = await both(t, format, `capacity-slot-${limits.patches ? "own" : "saved"}`, {
+      names: ["walk", "cloud"], rows: 2, ...limits,
       calls: (seeded) => ({ [BUSY]: [HOLD], [`).\n\n${ASK}`]: [send("cloud", "First job.")(seeded)] }),
       drive: async (s) => {
         await s.send("cloud", BUSY);
@@ -46,7 +46,9 @@ for (const format of [2, 3]) {
     }, { inboxAsSet: true });
     for (const one of [node, rust]) assert.deepEqual(heldWords(one.s), ["waiting for a free thread slot: cloud is already running 1 of 1 threads at once"]);
   });
+}
 
+for (const format of [2, 3]) {
   test(`a second hand-off to a full teammate waits in the standing work thread instead of opening another, on format ${format}`, { timeout: 300_000 }, async (t) => {
     const { node } = await both(t, format, "capacity-standing", {
       names: ["walk", "cloud"], rows: 4, config: ONE,
