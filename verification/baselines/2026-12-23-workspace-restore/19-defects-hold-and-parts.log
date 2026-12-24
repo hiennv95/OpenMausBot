@@ -1,0 +1,129 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 388
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.4s using pnpm v10.33.0
+✔ workspace backup gate, format 2, one owner: every caller is answered as pinned Node answers (2901.791416ms)
+✔ workspace backup gate, format 2, two admins: every caller is answered as pinned Node answers (2668.158166ms)
+✔ workspace backup gate, format 2, a member: every caller is answered as pinned Node answers (2780.189875ms)
+✔ workspace backup gate, format 3, one owner: every caller is answered as pinned Node answers (2774.230167ms)
+✔ workspace backup gate, format 3, two admins: every caller is answered as pinned Node answers (2713.04175ms)
+✔ workspace backup gate, format 3, a member: every caller is answered as pinned Node answers (2707.851625ms)
+✖ workspace backup, format 2: export, download, upload, preview and restore agree with pinned Node (4991.637792ms)
+✖ workspace backup, format 3: export, download, upload, preview and restore agree with pinned Node (5114.46825ms)
+✔ workspace backup: a second request while one runs, and a client that hangs up (4900.288792ms)
+✔ workspace backup: upload limits (2663.717958ms)
+✖ workspace backup: export and check as jobs, and a file sent in parts, as on pinned Node (3720.391833ms)
+✔ workspace backup, format 2: a bot at work keeps the workspace, as on pinned Node (4281.597459ms)
+✔ workspace backup, format 3: a bot at work keeps the workspace, as on pinned Node (4513.867167ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 10
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47378.574208
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/workspace-backup-routes.test.mjs:81:3
+✖ workspace backup, format 2: export, download, upload, preview and restore agree with pinned Node (4991.637792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      headers: {
+        'cache-control': 'no-store',
+        'content-type': 'application/json'
+      },
+      status: 200,
+      value: {
+  +     busy: false,
+  -     busy: true,
+        lastRestoreId: null,
+  +     pendingRestore: false,
+  -     pendingRestore: true,
+        reasons: [],
+        safetyCopyPath: null
+      }
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/workspace-backup-routes.test.mjs:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }, value: { busy: false, pendingRestore: false, reasons: [], lastRestoreId: null, safetyCopyPath: null } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }, value: { busy: true, pendingRestore: true, reasons: [], lastRestoreId: null, safetyCopyPath: null } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/workspace-backup-routes.test.mjs:81:3
+✖ workspace backup, format 3: export, download, upload, preview and restore agree with pinned Node (5114.46825ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      headers: {
+        'cache-control': 'no-store',
+        'content-type': 'application/json'
+      },
+      status: 200,
+      value: {
+  +     busy: false,
+  -     busy: true,
+        lastRestoreId: null,
+  +     pendingRestore: false,
+  -     pendingRestore: true,
+        reasons: [],
+        safetyCopyPath: null
+      }
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/workspace-backup-routes.test.mjs:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }, value: { busy: false, pendingRestore: false, reasons: [], lastRestoreId: null, safetyCopyPath: null } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }, value: { busy: true, pendingRestore: true, reasons: [], lastRestoreId: null, safetyCopyPath: null } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/workspace-backup-routes.test.mjs:238:1
+✖ workspace backup: export and check as jobs, and a file sent in parts, as on pinned Node (3720.391833ms)
+  AssertionError [ERR_ASSERTION]: owner PUT /api/workspace-backup/uploads/00000000-0000-4000-8000-000000000002?offset=0&total=492092
+  + actual - expected
+  
+    {
+      body: {
+        complete: false,
+  -     error: 'This part of the upload was not the next one.',
+        id: '00000000-0000-4000-8000-000000000002',
+        received: 164030,
+        total: 492092
+      },
+  +   status: 200
+  -   status: 409
+    }
+  
+      at both (file://<repo>/backend/rust/tests/differential/workspace-backup-routes.test.mjs:246:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/workspace-backup-routes.test.mjs:280:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { id: '00000000-0000-4000-8000-000000000002', received: 164030, total: 492092, complete: false } },
+    expected: { status: 409, body: { id: '00000000-0000-4000-8000-000000000002', received: 164030, total: 492092, complete: false, error: 'This part of the upload was not the next one.' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

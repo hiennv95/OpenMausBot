@@ -177,3 +177,8 @@ Not rerun: the other 6 tests of that file (the fixture change touches only the f
   The next backup could not open a cleanly closed WAL database read-only. The test now restores, starts, writes and backs up again.
 - Not as Node: a sign-in without the scope for a path hears 503 before its 403; `/api/bot-link/sync` is refused after a
   prepared restore; only turns of bots and rooms and open requests count as work, which is all this server runs.
+- `export-jobs/<id>`, `preview-jobs/<id>` and `uploads/<id>` are served (`backup_routes/jobs.rs`) and compared with pinned Node:
+  states, repeats, other callers, malformed and out-of-turn parts, a client that hangs up mid-part, cancelling.
+- 19-defects-hold-and-parts.log: the hold let go after a restore, and a part accepted before its turn: 3 of 13 tests fail; reverted.
+  20-green-hold-jobs-parts.log: 13 of 13.
+- Not compared: the timers (15 minutes, one hour, six hours), a full disk, and a request held open while an export runs.
