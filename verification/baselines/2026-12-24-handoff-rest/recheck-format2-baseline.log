@@ -1,0 +1,81 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 335
+Progress: resolved 613, reused 613, downloaded 0, added 576
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.7s using pnpm v10.33.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ the phone receives Node's Stop label in live frames and refreshed history (5107.432459ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ a phone follows send, first text, Stop and the saved turn alike on every Companion (6644.081125ms)
+ℹ {"topology":"T1","accepted":43,"started":576,"firstText":704,"stopAnswered":716,"ended":734,"saved":746}
+ℹ {"topology":"T1","frames":["hello","bot","message","bot","message.patch","bot","bot","bot","config","bot","turn.started","session.started","bot","content.delta","item.completed","message","thread.token-usage.updated","message.patch","bot","turn.completed","message.patch","message.patch","message","bot","bot","message","bot","notify","bot"]}
+ℹ {"topology":"T2","accepted":26,"started":447,"firstText":616,"stopAnswered":779,"ended":779,"saved":780}
+ℹ {"topology":"T2","frames":["hello","bot","message","turn.started","session.started","content.delta","item.completed","message","message.patch","bot","bot","message.patch","message.patch","message","turn.completed","message"]}
+ℹ {"topology":"T3","accepted":23,"started":715,"firstText":881,"stopAnswered":1047,"ended":1047,"saved":1048}
+ℹ {"topology":"T3","frames":["hello","bot","message","turn.started","session.started","content.delta","item.completed","message","message.patch","bot","bot","message.patch","message.patch","message","turn.completed","message"]}
+✔ backend/rust/tests/differential/history.test.mjs (415.888ms)
+fixture branch selection failed: fixture rejected rewind
+✖ choosing a conversation version on format 3 persists its leaf and protects a busy thread (5362.184583ms)
+✖ choosing a conversation version on format 2 persists its leaf and protects a busy thread (2516.484292ms)
+✖ editing a request on format 2 reruns a sibling once and Node can retry the Rust receipt (2312.621042ms)
+✖ retry on format 2 keeps an automation line and its wait identity only when the words match (3383.449083ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 3
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14103.633625
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:4408:1
+✖ choosing a conversation version on format 3 persists its leaf and protects a busy thread (5362.184583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 202
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:4510:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 202,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/task-writes.test.mjs:4408:1
+✖ choosing a conversation version on format 2 persists its leaf and protects a busy thread (2516.484292ms)
+  SyntaxError [Error]: Unexpected end of JSON input
+      at JSON.parse (<anonymous>)
+      at parseJSONFromBytes (node:internal/deps/undici/undici:3226:19)
+      at successSteps (node:internal/deps/undici/undici:7169:27)
+      at readAllBytes (node:internal/deps/undici/undici:4682:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+test at backend/rust/tests/differential/task-writes.test.mjs:4535:1
+✖ editing a request on format 2 reruns a sibling once and Node can retry the Rust receipt (2312.621042ms)
+  SyntaxError [Error]: Unexpected end of JSON input
+      at JSON.parse (<anonymous>)
+      at parseJSONFromBytes (node:internal/deps/undici/undici:3226:19)
+      at successSteps (node:internal/deps/undici/undici:7169:27)
+      at readAllBytes (node:internal/deps/undici/undici:4682:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+test at backend/rust/tests/differential/task-writes.test.mjs:4946:1
+✖ retry on format 2 keeps an automation line and its wait identity only when the words match (3383.449083ms)
+  SyntaxError [Error]: Unexpected end of JSON input
+      at JSON.parse (<anonymous>)
+      at parseJSONFromBytes (node:internal/deps/undici/undici:3226:19)
+      at successSteps (node:internal/deps/undici/undici:7169:27)
+      at readAllBytes (node:internal/deps/undici/undici:4682:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

@@ -91,3 +91,19 @@ it, nothing serves it), so a teammate cannot give a file back; and Node's hand-o
   `maxThreads`, Starter's one thread and the memory gate (Rust: 16 at most) are not modelled.
 - The slices 3, 4 and 5 are one commit, since they share hunks of `handoff.rs`.
 - `OMB_RUST_CONTRACT_BIN` for the final runs is a `--features contract-fixture` build of the same tree.
+
+## Final runs on the tree of the last commit
+
+- Differential set (`final-differential.log`: coordinat*, handoff-*, runtime-*, agents-tools, conversation-writes, task-writes, history,
+  desktop-readiness; default release build as `OMB_RUST_BIN`, a `--features contract-fixture` build as `OMB_RUST_CONTRACT_BIN`):
+  483 tests, 456 pass, 5 fail, 20 skipped. The 5:
+  - three tests on data format 2 in `task-writes` / `conversation-writes` (`choosing a conversation version`, `editing a request`,
+    `retry ... keeps an automation line`) fail with "task writes require workspace format 3" from the contract-fixture build; they fail the
+    same way on the tree before any change (`recheck-format2-baseline.log`, the baseline binary);
+  - two phone tests (`a phone follows send ...`, `the phone receives Node's Stop label ...`) fail with 404 when the contract-fixture build
+    is the contract binary; they pass (2 of 2, `recheck-phone.log`) when the default build serves as both.
+  None of the five touches a hand-off. I did not rebuild the tree before my changes with `contract-fixture` to prove the three format 2
+  failures there; the baseline binary was a default build.
+- `cargo test --locked --all-features` through `with-upstream`: 62 suites, 932 passed, 0 failed, 16 ignored (`cargo-test-summary.log`).
+- `cargo fmt --check`, `cargo clippy --locked --all-targets -D warnings` with default, `--all-features` and `--no-default-features`, and
+  `oxlint --deny-warnings backend/rust/tests/differential`: no findings.
