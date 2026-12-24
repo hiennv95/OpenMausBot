@@ -1,0 +1,11 @@
+//! A bot's skills, ported from pinned Node's `server/skills.ts`, `imported-skills.ts`, `workspace-skills.ts`,
+//! `native-skills.ts`, `native-skill-choices.ts` and `routes/bot-skills.ts`.
+
+pub mod bot;
+pub mod files;
+pub mod fit;
+pub mod imported;
+pub mod md;
+pub mod native;
+pub mod own;
+pub mod workspace;
