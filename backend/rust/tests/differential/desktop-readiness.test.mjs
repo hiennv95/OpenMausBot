@@ -1015,7 +1015,7 @@ const DEFAULT_WRITE_ROUTES = [
   "POST /api/files", "POST /api/move/freeze", "POST /api/notifications/clear",
   "POST /api/notifications/read-all", "POST /api/notifications/{id}/read", "POST /api/pair",
   "POST /api/push/activity", "POST /api/share/export", "POST /api/share/import", "POST /api/share/{id}/save", "POST /api/stop-line", "POST /api/themes", "POST /api/threads/{id}/messages/{message_id}/file", "POST /api/workspace-backup/{*rest}",
-  "PUT /api/bot-link", "PUT /api/push/activity", "PUT /api/themes", "PUT /api/themes/{*rest}", "PUT /api/time-zone", "PUT /api/usage/caps", "PUT /api/workspace-backup/{*rest}", "PUT /api/workspace/banner",
+  "PUT /api/bot-link", "PUT /api/bots/{id}/memory", "PUT /api/push/activity", "PUT /api/themes", "PUT /api/themes/{*rest}", "PUT /api/time-zone", "PUT /api/usage/caps", "PUT /api/workspace-backup/{*rest}", "PUT /api/workspace/banner",
 ];
 
 async function declaredWriteRoutes() {

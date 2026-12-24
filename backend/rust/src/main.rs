@@ -179,9 +179,23 @@ async fn main() -> io::Result<()> {
         )
     };
     #[cfg(unix)]
-    let harness = match (&workspace_lease, &workspace_events) {
-        (Some(lease), Some(events)) => {
+    let mut wired_routes = axum::Router::new();
+    #[cfg(unix)]
+    let harness = match (&workspace_lease, &workspace_events, &desktop) {
+        (Some(lease), Some(events), Some(owner)) => {
             let directory = lease.lock().await.directory().to_owned();
+            let files =
+                std::sync::Arc::new(omb_backend::memory::MemoryFiles::new(directory.clone()));
+            let memory = std::sync::Arc::new(workspace::wired::WorkspaceMemory::new(
+                std::sync::Arc::downgrade(events),
+                directory.clone(),
+                files.clone(),
+            ));
+            wired_routes = wired_routes.merge(workspace::wired::memory_router(
+                owner.clone(),
+                memory.clone(),
+                files.clone(),
+            ));
             harness
                 .with_roster(workspace::harness_roster::WorkspaceRoster {
                     workspace: std::sync::Arc::downgrade(events),
@@ -190,10 +204,12 @@ async fn main() -> io::Result<()> {
                 .with_history(workspace::harness_history::WorkspaceHistory {
                     workspace: std::sync::Arc::downgrade(events),
                     directory,
+                    memory: std::sync::Arc::new(workspace::wired::MemoryIndexing::new(files)),
                 })
                 .with_handoffs(workspace::harness_handoffs::WorkspaceHandoffs {
                     workspace: std::sync::Arc::downgrade(events),
                 })
+                .with_memory(workspace::wired::SharedMemory(memory))
         }
         _ => harness,
     };
@@ -212,6 +228,8 @@ async fn main() -> io::Result<()> {
     let router = router.merge(omb_backend::harness_mcp::router(std::sync::Arc::new(
         harness,
     )));
+    #[cfg(unix)]
+    let router = router.merge(wired_routes);
     #[cfg(unix)]
     let router = match (&desktop, &maintenance) {
         (Some(owner), Some(hold)) => router.layer(axum::middleware::from_fn_with_state(

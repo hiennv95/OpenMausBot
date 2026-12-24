@@ -52,6 +52,10 @@ pub trait MemorySource: Send + Sync {
     fn thread_scoped(&self, bot_id: &str, thread_id: &str) -> bool;
     /// The person's own words began this work, so a forget reaches their About me, which this backend does not hold.
     fn owners_own_ask(&self, bot_id: &str, thread_id: &str) -> bool;
+    /// What this conversation's memory rules depend on that the backend cannot decide yet; the call is then refused whole.
+    fn unported(&self, _bot_id: &str, _thread_id: &str) -> Option<&'static str> {
+        None
+    }
 }
 
 /// What `skills_list` and `skill_manage` need beyond the bot's skills.
@@ -628,6 +632,12 @@ async fn memory_request(
                 "not ported to the Rust backend: a memory proposal from a conversation driven from outside",
             )
         }));
+    }
+    if let Some(what) = memory.unported(bot, thread) {
+        return Err(Box::new(error(
+            StatusCode::NOT_IMPLEMENTED,
+            &format!("not ported to the Rust backend: {what}"),
+        )));
     }
     if !memory.room_can_feed(bot, thread) {
         return Err(Box::new(error(

@@ -26,6 +26,8 @@ pub(crate) mod harness_roster;
 #[cfg(unix)]
 pub(crate) mod history;
 #[cfg(unix)]
+pub(crate) mod wired;
+#[cfg(unix)]
 pub(crate) use history::guard as link_guard;
 #[cfg(unix)]
 pub(crate) use history::{Freeze, Gate, gate as frozen_gate};
