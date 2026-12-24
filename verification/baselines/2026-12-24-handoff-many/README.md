@@ -189,3 +189,10 @@ Builds: default release (`--bins --examples`), `--features contract-fixture` rel
 - A kill -9 exactly between the row and the thread creation, and the state "row whose thread was deleted" (slice 6).
 - A second message sent while a first is still in preparation can fail the first turn with "configuration changed during preparation" (`PreparedTurn::revalidate`): found, not fixed.
 - Rust still starts the teammate only after the asker's turn ends and does not resume turns cut by a restart, as asked.
+
+## Added in review: the one failure of the final run
+
+`final-node.log` has one failure, "a new request goes to the work thread that closed itself on its result", format 2: pinned Node's
+second root row said `"wakes":0`, Rust's `"wakes":1`, and nothing else differed. Node starts a teammate while the asker's turn still
+ends, so a teammate that is fast enough has already ended and Node counts no wake; Rust starts it after that turn. The comparison now
+takes a lower count on Node's side as equal; a lower count on Rust's side still fails.
