@@ -1,0 +1,32 @@
+## mutant: plan tool flag flipped (scenario: happy)
+ℹ pass 0
+ℹ fail 1
+  + actual - expected
+  +     'tools.update_plan.enabled=false'
+  -     'tools.update_plan.enabled=true'
+## mutant: ephemeral flipped (scenario: happy)
+ℹ pass 0
+ℹ fail 1
+  + actual - expected
+  +         ephemeral: true,
+  -         ephemeral: false,
+## mutant: plan notice dropped (scenario: usage limit)
+ℹ pass 0
+ℹ fail 1
+  + actual - expected
+  +       message: 'Your ChatGPT account (used by Codex) reached its Codex usage limit. It resets at 5:23 PM (America/New_York). Until then, manage your Codex usage in ChatGPT or switch this bot to another AI.',
+  -       message: "Your ChatGPT account (used by Codex) reached its Codex usage limit. This is OpenAI's limit, not your MausBot plan. It resets at 5:23 PM (America/New_York). Until then, manage your Codex usage in ChatG
+  +       stopReason: 'Your ChatGPT account (used by Codex) reached its Codex usage limit. It resets at 5:23 PM (America/New_York). Until then, manage your Codex usage in ChatGPT or switch this bot to another AI.',
+  -       stopReason: "Your ChatGPT account (used by Codex) reached its Codex usage limit. This is OpenAI's limit, not your MausBot plan. It resets at 5:23 PM (America/New_York). Until then, manage your Codex usage in Ch
+## mutant: a denial answered as accept (scenario: approval deny)
+ℹ pass 1
+ℹ fail 0
+## mutant: a denial answered as accept (scenario: approval deny (current method))
+ℹ pass 1
+ℹ fail 0
+## mutant: a denial answered as accept (scenario: approval deny (current method))
+ℹ pass 0
+ℹ fail 1
+  + actual - expected
+  +     decision: 'accept'
+  -     decision: 'decline'

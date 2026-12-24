@@ -1,0 +1,140 @@
+{
+  "events": [
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "turn.started"
+    },
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "session.started",
+      "sessionId": "codex-thread-<pid>-1",
+      "model": "fake-codex-model",
+      "selectedModel": "gpt-fake-default"
+    },
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "runtime.error",
+      "message": "codex exited null (signal SIGKILL) before turn/completed"
+    },
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "turn.completed",
+      "ok": false,
+      "stopReason": "exit_before_result",
+      "cost": null
+    }
+  ],
+  "responses": [],
+  "argv": [
+    "app-server",
+    "-c",
+    "model_provider=\"openai\"",
+    "-c",
+    "features.browser_use=false",
+    "-c",
+    "features.browser_use_external=false",
+    "-c",
+    "features.computer_use=false",
+    "-c",
+    "features.plugins=false",
+    "-c",
+    "features.apps=false",
+    "-c",
+    "plugins={ \"browser@openai-bundled\" = { enabled = false }, \"computer-use@openai-bundled\" = { enabled = false }, \"unified-computer-use@openai-bundled\" = { enabled = false } }",
+    "-c",
+    "tools.update_plan.enabled=true"
+  ],
+  "decision": null,
+  "env": {
+    "CODEX_HOME": "<root>/home/.codex",
+    "FAKE_CODEX_CALL_LOG": "<root>/calls.jsonl",
+    "FAKE_CODEX_DIE_ON_TURN": "1",
+    "FAKE_CODEX_DUMP": "<root>/dump.json",
+    "FAKE_CODEX_STATE": "<root>/state",
+    "FAKE_CODEX_THREAD_IDS": "distinct",
+    "HOME": "<root>/home",
+    "NODE_ENV": "production",
+    "NPM_CONFIG_LOGLEVEL": "error",
+    "OMB_APP_VERSION": "0.1.213",
+    "OMB_CODEX_SESSION_KEEP": "0",
+    "OMB_DATA_DIR": "<root>/data",
+    "OMB_VERIFY_UPSTREAM_SOURCE": "<upstream source>",
+    "PATH": "<path>"
+  },
+  "calls": [
+    {
+      "method": "initialize",
+      "params": {
+        "clientInfo": {
+          "name": "openmausbot",
+          "title": "OpenMausBot",
+          "version": "0.1.213"
+        },
+        "capabilities": {
+          "experimentalApi": true
+        }
+      }
+    },
+    {
+      "method": "initialized",
+      "params": {}
+    },
+    {
+      "method": "config/read",
+      "params": {
+        "cwd": "<root>/work",
+        "includeLayers": false
+      }
+    },
+    {
+      "method": "thread/start",
+      "params": {
+        "developerInstructions": "You are a test bot.",
+        "cwd": "<root>/work",
+        "model": "gpt-fake-default",
+        "modelProvider": "openai",
+        "approvalPolicy": "on-request",
+        "approvalsReviewer": "user",
+        "sandbox": "workspace-write",
+        "ephemeral": false
+      }
+    },
+    {
+      "method": "turn/start",
+      "params": {
+        "threadId": "codex-thread-<pid>-1",
+        "input": [
+          {
+            "type": "text",
+            "text": "hello"
+          }
+        ],
+        "approvalPolicy": "on-request",
+        "approvalsReviewer": "user",
+        "sandboxPolicy": {
+          "type": "workspaceWrite",
+          "networkAccess": false,
+          "writableRoots": [],
+          "excludeTmpdirEnvVar": false,
+          "excludeSlashTmp": false
+        },
+        "serviceTierForTurn": "default"
+      }
+    }
+  ],
+  "receipts": [
+    {
+      "injected": 19,
+      "instructions": "b61c6c8f7418df305a0e1c86fc06cb16ac58e616c44c57a660365f25a8e387a5",
+      "launchedLength": 19
+    }
+  ]
+}
