@@ -1,0 +1,14 @@
+✔ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (2434.209875ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ the default backend accepts only its allowlisted write routes (626.561416ms)
+✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (5622.409875ms)
+✔ standalone sessions keep one workspace writer even before a roster exists (57.09525ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28316.29775

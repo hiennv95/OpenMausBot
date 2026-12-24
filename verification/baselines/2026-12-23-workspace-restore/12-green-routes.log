@@ -1,0 +1,18 @@
+✔ workspace backup gate, format 2, one owner: every caller is answered as pinned Node answers (3115.478708ms)
+✔ workspace backup gate, format 2, two admins: every caller is answered as pinned Node answers (2694.008542ms)
+✔ workspace backup gate, format 2, a member: every caller is answered as pinned Node answers (2675.548209ms)
+✔ workspace backup gate, format 3, one owner: every caller is answered as pinned Node answers (2744.347042ms)
+✔ workspace backup gate, format 3, two admins: every caller is answered as pinned Node answers (2708.496625ms)
+✔ workspace backup gate, format 3, a member: every caller is answered as pinned Node answers (2694.312583ms)
+✔ workspace backup, format 2: export, download, upload, preview and restore agree with pinned Node (4651.248292ms)
+✔ workspace backup, format 3: export, download, upload, preview and restore agree with pinned Node (5108.364875ms)
+✔ workspace backup: a second request while one runs, and a client that hangs up (4841.357625ms)
+✔ workspace backup: upload limits and what is not served here (2616.034375ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34527.3295

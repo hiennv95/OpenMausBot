@@ -1,0 +1,12 @@
+
+running 1 test
+test what_a_restore_keeps_drops_and_invalidates_is_what_pinned_node_does_on_formats_2_and_3 ... FAILED
+
+failures:
+
+---- what_a_restore_keeps_drops_and_invalidates_is_what_pinned_node_does_on_formats_2_and_3 stdout ----
+
+thread 'what_a_restore_keeps_drops_and_invalidates_is_what_pinned_node_does_on_formats_2_and_3' (16666958) panicked at tests/workspace_restore_apply.rs:582:9:
+assertion `left == right` failed: the files for formats 2 -> 2
+  left: [".backups", ".backups/@id", ".backups/last-restore.json", ".backups/restore-journal.json", ".backups/safety-@id", ".backups/safety-@id/data", ".backups/safety-@id/data/app-triggers.json", ".backups/safety-@id/data/attachments", ".backups/safety-@id/data/attachments/a.png", ".backups/safety-
+ right: [".backups", ".backups/@id", ".backups/last-restore.json", ".backups/restore-journal.json", ".backups/safety-@id", ".backups/safety-@id/data", ".backups/safety-@id/data/app-triggers.json", ".backups/safety-@id/data/attachments", ".backups/safety-@id/data/attachments/a.png", ".backups/safety-

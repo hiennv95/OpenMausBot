@@ -10,6 +10,7 @@ use crate::bot_move_files::{
 use crate::json_input;
 use crate::registry::{Part, read_part};
 use regex::Regex;
+use rusqlite::config::DbConfig;
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -19,6 +20,7 @@ use std::io::{self, Read, Write};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const MAX_FILES: usize = 100_000;
 const MAX_METADATA: u64 = 16 * 1024 * 1024;
@@ -119,7 +121,7 @@ pub(super) fn hash_file(path: &Path) -> Result<Copied, BackupError> {
     })
 }
 
-fn copy_regular(source: &Path, destination: &Path) -> Result<Copied, BackupError> {
+pub(super) fn copy_regular(source: &Path, destination: &Path) -> Result<Copied, BackupError> {
     let changed = || {
         BackupError::Refused(
             "A workspace file changed during backup. Stop its writer and retry.".into(),
@@ -177,8 +179,15 @@ fn copy_regular(source: &Path, destination: &Path) -> Result<Copied, BackupError
     })
 }
 
+/// SQLite cannot open a WAL database read-only when no `-shm` file is beside it, as after a clean close, so this one can write.
+fn open_source(database: &Path) -> rusqlite::Result<Connection> {
+    let db = Connection::open_with_flags(database, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+    db.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true)?;
+    Ok(db)
+}
+
 fn flipped(database: &Path) -> bool {
-    let Ok(db) = Connection::open_with_flags(database, OpenFlags::SQLITE_OPEN_READ_ONLY) else {
+    let Ok(db) = open_source(database) else {
         return false;
     };
     let Ok(version) = db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0)) else {
@@ -219,8 +228,7 @@ fn snapshot_database(root: &Path, name: &str, label: &str, to: &Path) -> Result<
     if fs::symlink_metadata(&source)?.file_type().is_symlink() {
         return refuse(format!("The {label} database must not be a symbolic link."));
     }
-    let db = Connection::open_with_flags(&source, OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .map_err(|e| BackupError::Refused(e.to_string()))?;
+    let db = open_source(&source).map_err(|e| BackupError::Refused(e.to_string()))?;
     db.busy_timeout(std::time::Duration::from_secs(5))
         .map_err(|e| BackupError::Refused(e.to_string()))?;
     db.execute("VACUUM INTO ?1", [to.to_string_lossy().as_ref()])
@@ -305,7 +313,7 @@ pub(super) fn count_roster(data: &Path, file: &str) -> Result<usize, BackupError
     Ok(items.len())
 }
 
-fn local_auth_outside_snapshot(data_dir: &Path) -> Result<(), BackupError> {
+pub(super) fn local_auth_outside_snapshot(data_dir: &Path) -> Result<(), BackupError> {
     let config = data_dir.join("config.json");
     let config = if config.exists() {
         private_json(&config)?
@@ -405,6 +413,17 @@ static LEGACY_MAILBOX: LazyLock<Regex> = LazyLock::new(|| {
 static THREAD_ROWS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^(?:registry\.db(?:-wal|-shm|-journal)?|registry\.generation|registry-history\.json|registry-stop\.json|bots\.before-rows\.json|groups\.before-rows\.json|registry-backups)$").unwrap()
 });
+
+/// `legacyMailboxCredentialPath`.
+pub(super) fn legacy_mailbox(path: &str) -> bool {
+    LEGACY_MAILBOX.is_match(&path.to_lowercase())
+}
+
+/// `threadRowsFile`: the thread rows and their copies, by the top folder entry of a path.
+pub(super) fn thread_rows_file(path: &str) -> bool {
+    let top = path.split('/').next().unwrap_or_default();
+    THREAD_ROWS.is_match(top) || set_aside_registry_copy(top)
+}
 
 /// Node's `forbiddenArchivePath`: a spelling that differs only by case from something the backup never carries.
 /// The three exemptions are a legacy mailbox file, the thread rows and the bot-link state: a backup carries those.
@@ -676,6 +695,7 @@ struct Walk<'a> {
     data_bytes: u64,
     skipped_dependencies: usize,
     left_profiles: Vec<String>,
+    cancel: &'a AtomicBool,
 }
 
 impl Walk<'_> {
@@ -689,6 +709,7 @@ impl Walk<'_> {
         }
         names.sort_by(|a, b| utf16_order(a, b));
         for name in names {
+            stopped(self.cancel)?;
             if prefix.is_empty() && LEGACY_SIDECARS.contains(&name.as_str()) {
                 continue;
             }
@@ -871,8 +892,38 @@ pub(super) fn new_job(root: &Path) -> Result<(String, PathBuf), BackupError> {
     Ok((id, job))
 }
 
+pub(super) const CANCELLED: &str = "The backup worker stopped before completing. Try again.";
+
+fn stopped(cancel: &AtomicBool) -> Result<(), BackupError> {
+    if cancel.load(Ordering::Relaxed) {
+        return refuse(CANCELLED);
+    }
+    Ok(())
+}
+
+/// Reads of the archive that end once the export is cancelled, so sealing a large one can be stopped.
+struct Cancellable<'a, R>(R, &'a AtomicBool);
+
+impl<R: Read> Read for Cancellable<'_, R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        if self.1.load(Ordering::Relaxed) {
+            return Err(io::Error::other(CANCELLED));
+        }
+        self.0.read(buf)
+    }
+}
+
 /// Creates `<data_dir>/.backups/<id>/workspace.ombbackup`. Blocking: call it from `spawn_blocking`.
 pub fn create(data_dir: &Path, options: &ExportOptions) -> Result<Created, BackupError> {
+    create_cancellable(data_dir, options, &AtomicBool::new(false))
+}
+
+/// `create`, ended early with `CANCELLED` (and its job folder removed) once `cancel` is set.
+pub fn create_cancellable(
+    data_dir: &Path,
+    options: &ExportOptions,
+    cancel: &AtomicBool,
+) -> Result<Created, BackupError> {
     if std::env::var("OMB_CLOUD_ROLE").is_ok_and(|role| role == "team") {
         return refuse(
             "The Rust backup does not filter a Team Cloud's private threads, so it refuses to export one.",
@@ -912,6 +963,7 @@ pub fn create(data_dir: &Path, options: &ExportOptions) -> Result<Created, Backu
             data_bytes: 0,
             skipped_dependencies: 0,
             left_profiles: Vec::new(),
+            cancel,
         };
         walk.directory(&root, "")?;
         let mut warnings: Vec<String> = WARNINGS.iter().map(|s| (*s).to_owned()).collect();
@@ -953,9 +1005,10 @@ pub fn create(data_dir: &Path, options: &ExportOptions) -> Result<Created, Backu
         let mut iv = [0u8; 12];
         getrandom::fill(&mut salt).map_err(io::Error::other)?;
         getrandom::fill(&mut iv).map_err(io::Error::other)?;
+        stopped(cancel)?;
         seal(
             options.password,
-            &mut File::open(&archive)?,
+            &mut Cancellable(File::open(&archive)?, cancel),
             &path,
             salt,
             iv,

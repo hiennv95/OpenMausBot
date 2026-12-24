@@ -1,0 +1,80 @@
+✔ workspace backup gate, format 2, one owner: every caller is answered as pinned Node answers (2877.039167ms)
+✔ workspace backup gate, format 2, two admins: every caller is answered as pinned Node answers (2645.220583ms)
+✔ workspace backup gate, format 2, a member: every caller is answered as pinned Node answers (2670.52ms)
+✔ workspace backup gate, format 3, one owner: every caller is answered as pinned Node answers (2725.105667ms)
+✔ workspace backup gate, format 3, two admins: every caller is answered as pinned Node answers (2688.126583ms)
+✔ workspace backup gate, format 3, a member: every caller is answered as pinned Node answers (2681.034208ms)
+✖ workspace backup, format 2: export, download, upload, preview and restore agree with pinned Node (2829.83675ms)
+✖ workspace backup, format 3: export, download, upload, preview and restore agree with pinned Node (2875.09375ms)
+✖ workspace backup: a second request while one runs, and a client that hangs up (2875.263834ms)
+✔ workspace backup: upload limits and what is not served here (2596.799041ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 7
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28103.921041
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/workspace-backup-routes.test.mjs:75:3
+✖ workspace backup, format 2: export, download, upload, preview and restore agree with pinned Node (2829.83675ms)
+  AssertionError [ERR_ASSERTION]: {"error":"Provider authentication storage (HOME) is inside backed-up workspace files. Move that login storage into the excluded providers folder or outside this workspace before backing up or restoring."}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/workspace-backup-routes.test.mjs:82:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/workspace-backup-routes.test.mjs:75:3
+✖ workspace backup, format 3: export, download, upload, preview and restore agree with pinned Node (2875.09375ms)
+  AssertionError [ERR_ASSERTION]: {"error":"Provider authentication storage (HOME) is inside backed-up workspace files. Move that login storage into the excluded providers folder or outside this workspace before backing up or restoring."}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/workspace-backup-routes.test.mjs:82:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/workspace-backup-routes.test.mjs:161:1
+✖ workspace backup: a second request while one runs, and a client that hangs up (2875.263834ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      {
+  +     status: 200,
+  +     text: 'made'
+  -     status: 400,
+  -     text: 'Provider authentication storage (HOME) is inside backed-up workspace files. Move that login storage into the excluded providers folder or outside this workspace before backing up or restoring.'
+      },
+      {
+        status: 409,
+        text: 'Another backup operation is in progress. Wait for it to finish.'
+      }
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/workspace-backup-routes.test.mjs:169:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',

@@ -108,6 +108,23 @@ async fn main() -> io::Result<()> {
         _ => None,
     };
     #[cfg(unix)]
+    let restore_at_start = match &workspace_lease {
+        Some(lease) => {
+            let directory = lease.lock().await.configured_directory().to_owned();
+            if directory.join(".backups").exists() {
+                omb_backend::workspace_backup::start_pending(
+                    &directory,
+                    &omb_backend::workspace_backup::ApplyOptions::default(),
+                    &|line| eprintln!("{line}"),
+                )
+                .map_err(|error| io::Error::other(error.to_string()))?
+            } else {
+                serde_json::json!({"restored": false})
+            }
+        }
+        None => serde_json::json!({"restored": false}),
+    };
+    #[cfg(unix)]
     let workspace_installs = workspace_installs || workspace_lease.is_some();
     let router = protocol::router(
         desktop.clone(),
@@ -126,6 +143,8 @@ async fn main() -> io::Result<()> {
     #[cfg(unix)]
     let logins = std::sync::Arc::new(workspace::provider_startup::CodexLogins::default());
     #[cfg(unix)]
+    let mut maintenance = None;
+    #[cfg(unix)]
     let (router, workspace_events) = match (&desktop, &workspace_lease) {
         (Some(owner), Some(lease)) => {
             let (routes, workspace_events) = workspace::owned_reads(
@@ -136,7 +155,13 @@ async fn main() -> io::Result<()> {
                 harness_link.clone(),
             )
             .await?;
-            (router.merge(routes), workspace_events)
+            let directory = lease.lock().await.configured_directory().to_owned();
+            let hold =
+                workspace::maintenance::Maintenance::new(workspace_events.clone(), lease.clone());
+            maintenance = Some(hold.clone());
+            let backups =
+                workspace::backup_routes::router(owner.clone(), hold, directory, restore_at_start);
+            (router.merge(routes).merge(backups), workspace_events)
         }
         _ => (router, None),
     };
@@ -188,6 +213,17 @@ async fn main() -> io::Result<()> {
         harness,
     )));
     #[cfg(unix)]
+    let router = match (&desktop, &maintenance) {
+        (Some(owner), Some(hold)) => router.layer(axum::middleware::from_fn_with_state(
+            workspace::maintenance::Closed {
+                maintenance: hold.clone(),
+                desktop: owner.clone(),
+            },
+            workspace::maintenance::closed,
+        )),
+        _ => router,
+    };
+    #[cfg(unix)]
     let router = match (&desktop, &workspace_lease) {
         (Some(owner), Some(lease)) => {
             let root = lease.lock().await.open_root()?;
@@ -201,7 +237,6 @@ async fn main() -> io::Result<()> {
         }
         _ => router,
     };
-    let router = router.layer(axum::middleware::from_fn(protocol::private_json));
     #[cfg(unix)]
     let router = match &desktop {
         Some(owner) => router.layer(axum::middleware::from_fn_with_state(
@@ -210,6 +245,7 @@ async fn main() -> io::Result<()> {
         )),
         None => router,
     };
+    let router = router.layer(axum::middleware::from_fn(protocol::private_json));
     #[cfg(all(unix, feature = "companion-direct"))]
     let (router, lan) = companion_host::attach(router, desktop, address, stopping.clone()).await?;
     tokio::pin!(signal);
@@ -281,6 +317,7 @@ async fn main() -> io::Result<()> {
     drop(running);
     #[cfg(unix)]
     if let Some(refresh) = provider_refresh
+        && !maintenance.is_some_and(|hold| hold.restored())
         && let Err(error) = refresh.await
     {
         eprintln!("Startup provider refresh task failed ({error})");

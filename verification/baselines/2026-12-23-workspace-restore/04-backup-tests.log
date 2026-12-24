@@ -1,0 +1,25 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
+     Running tests/workspace_backup_container.rs (target/debug/build/omb-backend/618102e4db634540/out/workspace_backup_container-618102e4db634540)
+
+running 3 tests
+test a_backup_that_cannot_be_trusted_is_refused_and_leaves_no_plaintext has been running for over 60 seconds
+test pinned_node_opens_what_rust_sealed has been running for over 60 seconds
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 142.82s
+
+     Running tests/workspace_backup_export.rs (target/debug/build/omb-backend/2876127e69a30190/out/workspace_backup_export-2876127e69a30190)
+
+running 7 tests
+test a_config_in_the_schemas_own_form_is_carried_exactly_as_node_carries_it has been running for over 60 seconds
+test every_config_section_is_carried_as_node_carries_it_or_refused has been running for over 60 seconds
+test every_spelling_forbidden_archive_path_decides_is_decided_as_node_decides_it has been running for over 60 seconds
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 361.69s
+
+     Running tests/workspace_backup_stage.rs (target/debug/build/omb-backend/09f37d15b2d3af67/out/workspace_backup_stage-09f37d15b2d3af67)
+
+running 2 tests
+test rust_stages_what_node_stages_and_refuses_what_node_refuses has been running for over 60 seconds
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 821.67s
+

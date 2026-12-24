@@ -283,13 +283,7 @@ for (const [server, config] of Object.entries(SERVERS)) {
           outcomes.add("not served");
           continue;
         }
-        const seen = view(found.sides[1], ours);
-        if (caller === "bot-link sign-in") {
-          // The bot link's own guard answers before any route and omits these two headers, on every route of the server.
-          assert.deepEqual([seen.headers["cache-control"], seen.headers["x-content-type-options"]], [null, null]);
-          Object.assign(seen.headers, { "cache-control": "no-store", "x-content-type-options": "nosniff" });
-        }
-        assert.deepEqual(seen, view(found.sides[0], theirs), `${caller} ${method} ${path}`);
+        assert.deepEqual(view(found.sides[1], ours), view(found.sides[0], theirs), `${caller} ${method} ${path}`);
         outcomes.add(theirs.status);
       }
     }

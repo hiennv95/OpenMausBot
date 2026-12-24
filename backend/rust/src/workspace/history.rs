@@ -9,7 +9,7 @@ mod records;
 pub(super) use coordinator_wake::Coordinator;
 pub(super) use records::Records;
 mod bot_link_sync;
-pub(crate) use bot_link_local::guard;
+pub(crate) use bot_link_local::{LinkSession, guard};
 mod branch;
 mod cloud_send;
 mod coordinator_record;
@@ -127,8 +127,11 @@ impl MessageWriter {
         ))?;
         sql(db.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true))?;
         sql(db.busy_timeout(std::time::Duration::from_millis(250)))?;
-        if sql(db.pragma_query_value(None, "journal_mode", |row| row.get::<_, String>(0)))? != "wal"
-        {
+        // A restored backup is one file in rollback mode; pinned Node also turns it to WAL as it opens it.
+        let mode = db.query_row("PRAGMA journal_mode = WAL", [], |row| {
+            row.get::<_, String>(0)
+        });
+        if sql(mode)? != "wal" {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "unsupported workspace layout: messages.db is not in WAL mode",

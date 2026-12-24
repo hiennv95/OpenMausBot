@@ -937,6 +937,7 @@ pub(crate) async fn private_json(request: Request, next: axum::middleware::Next)
     let path = request.uri().path();
     let api = path.starts_with("/api/") || path.starts_with("/.well-known/");
     let mut response = next.run(request).await;
+    let exempt = response.extensions().get::<NoSniffExempt>().is_some();
     let headers = response.headers_mut();
     if api
         && headers
@@ -946,12 +947,18 @@ pub(crate) async fn private_json(request: Request, next: axum::middleware::Next)
         headers
             .entry(header::CACHE_CONTROL)
             .or_insert(HeaderValue::from_static("no-store"));
-        headers
-            .entry("x-content-type-options")
-            .or_insert(HeaderValue::from_static("nosniff"));
+        if !exempt {
+            headers
+                .entry("x-content-type-options")
+                .or_insert(HeaderValue::from_static("nosniff"));
+        }
     }
     response
 }
+
+/// Pinned Node's own answers of `/api/workspace-backup/*` carry no `x-content-type-options`; the gate's refusals do.
+#[derive(Clone, Copy)]
+pub(super) struct NoSniffExempt;
 
 async fn static_root(state: State<Arc<AppState>>, headers: HeaderMap) -> Response {
     static_file(state, RoutePath(String::new()), headers).await

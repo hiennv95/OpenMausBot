@@ -7,7 +7,7 @@ use std::{
 use uuid::Uuid;
 
 /// Pinned Node's `package.json` version; its data-format marker records who wrote the folder.
-const WRITTEN_BY: &str = "0.1.213";
+pub(super) const WRITTEN_BY: &str = "0.1.213";
 const MESSAGES_SCHEMA: &str = include_str!("first_bot_messages.sql");
 const GREETING: &str = "I'm here to be your Chief of Staff. I can manage your other bots. Task me with anything. I'll make sure it gets to the right bot. I'm taking a look around to see if there's anything I can pick up for you. I'll follow up in a moment.";
 
@@ -94,7 +94,7 @@ pub(super) fn create(directory: &Path) -> io::Result<()> {
     fs::remove_dir_all(&staging)
 }
 
-pub(super) fn stamp_format_3(directory: &Path) -> io::Result<()> {
+pub(super) fn stamp_format(directory: &Path, format: u8) -> io::Result<()> {
     use std::io::Write;
     let at = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -103,7 +103,7 @@ pub(super) fn stamp_format_3(directory: &Path) -> io::Result<()> {
     let mut staged = tempfile::NamedTempFile::new_in(directory)?;
     write!(
         staged,
-        "{{\n  \"format\": 3,\n  \"writtenBy\": \"{WRITTEN_BY}\",\n  \"writtenAt\": \"{}\"\n}}\n",
+        "{{\n  \"format\": {format},\n  \"writtenBy\": \"{WRITTEN_BY}\",\n  \"writtenAt\": \"{}\"\n}}\n",
         jiff_free_timestamp(at)
     )?;
     staged.as_file().sync_all()?;

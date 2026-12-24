@@ -1,0 +1,11 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.99s
+     Running unittests src/lib.rs (target/debug/build/omb-backend/868b5a59fb5d15b1/out/omb_backend-868b5a59fb5d15b1)
+
+running 290 tests
+test registry::write::bots::tests::crash_bot_append ... ignored, fixture subprocess
+test workspace_lease::crash::killed_claimant ... ignored, fixture subprocess
+test workspace_lease::smt::prove_dead_matches_the_smt_model ... ignored, needs z3
+test workspace_lease::smt::validate_parent_matches_the_smt_model ... ignored, needs z3
+
+test result: ok. 286 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 63.14s
+
