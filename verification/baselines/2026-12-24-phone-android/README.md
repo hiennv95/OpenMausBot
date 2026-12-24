@@ -13,7 +13,7 @@ Diagnostic run of [the device protocol](../../physical-device-protocol.md) on 24
 | 5 Stop | Pass after an earlier fix | The running turn stopped once |
 | 6 Approval | Pass | Allow once and Deny were each delivered once |
 | 7 Network switch | Not done | Only a cut connection and a server restart were tried; both recovered without duplicate or missing text |
-| 8 Lock | Partial | Android's own log shows the screen off from 06:12:32 to 06:13:20, 48 seconds instead of the 60 asked for. The turn ran from 06:12:31 to 06:13:00, so it finished while the phone was locked. The stored reply is complete, stored once, and shown once |
+| 8 Lock | Not confirmed | The 60 seconds are not confirmed: Android's own log shows the screen off from 06:12:32 to 06:13:20, 48 seconds. The turn ran from 06:12:31 to 06:13:00, so it finished while the phone was locked. The stored reply is complete, stored once, and shown once |
 | 11 Revocation | Partial | The owner route removed every device (204). The app showed "This phone was removed from Rust phone check. Pair again." No turn was streaming at that moment |
 | 12 Unsupported routes | Not done | The traffic is encrypted end to end, so the proxy sees only the upgrade request |
 
@@ -23,6 +23,6 @@ The first photo (JPEG, 640,052 bytes, 5265 pixels wide) was stored whole and the
 
 Cause: a paired phone's `GET /api/attachments/<name>` passed the Companion's allowlist, then the download route looked for the mark that only uploads carry and answered 403 `loopback host required`. Pinned Node serves the bytes.
 
-After the fix the same message, without sending the photo again, showed its thumbnail on the same phone.
+After the fix the same message, without sending the photo again, showed its thumbnail on the same phone. The operator reported the picture shown at 06:34 (UTC+7) on 25 December 2026.
 
 The comparison `the default Rust binary serves paired phones the reads Node Companion serves` now covers a 700,000 byte picture, files opened from a message, refusals and audio ranges. It failed on the previous build with that 403 and passes on this one. Two more differences were closed with it: `POST /api/threads/<id>/messages/<id>/file` was not allowed for phones, and `Range` was dropped before the harness saw it.
