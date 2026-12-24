@@ -3,7 +3,7 @@
 // (createSkillBurgerRuns), with burgers saved in a fixture skills library and fake step executors. Each step records the
 // answer, the step rows the chat got, the executor calls and the run folder; the history of each burger comes last.
 import assert from "node:assert/strict";
-import { mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { EventEmitter } from "node:events";
 import { join } from "node:path";
 import { importUpstream } from "./upstream-source.mjs";

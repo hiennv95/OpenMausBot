@@ -3,7 +3,7 @@
 // skill store, switch host, card copy and decision log (the index.ts glue is repeated here, its words checked against the
 // pinned source), then the person's answer on a switch card and Undo from each receipt.
 import assert from "node:assert/strict";
-import { lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { importUpstream, upstreamPath } from "./upstream-source.mjs";
 
