@@ -19,6 +19,7 @@ use std::io;
 use std::path::PathBuf;
 
 mod attachment;
+mod changes;
 mod manifest;
 
 const PREFIX: &str = "/api/cloud-send";
@@ -146,7 +147,7 @@ pub(super) async fn serve(
         "/manifest" if get => manifest::manifest_get(&reads, &uri, &caller, scope.as_deref()).await,
         "/manifest" => not_allowed(),
         "/changes" if caller.home => say(StatusCode::NOT_FOUND, "not found"),
-        "/changes" if get => unserved(),
+        "/changes" if get => changes::changes_get(&reads, &uri).await,
         "/changes" => not_allowed(),
         "/files" if get => files_route(&reads, &uri, scope.as_deref()).await,
         "/files" if post => files_post(&reads, &uri, &caller, body).await,

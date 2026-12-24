@@ -1,0 +1,24 @@
+▶ what moving bots changes, format 3, one owner
+  ✖ every kind of caller is answered alike, on every method (10.052958ms)
+  ✖ the facts of each choice (2.951875ms)
+  ✖ which ids are read: the first five hundred that are well formed (1.590666ms)
+  ✖ a move scope changes nothing here, a token that is gone is a conflict (3.139334ms)
+  ✔ what Rust does not keep is refused whole where a file of it holds something (2.650542ms)
+✖ what moving bots changes, format 3, one owner (3738.1845ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 1
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4136.948667
+✖ failing tests:
+✖ every kind of caller is answered alike, on every method (10.052958ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/changes?bots=7354294a-9ea8-405f-b1ee-d571044a0c66  /body/facts/teammates/2: Rust "theta" / Node "eta"
+✖ the facts of each choice (2.951875ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/changes?bots=7354294a-9ea8-405f-b1ee-d571044a0c66 lead /body/facts/teammates/2: Rust "theta" / Node "eta"
+✖ which ids are read: the first five hundred that are well formed (1.590666ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/changes?bots=x0,x1,x2,x3,x4,x5,x6,x7,x8,x9,x10,x11,x12,x13,x14,x15,x16,x17,x18,x19,x20,x21,x22,x23,x24,x25,x26,x27,x28,x29,x30,x31,x32,x33,x34,x35,x36,x37,x38,x39,x40,x41,x42,x43,x44,x45,x46,x47,x48,x49,x50,x51,x52,x53,x54,x55,x56,x57,x58,x59,x60,x61,x62,x63,x
+✖ a move scope changes nothing here, a token that is gone is a conflict (3.139334ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:

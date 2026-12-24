@@ -1,0 +1,65 @@
+▶ what moving bots changes, format 2, one owner
+  ✖ every kind of caller is answered alike, on every method (3.023875ms)
+  ✖ the facts of each choice (4.54925ms)
+  ✖ which ids are read: the first five hundred that are well formed (6.091459ms)
+  ✖ a move scope changes nothing here, a token that is gone is a conflict (4.435709ms)
+  ✖ what Rust does not keep is refused whole where a file of it holds something (2.68ms)
+✖ what moving bots changes, format 2, one owner (2984.546125ms)
+▶ what moving bots changes, format 2, two admins
+  ✖ every kind of caller is answered alike, on every method (1.730125ms)
+✖ what moving bots changes, format 2, two admins (2732.589125ms)
+▶ what moving bots changes, format 2, a member
+  ✖ every kind of caller is answered alike, on every method (1.842167ms)
+✖ what moving bots changes, format 2, a member (2735.995292ms)
+▶ what moving bots changes, format 3, one owner
+  ✖ every kind of caller is answered alike, on every method (1.523375ms)
+  ✖ the facts of each choice (2.809083ms)
+  ✖ which ids are read: the first five hundred that are well formed (1.552583ms)
+  ✖ a move scope changes nothing here, a token that is gone is a conflict (3.239167ms)
+  ✖ what Rust does not keep is refused whole where a file of it holds something (2.504291ms)
+✖ what moving bots changes, format 3, one owner (3221.272375ms)
+▶ what moving bots changes, format 3, two admins
+  ✖ every kind of caller is answered alike, on every method (1.6645ms)
+✖ what moving bots changes, format 3, two admins (3304.257ms)
+▶ what moving bots changes, format 3, a member
+  ✖ every kind of caller is answered alike, on every method (1.283792ms)
+✖ what moving bots changes, format 3, a member (3977.903583ms)
+✔ a connector in the settings, format 2 (2920.553333ms)
+✔ a connector in the settings, format 3 (3258.105ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 2
+ℹ fail 20
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25537.412083
+✖ failing tests:
+✖ every kind of caller is answered alike, on every method (3.023875ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/changes  /status: Rust 501 / Node 404
+✖ the facts of each choice (4.54925ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/changes?bots=71eb933d-6da5-4c79-99c0-771ad5dca899 lead /status: Rust 501 / Node 200
+✖ which ids are read: the first five hundred that are well formed (6.091459ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/changes?bots=x0,x1,x2,x3,x4,x5,x6,x7,x8,x9,x10,x11,x12,x13,x14,x15,x16,x17,x18,x19,x20,x21,x22,x23,x24,x25,x26,x27,x28,x29,x30,x31,x32,x33,x34,x35,x36,x37,x38,x39,x40,x41,x42,x43,x44,x45,x46,x47,x48,x49,x50,x51,x52,x53,x54,x55,x56,x57,x58,x59,x60,x61,x62,x63,x
+✖ a move scope changes nothing here, a token that is gone is a conflict (4.435709ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ what Rust does not keep is refused whole where a file of it holds something (2.68ms)
+  AssertionError [ERR_ASSERTION]: a bot with no skill kept is still answered
+✖ every kind of caller is answered alike, on every method (1.730125ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/changes  /status: Rust 501 / Node 404
+✖ every kind of caller is answered alike, on every method (1.842167ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/changes  /status: Rust 501 / Node 404
+✖ every kind of caller is answered alike, on every method (1.523375ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/changes  /status: Rust 501 / Node 404
+✖ the facts of each choice (2.809083ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/changes?bots=c2badda9-e52a-4ff9-97ef-6f14e26a0e02 lead /status: Rust 501 / Node 200
+✖ which ids are read: the first five hundred that are well formed (1.552583ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/changes?bots=x0,x1,x2,x3,x4,x5,x6,x7,x8,x9,x10,x11,x12,x13,x14,x15,x16,x17,x18,x19,x20,x21,x22,x23,x24,x25,x26,x27,x28,x29,x30,x31,x32,x33,x34,x35,x36,x37,x38,x39,x40,x41,x42,x43,x44,x45,x46,x47,x48,x49,x50,x51,x52,x53,x54,x55,x56,x57,x58,x59,x60,x61,x62,x63,x
+✖ a move scope changes nothing here, a token that is gone is a conflict (3.239167ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ what Rust does not keep is refused whole where a file of it holds something (2.504291ms)
+  AssertionError [ERR_ASSERTION]: a bot with no skill kept is still answered
+✖ every kind of caller is answered alike, on every method (1.6645ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/changes  /status: Rust 501 / Node 404
+✖ every kind of caller is answered alike, on every method (1.283792ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/changes  /status: Rust 501 / Node 404

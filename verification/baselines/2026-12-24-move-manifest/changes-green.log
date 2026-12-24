@@ -1,0 +1,44 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 350
+Progress: resolved 613, reused 613, downloaded 0, added 584
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.6s using pnpm v10.33.0
+▶ what moving bots changes, format 2, one owner
+  ✔ every kind of caller is answered alike, on every method (61.249208ms)
+  ✔ the facts of each choice (25.261459ms)
+  ✔ which ids are read: the first five hundred that are well formed (6.953166ms)
+  ✔ a move scope changes nothing here, a token that is gone is a conflict (2.164375ms)
+  ✔ what Rust does not keep is refused whole where a file of it holds something (2.323959ms)
+✔ what moving bots changes, format 2, one owner (4105.930333ms)
+▶ what moving bots changes, format 2, two admins
+  ✔ every kind of caller is answered alike, on every method (55.435584ms)
+✔ what moving bots changes, format 2, two admins (2890.443875ms)
+▶ what moving bots changes, format 2, a member
+  ✔ every kind of caller is answered alike, on every method (46.12475ms)
+✔ what moving bots changes, format 2, a member (2747.663833ms)
+▶ what moving bots changes, format 3, one owner
+  ✔ every kind of caller is answered alike, on every method (66.117792ms)
+  ✔ the facts of each choice (13.718167ms)
+  ✔ which ids are read: the first five hundred that are well formed (8.503ms)
+  ✔ a move scope changes nothing here, a token that is gone is a conflict (3.604542ms)
+  ✔ what Rust does not keep is refused whole where a file of it holds something (3.169792ms)
+✔ what moving bots changes, format 3, one owner (3296.336292ms)
+▶ what moving bots changes, format 3, two admins
+  ✔ every kind of caller is answered alike, on every method (46.196ms)
+✔ what moving bots changes, format 3, two admins (3182.661333ms)
+▶ what moving bots changes, format 3, a member
+  ✔ every kind of caller is answered alike, on every method (60.736375ms)
+✔ what moving bots changes, format 3, a member (3211.210125ms)
+✔ a connector in the settings, format 2 (2881.9555ms)
+✔ a connector in the settings, format 3 (3263.212083ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26228.485041
