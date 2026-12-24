@@ -41,6 +41,7 @@ pub fn call(
             | "session_search"
             | "coordinate_bots"
             | "assignment_status"
+            | "memory_log"
     ) {
         return None;
     }
@@ -67,6 +68,7 @@ pub fn call(
             "session_search" => session(&arguments, env).await,
             "coordinate_bots" => coordinate(&arguments, env).await,
             "assignment_status" => status(&arguments, env).await,
+            "memory_log" => memory_log(&arguments, env).await,
             "list_rooms" => list_rooms(env).await.map(|text| (text, false)),
             _ => list_bots(env).await.map(|text| (text, false)),
         };
@@ -736,6 +738,50 @@ async fn bounded(text: &str, env: &dyn Fn(&str) -> Option<String>) -> String {
             "{shown}\n\n[Large tool result: showing the first {units} characters. The remaining output could not be saved. The original operation was not retried. Do not repeat an action just to retrieve its output.]"
         ),
     }
+}
+
+/// `memory_log`: one line in today's log.
+async fn memory_log(
+    arguments: &Json,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Result<(String, bool), String> {
+    let Some(text) = arguments
+        .get("text")
+        .and_then(Json::as_str)
+        .filter(|text| !trim(text).is_empty())
+    else {
+        return Ok((
+            "memory_log needs text: one line about what happened.".to_owned(),
+            true,
+        ));
+    };
+    let body = serde_json::json!({
+        "fromBotId": env("OMB_BOT_ID").unwrap_or_default(),
+        "fromThreadId": env("OMB_THREAD_ID").unwrap_or_default(),
+        "text": text,
+    });
+    let answer = api(
+        env,
+        "POST",
+        "/api/internal/memory/log",
+        Some(body.to_string()),
+    )
+    .await?;
+    if answer.get("ok") != Some(&Value::Bool(true)) {
+        let error = answer.get("error").map_or_else(
+            || "The log line was not confirmed.".to_owned(),
+            |error| js_string(Some(error)),
+        );
+        return Ok((error, true));
+    }
+    Ok((
+        format!(
+            "Logged to {}: {}",
+            js_string(answer.get("file")),
+            js_string(answer.get("line"))
+        ),
+        false,
+    ))
 }
 
 async fn coordinate(

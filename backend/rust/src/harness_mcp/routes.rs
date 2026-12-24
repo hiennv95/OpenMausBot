@@ -31,9 +31,24 @@ pub struct Harness {
     tool_results: ToolResults,
     history: Option<Arc<dyn HistorySource>>,
     handoffs: Option<Arc<dyn HandoffSource>>,
+    memory: Option<Arc<dyn MemorySource>>,
     #[cfg(feature = "data")]
     data: Option<Arc<crate::data::tools::DataService>>,
 }
+
+/// What `memory_log` needs to know of a bot and its conversation.
+pub trait MemorySource: Send + Sync {
+    fn files(&self) -> &crate::memory::MemoryFiles;
+    fn memory_enabled(&self, bot_id: &str) -> bool;
+    /// Driven by a Cloud guest or from outside: its notes stay in the conversation.
+    fn outside_driven(&self, thread_id: &str) -> bool;
+    /// A room visible to fewer people than the bot's owner cannot feed the bot's memory.
+    fn room_can_feed(&self, bot_id: &str, thread_id: &str) -> bool;
+    /// `memorySourceLabel`: `room "<name>"`, `chat "<title>"` or `thread <id>`.
+    fn source_label(&self, bot_id: &str, thread_id: &str) -> String;
+}
+
+pub const OUTSIDE_STAYS_HERE: &str = "This work came in from outside, so it stays in this conversation and can't reach that one. Finish it here and say plainly what a person would need to do.";
 
 impl Harness {
     pub fn new(bot_exists: impl Fn(&str) -> bool + Send + Sync + 'static) -> Self {
@@ -51,9 +66,16 @@ impl Harness {
             tool_results: ToolResults::default(),
             history: None,
             handoffs: None,
+            memory: None,
             #[cfg(feature = "data")]
             data: None,
         }
+    }
+
+    /// The bots' memory files; without them `memory_log` answers not ported.
+    pub fn with_memory(mut self, memory: impl MemorySource + 'static) -> Self {
+        self.memory = Some(Arc::new(memory));
+        self
     }
 
     /// The bots and department rule behind the agents server's reads; without it they answer not ported.
@@ -228,6 +250,9 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
             assignment_status(&harness, &capability, &query).await
         }
         (&Method::POST, "/api/internal/data/mcp") => data_mcp(&harness, &capability, body).await,
+        (&Method::POST, "/api/internal/memory/log") => {
+            memory_log(&harness, &capability, body).await
+        }
         (&Method::POST, "/api/internal/hook") => {
             hook_event(&harness, &capability, authorization, body).await
         }
@@ -320,6 +345,76 @@ const SAVED_RESULT_UNAVAILABLE: &str = "Saved result unavailable in this bot's c
 
 fn number(value: usize) -> Json {
     Json::Number(serde_json::Number::from(value as u64))
+}
+
+/// `POST /api/internal/memory/log`, behind `createInternalMemoryRoutes`'s guards.
+async fn memory_log(harness: &Harness, capability: &Capability, body: Body) -> Response {
+    let Some(memory) = harness.memory.clone() else {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: POST /api/internal/memory/log",
+        );
+    };
+    let (bot, thread) = (capability.bot_id.clone(), capability.thread_id.clone());
+    if !memory.memory_enabled(&bot) {
+        return error(StatusCode::FORBIDDEN, "Memory is disabled for this bot.");
+    }
+    if memory.outside_driven(&thread) {
+        return error(StatusCode::FORBIDDEN, OUTSIDE_STAYS_HERE);
+    }
+    if !memory.room_can_feed(&bot, &thread) {
+        return error(
+            StatusCode::FORBIDDEN,
+            "This room is visible to fewer people than you are, so notes from it can't go into your memory. Keep them in the room.",
+        );
+    }
+    let body = match read_body(body).await {
+        Ok(body) => body,
+        Err((status, message)) => return error(status, message),
+    };
+    if !harness.capabilities.is_active(capability) {
+        return error(StatusCode::UNAUTHORIZED, TURN_ENDED_REFUSAL);
+    }
+    if let Some(refusal) = body_identity_refusal(&body, capability) {
+        return error(StatusCode::FORBIDDEN, refusal);
+    }
+    let text = body.get("text").and_then(Json::as_str).map(str::to_owned);
+    let answered = tokio::task::spawn_blocking(move || {
+        let source = memory.source_label(&bot, &thread);
+        memory.files().append_log(
+            &bot,
+            text.as_deref(),
+            &source,
+            jiff::tz::TimeZone::system().to_datetime(jiff::Timestamp::now()),
+        )
+    })
+    .await;
+    match answered {
+        Ok(Ok(answer)) => {
+            let ok = answer["ok"] == true;
+            let status = if ok {
+                StatusCode::OK
+            } else {
+                StatusCode::BAD_REQUEST
+            };
+            (
+                status,
+                [(header::CONTENT_TYPE, "application/json")],
+                answer.to_string(),
+            )
+                .into_response()
+        }
+        Ok(Err(crate::memory::store::Failure::Store(refused))) => (
+            StatusCode::from_u16(refused.status).unwrap_or(StatusCode::BAD_REQUEST),
+            [(header::CONTENT_TYPE, "application/json")],
+            refused.body().to_string(),
+        )
+            .into_response(),
+        Ok(Err(crate::memory::store::Failure::Io(failed))) => {
+            error(StatusCode::INTERNAL_SERVER_ERROR, &failed.to_string())
+        }
+        Err(failed) => error(StatusCode::INTERNAL_SERVER_ERROR, &failed.to_string()),
+    }
 }
 
 async fn save_tool_result(harness: &Harness, capability: &Capability, body: Body) -> Response {
