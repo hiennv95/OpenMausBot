@@ -120,7 +120,7 @@ pub trait SkillsSource: Send + Sync {
     }
 }
 
-struct Departments<'a>(&'a dyn SkillsSource);
+pub(crate) struct Departments<'a>(&'a dyn SkillsSource);
 
 impl DepartmentSource for Departments<'_> {
     fn department_keys(&self) -> Vec<(String, String)> {
@@ -169,7 +169,7 @@ impl BotSkills {
         self.source.as_ref()
     }
 
-    fn departments(&self) -> Departments<'_> {
+    pub(crate) fn departments(&self) -> Departments<'_> {
         Departments(self.source.as_ref())
     }
 

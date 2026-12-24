@@ -388,6 +388,10 @@ async fn skills_list(
             .into_iter()
             .filter(|skill| skill.get("disableModelInvocation") != Some(&serde_json::Value::Bool(true)))
             .collect();
+        let listed = match source.cards() {
+            Some(cards) => crate::skills::manage::SkillManage { skills, cards }.harness_listing(&bot, listed),
+            None => listed,
+        };
         let mut body = serde_json::json!({ "skills": listed, "staged": skills.staged.listing(&bot, &skills.own) });
         if searched {
             body["offered"] = serde_json::json!([]);

@@ -36,6 +36,14 @@ fresh temporary data folder; no app data and no real account was used.
 | 4b | Run state: a pause resumed once, by its bot, within a day (a week after a failed step); run history per burger | `skill-burger/run-state.ts`, `history.ts` | `skill_burger/state.rs` | same, with aged pauses and an aged history row |
 | 4c | Finding a saved burger (skills library tagged `workflow`, or a bot's own), its revision, the run and resume routes and `run_workflow` | `skill-burger/store.ts`, `runs.ts`, `drivers/agents-workflow-tool.ts` | `skill_burger/{store,runs}.rs`, `harness_mcp/routes.rs`, `agents_call.rs` | same, plus lib test `run_workflow_tests` (56 texts) and `run_workflow_routes_run_and_resume_a_burger` over the harness router |
 | 4d | Recovery after SIGKILL | `run-state.ts` (atomic files, take before run) | `skill_burger/state.rs` | `tests/skill_burger_kill.rs`: a child process paused and killed with SIGKILL resumes once in a new process; one killed inside a step is never replayed; saves cut off by SIGKILL leave only whole files |
+| 5a | Skills library mode: the library listing, a bot's library skills by grant (assigned, every bot, department), opt-outs, the Chief's choices, install, update, retire, rename with its recovery record, usage, and the `/api/skills-library` routes | `skill-library.ts`, `department-skills.ts`, `skill-rename-recovery.ts`, `skill-usage.ts`, `routes/bot-skills.ts` | `skills/library.rs`, `skills/bot.rs` router (`/api/skills-library[/{name}]`, `/api/bots/{id}/skills-library[/{name}]`) | `tests/skills_library.rs` replays `skills-library-node.json` (89 steps, `verification/skills-library-oracle.mjs`): answers, files and bot assignments |
+| 5b | The library switched on and off: each bot's copies migrated, deduplicated or skipped with why, assignments merged through `pending-assignments.json`, originals archived write-once, the rollback sweep and a bot's approved library skills put back | `skills-library-migration.ts` | `skills/migration.rs` | `tests/skills_library_migration.rs` replays `skills-library-migration-node.json` (29 steps, `verification/skills-library-migration-oracle.mjs`): reports, saved assignments and the data tree |
+| 5c | Sharing a learned skill with the team: who gets it and who is skipped (a wider audience, a skill of their own), what an older conversation keeps and its one-time note, a teammate's rewrite, its Undo, the share's Undo, which shared skills a bot may edit | `skill-share.ts`, `bot-visibility.ts` `audienceWithin` | `skills/share.rs` | `tests/skill_share.rs` replays `skill-share-node.json` (42 steps, `verification/skill-share-oracle.mjs`) |
+| 5c2 | The share glue around skill_manage: the receipt's Share button and the Skills page's Share route, `auto` mode sharing a skill as it applies, the shared skill listed editable with its revision in `skills_list`, a teammate's `update` and `rename` of it through skill_manage with their receipts and Undo, a batch refusing a shared skill's update | `host/skills-library.ts` (`harnessListing`, `harnessUpdate`, `harnessRename`, `afterOwnApply`, `shareFromReceipt`, `shareFromBot`, `undoReceipt`, `undoRename`), `routes/skill-share.ts`, the `index.ts` stage and undo glue | `skills/manage.rs`, `skills/share_routes.rs`, `harness_mcp/routes.rs` | `tests/skill_share_host.rs` replays `skill-share-host-node.json` (26 steps, `verification/skill-share-host-oracle.mjs`): answers, cards, assignments, decision rows and files |
+| 5d | Adding a skill from a folder upload or a template | `skill-folder.ts`, `electron/skill-folder-plan.mjs`, `routes/bot-skills.ts` | `skills/folder.rs`, `skills/bot.rs` (`/api/bots/{id}/skill-template`, folder `add`) | `skills-library-node.json` folder and template steps |
+| 5e | `skill_manage` `batch`: 2 to 20 writes applied one by one with receipts, or held on one card when the conversation does not apply writes on its own; the person's answer item by item, bound to the reviewed copy; a Stop that closes the card releases its items | `skill-batch.ts`, `host/skill-batch-host.ts`, `drivers/agents-skill-tools.ts` | `skills/manage.rs`, `harness_mcp/agents_call.rs` | `tests/skill_batch.rs` replays `skill-batch-node.json` (35 steps, `verification/skill-batch-oracle.mjs`): answers, cards, every batch card after each step, decision rows and files; lib test `skill_batch_tests` (20 tool texts and request bodies) |
+| 5f | `workflow_edit` and its Undo | `skill-burger/edit.ts`, `drivers/agents-workflow-tool.ts` | `skill_burger/edit.rs`, `skill_burger/runs.rs`, `agents_call.rs` | `tests/skill_burger_edit.rs` replays `skill-burger-edit-node.json` (49 steps, `verification/skill-burger-edit-oracle.mjs`); lib test `workflow_edit_tests` (47 texts) |
+| 5g | A run's file and page executors: a file written only inside the conversation's folder (links, device names, streams, escapes refused), a page opened through the bot's browser or cloud computer route | `skill-burger/executors.ts` `writeInside`, `browser` | `skill_burger/executors.rs` | `tests/skill_burger_executors.rs` replays `skill-burger-executors-node.json` (41 steps, `verification/skill-burger-executors-oracle.mjs`) on a real folder with links |
 
 ## 3. Gaps
 
@@ -51,20 +59,32 @@ fresh temporary data folder; no app data and no real account was used.
   The Memory panel's `reviewed`, `mine`, `upkeep`, `tidy`, `open` and `profile/learned` routes are not served.
 - **2, Gap.** Department skills given by a Team Cloud section and skills from a paired device need an account and the
   network. GitHub imports need the network.
-- **3, Gap.** `skill_manage` `teammates`, `all_bots` and `rename` act on the team library (Team Cloud: account and
+- **3, Gap.** `skill_manage` `teammates` and `all_bots` act on the team library (Team Cloud: account and
   network); `import` fetches from the network; a `skills_list` search that offers skills from mounted MCP servers asks
   those servers over the network. Each answers 501 or says it is not ported.
 - **4, Gap.** Script Skill Burgers run in psychoscript, a JavaScript interpreter that is not in `Cargo.lock`. Delegate
   steps hand work between bots, which the B3 session owns; without teammates a delegate step fails and its resume is
   refused, as pinned Node does. Computer steps need the person's computer or the cloud computer; without one the step
   goes to the bot, as Node does. App steps go through the connectors (an account).
-- **Not ported, and not a Gap.** These need none of the four reasons; they are left for the next slice:
-  - the skills library mode (`features.skillsLibrary` on answers 501) and its `/api/skills-library` routes;
-  - adding skills from a folder or a template upload (Node's import routes);
-  - `skill_manage` `batch`;
-  - `workflow_edit` and its Undo (`skill-burger/edit.ts`), and the saved burgers in the skills listing;
-  - the step executors of a live turn (`skill-burger/executors.ts`: the bot box's shell, the conversation folder's file
-    writes, the browser). The runner takes them as a `StepExecutors` trait.
+- **5, Gap.** A run's shell step on the bot's own computer runs only in the bot box (`spawnCli` owner `bot`): the box
+  is the open #9726, and running the command outside it would give the replay more than the bot's own call had, so
+  `Executors::shell` refuses with `SHELL_NOT_PORTED`. A shell step `where: "vm"`, `vm.job` and the cloud computer's
+  page step need the cloud computer (an account); the page step's route call is ported and tested with a fake route.
+  App steps go through the connectors gate (an account); `Executors::app` refuses with `APP_NOT_PORTED`.
+- **5, Gap.** GitHub and skills.sh imports into the library, and a batch item `import`, fetch from the network (501).
+- **5, Gap (#9726).** What a turn sends to its engine is built on the Rust dispatch path, which stays off while #9726
+  is open: the one-time note of new team skills (`shareNote`), the skills index trimmed for a conversation that started
+  before a share (`conversationAssignedSkills`), and the post-turn skill review's shared skills (`reviewSkills`,
+  `applyReviewUpdate`). `skills::share::prepare_share_note` and `conversation_assigned_skills` are ported and tested
+  (5c); nothing calls them until that path does.
+- **5, Gap (#9726).** A batch card's answer and a Stop that closes it reach the server through the conversation's card
+  answer route, which in Rust is `workspace/claude_dispatch` (the Rust dispatch, off while #9726 is open). `resolve_batch`
+  and `release_stopped_batch` are ported and tested (5e); the batch's turn continuation (`resumeRequest`,
+  `answerCardNode`) lives on that same path.
+- **5, Gap (owner's decision).** The migration and rollback sweeps run once at boot, after the rename recovery, from
+  `main.rs` (`index.ts` lines 2837-2849), and the Share routes are mounted there too. The owner asked this session not
+  to touch `main.rs` (the session pulling new code owns it), so `skills::migration::boot_sweep` / `rollback_sweep` and
+  `skills::share_routes::router` are ported and tested (5b, 5c2) but have no caller yet.
 
 ## 4. Wiring notes
 
@@ -76,6 +96,11 @@ fresh temporary data folder; no app data and no real account was used.
   turns on `skills_list` and, with `SkillToolSource::cards`, `skill_manage`; `Harness::with_burgers(impl BurgerSource)`
   turns on the Skill Burger run and resume routes. None is mounted in `main.rs` here, so a live server still answers
   them with 501. A client hanging up does not yet stop a run (`Stop` is never set by the route).
+- The library routes ride on `BotSkills::router()` when `SkillsSource::skills_library()` is true; `skills::migration`
+  `boot_sweep` / `rollback_sweep` and `skills::share` are library functions with no caller yet.
+- `skill_burger::executors::Executors { bot_id, cwd, internal }` implements `StepExecutors`; `internal` is the turn's
+  call to the server's own routes (`InternalRoutes`). `BurgerTurn::executors()` should return it once a turn is wired.
+- Nothing here is mounted in `main.rs`: the session that pulls new code owns that file.
 
 ## 5. Commits and results
 
@@ -131,3 +156,35 @@ de-duplication drops.
 Recorded with `OMB_DATA_DIR=$(mktemp -d) node verification/with-upstream.mjs node --experimental-strip-types
 verification/<oracle>.mjs > <file>.json` for `memory-oracle`, `memory-update-oracle`, `memory-search-oracle`,
 `bot-skills-oracle`, `skills-list-oracle`, `skill-manage-oracle` and `skill-burger-oracle`.
+
+### Items 5a to 5g
+
+| Commit | What |
+| ------ | ---- |
+| `a2e12c687` | Skills library routes, skills from a folder or a template, `workflow_edit` and its Undo (5a, 5d, 5f) |
+| the commit that adds this section | `skill_manage` `batch`, the file and page executors, the library migration and rollback sweeps, skill-share and its glue (5b, 5c, 5c2, 5e, 5g) |
+
+The base `codex/rust-backend-replay-baseline` was fetched before the run and had not moved (`619c9f3f2`, already in
+`a2e12c687`). The checks below ran on `a2e12c687` with every 5b, 5c, 5c2, 5e and 5g change in the working tree: the
+commit that adds this section holds exactly those files (a fingerprint of the diff and the new files was taken before
+the run and matched after it), plus these lines. macOS arm64, `CARGO_BUILD_JOBS=4`, one build at a time:
+
+| Check | Result |
+| ----- | ------ |
+| `cargo fmt --check` | exit 0 |
+| `cargo build --locked --release --bins --examples` (before the Node comparisons) | exit 0 |
+| `tests/differential/agents-tools.test.mjs` against pinned Node | 20 tests, 20 pass, 0 fail |
+| `cargo clippy --locked --all-targets -- -D warnings` | exit 0 |
+| same with `--features data` | exit 0 |
+| same with `--features contract-fixture` | exit 0 |
+| same with `--all-features` | exit 0 |
+| `./test-without-node.sh` | exit 0, 743 passed, 0 failed, 15 ignored |
+| `./test-without-node.sh --features data` | exit 0, 778 passed, 0 failed, 15 ignored |
+| `tests/differential/move-freeze.test.mjs` against pinned Node | 24 tests, 24 pass, 0 fail |
+
+`tests/skill_batch.rs`, `tests/skills_library_migration.rs` and `tests/skill_burger_executors.rs` were each checked
+against a changed recording (an item status, a restore outcome) and failed as they should.
+
+Recorded the same way with `skills-library-oracle`, `skill-burger-edit-oracle`, `skill-batch-oracle`,
+`skill-burger-executors-oracle`, `skills-library-migration-oracle`, `skill-share-oracle` and `skill-share-host-oracle`.
+`tests/skill_share_host.rs` was also checked against a changed recording and failed as it should.

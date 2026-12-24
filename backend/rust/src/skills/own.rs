@@ -35,7 +35,7 @@ fn strings(value: &Value) -> bool {
 }
 
 /// `skillManifestEntrySchema`: the entry in the schema's key order, unknown keys dropped; None when it does not parse.
-fn normalize_entry(entry: &Value) -> Option<Map<String, Value>> {
+pub(crate) fn normalize_entry(entry: &Value) -> Option<Map<String, Value>> {
     static INSTALL: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"\A[a-f0-9]{32}\z").expect("install id"));
     static COMMIT: LazyLock<Regex> =

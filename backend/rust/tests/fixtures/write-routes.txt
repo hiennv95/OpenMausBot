@@ -36,6 +36,7 @@
 /api/bots/{id}/skills-library
 /api/bots/{id}/skills-library/{name}
 /api/bots/{id}/skills/{name}
+/api/bots/{id}/skills/{name}/share
 /api/bots/{id}/tasks
 /api/bots/{id}/tasks/{thread}
 /api/bots/{id}/tasks/{thread}/forks
@@ -88,6 +89,7 @@
 /api/themes/{*rest}
 /api/threads/{id}/messages/{message_id}/file
 /api/threads/{id}/respond
+/api/threads/{thread}/share-skill
 /api/time-zone
 /api/usage/caps
 /api/workspace-backup/{*rest}

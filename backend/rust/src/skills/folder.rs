@@ -29,7 +29,7 @@ pub struct FolderFile {
     pub executable: bool,
 }
 
-fn unsafe_name(part: &str) -> bool {
+pub(crate) fn unsafe_name(part: &str) -> bool {
     static DEVICE: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"(?i)\A(?:con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(?:\..*)?\z")
             .expect("device name")

@@ -315,14 +315,14 @@ fn bot_id_ok(id: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
-fn pretty(value: &Value) -> String {
+pub(crate) fn pretty(value: &Value) -> String {
     format!(
         "{}\n",
         serde_json::to_string_pretty(value).unwrap_or_default()
     )
 }
 
-fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
+pub(crate) fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         super::files::make_private_dir(parent)?;
     }
@@ -354,6 +354,7 @@ pub struct Install {
     pub approved: bool,
     pub files: Vec<FolderFile>,
     pub skipped_files: Vec<String>,
+    pub package: Option<Value>,
 }
 
 impl Library {
@@ -972,6 +973,9 @@ impl Library {
         }
         entry.insert("warnings".into(), json!(input.warnings));
         entry.insert("skippedFiles".into(), json!(input.skipped_files));
+        if let Some(package) = input.package.clone().filter(Value::is_object) {
+            entry.insert("package".into(), package);
+        }
         if input.files.is_empty() {
             let directory = self.skill_dir(&input.name);
             fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
@@ -1814,7 +1818,7 @@ impl Library {
 }
 
 /// `cpSync(from, to, { recursive: true, errorOnExist: true, force: false })`.
-fn copy_folder(from: &Path, to: &Path) -> std::io::Result<()> {
+pub(crate) fn copy_folder(from: &Path, to: &Path) -> std::io::Result<()> {
     if entry_exists(to) {
         return Err(std::io::Error::other("the destination exists"));
     }
