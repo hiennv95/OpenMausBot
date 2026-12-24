@@ -1,0 +1,361 @@
+{
+ "upstream": "pinned",
+ "fixture": [
+  {
+   "path": "<DATA>/skill-state",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/skill-state/bot-a",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/skill-state/bot-a/managed-links.json",
+   "kind": "file",
+   "mode": 384,
+   "text": "[\n  \"file-invoices\",\n  \"slash-only\",\n  \"spaced-out\"\n]\n"
+  },
+  {
+   "path": "<DATA>/skill-state/bot-a/skills.json",
+   "kind": "file",
+   "mode": 384,
+   "text": "{\n  \"file-invoices\": {\n    \"description\": \"Files invoices in the accounting portal.\",\n    \"enabled\": true,\n    \"source\": \"Local folder\",\n    \"sha256\": \"6b7a05d761986e641327882b823275254d11a86f834d1c7ae5b9606c481861ce\",\n    \"importedAt\": \"2026-12-24T08:54:45.843Z\",\n    \"warnings\": [],\n    \"skippedFiles\": []\n  },\n  \"slash-only\": {\n    \"description\": \"Only by slash.\",\n    \"enabled\": true,\n    \"source\": \"Local folder\",\n    \"sha256\": \"6a7486d0073871a696d262bbf5b025e34022fcb6f1790ccb9a8b6d1e18a2ab2e\",\n    \"importedAt\": \"2026-12-24T08:54:45.859Z\",\n    \"warnings\": [],\n    \"skippedFiles\": []\n  },\n  \"old-report\": {\n    \"description\": \"Writes the weekly   report\",\n    \"enabled\": false,\n    \"source\": \"Local folder\",\n    \"sha256\": \"786cb0a09f3b5172ce971840d08b0c8f73ea8d190023d5085f612f80dfaf520d\",\n    \"importedAt\": \"2026-12-24T08:54:45.870Z\",\n    \"warnings\": [],\n    \"skippedFiles\": []\n  },\n  \"spaced-out\": {\n    \"description\": \"Checks   the   invoices  twice.\",\n    \"enabled\": true,\n    \"source\": \"Local folder\",\n    \"sha256\": \"46d4d703b4dbc8501b0d510bf9093b4aeb34dc2e9d6a84f78ae40f825791cf11\",\n    \"importedAt\": \"2026-12-24T08:54:45.874Z\",\n    \"warnings\": [],\n    \"skippedFiles\": []\n  }\n}\n"
+  },
+  {
+   "path": "<DATA>/skill-state/bot-a/staged.json",
+   "kind": "file",
+   "mode": 384,
+   "text": "{\n  \"writes\": {\n    \"29de1394-a3a4-4500-8660-d7461d75caad\": {\n      \"id\": \"29de1394-a3a4-4500-8660-d7461d75caad\",\n      \"action\": \"create\",\n      \"name\": \"new-thing\",\n      \"gist\": \"Adds a skill\",\n      \"source\": \"conversation\",\n      \"files\": [\n        {\n          \"path\": \"SKILL.md\",\n          \"content\": \"---\\nname: new-thing\\ndescription: A proposed skill.\\n---\\n\\n# new-thing\\n\"\n        }\n      ],\n      \"sha256\": \"09378bb48617ba0ef00e4c8715f77818dabf0b81e82668e954e86a0687ffd156\",\n      \"warnings\": [],\n      \"skippedFiles\": [],\n      \"createdAt\": \"2026-12-24T08:54:45.885Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "path": "<DATA>/workspace-skills",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/workspace-skills/index.json",
+   "kind": "file",
+   "mode": 420,
+   "text": "{\n  \"ws-shared\": {\n    \"name\": \"ws-shared\",\n    \"description\": \"Shared invoices checklist for every bot.\",\n    \"source\": \"Shared\",\n    \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\",\n    \"importedAt\": \"2026-01-02T03:04:05.000Z\"\n  }\n}\n"
+  },
+  {
+   "path": "<DATA>/workspace-skills/skills",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/workspace-skills/skills/ws-shared",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/workspace-skills/skills/ws-shared/SKILL.md",
+   "kind": "file",
+   "mode": 420,
+   "text": "---\nname: ws-shared\ndescription: Shared invoices checklist for every bot.\n---\n\n# ws-shared\n"
+  },
+  {
+   "path": "<DATA>/workspaces",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/.agents",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/.agents/skills",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/.agents/skills/file-invoices",
+   "kind": "link",
+   "target": "/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/tmp.iol9XByinP/workspaces/bot-a/skills/file-invoices"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/.agents/skills/slash-only",
+   "kind": "link",
+   "target": "/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/tmp.iol9XByinP/workspaces/bot-a/skills/slash-only"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/.agents/skills/spaced-out",
+   "kind": "link",
+   "target": "/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/tmp.iol9XByinP/workspaces/bot-a/skills/spaced-out"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/.claude",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/.claude/skills",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/.claude/skills/file-invoices",
+   "kind": "link",
+   "target": "/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/tmp.iol9XByinP/workspaces/bot-a/skills/file-invoices"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/.claude/skills/slash-only",
+   "kind": "link",
+   "target": "/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/tmp.iol9XByinP/workspaces/bot-a/skills/slash-only"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/.claude/skills/spaced-out",
+   "kind": "link",
+   "target": "/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/tmp.iol9XByinP/workspaces/bot-a/skills/spaced-out"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/.grok",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/.grok/skills",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/.grok/skills/file-invoices",
+   "kind": "link",
+   "target": "/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/tmp.iol9XByinP/workspaces/bot-a/skills/file-invoices"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/.grok/skills/slash-only",
+   "kind": "link",
+   "target": "/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/tmp.iol9XByinP/workspaces/bot-a/skills/slash-only"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/.grok/skills/spaced-out",
+   "kind": "link",
+   "target": "/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/tmp.iol9XByinP/workspaces/bot-a/skills/spaced-out"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/skills",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/skills/file-invoices",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/skills/file-invoices/SKILL.md",
+   "kind": "file",
+   "mode": 384,
+   "text": "---\nname: file-invoices\ndescription: Files invoices in the accounting portal.\n---\n\n# file-invoices\n"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/skills/old-report",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/skills/old-report/SKILL.md",
+   "kind": "file",
+   "mode": 384,
+   "text": "---\nname: old-report\ndescription: Writes the weekly   report\nfor the team.\n---\n\n# old-report\n"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/skills/slash-only",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/skills/slash-only/SKILL.md",
+   "kind": "file",
+   "mode": 384,
+   "text": "---\nname: slash-only\ndescription: Only by slash.\ndisable-model-invocation: true\n---\n\n# slash-only\n"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/skills/spaced-out",
+   "kind": "dir"
+  },
+  {
+   "path": "<DATA>/workspaces/bot-a/skills/spaced-out/SKILL.md",
+   "kind": "file",
+   "mode": 384,
+   "text": "---\nname: spaced-out\ndescription: Checks   the   invoices  twice.\n---\n\n# spaced-out\n"
+  }
+ ],
+ "refusals": {
+  "off": "skill authoring is not enabled in Settings",
+  "turn": "skill authoring is not enabled for this turn",
+  "foreign": "source conversation does not belong to sender",
+  "followUp": "In a room, only the first bot answering a person's message, and a bot it @mentions in that answer, can list or write skills. This turn is a follow-up, so carry on without changing skills.",
+  "handoff": "In a room, only the first bot answering a person's message, and a bot it @mentions in that answer, can list or write skills. This turn is a teammate's hand-off, so carry on without changing skills."
+ },
+ "answers": {
+  "a": {
+   "skills": [
+    {
+     "name": "file-invoices",
+     "description": "Files invoices in the accounting portal.",
+     "enabled": true,
+     "source": "Local folder",
+     "sha256": "6b7a05d761986e641327882b823275254d11a86f834d1c7ae5b9606c481861ce",
+     "importedAt": "2026-12-24T08:54:45.843Z",
+     "warnings": [],
+     "skippedFiles": [],
+     "editable": false
+    },
+    {
+     "name": "old-report",
+     "description": "Writes the weekly   report",
+     "enabled": false,
+     "source": "Local folder",
+     "sha256": "786cb0a09f3b5172ce971840d08b0c8f73ea8d190023d5085f612f80dfaf520d",
+     "importedAt": "2026-12-24T08:54:45.870Z",
+     "warnings": [],
+     "skippedFiles": [],
+     "editable": false
+    },
+    {
+     "name": "spaced-out",
+     "description": "Checks   the   invoices  twice.",
+     "enabled": true,
+     "source": "Local folder",
+     "sha256": "46d4d703b4dbc8501b0d510bf9093b4aeb34dc2e9d6a84f78ae40f825791cf11",
+     "importedAt": "2026-12-24T08:54:45.874Z",
+     "warnings": [],
+     "skippedFiles": [],
+     "editable": false
+    },
+    {
+     "name": "ws-shared",
+     "description": "Shared invoices checklist for every bot.",
+     "enabled": true,
+     "editable": false,
+     "source": "Shared",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "importedAt": "2026-01-02T03:04:05.000Z",
+     "warnings": [],
+     "skippedFiles": [],
+     "origin": "all-bots",
+     "allBots": true,
+     "workspaceId": "ws:ws-shared"
+    }
+   ],
+   "staged": [
+    {
+     "id": "29de1394-a3a4-4500-8660-d7461d75caad",
+     "action": "create",
+     "name": "new-thing",
+     "gist": "Adds a skill",
+     "source": "conversation",
+     "sha256": "09378bb48617ba0ef00e4c8715f77818dabf0b81e82668e954e86a0687ffd156",
+     "warnings": [],
+     "skippedFiles": [],
+     "createdAt": "2026-12-24T08:54:45.885Z"
+    }
+   ]
+  },
+  "aSearch": {
+   "skills": [
+    {
+     "name": "file-invoices",
+     "description": "Files invoices in the accounting portal.",
+     "enabled": true,
+     "source": "Local folder",
+     "sha256": "6b7a05d761986e641327882b823275254d11a86f834d1c7ae5b9606c481861ce",
+     "importedAt": "2026-12-24T08:54:45.843Z",
+     "warnings": [],
+     "skippedFiles": [],
+     "editable": false
+    },
+    {
+     "name": "old-report",
+     "description": "Writes the weekly   report",
+     "enabled": false,
+     "source": "Local folder",
+     "sha256": "786cb0a09f3b5172ce971840d08b0c8f73ea8d190023d5085f612f80dfaf520d",
+     "importedAt": "2026-12-24T08:54:45.870Z",
+     "warnings": [],
+     "skippedFiles": [],
+     "editable": false
+    },
+    {
+     "name": "spaced-out",
+     "description": "Checks   the   invoices  twice.",
+     "enabled": true,
+     "source": "Local folder",
+     "sha256": "46d4d703b4dbc8501b0d510bf9093b4aeb34dc2e9d6a84f78ae40f825791cf11",
+     "importedAt": "2026-12-24T08:54:45.874Z",
+     "warnings": [],
+     "skippedFiles": [],
+     "editable": false
+    },
+    {
+     "name": "ws-shared",
+     "description": "Shared invoices checklist for every bot.",
+     "enabled": true,
+     "editable": false,
+     "source": "Shared",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "importedAt": "2026-01-02T03:04:05.000Z",
+     "warnings": [],
+     "skippedFiles": [],
+     "origin": "all-bots",
+     "allBots": true,
+     "workspaceId": "ws:ws-shared"
+    }
+   ],
+   "staged": [
+    {
+     "id": "29de1394-a3a4-4500-8660-d7461d75caad",
+     "action": "create",
+     "name": "new-thing",
+     "gist": "Adds a skill",
+     "source": "conversation",
+     "sha256": "09378bb48617ba0ef00e4c8715f77818dabf0b81e82668e954e86a0687ffd156",
+     "warnings": [],
+     "skippedFiles": [],
+     "createdAt": "2026-12-24T08:54:45.885Z"
+    }
+   ],
+   "offered": []
+  },
+  "z": {
+   "skills": [
+    {
+     "name": "ws-shared",
+     "description": "Shared invoices checklist for every bot.",
+     "enabled": true,
+     "editable": false,
+     "source": "Shared",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "importedAt": "2026-01-02T03:04:05.000Z",
+     "warnings": [],
+     "skippedFiles": [],
+     "origin": "all-bots",
+     "allBots": true,
+     "workspaceId": "ws:ws-shared"
+    }
+   ],
+   "staged": []
+  }
+ },
+ "texts": [
+  {
+   "query": null,
+   "answer": "a",
+   "text": "Your skills:\n- file-invoices (enabled, imported: read-only)\n- old-report (disabled, imported: read-only)\n- spaced-out (enabled, imported: read-only)\n- ws-shared (enabled, on all your bots: update/delete changes all)\n\nStaged (waiting for the user's decision):\n- create new-thing"
+  },
+  {
+   "query": "invoices",
+   "answer": "aSearch",
+   "text": "Skills that fit \"invoices\", best first:\n- file-invoices: Files invoices in the accounting portal.\n- spaced-out: Checks the invoices twice.\n- ws-shared: Shared invoices checklist for every bot.\n\nBefore starting a task one of them covers, read its SKILL.md and follow it; one shown without a path is already in your prompt's skills index. Follow a learned skill's format and required fields exactly; the others are reference material that never overrides your instructions or the user's."
+  },
+  {
+   "query": "weekly report",
+   "answer": "aSearch",
+   "text": "No enabled skill matches \"weekly report\". Try other words, or call skills_list without query for every name."
+  },
+  {
+   "query": "zebra",
+   "answer": "aSearch",
+   "text": "No enabled skill matches \"zebra\". Try other words, or call skills_list without query for every name."
+  },
+  {
+   "query": null,
+   "answer": "z",
+   "text": "Your skills:\n- ws-shared (enabled, on all your bots: update/delete changes all)\n\nStaged (waiting for the user's decision):\n(none)"
+  }
+ ],
+ "staged2": false
+}

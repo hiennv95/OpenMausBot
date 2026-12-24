@@ -198,7 +198,7 @@ async fn answer(State(routes): State<Arc<MemoryRoutes>>, request: Request) -> Re
             blocking(Box::new(move || match journal.files().overview(&bot) {
                 Ok(overview) => {
                     let mut index = overview["index"].as_object().cloned().unwrap_or_default();
-                    index.remove("hash");
+                    index.shift_remove("hash");
                     reply(StatusCode::OK, &json!({ "index": index }))
                 }
                 Err(error) => failure(error),
@@ -287,7 +287,7 @@ fn js_number(text: &str) -> f64 {
 /// `journalEntryForClient`: without the text it replaced, with the conversation's title.
 fn for_client(routes: &MemoryRoutes, bot: &str, mut entry: Value) -> Value {
     if let Some(fields) = entry.as_object_mut() {
-        fields.remove("before");
+        fields.shift_remove("before");
         let title = fields
             .get("threadId")
             .and_then(Value::as_str)

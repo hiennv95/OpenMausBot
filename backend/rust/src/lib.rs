@@ -21,6 +21,8 @@ pub mod runtime_record;
 pub mod settings_credentials;
 #[cfg(unix)]
 pub mod settings_status;
+pub mod skill_burger;
+pub mod skills;
 pub mod template_privacy;
 pub mod themes;
 #[cfg(unix)]
