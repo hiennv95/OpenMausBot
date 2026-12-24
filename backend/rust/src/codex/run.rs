@@ -27,6 +27,7 @@ use tokio::{
 
 const MAX_ATTEMPTS: u32 = 3;
 const BACKOFF_MS: [f64; 3] = [1_000.0, 3_000.0, 8_000.0];
+const SETTLE_POLL: Duration = Duration::from_millis(15);
 const TERMINATE_GRACE: Duration = Duration::from_secs(5);
 const KILL_GRACE: Duration = Duration::from_secs(1);
 const RELAUNCH_EXIT_WAIT: Duration = Duration::from_secs(30);
@@ -394,6 +395,7 @@ struct Attempt {
     core: Core,
     process: Option<Process>,
     stop_phase: StopPhase,
+    terminate_after: Option<Instant>,
     relaunch: Option<Relaunch>,
     closed_handled: bool,
     completed: bool,
@@ -611,11 +613,12 @@ impl Runner {
                 );
             }
         }
+        let lead = lead_over(run, now);
         match run.stop_phase {
             StopPhase::AwaitReply if run.core.interrupt_done => {
                 run.stop_phase = StopPhase::Grace(now + self.shared.host.timing.interrupt_grace)
             }
-            StopPhase::Grace(deadline) if run.core.settled || now >= deadline => {
+            StopPhase::Grace(deadline) if (run.core.settled || now >= deadline) && lead => {
                 self.start_terminate(run);
                 if run
                     .process
@@ -627,7 +630,7 @@ impl Runner {
             }
             _ => {}
         }
-        if run.core.completion.is_some() && !run.completed {
+        if run.core.completion.is_some() && !run.completed && lead {
             self.start_terminate(run);
         }
         if let Some(process) = run.process.as_mut() {
@@ -691,6 +694,14 @@ impl Runner {
         }
         let mut offer = |at: Instant| earliest = Some(earliest.map_or(at, |known| known.min(at)));
         if let StopPhase::Grace(at) = run.stop_phase {
+            offer(at);
+        }
+        if let Some(at) = run.terminate_after
+            && run
+                .process
+                .as_ref()
+                .is_some_and(|process| process.terminate.is_none() && process.exit.is_none())
+        {
             offer(at);
         }
         if let Some(terminate) = run
@@ -870,6 +881,7 @@ impl Runner {
             core,
             process: None,
             stop_phase: StopPhase::Idle,
+            terminate_after: None,
             relaunch: None,
             closed_handled: false,
             completed: false,
@@ -1235,6 +1247,12 @@ impl Runner {
         }
         End::Retry(run.number + 1)
     }
+}
+
+/// Node captures the process tree (a synchronous `ps` on macOS) between settling a turn and signalling its app-server,
+/// so the app-server reads what settling wrote, the answers to what the turn left open, first.
+fn lead_over(run: &mut Attempt, now: Instant) -> bool {
+    !run.core.settled || now >= *run.terminate_after.get_or_insert(now + SETTLE_POLL)
 }
 
 fn merge(target: &mut Value, extra: &Value) {

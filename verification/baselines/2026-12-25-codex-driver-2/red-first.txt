@@ -41,3 +41,7 @@ Defects planted in the Rust driver, one per step, each seen failing the differen
   -       activity: 'write',
   +       activity: 'edit',
   -       activity: 'write',
+
+== step 4: nine required fields accepted as one app approval (elicitation.rs) ==
+✖ codex driver: app access too many required matches Node (61026.5605ms)
+✖ codex driver: app access too many required matches Node (61026.5605ms)

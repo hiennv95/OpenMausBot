@@ -208,7 +208,78 @@ const turnExtras = {
   "native skills denied, with no engine images": { setup: skillFiles, turn: { noEngineImages: true }, nodeTurn: { botId: "bot-1" }, rustTurn: { deniedNativeSkills: { names: ["alpha", "beta", "gone"], origins: [] } } },
 };
 
+const elicit = (params, decision) => ({
+  fake: { FAKE_CODEX_MODE: "approval", FAKE_CODEX_APPROVAL_REQUEST: JSON.stringify({ method: "mcpServer/elicitation/request", params: { serverName: "example", mode: "form", message: "Fill this in", ...params } }) },
+  ...(decision ? { reactions: [{ when: { type: "request.opened" }, do: "respond", decision }] } : {}),
+});
+const answer = (message) => ({ behavior: "answer", message });
+const blocks = (...pairs) => pairs.map(([asked, given]) => `Q: ${asked}\nA: ${given}`).join("\n\n");
+const text = { type: "string" };
+const richSchema = {
+  type: "object",
+  properties: {
+    name: { type: "string", title: "The name", description: "what to call it", minLength: 2, maxLength: 8 },
+    count: { type: "integer", minimum: 1, maximum: 10 },
+    ratio: { type: "number" },
+    sure: { type: "boolean" },
+    color: { type: "string", enum: [" red", "blue"] },
+    note: { type: "string", maxLength: 5 },
+  },
+  required: ["name", "count", "sure", "color"],
+};
+const richAnswer = (over = {}) => {
+  const given = { "name: what to call it": "Atlas", count: "3", ratio: "0.5", sure: "true", color: "red", note: "hi", ...over };
+  return answer(blocks(...Object.entries(given).filter(([, value]) => value !== null)));
+};
+const patterned = (pattern) => ({ type: "object", properties: { code: { type: "string", pattern } }, required: ["code"] });
+const approvalSchema = (values, key = "enum") => ({ type: "object", properties: { approval: { type: "string", [key]: values } }, required: ["approval"] });
+const elicitations = {
+  "form answered": { fake: { FAKE_CODEX_MODE: "mcp-form" }, reactions: [{ when: { type: "request.opened" }, do: "respond", decision: answer("Q: project\nA: Atlas") }] },
+  "form answered flat": { fake: { FAKE_CODEX_MODE: "mcp-form" }, reactions: [{ when: { type: "request.opened" }, do: "respond", decision: answer("Atlas") }] },
+  "form dismissed": { fake: { FAKE_CODEX_MODE: "mcp-form" }, reactions: [{ when: { type: "request.opened" }, do: "respond", decision: answer("The user closed this question without answering. Use your best judgment and continue.") }] },
+  "form denied": { fake: { FAKE_CODEX_MODE: "mcp-form" }, reactions: [{ when: { type: "request.opened" }, do: "respond", decision: { behavior: "deny" } }] },
+  "form allowed is declined": { fake: { FAKE_CODEX_MODE: "mcp-form" }, reactions: [{ when: { type: "request.opened" }, do: "respond", decision: { behavior: "allow" } }] },
+  "form interrupted while open": { fake: { FAKE_CODEX_MODE: "mcp-form" }, reactions: [{ when: { type: "request.opened" }, do: "interrupt" }] },
+  "form rich answered": elicit({ requestedSchema: richSchema }, richAnswer()),
+  "form rich hex integer": elicit({ requestedSchema: richSchema }, richAnswer({ count: "0x5" })),
+  "form rich json answers": elicit({ requestedSchema: richSchema }, answer('The user answered your questions.\n\nAnswers (JSON):\n' + JSON.stringify([["name: what to call it", "Atlas"], ["count", " 7 "], ["sure", "false"], ["color", "blue"]]))),
+  "form rich optional left out": elicit({ requestedSchema: richSchema }, richAnswer({ ratio: null, note: null })),
+  "form rich required left out": elicit({ requestedSchema: richSchema }, richAnswer({ count: null })),
+  "form rich integer fraction": elicit({ requestedSchema: richSchema }, richAnswer({ count: "2.5" })),
+  "form rich above limit": elicit({ requestedSchema: richSchema }, richAnswer({ count: "11" })),
+  "form rich too short": elicit({ requestedSchema: richSchema }, richAnswer({ "name: what to call it": "A" })),
+  "form rich not a boolean": elicit({ requestedSchema: richSchema }, richAnswer({ sure: "maybe" })),
+  "form rich not a choice": elicit({ requestedSchema: richSchema }, richAnswer({ color: "green" })),
+  "form rich not a number": elicit({ requestedSchema: richSchema }, richAnswer({ ratio: "half" })),
+  "form pattern matches": elicit({ requestedSchema: patterned("^[a-z]{3}-\\d+$") }, answer("abc-42")),
+  "form pattern misses": elicit({ requestedSchema: patterned("^[a-z]{3}-\\d+$") }, answer("abcd-42")),
+  "form pattern nested": elicit({ requestedSchema: patterned("(ab)+") }),
+  "form pattern two unbounded": elicit({ requestedSchema: patterned("a+b+") }),
+  "form pattern broken": elicit({ requestedSchema: patterned("[") }),
+  "form secret field": elicit({ requestedSchema: { type: "object", properties: { apiKey: text }, required: ["apiKey"] } }),
+  "form write-only field": elicit({ requestedSchema: { type: "object", properties: { thing: { type: "string", writeOnly: true } } } }),
+  "form url mode": elicit({ mode: "url", url: "https://example.test/x" }),
+  "form nested field": elicit({ requestedSchema: { type: "object", properties: { thing: { type: "object", properties: { a: text } } } } }),
+  "form too many fields": elicit({ requestedSchema: { type: "object", properties: Object.fromEntries(["a", "b", "c", "d", "e", "f", "g"].map((key) => [key, text])) } }),
+  "form no fields": elicit({ requestedSchema: { type: "object", properties: {} } }),
+  "form required without property": elicit({ requestedSchema: { type: "object", properties: { a: text }, required: ["b"] } }),
+  "form same question twice": elicit({ requestedSchema: { type: "object", properties: { a: { type: "string", description: "x" }, "a: x": text } } }),
+  "form enum trims alike": elicit({ requestedSchema: { type: "object", properties: { a: { type: "string", enum: ["x", " x"] } } } }),
+  "form without server or message": elicit({ serverName: undefined, message: undefined, requestedSchema: { type: "object", properties: { a: text } } }, answer("fine")),
+  "app access allowed": { fake: { FAKE_CODEX_MODE: "mcp-app-approval" }, reactions: [{ when: { type: "request.opened" }, do: "respond", decision: { behavior: "allow" } }] },
+  "app access denied": { fake: { FAKE_CODEX_MODE: "mcp-app-approval" }, reactions: [{ when: { type: "request.opened" }, do: "respond", decision: { behavior: "deny" } }] },
+  "app access interrupted while open": { fake: { FAKE_CODEX_MODE: "mcp-app-approval" }, reactions: [{ when: { type: "request.opened" }, do: "interrupt" }] },
+  "app access legacy tool call": { fake: { FAKE_CODEX_MODE: "mcp-elicitation" }, reactions: [{ when: { type: "request.opened" }, do: "respond", decision: { behavior: "allow" } }] },
+  "app access named in meta, no message": elicit({ message: undefined, _meta: { target: { name: "Notes" } }, requestedSchema: approvalSchema(["Allow", "session"]) }, { behavior: "allow" }),
+  "app access named by message only": elicit({ message: "allow chatgpt to use  Maps ?", requestedSchema: approvalSchema([{ const: " accept-once " }], "oneOf") }, { behavior: "allow" }),
+  "app access only lasting choices": elicit({ message: "Allow ChatGPT to use Safari?", _meta: { app_name: "Safari" }, requestedSchema: approvalSchema(["session", "always"]) }, answer("session")),
+  "app access no app name": elicit({ message: "Let it run", requestedSchema: approvalSchema(["once"]) }, answer("once")),
+  "app access two required": elicit({ _meta: { app_name: "Mail" }, requestedSchema: { type: "object", properties: { a: { type: "string", enum: ["approved"] }, b: { type: "string", enum: ["once", "always"] } }, required: ["a", "b"] } }, { behavior: "allow" }),
+  "app access too many required": elicit({ _meta: { app_name: "Mail" }, requestedSchema: { type: "object", properties: Object.fromEntries("abcdefghi".split("").map((key) => [key, { type: "string", enum: ["once"] }])), required: "abcdefghi".split("") } }),
+};
+
 const scenarios = {
+  ...elicitations,
   ...turnExtras,
   ...loginScenarios,
   ...mcpScenarios,

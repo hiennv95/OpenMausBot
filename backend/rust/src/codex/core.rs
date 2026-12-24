@@ -1,5 +1,6 @@
 //! The state of one Codex turn, with no I/O: every line the app-server prints goes in, and what to emit and write comes out.
 use super::ask::{self, Protocol};
+use super::elicitation;
 use super::errors::{self, Route};
 use super::json::{
     Fields, count, is_blank, js_string, last_utf16, non_empty_str, number, number_or_zero, truthy,
@@ -139,6 +140,7 @@ struct Waiting {
 
 enum Reply {
     Permission(PermissionReply),
+    Form(elicitation::Form),
     Question(Vec<Protocol>),
     Async,
 }
@@ -155,6 +157,7 @@ struct Ask {
     rpc_id: Value,
     reply: Reply,
     permissions: Value,
+    app_allow: Option<Value>,
     deadline: Option<Instant>,
 }
 
@@ -325,7 +328,7 @@ fn additional_permission_summary(permissions: &Value, reason: &Value) -> String 
     format!("{prefix}Requested permissions: {exact}")
 }
 
-fn bounded_label(value: &Value) -> Option<String> {
+pub(super) fn bounded_label(value: &Value) -> Option<String> {
     let label = trim(value.as_str()?);
     let controlled = label
         .chars()
@@ -835,8 +838,10 @@ impl Core {
             self.answer_async(request_id, decision, message, tx, now);
             return;
         }
-        self.finish_ask(request_id, decision, message, Source::User);
+        let form = matches!(ask.reply, Reply::Form(_));
+        let answered = self.finish_ask(request_id, decision, message, Source::User);
         let _ = tx.send(match decision {
+            _ if form && !answered => Respond::Rejected,
             Decision::Allow => Respond::AllowedOnce,
             Decision::Answer => Respond::Answered,
             Decision::Deny => Respond::Rejected,

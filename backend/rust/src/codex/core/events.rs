@@ -11,13 +11,13 @@ impl Core {
         decision: Decision,
         message: Option<&str>,
         source: Source,
-    ) {
+    ) -> bool {
         let Some(at) = self
             .asks
             .iter()
             .position(|ask| ask.request_id == request_id)
         else {
-            return;
+            return false;
         };
         let ask = self.asks.remove(at);
         match &ask.reply {
@@ -26,7 +26,24 @@ impl Core {
                     "request.resolved",
                     json!({"requestId": request_id, "behavior": "deny", "source": source.as_str()}),
                 ));
-                return;
+                return false;
+            }
+            Reply::Form(form) => {
+                let content = (decision == Decision::Answer && source == Source::User)
+                    .then(|| elicitation::content(form, message))
+                    .flatten();
+                let answered = content.is_some();
+                let result = match content {
+                    Some(content) => json!({"action": "accept", "content": content}),
+                    None => json!({"action": "decline"}),
+                };
+                self.write(json!({"jsonrpc": "2.0", "id": ask.rpc_id, "result": result}));
+                let behavior = if answered { "answer" } else { "deny" };
+                self.emit(event(
+                    "request.resolved",
+                    json!({"requestId": request_id, "behavior": behavior, "source": source.as_str()}),
+                ));
+                return answered;
             }
             Reply::Question(questions) => {
                 let result =
@@ -37,7 +54,9 @@ impl Core {
                 let allow = decision == Decision::Allow;
                 let result = if shape.mcp {
                     if allow {
-                        json!({"action": "accept", "content": {}})
+                        ask.app_allow
+                            .clone()
+                            .unwrap_or_else(|| json!({"action": "accept", "content": {}}))
                     } else {
                         json!({"action": "decline"})
                     }
@@ -56,6 +75,7 @@ impl Core {
             }
         }
         self.emit(event("request.resolved", json!({"requestId": request_id, "behavior": decision.as_str(), "source": source.as_str()})));
+        false
     }
 
     pub(super) fn server_request(&mut self, msg: &Value, now: Instant) {
@@ -67,8 +87,12 @@ impl Core {
         let rpc_id = msg["id"].clone();
         let legacy = method == "execCommandApproval" || method == "applyPatchApproval";
         let is_elicitation = method == "mcpServer/elicitation/request";
-        let is_mcp_permission =
+        let legacy_mcp =
             is_elicitation && params["_meta"]["codex_approval_kind"] == "mcp_tool_call";
+        let app = is_elicitation
+            .then(|| elicitation::app_approval(&params))
+            .flatten();
+        let is_mcp_permission = legacy_mcp || app.is_some();
         let is_question = method == "item/tool/requestUserInput";
         let is_additional = method == "item/permissions/requestApproval";
         let is_permission = legacy
@@ -78,6 +102,9 @@ impl Core {
             || method == "item/fileChange/requestApproval";
         if !is_question && !is_permission {
             if is_elicitation {
+                if self.open_form(&params, &rpc_id) {
+                    return;
+                }
                 self.write(
                     json!({"jsonrpc": "2.0", "id": rpc_id, "result": {"action": "decline"}}),
                 );
@@ -110,14 +137,16 @@ impl Core {
             return;
         }
         let mcp_message = params["message"].as_str().unwrap_or_default();
-        let mcp_tool = is_mcp_permission
+        let mcp_tool = legacy_mcp
             .then(|| {
                 MCP_TOOL
                     .captures(mcp_message)
                     .map(|found| found[1].to_owned())
             })
             .flatten();
-        let tool = if is_mcp_permission {
+        let tool = if let Some(app) = &app {
+            app.tool.clone()
+        } else if is_mcp_permission {
             mcp_tool.unwrap_or_else(|| "mcp".into())
         } else if is_additional {
             "permissions".into()
@@ -130,6 +159,8 @@ impl Core {
         };
         let summary = if is_additional {
             additional_permission_summary(&params["permissions"], &params["reason"])
+        } else if let Some(app) = &app {
+            app.summary.clone()
         } else if is_mcp_permission {
             params["message"]
                 .as_str()
@@ -187,6 +218,9 @@ impl Core {
             "request.opened",
             json!({"requestId": request_id, "requestType": if is_question { "question" } else { "permission" }, "tool": tool, "summary": summary}),
         );
+        if let Some(code) = app.as_ref().and_then(|app| app.summary_code) {
+            fields.insert("summaryCode".into(), json!(code));
+        }
         if let Some(command) = permission_command(&shell, &cwd) {
             fields.insert("command".into(), command);
         }
@@ -229,9 +263,49 @@ impl Core {
             rpc_id,
             reply,
             permissions: params["permissions"].clone(),
+            app_allow: app.map(|app| app.allow),
             deadline,
         });
         self.emit(fields);
+    }
+
+    /// `openCodexElicitationForm`: the card waits for the person with no timer; false when the schema stays declined.
+    fn open_form(&mut self, params: &Value, rpc_id: &Value) -> bool {
+        let form = (params["mode"] != "url")
+            .then(|| elicitation::form(&params["requestedSchema"]))
+            .flatten();
+        let Some(form) = form else {
+            return false;
+        };
+        let server = params["serverName"].as_str().map_or("", trim);
+        let message = params["message"].as_str().map_or("", trim);
+        let summary = if message.is_empty() {
+            form.asks[0].question.question.clone()
+        } else if server.is_empty() {
+            message.to_owned()
+        } else {
+            format!("{server}: {message}")
+        };
+        let tool = if server.is_empty() {
+            "mcp".to_owned()
+        } else {
+            format!("mcp__{server}")
+        };
+        let questions: Vec<Value> = form.asks.iter().map(|ask| ask.question.to_json()).collect();
+        let request_id = self.new_id();
+        self.asks.push(Ask {
+            request_id: request_id.clone(),
+            rpc_id: rpc_id.clone(),
+            reply: Reply::Form(form),
+            permissions: Value::Null,
+            app_allow: None,
+            deadline: None,
+        });
+        self.emit(event(
+            "request.opened",
+            json!({"requestId": request_id, "requestType": "question", "tool": tool, "summary": summary, "questions": questions, "declinable": true, "requiresExplicitApproval": true}),
+        ));
+        true
     }
 
     fn turn_error(&mut self, error: &Value) {
@@ -643,6 +717,7 @@ impl Core {
             request_id,
             rpc_id: Value::Null,
             reply: Reply::Async,
+            app_allow: None,
             permissions: Value::Null,
             deadline: None,
         });

@@ -17,6 +17,7 @@ pub(super) struct Question {
     pub multi_select: bool,
     pub options: Vec<(String, Option<String>)>,
     pub custom_off: bool,
+    pub optional: bool,
 }
 
 impl Question {
@@ -25,6 +26,9 @@ impl Question {
         out.insert("question".into(), json!(self.question));
         if let Some(header) = &self.header {
             out.insert("header".into(), json!(header));
+        }
+        if self.optional {
+            out.insert("optional".into(), json!(true));
         }
         if self.multi_select {
             out.insert("multiSelect".into(), json!(true));
@@ -97,6 +101,7 @@ fn parse_question(value: &Value) -> Option<Question> {
         multi_select: record.get("multiSelect") == Some(&Value::Bool(true)),
         custom_off: record.get("custom") == Some(&Value::Bool(false)) && !options.is_empty(),
         options,
+        optional: false,
     })
 }
 

@@ -4,6 +4,7 @@
 mod args;
 mod ask;
 mod core;
+mod elicitation;
 mod errors;
 mod home;
 mod images;
