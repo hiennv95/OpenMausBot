@@ -2,6 +2,7 @@
 //! `server/memory-journal.ts`, `server/routes/bot-memory.ts` and the `memory_log` half of
 //! `server/routes/internal-memory.ts`.
 
+pub mod adopt;
 pub mod journal;
 pub mod routes;
 pub mod search;

@@ -169,8 +169,6 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
         ["an app event", both("app-triggers.json", JSON.stringify({ version: 1, triggers: [{ id: "e1" }] })), gone("app-triggers.json")],
         ["a store that cannot be read", both("routines.json", "not json"), gone("routines.json")],
         ["a mailbox", both("email.json.enc", "x"), gone("email.json.enc")],
-        ["memory a bot kept", both(`workspaces/${ids.two}/MEMORY.md`, "- a note\n"), gone(`workspaces/${ids.two}/MEMORY.md`)],
-        ["what bots learned about the person", both("profile-learned.json", "{}"), gone("profile-learned.json")],
         ["a team's context", both("section-contexts.json", "{}"), gone("section-contexts.json")],
       ];
       for (const [label, lay, undo] of cases) await refused(label, lay, undo);
