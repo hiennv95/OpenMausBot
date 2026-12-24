@@ -56,7 +56,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
   Quyết định 24/12: chủ dự án chuyển lượt chạy thật của từng provider sang R4, bắt buộc trước khi phát hành; A2 được đóng bằng CLI giả. Mục vẫn mở: ngoài ba trường hợp trên, Rust hiện chỉ có phần chạy lượt cho Claude (tắt mặc định, #9726). Các provider khác mới có danh sách model hoặc trạng thái, chưa có phần chạy lượt nên CLI giả chưa có gì để kiểm.
 
-  Tiến độ 25/12 (Codex): Rust chạy được một lượt Codex với app-server giả, khớp Node ở 40 tình huống: trả lời, hỏi quyền, câu hỏi, dừng, chen lời, thử lại, nối lại phiên và các lỗi ([bằng chứng](../verification/baselines/2026-12-25-codex-driver/README.md)). Phần này chưa nối vào hội thoại và còn từ chối tài khoản ChatGPT đã đăng nhập. Khi nối, chỉ nhận mức luôn hỏi trong lúc #9726 còn mở. Còn: nối vào hội thoại, tài khoản đã đăng nhập, ảnh, MCP, nén ngữ cảnh, giữ tiến trình ấm.
+  Tiến độ 25/12 (Codex): Rust chạy được một lượt Codex với app-server giả, khớp Node ở 40 tình huống: trả lời, hỏi quyền, câu hỏi, dừng, chen lời, thử lại, nối lại phiên và các lỗi ([bằng chứng](../verification/baselines/2026-12-25-codex-driver/README.md)). Phần thứ hai thêm 105 tình huống, tổng 145, đều khớp: nhà Codex riêng nối vào tài khoản đã đăng nhập (chỉ thử bằng tài khoản giả), MCP của người dùng, ảnh, tắt skill, biểu mẫu và quyền dùng app dạng thẻ, dựng lại phiên ([bằng chứng](../verification/baselines/2026-12-25-codex-driver-2/README.md)). Chưa nối vào hội thoại. Khi nối, chỉ nhận mức luôn hỏi trong lúc #9726 còn mở. Còn: nối vào hội thoại, công cụ của OpenMausBot trong lượt Codex, nén ngữ cảnh, giữ tiến trình ấm, thử tài khoản thật.
 
   `engine-adapters`, `model-catalog-feeds`
 
