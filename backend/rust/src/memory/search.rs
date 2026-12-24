@@ -136,7 +136,7 @@ fn read_regular(path: &std::path::Path) -> Option<String> {
 /// The date each bot's index was last brought up to, so a new day drops what expired overnight.
 #[derive(Default)]
 pub struct MemoryIndex {
-    dates: Mutex<HashMap<String, String>>,
+    dates: Mutex<Vec<(String, String)>>,
 }
 
 impl MemoryIndex {
@@ -148,13 +148,12 @@ impl MemoryIndex {
         bot_id: &str,
         today: &str,
     ) -> rusqlite::Result<()> {
-        let date_changed = self
+        let date_changed = !self
             .dates
             .lock()
             .expect("memory index dates")
-            .get(bot_id)
-            .map(String::as_str)
-            != Some(today);
+            .iter()
+            .any(|(bot, date)| bot == bot_id && date == today);
         let mut indexed: HashMap<String, (i64, i64)> = HashMap::new();
         {
             let mut statement = db.prepare_cached(
@@ -190,12 +189,15 @@ impl MemoryIndex {
                 .execute(params![bot_id, gone])?;
         }
         let mut dates = self.dates.lock().expect("memory index dates");
-        if !dates.contains_key(bot_id) && dates.len() >= DATES_KEPT {
-            if let Some(first) = dates.keys().next().cloned() {
-                dates.remove(&first);
+        match dates.iter_mut().find(|(bot, _)| bot == bot_id) {
+            Some((_, date)) => *date = today.to_owned(),
+            None => {
+                if dates.len() >= DATES_KEPT {
+                    dates.remove(0);
+                }
+                dates.push((bot_id.to_owned(), today.to_owned()));
             }
         }
-        dates.insert(bot_id.to_owned(), today.to_owned());
         Ok(())
     }
 }
