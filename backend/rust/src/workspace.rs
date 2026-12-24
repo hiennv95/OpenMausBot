@@ -76,6 +76,8 @@ mod themes;
 mod turn_target;
 mod turn_text;
 #[cfg(unix)]
+mod usage;
+#[cfg(unix)]
 mod writable;
 
 use crate::desktop::{Desktop, FixturePeer};
@@ -1223,6 +1225,7 @@ pub(super) async fn owned_reads(
         return Ok((
             settings
                 .merge(themes::router(desktop.clone(), lease.clone(), None))
+                .merge(usage::router(desktop.clone(), lease.clone(), None))
                 .merge(provider_settings::router(
                     desktop.clone(),
                     lease,
@@ -1301,6 +1304,11 @@ pub(super) async fn owned_reads(
         ))
         .merge(audit::decision_router(app.desktop.clone(), audit.clone()))
         .merge(themes::router(
+            app.desktop.clone(),
+            lease.clone(),
+            Some(workspace.clone()),
+        ))
+        .merge(usage::router(
             app.desktop.clone(),
             lease.clone(),
             Some(workspace.clone()),
