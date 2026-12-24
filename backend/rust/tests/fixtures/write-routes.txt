@@ -73,5 +73,6 @@
 /api/threads/{id}/messages/{message_id}/file
 /api/threads/{id}/respond
 /api/time-zone
+/api/workspace-backup/{*rest}
 /api/workspace/banner
 /v1/e2e
