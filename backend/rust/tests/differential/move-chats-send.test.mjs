@@ -146,17 +146,16 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
     const { dataDir, list } = await conversations(found);
     const before = await state(found, 1);
     let served = 0;
-    const agree = (ours, theirs, label, caller) => {
+    const agree = (ours, theirs, label) => {
       const [mine, node] = [view(found.sides[1], ours), view(found.sides[0], theirs)];
-      if (caller === "bot-link sign-in") assert.deepEqual([mine.status, mine.body], [node.status, node.body], label);
-      else assert.deepEqual(mine, node, label);
+      assert.deepEqual(mine, node, label);
     };
     for (const caller of found.who) {
       const again = await post(found, caller, send(dataDir, list));
-      agree(again[1], again[0], `${caller} sends it again`, caller);
+      agree(again[1], again[0], `${caller} sends it again`);
       const fresh = send(dataDir, [{ ...list[0], threadId: `fresh-${caller.replace(/\W/g, "-")}`, task: { ...(list[0].task ?? { createdAt: 1 }), threadId: `fresh-${caller.replace(/\W/g, "-")}` }, rows: [{ id: `r-${caller.replace(/\W/g, "-")}`, at: 1, role: "bot", kind: "text", text: "x", parentId: null }], leaf: null, sent: false }]);
       const [theirs, ours] = await post(found, caller, fresh);
-      agree(ours, theirs, `${caller} sends something new`, caller);
+      agree(ours, theirs, `${caller} sends something new`);
       if (theirs.status === 200) served++;
     }
     assert.ok(served > 0, "someone may send");

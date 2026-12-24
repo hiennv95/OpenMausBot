@@ -134,8 +134,7 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
     for (const [i, caller] of found.who.entries()) {
       const [theirs, ours] = await ask(found, caller, [{ threadId: `h${i}`, ids: [`h${i}-u1`, `h${i}-c1`] }]);
       const [mine, wanted] = [view(found.sides[1], ours), view(found.sides[0], theirs)];
-      if (caller === "bot-link sign-in") assert.deepEqual([mine.status, mine.body], [wanted.status, wanted.body], caller);
-      else assert.deepEqual(mine, wanted, caller);
+      assert.deepEqual(mine, wanted, caller);
       if (theirs.status === 200 && answered(theirs).body.stamped > 0) marked++;
     }
     const [node, rust] = [await shown(found, 0, format), await shown(found, 1, format)];

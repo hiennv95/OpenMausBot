@@ -89,8 +89,7 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
       const row = user(`c-${i}`, FUTURE + i, parent);
       const [theirs, ours] = await post(found, caller, send(dataDir, [{ ...second, rows: [...second.rows, row], leaf: row.id }]));
       const [mine, wanted] = [view(found.sides[1], ours), view(found.sides[0], theirs)];
-      if (caller === "bot-link sign-in") assert.deepEqual([mine.status, mine.body], [wanted.status, wanted.body], caller);
-      else assert.deepEqual(mine, wanted, caller);
+      assert.deepEqual(mine, wanted, caller);
       if (theirs.status === 200) parent = row.id;
     }
     const [node, rust] = [await state(found, 0, format), await state(found, 1, format)];

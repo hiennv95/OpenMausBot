@@ -141,8 +141,7 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
       const name = NAME(`c-${caller.replace(/\W/g, "-")}`);
       const answers = await Promise.all(found.sides.map((side, i) => whole(side, { ...found.headers(caller, i), "content-type": "application/octet-stream" }, "POST", PATH(name), Buffer.from(caller))));
       const [mine, node] = [view(found.sides[1], answers[1]), view(found.sides[0], answers[0])];
-      if (caller === "bot-link sign-in") assert.deepEqual([mine.status, mine.body], [node.status, node.body], caller);
-      else assert.deepEqual(mine, node, caller);
+      assert.deepEqual(mine, node, caller);
       if (answers[0].status === 201) stored++;
     }
     assert.ok(stored > 0, "someone may keep an attachment");

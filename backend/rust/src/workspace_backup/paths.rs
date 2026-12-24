@@ -223,8 +223,20 @@ impl Rebase {
         let blank = |line: &str| line.trim_matches([' ', '\t', '\r']).is_empty();
         let tag = |line: &str| TAG.is_match(line.strip_suffix('\r').unwrap_or(line));
         let mut fence: Option<(char, usize)> = None;
+        let mut raw: Option<&[&str]> = None;
         let mut out: Vec<String> = Vec::with_capacity(lines.len());
         for (i, line) in lines.iter().enumerate() {
+            if fence.is_none() && raw.is_none() {
+                raw = raw_html(line);
+            }
+            if let Some(ends) = raw {
+                let lower = line.to_ascii_lowercase();
+                if ends.iter().any(|end| lower.contains(end)) {
+                    raw = None;
+                }
+                out.push((*line).to_owned());
+                continue;
+            }
             let marker = fence_marker(line.strip_suffix('\r').unwrap_or(line));
             if let Some((c, n)) = fence {
                 if marker.is_some_and(|(mc, mn, rest)| {
@@ -266,6 +278,34 @@ impl Rebase {
         }
         Ok(out.join("\n"))
     }
+}
+
+/// What ends the HTML block that begins on this line, for the blocks a blank line does not end (CommonMark 0.31, kinds 1 to 5).
+fn raw_html(line: &str) -> Option<&'static [&'static str]> {
+    let start = line.trim_start_matches(' ');
+    if line.len() - start.len() > 3 {
+        return None;
+    }
+    let inner = start.strip_prefix('<')?.to_ascii_lowercase();
+    if inner.starts_with("!--") {
+        return Some(&["-->"]);
+    }
+    if inner.starts_with('?') {
+        return Some(&["?>"]);
+    }
+    if inner.starts_with("![cdata[") {
+        return Some(&["]]>"]);
+    }
+    if let Some(declaration) = inner.strip_prefix('!') {
+        return declaration
+            .starts_with(|c: char| c.is_ascii_alphabetic())
+            .then_some(&[">"]);
+    }
+    ["pre", "script", "style", "textarea"]
+        .iter()
+        .filter_map(|name| inner.strip_prefix(name))
+        .any(|rest| rest.is_empty() || rest.starts_with([' ', '\t', '\r', '>']))
+        .then_some(&["</pre>", "</script>", "</style>", "</textarea>"])
 }
 
 fn fence_marker(line: &str) -> Option<(char, usize, &str)> {
@@ -360,5 +400,37 @@ impl RestorePaths {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_tag_inside_html_that_blank_lines_do_not_end_stays_as_pinned_node_leaves_it() {
+        let paths = RestorePaths::new("/from/data", "/to/data").unwrap();
+        let tag = r#"<attached-image path="/from/data/a.png" />"#;
+        let moved = r#"<attached-image path="/to/data/a.png" />"#;
+        for (before, after, moves) in [
+            ("<pre>", "</pre>", false),
+            ("  <STYLE a>", "</script>", false),
+            ("<!-- x", "-->", false),
+            ("<?php", "?>", false),
+            ("<!DOCTYPE", ">", false),
+            ("<![CDATA[", "]]>", false),
+            ("<pre>x</pre>", "y", true),
+            ("<!-- x -->", "y", true),
+            ("<preset>", "y", true),
+            ("<div>", "</div>", true),
+            ("    <pre>", "y", true),
+        ] {
+            let text = |tag: &str| format!("{before}\n\n{tag}\n\n{after}\n\n{moved}");
+            assert_eq!(
+                paths.main.tags(&text(tag)).unwrap(),
+                text(if moves { moved } else { tag }),
+                "{before}"
+            );
+        }
     }
 }

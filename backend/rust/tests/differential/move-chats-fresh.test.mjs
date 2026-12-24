@@ -115,8 +115,7 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
     for (const caller of found.who) {
       const [theirs, ours] = await post(found, caller, send(dataDir, [renamed(answers, `fresh-${caller.replace(/\W/g, "-")}`)]));
       const [mine, wanted] = [view(found.sides[1], ours), view(found.sides[0], theirs)];
-      if (caller === "bot-link sign-in") assert.deepEqual([mine.status, mine.body], [wanted.status, wanted.body], caller);
-      else assert.deepEqual(mine, wanted, caller);
+      assert.deepEqual(mine, wanted, caller);
       if (theirs.status !== 200) continue;
       made++;
       const [node, rust] = [await state(found, 0, format), await state(found, 1, format)];

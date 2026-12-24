@@ -101,8 +101,7 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
     for (const [i, caller] of found.who.entries()) {
       const [theirs, ours] = await set(found, caller, [{ threadId: heads[`bare ${i}`], settings: { snoozedUntil: 5 + i, approvalMode: "auto" } }]);
       const [mine, wanted] = [view(found.sides[1], ours), view(found.sides[0], theirs)];
-      if (caller === "bot-link sign-in") assert.deepEqual([mine.status, mine.body], [wanted.status, wanted.body], caller);
-      else assert.deepEqual(mine, wanted, caller);
+      assert.deepEqual(mine, wanted, caller);
       if (theirs.status === 200 && answered(theirs).body.changed > 0) set1++;
     }
     const { node, rust } = await wholeState(found, format);

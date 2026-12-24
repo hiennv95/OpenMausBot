@@ -96,20 +96,19 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
     const found = await callers(t, format, { names: ["one"], config });
     const bot = found.live.ids.one;
     let recorded = 0;
-    const agree = (ours, theirs, label, caller) => {
+    const agree = (ours, theirs, label) => {
       const [mine, node] = [view(found.sides[1], ours), view(found.sides[0], theirs)];
-      if (caller === "bot-link sign-in") assert.deepEqual([mine.status, mine.body], [node.status, node.body], label);
-      else assert.deepEqual(mine, node, label);
+      assert.deepEqual(mine, node, label);
     };
     for (const caller of found.who) {
       const body = JSON.stringify({ v: 1, from: { environmentId: `env-${caller.replace(/\W/g, "-")}`, label: caller }, bots: [bot] });
       const posted = await Promise.all(found.sides.map((side, i) => whole(side, { ...found.headers(caller, i), "content-type": "application/json" }, "POST", "/api/cloud-send/copied", body)));
-      agree(posted[1], posted[0], `${caller} post`, caller);
+      agree(posted[1], posted[0], `${caller} post`);
       if (posted[0].status === 200) recorded++;
       const read = await Promise.all(found.sides.map((side, i) => whole(side, found.headers(caller, i), "GET", "/api/cloud-send/copied")));
-      agree(...[read[1], read[0]].map((one) => ({ ...one, bytes: Buffer.from(stamp(one.bytes.toString())) })), `${caller} get`, caller);
+      agree(...[read[1], read[0]].map((one) => ({ ...one, bytes: Buffer.from(stamp(one.bytes.toString())) })), `${caller} get`);
       const other = await Promise.all(found.sides.map((side, i) => whole(side, found.headers(caller, i), "DELETE", "/api/cloud-send/copied")));
-      agree(other[1], other[0], `${caller} delete`, caller);
+      agree(other[1], other[0], `${caller} delete`);
     }
     assert.ok(recorded > 0, "someone may record");
   });

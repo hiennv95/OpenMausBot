@@ -101,13 +101,11 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
       const narrow = { v: 1, conversations: [{ threadId: thread(0, n + 1), settings: { audienceFloor: { people: [`a${n}@x.test`] } } }] };
       const [s0, s1] = await post(found, caller, narrow, `${CHATS}/settings`);
       const [mine, wanted] = [view(found.sides[1], s1), view(found.sides[0], s0)];
-      if (caller === "bot-link sign-in") assert.deepEqual([mine.status, mine.body], [wanted.status, wanted.body], `${caller} narrows`);
-      else assert.deepEqual(mine, wanted, `${caller} narrows`);
+      assert.deepEqual(mine, wanted, `${caller} narrows`);
       const sent = send(dataDir, [entry(ids, 200 + n, { info: { audienceFloor: { people: [`m${n}@x.test`] } } })]);
       const [a0, a1] = await post(found, caller, sent);
       const [theirs, ours] = [view(found.sides[0], a0), view(found.sides[1], a1)];
-      if (caller === "bot-link sign-in") assert.deepEqual([ours.status, ours.body], [theirs.status, theirs.body], `${caller} sends`);
-      else assert.deepEqual(ours, theirs, `${caller} sends`);
+      assert.deepEqual(ours, theirs, `${caller} sends`);
       if (a0.status === 200) served++;
     }
     assert.ok(served > 0, "someone may send");
