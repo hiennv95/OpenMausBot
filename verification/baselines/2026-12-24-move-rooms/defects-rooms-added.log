@@ -1,0 +1,2297 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 334
+Progress: resolved 613, reused 613, downloaded 0, added 609
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.8s using pnpm v10.33.0
+▶ a conversation a send adds to a room is added as Node adds it, on format 2
+  ✖ a conversation of a room, with every key a room's task carries and none that is not (16.433958ms)
+  ✖ the same send again adds nothing (5.021291ms)
+  ✖ null and false keys, a creation time after every row, two conversations of two rooms' lists in one send (15.330959ms)
+  ✖ the rows that move a conversation to the top set its order, and none leaves it unset (17.061333ms)
+  ✖ rows keep the order of their keys, and a routine's owner tag is dropped (16.287ms)
+  ✖ a conversation removed here is not brought back, one without rows or with another thread's task makes nothing (4.491792ms)
+  ✔ what this server cannot add stays refused whole, nothing written (13.618333ms)
+✖ a conversation a send adds to a room is added as Node adds it, on format 2 (3470.948792ms)
+▶ a conversation a send adds to a room is added as Node adds it, on format 3
+  ✖ a conversation of a room, with every key a room's task carries and none that is not (29.059333ms)
+  ✖ the same send again adds nothing (8.847083ms)
+  ✖ null and false keys, a creation time after every row, two conversations of two rooms' lists in one send (22.493417ms)
+  ✖ the rows that move a conversation to the top set its order, and none leaves it unset (30.021875ms)
+  ✖ rows keep the order of their keys, and a routine's owner tag is dropped (30.478417ms)
+  ✖ a conversation removed here is not brought back, one without rows or with another thread's task makes nothing (13.131375ms)
+  ✔ what this server cannot add stays refused whole, nothing written (22.181125ms)
+✖ a conversation a send adds to a room is added as Node adds it, on format 3 (2941.893209ms)
+✖ every caller is answered as Node answers it when it sends a conversation to a room, format 2, one owner (2752.374041ms)
+✖ every caller is answered as Node answers it when it sends a conversation to a room, format 2, two admins (2688.246792ms)
+✖ every caller is answered as Node answers it when it sends a conversation to a room, format 2, a member (2708.039458ms)
+✖ every caller is answered as Node answers it when it sends a conversation to a room, format 3, one owner (2876.586583ms)
+✖ every caller is answered as Node answers it when it sends a conversation to a room, format 3, two admins (2823.085125ms)
+✖ every caller is answered as Node answers it when it sends a conversation to a room, format 3, a member (2825.768625ms)
+✖ a conversation added to a room is whole after a restart, a kill -9 and each opening the other's folder, format 2 (2570.720833ms)
+✖ a conversation added to a room is whole after a restart, a kill -9 and each opening the other's folder, format 3 (2701.304958ms)
+✔ a send killed while it adds a conversation to a room leaves it whole or not at all, and the send again finishes it, format 2 (4534.65675ms)
+✖ a send killed while it adds a conversation to a room leaves it whole or not at all, and the send again finishes it, format 3 (3026.541125ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 3
+ℹ fail 23
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36317.499042
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:53:13
+✖ a conversation of a room, with every key a room's task carries and none that is not (16.433958ms)
+  AssertionError [ERR_ASSERTION]: keys: bots and rooms
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: 'e35b0216-9221-4885-95e9-2198b78a4857',
+  ...
+              busyBotId: null,
+  +           createdAt: 500,
+  -           createdAt: 1798086917092,
+              lastThreadOrderAt: 1850000000300,
+  +           openedByBotId: 'someone',
+  +           pinned: true,
+  +           pinnedMessageId: 'x',
+  +           threadId: 'added-room-1',
+  +           title: 'Carried',
+  +           titleFromFirstMessage: true,
+  +           titleMode: 'manual',
+  +           turnTimeoutMinutes: 45,
+  -           threadId: 'e508d1f4-cedf-4846-8029-05303341d873',
+  -           title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            },
+            {
+              busyBotId: null,
+  ...
+              busyBotId: null,
+  +           createdAt: 1798086917092,
+  -           createdAt: 500,
+              lastThreadOrderAt: 1850000000300,
+  +           threadId: 'e508d1f4-cedf-4846-8029-05303341d873',
+  +           title: 'second',
+  -           openedByBotId: 'someone',
+  -           pinned: true,
+  -           pinnedMessageId: 'x',
+  -           threadId: 'added-room-1',
+  -           title: 'Carried',
+  -           titleFromFirstMessage: true,
+  -           titleMode: 'manual',
+  -           turnTimeoutMinutes: 45,
+              updatedAt: 1850000000300,
+              working: false
+            }
+          ],
+          threadId: 'e508d1f4-cedf-4846-8029-05303341d873',
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:56:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:53:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { 'ecb14109-09d0-43ab-b9d7-50662099a3f0': [Object], 'c3066235-ac78-4348-9fbc-57cbea93392f': [Object], '0899ea55-5cf5-4ad0-b9bf-7e658700d772': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { 'ecb14109-09d0-43ab-b9d7-50662099a3f0': [Object], 'c3066235-ac78-4348-9fbc-57cbea93392f': [Object], '0899ea55-5cf5-4ad0-b9bf-7e658700d772': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:61:13
+✖ the same send again adds nothing (5.021291ms)
+  AssertionError [ERR_ASSERTION]: again: bots and rooms
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: 'e35b0216-9221-4885-95e9-2198b78a4857',
+  ...
+              busyBotId: null,
+  +           createdAt: 500,
+  -           createdAt: 1798086917092,
+              lastThreadOrderAt: 1850000000300,
+  +           openedByBotId: 'someone',
+  +           pinned: true,
+  +           pinnedMessageId: 'x',
+  +           threadId: 'added-room-1',
+  +           title: 'Carried',
+  +           titleFromFirstMessage: true,
+  +           titleMode: 'manual',
+  +           turnTimeoutMinutes: 45,
+  -           threadId: 'e508d1f4-cedf-4846-8029-05303341d873',
+  -           title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            },
+            {
+              busyBotId: null,
+  ...
+              busyBotId: null,
+  +           createdAt: 1798086917092,
+  -           createdAt: 500,
+              lastThreadOrderAt: 1850000000300,
+  +           threadId: 'e508d1f4-cedf-4846-8029-05303341d873',
+  +           title: 'second',
+  -           openedByBotId: 'someone',
+  -           pinned: true,
+  -           pinnedMessageId: 'x',
+  -           threadId: 'added-room-1',
+  -           title: 'Carried',
+  -           titleFromFirstMessage: true,
+  -           titleMode: 'manual',
+  -           turnTimeoutMinutes: 45,
+              updatedAt: 1850000000300,
+              working: false
+            }
+          ],
+          threadId: 'e508d1f4-cedf-4846-8029-05303341d873',
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:62:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:61:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { 'ecb14109-09d0-43ab-b9d7-50662099a3f0': [Object], 'c3066235-ac78-4348-9fbc-57cbea93392f': [Object], '0899ea55-5cf5-4ad0-b9bf-7e658700d772': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { 'ecb14109-09d0-43ab-b9d7-50662099a3f0': [Object], 'c3066235-ac78-4348-9fbc-57cbea93392f': [Object], '0899ea55-5cf5-4ad0-b9bf-7e658700d772': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:66:13
+✖ null and false keys, a creation time after every row, two conversations of two rooms' lists in one send (15.330959ms)
+  AssertionError [ERR_ASSERTION]: nulls: bots and rooms
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: 'e35b0216-9221-4885-95e9-2198b78a4857',
+  ...
+              busyBotId: null,
+  +           createdAt: 9000000000000,
+  +           lastThreadOrderAt: 1850000000300,
+  +           pinned: false,
+  +           pinnedMessageId: null,
+  +           threadId: 'added-room-2',
+  +           title: null,
+  +           titleMode: null,
+  +           updatedAt: 9000000000000,
+  +           working: false
+  +         },
+  +         {
+  +           busyBotId: null,
+              createdAt: 1798086917092,
+              lastThreadOrderAt: 1850000000300,
+              threadId: 'e508d1f4-cedf-4846-8029-05303341d873',
+              title: 'second',
+              updatedAt: 1850000000300,
+  ...
+            },
+  -         {
+  -           busyBotId: null,
+  -           createdAt: 9000000000000,
+  -           lastThreadOrderAt: 1850000000300,
+  -           pinned: false,
+  -           pinnedMessageId: null,
+  -           threadId: 'added-room-2',
+  -           title: null,
+  -           titleMode: null,
+  -           updatedAt: 9000000000000,
+  -           working: false
+  -         }
+          ],
+          threadId: 'e508d1f4-cedf-4846-8029-05303341d873',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:67:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:66:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { 'ecb14109-09d0-43ab-b9d7-50662099a3f0': [Object], 'c3066235-ac78-4348-9fbc-57cbea93392f': [Object], '0899ea55-5cf5-4ad0-b9bf-7e658700d772': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { 'ecb14109-09d0-43ab-b9d7-50662099a3f0': [Object], 'c3066235-ac78-4348-9fbc-57cbea93392f': [Object], '0899ea55-5cf5-4ad0-b9bf-7e658700d772': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:71:13
+✖ the rows that move a conversation to the top set its order, and none leaves it unset (17.061333ms)
+  AssertionError [ERR_ASSERTION]: ordered: bots and rooms
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: 'e35b0216-9221-4885-95e9-2198b78a4857',
+  ...
+              createdAt: 1798086917092,
+  +           lastThreadOrderAt: 1950000000009,
+  +           threadId: 'added-room-5',
+  +           title: 'second',
+  +           updatedAt: 1950000000005,
+  +           working: false
+  +         },
+  +         {
+  +           busyBotId: null,
+  +           createdAt: 500,
+              lastThreadOrderAt: 1850000000300,
+  +           openedByBotId: 'someone',
+  +           pinned: true,
+  +           pinnedMessageId: 'x',
+  +           threadId: 'added-room-1',
+  +           title: 'Carried',
+  +           titleFromFirstMessage: true,
+  +           titleMode: 'manual',
+  +           turnTimeoutMinutes: 45,
+  -           threadId: 'e508d1f4-cedf-4846-8029-05303341d873',
+  -           title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            },
+            {
+              busyBotId: null,
+  ...
+              busyBotId: null,
+  +           createdAt: 1798086917092,
+  -           createdAt: 500,
+              lastThreadOrderAt: 1850000000300,
+  +           threadId: 'e508d1f4-cedf-4846-8029-05303341d873',
+  +           title: 'second',
+  -           openedByBotId: 'someone',
+  -           pinned: true,
+  -           pinnedMessageId: 'x',
+  -           threadId: 'added-room-1',
+  -           title: 'Carried',
+  -           titleFromFirstMessage: true,
+  -           titleMode: 'manual',
+  -           turnTimeoutMinutes: 45,
+              updatedAt: 1850000000300,
+              working: false
+            },
+            {
+              busyBotId: null,
+  ...
+            },
+  -         {
+  -           busyBotId: null,
+  -           createdAt: 1798086917092,
+  -           lastThreadOrderAt: 1950000000009,
+  -           threadId: 'added-room-5',
+  -           title: 'second',
+  -           updatedAt: 1950000000005,
+  -           working: false
+  -         }
+          ],
+          threadId: 'e508d1f4-cedf-4846-8029-05303341d873',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:74:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:71:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { 'ecb14109-09d0-43ab-b9d7-50662099a3f0': [Object], 'c3066235-ac78-4348-9fbc-57cbea93392f': [Object], '0899ea55-5cf5-4ad0-b9bf-7e658700d772': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { 'ecb14109-09d0-43ab-b9d7-50662099a3f0': [Object], 'c3066235-ac78-4348-9fbc-57cbea93392f': [Object], '0899ea55-5cf5-4ad0-b9bf-7e658700d772': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:79:13
+✖ rows keep the order of their keys, and a routine's owner tag is dropped (16.287ms)
+  AssertionError [ERR_ASSERTION]: keys of rows: bots and rooms
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: 'e35b0216-9221-4885-95e9-2198b78a4857',
+  ...
+              createdAt: 1798086917092,
+  +           lastThreadOrderAt: 1950000000001,
+  +           threadId: 'added-room-7',
+  +           title: 'second',
+  +           updatedAt: 1950000000001,
+  +           working: false
+  +         },
+  +         {
+  +           busyBotId: null,
+  +           createdAt: 9000000000000,
+              lastThreadOrderAt: 1850000000300,
+  +           pinned: false,
+  +           pinnedMessageId: null,
+  +           threadId: 'added-room-2',
+  +           title: null,
+  +           titleMode: null,
+  +           updatedAt: 9000000000000,
+  +           working: false
+  +         },
+  +         {
+  +           busyBotId: null,
+  +           createdAt: 1798086917092,
+  +           lastThreadOrderAt: 1850000000300,
+              threadId: 'e508d1f4-cedf-4846-8029-05303341d873',
+              title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            },
+  ...
+              busyBotId: null,
+  -           createdAt: 9000000000000,
+  -           lastThreadOrderAt: 1850000000300,
+  -           pinned: false,
+  -           pinnedMessageId: null,
+  -           threadId: 'added-room-2',
+  -           title: null,
+  -           titleMode: null,
+  -           updatedAt: 9000000000000,
+  -           working: false
+  -         },
+  -         {
+  -           busyBotId: null,
+              createdAt: 1798086917092,
+              lastThreadOrderAt: 1950000000009,
+              threadId: 'added-room-5',
+              title: 'second',
+              updatedAt: 1950000000005,
+              working: false
+            },
+  -         {
+  -           busyBotId: null,
+  -           createdAt: 1798086917092,
+  -           lastThreadOrderAt: 1950000000001,
+  -           threadId: 'added-room-7',
+  -           title: 'second',
+  -           updatedAt: 1950000000001,
+  -           working: false
+  -         }
+          ],
+          threadId: 'e508d1f4-cedf-4846-8029-05303341d873',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:81:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:79:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { 'ecb14109-09d0-43ab-b9d7-50662099a3f0': [Object], 'c3066235-ac78-4348-9fbc-57cbea93392f': [Object], '0899ea55-5cf5-4ad0-b9bf-7e658700d772': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { 'ecb14109-09d0-43ab-b9d7-50662099a3f0': [Object], 'c3066235-ac78-4348-9fbc-57cbea93392f': [Object], '0899ea55-5cf5-4ad0-b9bf-7e658700d772': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:84:13
+✖ a conversation removed here is not brought back, one without rows or with another thread's task makes nothing (4.491792ms)
+  AssertionError [ERR_ASSERTION]: removed: bots and rooms
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: 'e35b0216-9221-4885-95e9-2198b78a4857',
+  ...
+              createdAt: 1798086917092,
+  +           lastThreadOrderAt: 1950000000001,
+  +           threadId: 'added-room-7',
+  +           title: 'second',
+  +           updatedAt: 1950000000001,
+  +           working: false
+  +         },
+  +         {
+  +           busyBotId: null,
+  +           createdAt: 9000000000000,
+              lastThreadOrderAt: 1850000000300,
+  +           pinned: false,
+  +           pinnedMessageId: null,
+  +           threadId: 'added-room-2',
+  +           title: null,
+  +           titleMode: null,
+  +           updatedAt: 9000000000000,
+  +           working: false
+  +         },
+  +         {
+  +           busyBotId: null,
+  +           createdAt: 1798086917092,
+  +           lastThreadOrderAt: 1850000000300,
+              threadId: 'e508d1f4-cedf-4846-8029-05303341d873',
+              title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            },
+  ...
+              busyBotId: null,
+  -           createdAt: 9000000000000,
+  -           lastThreadOrderAt: 1850000000300,
+  -           pinned: false,
+  -           pinnedMessageId: null,
+  -           threadId: 'added-room-2',
+  -           title: null,
+  -           titleMode: null,
+  -           updatedAt: 9000000000000,
+  -           working: false
+  -         },
+  -         {
+  -           busyBotId: null,
+              createdAt: 1798086917092,
+              lastThreadOrderAt: 1950000000009,
+              threadId: 'added-room-5',
+              title: 'second',
+              updatedAt: 1950000000005,
+              working: false
+            },
+  -         {
+  -           busyBotId: null,
+  -           createdAt: 1798086917092,
+  -           lastThreadOrderAt: 1950000000001,
+  -           threadId: 'added-room-7',
+  -           title: 'second',
+  -           updatedAt: 1950000000001,
+  -           working: false
+  -         }
+          ],
+          threadId: 'e508d1f4-cedf-4846-8029-05303341d873',
+          turnTimeoutMinutes: null,
+          unread: false,
+          usage: null,
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:47:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:86:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:84:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { 'ecb14109-09d0-43ab-b9d7-50662099a3f0': [Object], 'c3066235-ac78-4348-9fbc-57cbea93392f': [Object], '0899ea55-5cf5-4ad0-b9bf-7e658700d772': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { 'ecb14109-09d0-43ab-b9d7-50662099a3f0': [Object], 'c3066235-ac78-4348-9fbc-57cbea93392f': [Object], '0899ea55-5cf5-4ad0-b9bf-7e658700d772': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:53:13
+✖ a conversation of a room, with every key a room's task carries and none that is not (29.059333ms)
+  AssertionError [ERR_ASSERTION]: keys: the records
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086920507,
+  ...
+          record: {
+  +         createdAt: 500,
+  +         lastThreadOrderAt: 1850000000300,
+  +         openedByBotId: 'someone',
+  +         pinned: true,
+  +         pinnedMessageId: 'x',
+  +         threadId: 'added-room-1',
+  +         title: 'Carried',
+  +         titleFromFirstMessage: true,
+  +         titleMode: 'manual',
+  +         turnTimeoutMinutes: 45,
+  +         updatedAt: 1850000000300
+  +       },
+  +       seq: -2,
+  +       thread_id: 'added-room-1'
+  +     },
+  +     {
+  +       owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+  +       owner_kind: 'group',
+  +       record: {
+            createdAt: 1798086920588,
+            lastThreadOrderAt: 1850000000300,
+            threadId: '83699281-24f5-4f11-aa7a-62326d8b21b1',
+            title: 'second',
+            updatedAt: 1850000000300
+  ...
+        },
+  -     {
+  -       owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+  -       owner_kind: 'group',
+  -       record: {
+  -         createdAt: 500,
+  -         lastThreadOrderAt: 1850000000300,
+  -         openedByBotId: 'someone',
+  -         pinned: true,
+  -         pinnedMessageId: 'x',
+  -         threadId: 'added-room-1',
+  -         title: 'Carried',
+  -         titleFromFirstMessage: true,
+  -         titleMode: 'manual',
+  -         turnTimeoutMinutes: 45,
+  -         updatedAt: 1850000000300
+  -       },
+  -       seq: 1,
+  -       thread_id: 'added-room-1'
+  -     }
+      ]
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:45:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:56:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:53:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:61:13
+✖ the same send again adds nothing (8.847083ms)
+  AssertionError [ERR_ASSERTION]: again: the records
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086920507,
+  ...
+          record: {
+  +         createdAt: 500,
+  +         lastThreadOrderAt: 1850000000300,
+  +         openedByBotId: 'someone',
+  +         pinned: true,
+  +         pinnedMessageId: 'x',
+  +         threadId: 'added-room-1',
+  +         title: 'Carried',
+  +         titleFromFirstMessage: true,
+  +         titleMode: 'manual',
+  +         turnTimeoutMinutes: 45,
+  +         updatedAt: 1850000000300
+  +       },
+  +       seq: -2,
+  +       thread_id: 'added-room-1'
+  +     },
+  +     {
+  +       owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+  +       owner_kind: 'group',
+  +       record: {
+            createdAt: 1798086920588,
+            lastThreadOrderAt: 1850000000300,
+            threadId: '83699281-24f5-4f11-aa7a-62326d8b21b1',
+            title: 'second',
+            updatedAt: 1850000000300
+  ...
+        },
+  -     {
+  -       owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+  -       owner_kind: 'group',
+  -       record: {
+  -         createdAt: 500,
+  -         lastThreadOrderAt: 1850000000300,
+  -         openedByBotId: 'someone',
+  -         pinned: true,
+  -         pinnedMessageId: 'x',
+  -         threadId: 'added-room-1',
+  -         title: 'Carried',
+  -         titleFromFirstMessage: true,
+  -         titleMode: 'manual',
+  -         turnTimeoutMinutes: 45,
+  -         updatedAt: 1850000000300
+  -       },
+  -       seq: 1,
+  -       thread_id: 'added-room-1'
+  -     }
+      ]
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:45:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:62:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:61:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:66:13
+✖ null and false keys, a creation time after every row, two conversations of two rooms' lists in one send (22.493417ms)
+  AssertionError [ERR_ASSERTION]: nulls: the records
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086920507,
+  ...
+          record: {
+  +         createdAt: 9000000000000,
+  -         createdAt: 1798086920588,
+            lastThreadOrderAt: 1850000000300,
+  +         pinnedMessageId: null,
+  +         threadId: 'added-room-2',
+  +         title: null,
+  +         titleMode: null,
+  +         updatedAt: 9000000000000
+  -         threadId: '83699281-24f5-4f11-aa7a-62326d8b21b1',
+  -         title: 'second',
+  -         updatedAt: 1850000000300
+          },
+  +       seq: -3,
+  +       thread_id: 'added-room-2'
+  -       seq: -1,
+  -       thread_id: '83699281-24f5-4f11-aa7a-62326d8b21b1'
+        },
+        {
+          owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+          owner_kind: 'group',
+          record: {
+  -         createdAt: 1798086920566,
+  -         lastThreadOrderAt: 1850000000100,
+  -         threadId: '39d5620d-82cb-44a3-bbe9-f1457d39c9cf',
+  -         title: 'New task',
+  -         updatedAt: 1850000000100
+  -       },
+  -       seq: 0,
+  -       thread_id: '39d5620d-82cb-44a3-bbe9-f1457d39c9cf'
+  -     },
+  -     {
+  -       owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+  -       owner_kind: 'group',
+  -       record: {
+            createdAt: 500,
+            lastThreadOrderAt: 1850000000300,
+            openedByBotId: 'someone',
+            pinned: true,
+            pinnedMessageId: 'x',
+  ...
+          },
+  +       seq: -2,
+  -       seq: 1,
+          thread_id: 'added-room-1'
+        },
+        {
+          owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 1798086920588,
+  -         createdAt: 9000000000000,
+            lastThreadOrderAt: 1850000000300,
+  +         threadId: '83699281-24f5-4f11-aa7a-62326d8b21b1',
+  +         title: 'second',
+  +         updatedAt: 1850000000300
+  -         pinnedMessageId: null,
+  -         threadId: 'added-room-2',
+  -         title: null,
+  -         titleMode: null,
+  -         updatedAt: 9000000000000
+          },
+  +       seq: -1,
+  +       thread_id: '83699281-24f5-4f11-aa7a-62326d8b21b1'
+  -       seq: 2,
+  -       thread_id: 'added-room-2'
+        },
+  +     {
+  +       owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+  +       owner_kind: 'group',
+  +       record: {
+  +         createdAt: 1798086920566,
+  +         lastThreadOrderAt: 1850000000100,
+  +         threadId: '39d5620d-82cb-44a3-bbe9-f1457d39c9cf',
+  +         title: 'New task',
+  +         updatedAt: 1850000000100
+  +       },
+  +       seq: 0,
+  +       thread_id: '39d5620d-82cb-44a3-bbe9-f1457d39c9cf'
+  +     }
+      ]
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:45:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:67:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:66:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:71:13
+✖ the rows that move a conversation to the top set its order, and none leaves it unset (30.021875ms)
+  AssertionError [ERR_ASSERTION]: ordered: the records
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086920507,
+  ...
+            createdAt: 1798086920588,
+  +         lastThreadOrderAt: 1950000000009,
+  +         threadId: 'added-room-5',
+  -         lastThreadOrderAt: 1850000000300,
+  -         threadId: '83699281-24f5-4f11-aa7a-62326d8b21b1',
+            title: 'second',
+  +         updatedAt: 1950000000005
+  -         updatedAt: 1850000000300
+          },
+  +       seq: -4,
+  +       thread_id: 'added-room-5'
+  -       seq: -1,
+  -       thread_id: '83699281-24f5-4f11-aa7a-62326d8b21b1'
+        },
+        {
+          owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 9000000000000,
+  +         lastThreadOrderAt: 1850000000300,
+  +         pinnedMessageId: null,
+  +         threadId: 'added-room-2',
+  +         title: null,
+  +         titleMode: null,
+  +         updatedAt: 9000000000000
+  -         createdAt: 1798086920566,
+  -         lastThreadOrderAt: 1850000000100,
+  -         threadId: '39d5620d-82cb-44a3-bbe9-f1457d39c9cf',
+  -         title: 'New task',
+  -         updatedAt: 1850000000100
+          },
+  +       seq: -3,
+  +       thread_id: 'added-room-2'
+  -       seq: 0,
+  -       thread_id: '39d5620d-82cb-44a3-bbe9-f1457d39c9cf'
+        },
+        {
+          owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+          owner_kind: 'group',
+          record: {
+  ...
+          },
+  +       seq: -2,
+  -       seq: 1,
+          thread_id: 'added-room-1'
+        },
+        {
+          owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 1798086920588,
+  -         createdAt: 9000000000000,
+            lastThreadOrderAt: 1850000000300,
+  +         threadId: '83699281-24f5-4f11-aa7a-62326d8b21b1',
+  +         title: 'second',
+  +         updatedAt: 1850000000300
+  -         pinnedMessageId: null,
+  -         threadId: 'added-room-2',
+  -         title: null,
+  -         titleMode: null,
+  -         updatedAt: 9000000000000
+          },
+  +       seq: -1,
+  +       thread_id: '83699281-24f5-4f11-aa7a-62326d8b21b1'
+  -       seq: 2,
+  -       thread_id: 'added-room-2'
+        },
+        {
+          owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 1798086920566,
+  +         lastThreadOrderAt: 1850000000100,
+  +         threadId: '39d5620d-82cb-44a3-bbe9-f1457d39c9cf',
+  +         title: 'New task',
+  +         updatedAt: 1850000000100
+  -         createdAt: 1798086920588,
+  -         lastThreadOrderAt: 1950000000009,
+  -         threadId: 'added-room-5',
+  -         title: 'second',
+  -         updatedAt: 1950000000005
+          },
+  +       seq: 0,
+  +       thread_id: '39d5620d-82cb-44a3-bbe9-f1457d39c9cf'
+  -       seq: 3,
+  -       thread_id: 'added-room-5'
+        }
+      ]
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:45:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:74:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:71:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:79:13
+✖ rows keep the order of their keys, and a routine's owner tag is dropped (30.478417ms)
+  AssertionError [ERR_ASSERTION]: keys of rows: the records
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086920507,
+  ...
+            createdAt: 1798086920588,
+  +         lastThreadOrderAt: 1950000000001,
+  +         threadId: 'added-room-7',
+  -         lastThreadOrderAt: 1850000000300,
+  -         threadId: '83699281-24f5-4f11-aa7a-62326d8b21b1',
+            title: 'second',
+  +         updatedAt: 1950000000001
+  -         updatedAt: 1850000000300
+          },
+  +       seq: -5,
+  +       thread_id: 'added-room-7'
+  -       seq: -1,
+  -       thread_id: '83699281-24f5-4f11-aa7a-62326d8b21b1'
+        },
+        {
+          owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 1798086920588,
+  +         lastThreadOrderAt: 1950000000009,
+  +         threadId: 'added-room-5',
+  +         title: 'second',
+  +         updatedAt: 1950000000005
+  -         createdAt: 1798086920566,
+  -         lastThreadOrderAt: 1850000000100,
+  -         threadId: '39d5620d-82cb-44a3-bbe9-f1457d39c9cf',
+  -         title: 'New task',
+  -         updatedAt: 1850000000100
+          },
+  +       seq: -4,
+  +       thread_id: 'added-room-5'
+  -       seq: 0,
+  -       thread_id: '39d5620d-82cb-44a3-bbe9-f1457d39c9cf'
+        },
+        {
+          owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 9000000000000,
+  +         lastThreadOrderAt: 1850000000300,
+  +         pinnedMessageId: null,
+  +         threadId: 'added-room-2',
+  +         title: null,
+  +         titleMode: null,
+  +         updatedAt: 9000000000000
+  +       },
+  +       seq: -3,
+  +       thread_id: 'added-room-2'
+  +     },
+  +     {
+  +       owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+  +       owner_kind: 'group',
+  +       record: {
+            createdAt: 500,
+            lastThreadOrderAt: 1850000000300,
+            openedByBotId: 'someone',
+            pinned: true,
+            pinnedMessageId: 'x',
+  ...
+          },
+  +       seq: -2,
+  -       seq: 1,
+          thread_id: 'added-room-1'
+        },
+        {
+          owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 1798086920588,
+  -         createdAt: 9000000000000,
+            lastThreadOrderAt: 1850000000300,
+  +         threadId: '83699281-24f5-4f11-aa7a-62326d8b21b1',
+  -         pinnedMessageId: null,
+  -         threadId: 'added-room-2',
+  -         title: null,
+  -         titleMode: null,
+  -         updatedAt: 9000000000000
+  -       },
+  -       seq: 2,
+  -       thread_id: 'added-room-2'
+  -     },
+  -     {
+  -       owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+  -       owner_kind: 'group',
+  -       record: {
+  -         createdAt: 1798086920588,
+  -         lastThreadOrderAt: 1950000000009,
+  -         threadId: 'added-room-5',
+            title: 'second',
+  +         updatedAt: 1850000000300
+  -         updatedAt: 1950000000005
+          },
+  +       seq: -1,
+  +       thread_id: '83699281-24f5-4f11-aa7a-62326d8b21b1'
+  -       seq: 3,
+  -       thread_id: 'added-room-5'
+        },
+        {
+          owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 1798086920566,
+  +         lastThreadOrderAt: 1850000000100,
+  +         threadId: '39d5620d-82cb-44a3-bbe9-f1457d39c9cf',
+  +         title: 'New task',
+  +         updatedAt: 1850000000100
+  -         createdAt: 1798086920588,
+  -         lastThreadOrderAt: 1950000000001,
+  -         threadId: 'added-room-7',
+  -         title: 'second',
+  -         updatedAt: 1950000000001
+          },
+  +       seq: 0,
+  +       thread_id: '39d5620d-82cb-44a3-bbe9-f1457d39c9cf'
+  -       seq: 4,
+  -       thread_id: 'added-room-7'
+        }
+      ]
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:45:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:81:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:79:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:84:13
+✖ a conversation removed here is not brought back, one without rows or with another thread's task makes nothing (13.131375ms)
+  AssertionError [ERR_ASSERTION]: removed: the records
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086920507,
+  ...
+            createdAt: 1798086920588,
+  +         lastThreadOrderAt: 1950000000001,
+  +         threadId: 'added-room-7',
+  -         lastThreadOrderAt: 1850000000300,
+  -         threadId: '83699281-24f5-4f11-aa7a-62326d8b21b1',
+            title: 'second',
+  +         updatedAt: 1950000000001
+  -         updatedAt: 1850000000300
+          },
+  +       seq: -5,
+  +       thread_id: 'added-room-7'
+  -       seq: -1,
+  -       thread_id: '83699281-24f5-4f11-aa7a-62326d8b21b1'
+        },
+        {
+          owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 1798086920588,
+  +         lastThreadOrderAt: 1950000000009,
+  +         threadId: 'added-room-5',
+  +         title: 'second',
+  +         updatedAt: 1950000000005
+  -         createdAt: 1798086920566,
+  -         lastThreadOrderAt: 1850000000100,
+  -         threadId: '39d5620d-82cb-44a3-bbe9-f1457d39c9cf',
+  -         title: 'New task',
+  -         updatedAt: 1850000000100
+          },
+  +       seq: -4,
+  +       thread_id: 'added-room-5'
+  -       seq: 0,
+  -       thread_id: '39d5620d-82cb-44a3-bbe9-f1457d39c9cf'
+        },
+        {
+          owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 9000000000000,
+  +         lastThreadOrderAt: 1850000000300,
+  +         pinnedMessageId: null,
+  +         threadId: 'added-room-2',
+  +         title: null,
+  +         titleMode: null,
+  +         updatedAt: 9000000000000
+  +       },
+  +       seq: -3,
+  +       thread_id: 'added-room-2'
+  +     },
+  +     {
+  +       owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+  +       owner_kind: 'group',
+  +       record: {
+            createdAt: 500,
+            lastThreadOrderAt: 1850000000300,
+            openedByBotId: 'someone',
+            pinned: true,
+            pinnedMessageId: 'x',
+  ...
+          },
+  +       seq: -2,
+  -       seq: 1,
+          thread_id: 'added-room-1'
+        },
+        {
+          owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 1798086920588,
+  -         createdAt: 9000000000000,
+            lastThreadOrderAt: 1850000000300,
+  +         threadId: '83699281-24f5-4f11-aa7a-62326d8b21b1',
+  -         pinnedMessageId: null,
+  -         threadId: 'added-room-2',
+  -         title: null,
+  -         titleMode: null,
+  -         updatedAt: 9000000000000
+  -       },
+  -       seq: 2,
+  -       thread_id: 'added-room-2'
+  -     },
+  -     {
+  -       owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+  -       owner_kind: 'group',
+  -       record: {
+  -         createdAt: 1798086920588,
+  -         lastThreadOrderAt: 1950000000009,
+  -         threadId: 'added-room-5',
+            title: 'second',
+  +         updatedAt: 1850000000300
+  -         updatedAt: 1950000000005
+          },
+  +       seq: -1,
+  +       thread_id: '83699281-24f5-4f11-aa7a-62326d8b21b1'
+  -       seq: 3,
+  -       thread_id: 'added-room-5'
+        },
+        {
+          owner_id: '57ad0eb0-fb2e-4aee-8499-5294586248d8',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 1798086920566,
+  +         lastThreadOrderAt: 1850000000100,
+  +         threadId: '39d5620d-82cb-44a3-bbe9-f1457d39c9cf',
+  +         title: 'New task',
+  +         updatedAt: 1850000000100
+  -         createdAt: 1798086920588,
+  -         lastThreadOrderAt: 1950000000001,
+  -         threadId: 'added-room-7',
+  -         title: 'second',
+  -         updatedAt: 1950000000001
+          },
+  +       seq: 0,
+  +       thread_id: '39d5620d-82cb-44a3-bbe9-f1457d39c9cf'
+  -       seq: 4,
+  -       thread_id: 'added-room-7'
+        }
+      ]
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:45:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:86:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:84:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:104:3
+✖ every caller is answered as Node answers it when it sends a conversation to a room, format 2, one owner (2752.374041ms)
+  AssertionError [ERR_ASSERTION]: bots
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: '8cf0d19b-8766-4d2f-9381-30cd485fbc73',
+  ...
+              lastThreadOrderAt: 1850000000300,
+  +           threadId: 'added-browser-page-with-owner-token',
+  -           threadId: '2c3ee74b-c16b-4457-b20f-05bbed5672d8',
+              title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            },
+            {
+              busyBotId: null,
+  +           createdAt: 1798086923461,
+  +           lastThreadOrderAt: 1850000000300,
+  +           threadId: 'added-admin-phone',
+  +           title: 'second',
+  +           updatedAt: 1850000000300,
+  -           createdAt: 1798086923458,
+  -           lastThreadOrderAt: 1850000000100,
+  -           threadId: 'd7de8f4c-70bb-401b-80f9-333693c3c3aa',
+  -           title: 'New task',
+  -           updatedAt: 1850000000100,
+              working: false
+            },
+            {
+              busyBotId: null,
+              createdAt: 1798086923461,
+  ...
+              busyBotId: null,
+  +           createdAt: 1798086923458,
+  +           lastThreadOrderAt: 1850000000100,
+  +           threadId: 'd7de8f4c-70bb-401b-80f9-333693c3c3aa',
+  +           title: 'New task',
+  +           updatedAt: 1850000000100,
+  -           createdAt: 1798086923461,
+  -           lastThreadOrderAt: 1850000000300,
+  -           threadId: 'added-owner-without-origin',
+  -           title: 'second',
+  -           updatedAt: 1850000000300,
+              working: false
+            },
+            {
+              busyBotId: null,
+              createdAt: 1798086923461,
+              lastThreadOrderAt: 1850000000300,
+  +           threadId: '2c3ee74b-c16b-4457-b20f-05bbed5672d8',
+  -           threadId: 'added-admin-phone',
+              title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            },
+            {
+  ...
+              lastThreadOrderAt: 1850000000300,
+  +           threadId: 'added-owner-without-origin',
+  -           threadId: 'added-companion',
+              title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            },
+            {
+  ...
+              lastThreadOrderAt: 1850000000300,
+  +           threadId: 'added-companion',
+  -           threadId: 'added-browser-page-with-owner-token',
+              title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            }
+          ],
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:119:68)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { 'a391dc56-a5fa-49b0-8c06-c6c43cb67498': [Object], 'f309becb-8fee-49b4-b86a-4034e51e5d36': [Object], '4a9bb493-d973-4033-8f4a-7fb87f55710d': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { 'a391dc56-a5fa-49b0-8c06-c6c43cb67498': [Object], 'f309becb-8fee-49b4-b86a-4034e51e5d36': [Object], '4a9bb493-d973-4033-8f4a-7fb87f55710d': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:104:3
+✖ every caller is answered as Node answers it when it sends a conversation to a room, format 2, two admins (2688.246792ms)
+  AssertionError [ERR_ASSERTION]: bots
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: 'f4c9c388-99fa-4650-b4eb-32593e2bd687',
+  ...
+              lastThreadOrderAt: 1850000000300,
+  +           threadId: 'added-browser-page-with-owner-token',
+  -           threadId: 'beb6b410-2cde-4817-b1e5-fa5a379c09f5',
+              title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            },
+            {
+              busyBotId: null,
+  +           createdAt: 1798086926204,
+  +           lastThreadOrderAt: 1850000000300,
+  +           threadId: 'added-admin-phone',
+  +           title: 'second',
+  +           updatedAt: 1850000000300,
+  -           createdAt: 1798086926200,
+  -           lastThreadOrderAt: 1850000000100,
+  -           threadId: '1b86005d-0d3f-49ae-af32-ca2f1305e78a',
+  -           title: 'New task',
+  -           updatedAt: 1850000000100,
+              working: false
+            },
+            {
+              busyBotId: null,
+              createdAt: 1798086926204,
+  ...
+              busyBotId: null,
+  +           createdAt: 1798086926200,
+  +           lastThreadOrderAt: 1850000000100,
+  +           threadId: '1b86005d-0d3f-49ae-af32-ca2f1305e78a',
+  +           title: 'New task',
+  +           updatedAt: 1850000000100,
+  -           createdAt: 1798086926204,
+  -           lastThreadOrderAt: 1850000000300,
+  -           threadId: 'added-owner-without-origin',
+  -           title: 'second',
+  -           updatedAt: 1850000000300,
+              working: false
+            },
+            {
+              busyBotId: null,
+              createdAt: 1798086926204,
+              lastThreadOrderAt: 1850000000300,
+  +           threadId: 'beb6b410-2cde-4817-b1e5-fa5a379c09f5',
+  -           threadId: 'added-admin-phone',
+              title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            },
+            {
+  ...
+              lastThreadOrderAt: 1850000000300,
+  +           threadId: 'added-owner-without-origin',
+  -           threadId: 'added-companion',
+              title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            },
+            {
+  ...
+              lastThreadOrderAt: 1850000000300,
+  +           threadId: 'added-companion',
+  -           threadId: 'added-browser-page-with-owner-token',
+              title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            }
+          ],
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:119:68)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { '1b5c049b-f63e-4256-819e-5a9a1f456266': [Object], '25b907b6-f09e-4cbf-8b48-039426ef196c': [Object], 'aa0eaef2-6d9e-4174-8754-0c8b0a81691d': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { '1b5c049b-f63e-4256-819e-5a9a1f456266': [Object], '25b907b6-f09e-4cbf-8b48-039426ef196c': [Object], 'aa0eaef2-6d9e-4174-8754-0c8b0a81691d': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:104:3
+✖ every caller is answered as Node answers it when it sends a conversation to a room, format 2, a member (2708.039458ms)
+  AssertionError [ERR_ASSERTION]: bots
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: '6b1607d1-3524-41f1-92bf-721186f2156a',
+  ...
+              lastThreadOrderAt: 1850000000300,
+  +           threadId: 'added-browser-page-with-owner-token',
+  -           threadId: '2b93a581-8ceb-42c2-8530-fa9d3ee2c724',
+              title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            },
+            {
+              busyBotId: null,
+  +           createdAt: 1798086928908,
+  +           lastThreadOrderAt: 1850000000300,
+  +           threadId: 'added-admin-phone',
+  +           title: 'second',
+  +           updatedAt: 1850000000300,
+  -           createdAt: 1798086928904,
+  -           lastThreadOrderAt: 1850000000100,
+  -           threadId: '328a3f89-da8c-48ff-ac6c-447237bdd118',
+  -           title: 'New task',
+  -           updatedAt: 1850000000100,
+              working: false
+            },
+            {
+              busyBotId: null,
+              createdAt: 1798086928908,
+  ...
+              busyBotId: null,
+  +           createdAt: 1798086928904,
+  +           lastThreadOrderAt: 1850000000100,
+  +           threadId: '328a3f89-da8c-48ff-ac6c-447237bdd118',
+  +           title: 'New task',
+  +           updatedAt: 1850000000100,
+  -           createdAt: 1798086928908,
+  -           lastThreadOrderAt: 1850000000300,
+  -           threadId: 'added-owner-without-origin',
+  -           title: 'second',
+  -           updatedAt: 1850000000300,
+              working: false
+            },
+            {
+              busyBotId: null,
+              createdAt: 1798086928908,
+              lastThreadOrderAt: 1850000000300,
+  +           threadId: '2b93a581-8ceb-42c2-8530-fa9d3ee2c724',
+  -           threadId: 'added-admin-phone',
+              title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            },
+            {
+  ...
+              lastThreadOrderAt: 1850000000300,
+  +           threadId: 'added-owner-without-origin',
+  -           threadId: 'added-companion',
+              title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            },
+            {
+  ...
+              lastThreadOrderAt: 1850000000300,
+  +           threadId: 'added-companion',
+  -           threadId: 'added-browser-page-with-owner-token',
+              title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            }
+          ],
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:119:68)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { '9b005bb4-d2ff-4a08-899c-64b5383ba049': [Object], '94231630-9f27-443b-829d-dac0d07a915b': [Object], '548d28e1-a705-43fd-b943-402be39dfa55': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { '9b005bb4-d2ff-4a08-899c-64b5383ba049': [Object], '94231630-9f27-443b-829d-dac0d07a915b': [Object], '548d28e1-a705-43fd-b943-402be39dfa55': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:104:3
+✖ every caller is answered as Node answers it when it sends a conversation to a room, format 3, one owner (2876.586583ms)
+  AssertionError [ERR_ASSERTION]: registry
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086931633,
+  ...
+            lastThreadOrderAt: 1850000000300,
+  +         threadId: 'added-browser-page-with-owner-token',
+  -         threadId: 'dca4ba1e-ccb6-481a-8b83-773db4e4deca',
+            title: 'second',
+            updatedAt: 1850000000300
+          },
+  +       seq: -6,
+  +       thread_id: 'added-browser-page-with-owner-token'
+  -       seq: -1,
+  -       thread_id: 'dca4ba1e-ccb6-481a-8b83-773db4e4deca'
+        },
+        {
+          owner_id: '4d418b4b-1f96-4a10-97fe-8d481f67fcfe',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 1798086931706,
+  +         lastThreadOrderAt: 1850000000300,
+  +         threadId: 'added-companion',
+  +         title: 'second',
+  +         updatedAt: 1850000000300
+  -         createdAt: 1798086931690,
+  -         lastThreadOrderAt: 1850000000100,
+  -         threadId: '842f414b-b069-4ba4-9939-623b132e52b6',
+  -         title: 'New task',
+  -         updatedAt: 1850000000100
+          },
+  +       seq: -5,
+  +       thread_id: 'added-companion'
+  -       seq: 0,
+  -       thread_id: '842f414b-b069-4ba4-9939-623b132e52b6'
+        },
+        {
+          owner_id: '4d418b4b-1f96-4a10-97fe-8d481f67fcfe',
+          owner_kind: 'group',
+          record: {
+            createdAt: 1798086931706,
+            lastThreadOrderAt: 1850000000300,
+  +         threadId: 'added-admin-phone',
+  -         threadId: 'added-owner',
+            title: 'second',
+            updatedAt: 1850000000300
+          },
+  +       seq: -4,
+  +       thread_id: 'added-admin-phone'
+  -       seq: 1,
+  -       thread_id: 'added-owner'
+        },
+        {
+          owner_id: '4d418b4b-1f96-4a10-97fe-8d481f67fcfe',
+          owner_kind: 'group',
+          record: {
+  ...
+          },
+  +       seq: -3,
+  -       seq: 2,
+          thread_id: 'added-owner-without-origin'
+        },
+        {
+          owner_id: '4d418b4b-1f96-4a10-97fe-8d481f67fcfe',
+          owner_kind: 'group',
+  ...
+            lastThreadOrderAt: 1850000000300,
+  +         threadId: 'added-owner',
+  -         threadId: 'added-admin-phone',
+            title: 'second',
+            updatedAt: 1850000000300
+          },
+  +       seq: -2,
+  +       thread_id: 'added-owner'
+  -       seq: 3,
+  -       thread_id: 'added-admin-phone'
+        },
+        {
+          owner_id: '4d418b4b-1f96-4a10-97fe-8d481f67fcfe',
+          owner_kind: 'group',
+          record: {
+            createdAt: 1798086931706,
+            lastThreadOrderAt: 1850000000300,
+  +         threadId: 'dca4ba1e-ccb6-481a-8b83-773db4e4deca',
+  -         threadId: 'added-companion',
+            title: 'second',
+            updatedAt: 1850000000300
+          },
+  +       seq: -1,
+  +       thread_id: 'dca4ba1e-ccb6-481a-8b83-773db4e4deca'
+  -       seq: 4,
+  -       thread_id: 'added-companion'
+        },
+        {
+          owner_id: '4d418b4b-1f96-4a10-97fe-8d481f67fcfe',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 1798086931690,
+  +         lastThreadOrderAt: 1850000000100,
+  +         threadId: '842f414b-b069-4ba4-9939-623b132e52b6',
+  +         title: 'New task',
+  +         updatedAt: 1850000000100
+  -         createdAt: 1798086931706,
+  -         lastThreadOrderAt: 1850000000300,
+  -         threadId: 'added-browser-page-with-owner-token',
+  -         title: 'second',
+  -         updatedAt: 1850000000300
+          },
+  +       seq: 0,
+  +       thread_id: '842f414b-b069-4ba4-9939-623b132e52b6'
+  -       seq: 5,
+  -       thread_id: 'added-browser-page-with-owner-token'
+        }
+      ]
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:119:68)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:104:3
+✖ every caller is answered as Node answers it when it sends a conversation to a room, format 3, two admins (2823.085125ms)
+  AssertionError [ERR_ASSERTION]: registry
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086934485,
+  ...
+            lastThreadOrderAt: 1850000000300,
+  +         threadId: 'added-browser-page-with-owner-token',
+  -         threadId: '34bfd978-af1b-42bb-a5c9-61a3a97f1393',
+            title: 'second',
+            updatedAt: 1850000000300
+          },
+  +       seq: -6,
+  +       thread_id: 'added-browser-page-with-owner-token'
+  -       seq: -1,
+  -       thread_id: '34bfd978-af1b-42bb-a5c9-61a3a97f1393'
+        },
+        {
+          owner_id: '5549734c-db2e-4272-8a11-f499fb90cf31',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 1798086934553,
+  +         lastThreadOrderAt: 1850000000300,
+  +         threadId: 'added-companion',
+  +         title: 'second',
+  +         updatedAt: 1850000000300
+  -         createdAt: 1798086934539,
+  -         lastThreadOrderAt: 1850000000100,
+  -         threadId: '74a5be80-144e-4326-960b-1debead9af1b',
+  -         title: 'New task',
+  -         updatedAt: 1850000000100
+          },
+  +       seq: -5,
+  +       thread_id: 'added-companion'
+  -       seq: 0,
+  -       thread_id: '74a5be80-144e-4326-960b-1debead9af1b'
+        },
+        {
+          owner_id: '5549734c-db2e-4272-8a11-f499fb90cf31',
+          owner_kind: 'group',
+          record: {
+            createdAt: 1798086934553,
+            lastThreadOrderAt: 1850000000300,
+  +         threadId: 'added-admin-phone',
+  -         threadId: 'added-owner',
+            title: 'second',
+            updatedAt: 1850000000300
+          },
+  +       seq: -4,
+  +       thread_id: 'added-admin-phone'
+  -       seq: 1,
+  -       thread_id: 'added-owner'
+        },
+        {
+          owner_id: '5549734c-db2e-4272-8a11-f499fb90cf31',
+          owner_kind: 'group',
+          record: {
+  ...
+          },
+  +       seq: -3,
+  -       seq: 2,
+          thread_id: 'added-owner-without-origin'
+        },
+        {
+          owner_id: '5549734c-db2e-4272-8a11-f499fb90cf31',
+          owner_kind: 'group',
+  ...
+            lastThreadOrderAt: 1850000000300,
+  +         threadId: 'added-owner',
+  -         threadId: 'added-admin-phone',
+            title: 'second',
+            updatedAt: 1850000000300
+          },
+  +       seq: -2,
+  +       thread_id: 'added-owner'
+  -       seq: 3,
+  -       thread_id: 'added-admin-phone'
+        },
+        {
+          owner_id: '5549734c-db2e-4272-8a11-f499fb90cf31',
+          owner_kind: 'group',
+          record: {
+            createdAt: 1798086934553,
+            lastThreadOrderAt: 1850000000300,
+  +         threadId: '34bfd978-af1b-42bb-a5c9-61a3a97f1393',
+  -         threadId: 'added-companion',
+            title: 'second',
+            updatedAt: 1850000000300
+          },
+  +       seq: -1,
+  +       thread_id: '34bfd978-af1b-42bb-a5c9-61a3a97f1393'
+  -       seq: 4,
+  -       thread_id: 'added-companion'
+        },
+        {
+          owner_id: '5549734c-db2e-4272-8a11-f499fb90cf31',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 1798086934539,
+  +         lastThreadOrderAt: 1850000000100,
+  +         threadId: '74a5be80-144e-4326-960b-1debead9af1b',
+  +         title: 'New task',
+  +         updatedAt: 1850000000100
+  -         createdAt: 1798086934553,
+  -         lastThreadOrderAt: 1850000000300,
+  -         threadId: 'added-browser-page-with-owner-token',
+  -         title: 'second',
+  -         updatedAt: 1850000000300
+          },
+  +       seq: 0,
+  +       thread_id: '74a5be80-144e-4326-960b-1debead9af1b'
+  -       seq: 5,
+  -       thread_id: 'added-browser-page-with-owner-token'
+        }
+      ]
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:119:68)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:104:3
+✖ every caller is answered as Node answers it when it sends a conversation to a room, format 3, a member (2825.768625ms)
+  AssertionError [ERR_ASSERTION]: registry
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086937308,
+  ...
+            lastThreadOrderAt: 1850000000300,
+  +         threadId: 'added-browser-page-with-owner-token',
+  -         threadId: '92000165-7276-4c5a-b31b-f1ac41b861d9',
+            title: 'second',
+            updatedAt: 1850000000300
+          },
+  +       seq: -6,
+  +       thread_id: 'added-browser-page-with-owner-token'
+  -       seq: -1,
+  -       thread_id: '92000165-7276-4c5a-b31b-f1ac41b861d9'
+        },
+        {
+          owner_id: 'de66a73f-1798-48f8-a8a9-b34a9763bc94',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 1798086937372,
+  +         lastThreadOrderAt: 1850000000300,
+  +         threadId: 'added-companion',
+  +         title: 'second',
+  +         updatedAt: 1850000000300
+  -         createdAt: 1798086937357,
+  -         lastThreadOrderAt: 1850000000100,
+  -         threadId: '66c2c95f-a868-47c6-af3c-0653c7a05847',
+  -         title: 'New task',
+  -         updatedAt: 1850000000100
+          },
+  +       seq: -5,
+  +       thread_id: 'added-companion'
+  -       seq: 0,
+  -       thread_id: '66c2c95f-a868-47c6-af3c-0653c7a05847'
+        },
+        {
+          owner_id: 'de66a73f-1798-48f8-a8a9-b34a9763bc94',
+          owner_kind: 'group',
+          record: {
+            createdAt: 1798086937372,
+            lastThreadOrderAt: 1850000000300,
+  +         threadId: 'added-admin-phone',
+  -         threadId: 'added-owner',
+            title: 'second',
+            updatedAt: 1850000000300
+          },
+  +       seq: -4,
+  +       thread_id: 'added-admin-phone'
+  -       seq: 1,
+  -       thread_id: 'added-owner'
+        },
+        {
+          owner_id: 'de66a73f-1798-48f8-a8a9-b34a9763bc94',
+          owner_kind: 'group',
+          record: {
+  ...
+          },
+  +       seq: -3,
+  -       seq: 2,
+          thread_id: 'added-owner-without-origin'
+        },
+        {
+          owner_id: 'de66a73f-1798-48f8-a8a9-b34a9763bc94',
+          owner_kind: 'group',
+  ...
+            lastThreadOrderAt: 1850000000300,
+  +         threadId: 'added-owner',
+  -         threadId: 'added-admin-phone',
+            title: 'second',
+            updatedAt: 1850000000300
+          },
+  +       seq: -2,
+  +       thread_id: 'added-owner'
+  -       seq: 3,
+  -       thread_id: 'added-admin-phone'
+        },
+        {
+          owner_id: 'de66a73f-1798-48f8-a8a9-b34a9763bc94',
+          owner_kind: 'group',
+          record: {
+            createdAt: 1798086937372,
+            lastThreadOrderAt: 1850000000300,
+  +         threadId: '92000165-7276-4c5a-b31b-f1ac41b861d9',
+  -         threadId: 'added-companion',
+            title: 'second',
+            updatedAt: 1850000000300
+          },
+  +       seq: -1,
+  +       thread_id: '92000165-7276-4c5a-b31b-f1ac41b861d9'
+  -       seq: 4,
+  -       thread_id: 'added-companion'
+        },
+        {
+          owner_id: 'de66a73f-1798-48f8-a8a9-b34a9763bc94',
+          owner_kind: 'group',
+          record: {
+  +         createdAt: 1798086937357,
+  +         lastThreadOrderAt: 1850000000100,
+  +         threadId: '66c2c95f-a868-47c6-af3c-0653c7a05847',
+  +         title: 'New task',
+  +         updatedAt: 1850000000100
+  -         createdAt: 1798086937372,
+  -         lastThreadOrderAt: 1850000000300,
+  -         threadId: 'added-browser-page-with-owner-token',
+  -         title: 'second',
+  -         updatedAt: 1850000000300
+          },
+  +       seq: 0,
+  +       thread_id: '66c2c95f-a868-47c6-af3c-0653c7a05847'
+  -       seq: 5,
+  -       thread_id: 'added-browser-page-with-owner-token'
+        }
+      ]
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:119:68)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:127:3
+✖ a conversation added to a room is whole after a restart, a kill -9 and each opening the other's folder, format 2 (2570.720833ms)
+  AssertionError [ERR_ASSERTION]: after the send: bots
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botQueuedMessages: {},
+      bots: [
+        {
+          activeLeafId: 'cabd3902-735a-4651-9695-bdf08f82add8',
+  ...
+              lastThreadOrderAt: 1850000000300,
+  +           threadId: 'added-keep',
+  -           threadId: '6e9bc410-6697-4ded-ab3a-f23fed143b8a',
+              title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            },
+            {
+  ...
+              lastThreadOrderAt: 1850000000300,
+  +           threadId: '6e9bc410-6697-4ded-ab3a-f23fed143b8a',
+  -           threadId: 'added-keep',
+              title: 'second',
+              updatedAt: 1850000000300,
+              working: false
+            }
+          ],
+  
+      at held (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:138:61)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:145:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { 'ff6ec69d-3830-4039-a9f2-dd1f2ff7704e': [Object], '8bcd3907-944f-401f-a82f-712d74e4a856': [Object], '0ebffa83-d35e-4fb5-b8e7-f027501b8c9a': [Object] }, together: { newBot: true } },
+    expected: { bots: [ [Object], [Object], [Object] ], botQueuedMessages: {}, sections: [], departmentMeta: { members: {}, coordination: [Object] }, groups: [ [Object] ], computerControl: { 'ff6ec69d-3830-4039-a9f2-dd1f2ff7704e': [Object], '8bcd3907-944f-401f-a82f-712d74e4a856': [Object], '0ebffa83-d35e-4fb5-b8e7-f027501b8c9a': [Object] }, together: { newBot: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:127:3
+✖ a conversation added to a room is whole after a restart, a kill -9 and each opening the other's folder, format 3 (2701.304958ms)
+  AssertionError [ERR_ASSERTION]: after the send: registry
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086942749,
+  ...
+            lastThreadOrderAt: 1850000000300,
+  +         threadId: 'added-keep',
+  +         title: 'second',
+  +         updatedAt: 1850000000300
+  +       },
+  +       seq: -2,
+  +       thread_id: 'added-keep'
+  +     },
+  +     {
+  +       owner_id: '9cae82ba-0da9-4c99-97ce-f82ce79d8b70',
+  +       owner_kind: 'group',
+  +       record: {
+  +         createdAt: 1798086942816,
+  +         lastThreadOrderAt: 1850000000300,
+            threadId: '089450c8-2fe6-438e-9934-7757852b260b',
+            title: 'second',
+            updatedAt: 1850000000300
+          },
+          seq: -1,
+  ...
+        },
+  -     {
+  -       owner_id: '9cae82ba-0da9-4c99-97ce-f82ce79d8b70',
+  -       owner_kind: 'group',
+  -       record: {
+  -         createdAt: 1798086942816,
+  -         lastThreadOrderAt: 1850000000300,
+  -         threadId: 'added-keep',
+  -         title: 'second',
+  -         updatedAt: 1850000000300
+  -       },
+  -       seq: 1,
+  -       thread_id: 'added-keep'
+  -     }
+      ]
+    }
+  
+      at held (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:138:61)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:145:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:165:3
+✖ a send killed while it adds a conversation to a room leaves it whole or not at all, and the send again finishes it, format 3 (3026.541125ms)
+  AssertionError [ERR_ASSERTION]: records
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086949963,
+  ...
+            createdAt: 1798086950034,
+  +         lastThreadOrderAt: 1950000001199,
+  +         threadId: 'added-big',
+  +         title: 'second',
+  +         updatedAt: 1950000001199
+  +       },
+  +       seq: -2,
+  +       thread_id: 'added-big'
+  +     },
+  +     {
+  +       owner_id: 'ff772500-5d51-45e5-8e4e-aa553d400c32',
+  +       owner_kind: 'group',
+  +       record: {
+  +         createdAt: 1798086950034,
+            lastThreadOrderAt: 1850000000300,
+            threadId: 'a77b4577-697a-4f4a-aae6-70266808a020',
+            title: 'second',
+            updatedAt: 1850000000300
+          },
+  ...
+        },
+  -     {
+  -       owner_id: 'ff772500-5d51-45e5-8e4e-aa553d400c32',
+  -       owner_kind: 'group',
+  -       record: {
+  -         createdAt: 1798086950034,
+  -         lastThreadOrderAt: 1950000001199,
+  -         threadId: 'added-big',
+  -         title: 'second',
+  -         updatedAt: 1950000001199
+  -       },
+  -       seq: 1,
+  -       thread_id: 'added-big'
+  -     }
+      ]
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:195:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

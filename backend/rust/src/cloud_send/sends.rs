@@ -240,10 +240,7 @@ const FLOOR: &str = "This server cannot make a room whose sender narrows its aud
 const SECTIONS: &str =
     "This server cannot read which departments it has, so it cannot make a room in one.";
 const SHORT_THREAD: &str = "This server cannot make a room whose conversation has an ID of fewer than 8 or more than 128 characters.";
-const SAME_SEND: &str =
-    "This server cannot add a second conversation to a room the same send makes yet.";
 const ROOMS: &str = "This server cannot add rows to a room's conversation yet unless the room lists its conversations.";
-const FRESH: &str = "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list.";
 const PATHS: &str = "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text, which Node reads as Markdown, or a folder is a Windows one.";
 const REPEATED: &str =
     "This server cannot add a send that names a conversation or a row twice yet.";
@@ -326,6 +323,24 @@ pub fn carried_task(
     Some(Value::Object(carried))
 }
 
+/// Node's `carriedTask` for a room: the sender's keys, the newest of its creation and its rows as `updatedAt`.
+pub fn carried_room_task(task: &Value, newest: u64, order: Option<u64>) -> Option<Value> {
+    let mut carried = serde_json::Map::new();
+    for key in made::TASK_KEYS {
+        if let Some(value) = task.get(key) {
+            carried.insert(key.into(), value.clone());
+        }
+    }
+    carried.insert(
+        "updatedAt".into(),
+        json!(whole(&task["createdAt"])?.max(newest)),
+    );
+    if let Some(order) = order {
+        carried.insert("lastThreadOrderAt".into(), json!(order));
+    }
+    Some(Value::Object(carried))
+}
+
 /// What Node's `addSentChats` does: which conversations it takes, leaves waiting or finds removed, and the rows it adds
 /// to a conversation both sides have. `Unserved` when a conversation would need more than that.
 pub fn decide(
@@ -388,7 +403,7 @@ pub fn decide(
         .filter_map(|bot| bot["id"].as_str())
         .collect();
     let chief = roster.bots.iter().any(|bot| bot["chiefOfStaff"] == true);
-    let mut created: HashSet<&str> = HashSet::new();
+    let mut made_rooms: Vec<Value> = Vec::new();
     let mut registered: Vec<String> = Vec::new();
     let (mut accepted, mut waiting, mut removed) = (Vec::new(), Vec::new(), Vec::new());
     for entry in sent {
@@ -418,10 +433,11 @@ pub fn decide(
             (format!("bot:{id}"), bot_yields(id, &tasks, main))
         } else {
             let id = entry.room.as_deref().unwrap_or_default();
-            if created.contains(id) {
-                return Ok(Verdict::Unserved(SAME_SEND));
-            }
-            let found = roster.rooms.iter().find(|room| room["id"] == id);
+            let found = roster
+                .rooms
+                .iter()
+                .chain(&made_rooms)
+                .find(|room| room["id"] == id);
             match found {
                 Some(room) if room["dm"] == true => {
                     waiting.push(thread);
@@ -478,7 +494,9 @@ pub fn decide(
                     };
                     registered.extend(made.department.clone());
                     homes.insert(thread.to_owned(), format!("group:{id}"));
-                    created.insert(id);
+                    made_rooms.push(
+                        json!({"id": id, "threadId": thread, "tasks": [{"threadId": thread}]}),
+                    );
                     made_now = Some(made);
                     let tasks: Vec<&str> = entry.task_thread.as_deref().into_iter().collect();
                     (
@@ -539,13 +557,9 @@ pub fn decide(
                 let tasks = roster
                     .rooms
                     .iter()
+                    .chain(&made_rooms)
                     .find(|candidate| candidate["id"] == bot)
-                    .map_or(usize::from(made_now.is_some()), |found| {
-                        task_threads(found).len()
-                    });
-                if fresh {
-                    return Ok(Verdict::Unserved(FRESH));
-                }
+                    .map_or(0, |found| task_threads(found).len());
                 if tasks == 0 {
                     return Ok(Verdict::Unserved(ROOMS));
                 }
@@ -586,13 +600,14 @@ pub fn decide(
             }
             let newest = times.into_iter().max().unwrap_or(0);
             let task = if fresh {
-                let bot = roster.bots.iter().find(|candidate| candidate["id"] == bot);
-                let projects = bot.map_or(&[][..], |bot| array(bot, "projects"));
-                let Some(task) = entry
-                    .task
-                    .as_ref()
-                    .and_then(|task| carried_task(task, projects, newest, order))
-                else {
+                let Some(task) = entry.task.as_ref().and_then(|task| {
+                    if room {
+                        return carried_room_task(task, newest, order);
+                    }
+                    let bot = roster.bots.iter().find(|candidate| candidate["id"] == bot);
+                    let projects = bot.map_or(&[][..], |bot| array(bot, "projects"));
+                    carried_task(task, projects, newest, order)
+                }) else {
                     return Ok(Verdict::Unserved(NUMBERS));
                 };
                 conversations += 1;
@@ -802,8 +817,15 @@ mod tests {
         assert!(merges[0].room && merges[0].bot == "r1" && !merges[0].outside);
         assert!(matches!(in_rooms(of_room("r3", "lt1")), Verdict::Unserved(why) if why == ROOMS));
         let mut fresh = of_room("r1", "rt9");
-        fresh["task"] = json!({"threadId": "rt9", "createdAt": 1});
-        assert!(matches!(in_rooms(fresh), Verdict::Unserved(why) if why == FRESH));
+        fresh["task"] = json!({"threadId": "rt9", "createdAt": 1, "pinned": false, "junk": 1});
+        let Verdict::Writes(merges, answer) = in_rooms(fresh) else {
+            panic!("makes");
+        };
+        assert_eq!(answer["conversations"], 1);
+        assert_eq!(
+            serde_json::to_string(merges[0].task.as_ref().unwrap()).unwrap(),
+            r#"{"threadId":"rt9","createdAt":1,"pinned":false,"updatedAt":2}"#
+        );
     }
 
     #[test]

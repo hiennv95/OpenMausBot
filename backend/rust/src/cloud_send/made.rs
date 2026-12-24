@@ -3,7 +3,7 @@
 use crate::js_data;
 use serde_json::{Map, Value, json};
 
-const TASK_KEYS: [&str; 9] = [
+pub const TASK_KEYS: [&str; 9] = [
     "threadId",
     "title",
     "createdAt",

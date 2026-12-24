@@ -1,0 +1,44 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 361
+Progress: resolved 613, reused 613, downloaded 0, added 610
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.4s using pnpm v10.33.0
+▶ a conversation a send adds to a room is added as Node adds it, on format 2
+  ✔ a conversation of a room, with every key a room's task carries and none that is not (21.412166ms)
+  ✔ the same send again adds nothing (8.551167ms)
+  ✔ null and false keys, a creation time after every row, two conversations of two rooms' lists in one send (43.22ms)
+  ✔ the rows that move a conversation to the top set its order, and none leaves it unset (26.661459ms)
+  ✔ rows keep the order of their keys, and a routine's owner tag is dropped (14.744916ms)
+  ✔ a conversation removed here is not brought back, one without rows or with another thread's task makes nothing (10.713417ms)
+  ✔ what this server cannot add stays refused whole, nothing written (14.816167ms)
+✔ a conversation a send adds to a room is added as Node adds it, on format 2 (3499.812208ms)
+▶ a conversation a send adds to a room is added as Node adds it, on format 3
+  ✔ a conversation of a room, with every key a room's task carries and none that is not (28.3845ms)
+  ✔ the same send again adds nothing (6.885541ms)
+  ✔ null and false keys, a creation time after every row, two conversations of two rooms' lists in one send (57.391375ms)
+  ✔ the rows that move a conversation to the top set its order, and none leaves it unset (44.003958ms)
+  ✔ rows keep the order of their keys, and a routine's owner tag is dropped (23.182083ms)
+  ✔ a conversation removed here is not brought back, one without rows or with another thread's task makes nothing (34.670833ms)
+  ✔ what this server cannot add stays refused whole, nothing written (21.445ms)
+✔ a conversation a send adds to a room is added as Node adds it, on format 3 (2945.760167ms)
+✔ every caller is answered as Node answers it when it sends a conversation to a room, format 2, one owner (2744.221916ms)
+✔ every caller is answered as Node answers it when it sends a conversation to a room, format 2, two admins (2706.222209ms)
+✔ every caller is answered as Node answers it when it sends a conversation to a room, format 2, a member (2708.551166ms)
+✔ every caller is answered as Node answers it when it sends a conversation to a room, format 3, one owner (2872.7515ms)
+✔ every caller is answered as Node answers it when it sends a conversation to a room, format 3, two admins (3197.720417ms)
+✔ every caller is answered as Node answers it when it sends a conversation to a room, format 3, a member (3137.679708ms)
+✔ a conversation added to a room is whole after a restart, a kill -9 and each opening the other's folder, format 2 (5849.268834ms)
+✔ a conversation added to a room is whole after a restart, a kill -9 and each opening the other's folder, format 3 (5971.491125ms)
+✔ a send killed while it adds a conversation to a room leaves it whole or not at all, and the send again finishes it, format 2 (4573.352042ms)
+✔ a send killed while it adds a conversation to a room leaves it whole or not at all, and the send again finishes it, format 3 (4849.068833ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 45520.42825

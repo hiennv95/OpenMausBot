@@ -8,8 +8,9 @@ use crate::workspace::{SNAPSHOT_TAIL, history};
 use omb_backend::cloud_send::made::Made;
 use omb_backend::cloud_send::sends::Merge;
 use omb_backend::registry::{
-    Part, adopt_room_turn_timeout, adopt_task_settings, append_carried_task, create_room,
-    note_bot_thread_activity, note_room_thread_activity, read_leased_part, register_department,
+    Part, adopt_room_turn_timeout, adopt_task_settings, append_carried_room_task,
+    append_carried_task, create_room, note_bot_thread_activity, note_room_thread_activity,
+    read_leased_part, register_department,
 };
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::json;
@@ -149,6 +150,57 @@ fn make_room(
     Ok(())
 }
 
+/// A conversation the send adds to a room both sides have: its entry at the end of the room's list first, so its rows never exist
+/// without one, then its rows, then one `group` frame, as Node's `patchGroup` sends it before the rows are in.
+fn add_room_task(
+    workspace: &Workspace,
+    writes: &CloudWrites,
+    lease: &mut WorkspaceLease,
+    merge: &Merge,
+    task: &serde_json::Value,
+) -> io::Result<()> {
+    let mut persisted = task.clone();
+    if persisted["pinned"] != true {
+        persisted
+            .as_object_mut()
+            .expect("a task record")
+            .shift_remove("pinned");
+    }
+    append_carried_room_task(lease, &merge.bot, &persisted)?;
+    writes.writable.messages().merge_rows(
+        lease,
+        &merge.thread,
+        &merge.added,
+        &[],
+        merge.leaf.as_deref(),
+    )?;
+    let mut state = workspace.state.lock().expect("workspace lock");
+    let room = state.snapshot["groups"]
+        .as_array_mut()
+        .expect("projected rooms")
+        .iter_mut()
+        .find(|room| room["id"] == merge.bot.as_str())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such room"))?;
+    let mut shown = task.clone();
+    shown["working"] = json!(false);
+    shown["busyBotId"] = serde_json::Value::Null;
+    room["tasks"]
+        .as_array_mut()
+        .expect("projected room tasks")
+        .push(shown);
+    let announced = settings(room);
+    let (bots, groups) = (
+        state.snapshot["bots"].clone(),
+        state.snapshot["groups"].clone(),
+    );
+    writes.refresh_roster(
+        bots.as_array().expect("bots"),
+        groups.as_array().expect("groups"),
+    );
+    workspace.publish_frame(&mut state, "group", json!({ "group": announced }));
+    Ok(())
+}
+
 /// A conversation's entry in what open apps are told, changed the way its stored record was.
 fn retask(
     writes: &CloudWrites,
@@ -267,7 +319,10 @@ pub(in crate::workspace) fn apply(
             }
         }
         if merge.room {
-            add_to_room(workspace, writes, lease, merge)?;
+            match &merge.task {
+                Some(task) => add_room_task(workspace, writes, lease, merge, task)?,
+                None => add_to_room(workspace, writes, lease, merge)?,
+            }
             continue;
         }
         if let Some(task) = &merge.task {

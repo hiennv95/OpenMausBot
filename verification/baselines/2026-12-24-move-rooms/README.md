@@ -33,3 +33,20 @@ Logs here are the output of `node verification/with-upstream.mjs node --test <fi
 - Red: `red-rooms-made.log`, 12 of 12 top-level tests fail (the build before answered 501). Green: `green-rooms-made.log`, 28 of 28.
   Planted defects (`defects-rooms-made.log`, both at once): the made room put at the end of the open apps' list, and the responder fallback
   "first member" turned into "mentions": 18 of 28 fail.
+
+## Slice 2: a send adds a conversation to a room both sides have
+
+- `registry::append_carried_room_task` puts the conversation's entry at the end of the room's list (format 2: `groups.json` rewritten whole;
+  format 3: a `threads` row under the room, one journalled generation step) before its rows, so rows never exist without an entry.
+  `sends::carried_room_task` is Node's `carriedTask` for a room (the sender's task keys only; `updatedAt` = newer of its creation and its newest
+  row; `lastThreadOrderAt` from moves-to-top rows). `pinned: false` is not stored, as in Node. One `group` frame follows, before the rows.
+  A second conversation of a room the same send makes now works as well, so the slice-1 refusal for it is gone.
+- `move-rooms-added.test.mjs` (26 tests): answer, rows, records, bots, listing and frames equal to Node on formats 2 and 3 for: every task key
+  and the keys a room's task must drop; the same send again (nothing added); null/false keys; two conversations in one send; ordered and
+  unordered rows; row key order and routine owner tag; removed / row-less / other-thread-task conversations; refusal of non-whole times with nothing
+  written; every caller of three server shapes; restart, `kill -9`, each server opening the other's folder, repeated send adds nothing; `kill -9` while
+  1200 rows of 3 KB go in (polled on the entry showing, no sleep), then the send again finishes it.
+- No field is masked in this slice (all times come from the send).
+- Red: not recorded as a separate run (implementation was written before the test run); `first-run-rooms-added.log` is the first run, 10 fail, which
+  found `pinned: false` being stored. Green: `green-rooms-added.log`, 26 of 26. Planted defects (`defects-rooms-added.log`): entry put at the front
+  and the announced list reversed: 23 of 26 fail.

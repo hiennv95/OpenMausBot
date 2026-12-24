@@ -1,0 +1,420 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 264
+Progress: resolved 613, reused 613, downloaded 0, added 567
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.9s using pnpm v10.33.0
+▶ a conversation a send adds to a room is added as Node adds it, on format 2
+  ✔ a conversation of a room, with every key a room's task carries and none that is not (18.158625ms)
+  ✔ the same send again adds nothing (3.928167ms)
+  ✖ null and false keys, a creation time after every row, two conversations of two rooms' lists in one send (15.123833ms)
+  ✖ the rows that move a conversation to the top set its order, and none leaves it unset (17.402917ms)
+  ✖ rows keep the order of their keys, and a routine's owner tag is dropped (17.929083ms)
+  ✖ a conversation removed here is not brought back, one without rows or with another thread's task makes nothing (4.41475ms)
+  ✔ what this server cannot add stays refused whole, nothing written (12.144583ms)
+✖ a conversation a send adds to a room is added as Node adds it, on format 2 (3534.8895ms)
+▶ a conversation a send adds to a room is added as Node adds it, on format 3
+  ✔ a conversation of a room, with every key a room's task carries and none that is not (35.369833ms)
+  ✔ the same send again adds nothing (7.795833ms)
+  ✖ null and false keys, a creation time after every row, two conversations of two rooms' lists in one send (26.412416ms)
+  ✖ the rows that move a conversation to the top set its order, and none leaves it unset (25.743459ms)
+  ✖ rows keep the order of their keys, and a routine's owner tag is dropped (30.933292ms)
+  ✖ a conversation removed here is not brought back, one without rows or with another thread's task makes nothing (11.989625ms)
+  ✔ what this server cannot add stays refused whole, nothing written (23.642667ms)
+✖ a conversation a send adds to a room is added as Node adds it, on format 3 (3109.280459ms)
+✔ every caller is answered as Node answers it when it sends a conversation to a room, format 2, one owner (2948.3355ms)
+✔ every caller is answered as Node answers it when it sends a conversation to a room, format 2, two admins (3359.057459ms)
+✔ every caller is answered as Node answers it when it sends a conversation to a room, format 2, a member (4288.961542ms)
+✔ every caller is answered as Node answers it when it sends a conversation to a room, format 3, one owner (6059.369333ms)
+✔ every caller is answered as Node answers it when it sends a conversation to a room, format 3, two admins (8210.796209ms)
+✔ every caller is answered as Node answers it when it sends a conversation to a room, format 3, a member (8375.934084ms)
+✔ a conversation added to a room is whole after a restart, a kill -9 and each opening the other's folder, format 2 (16875.934666ms)
+✔ a conversation added to a room is whole after a restart, a kill -9 and each opening the other's folder, format 3 (15399.629834ms)
+✔ a send killed while it adds a conversation to a room leaves it whole or not at all, and the send again finishes it, format 2 (11743.784792ms)
+✔ a send killed while it adds a conversation to a room leaves it whole or not at all, and the send again finishes it, format 3 (12945.109167ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 16
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 97265.374958
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:66:13
+✖ null and false keys, a creation time after every row, two conversations of two rooms' lists in one send (15.123833ms)
+  AssertionError [ERR_ASSERTION]: nulls: the records
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086205106,
+  ...
+              lastThreadOrderAt: 1850000000300,
+  +           pinned: false,
+              pinnedMessageId: null,
+              threadId: 'added-room-2',
+              title: null,
+              titleMode: null,
+              updatedAt: 9000000000000
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:45:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:67:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:66:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], groups: [ [Object] ] },
+    expected: { bots: [ [Object], [Object], [Object] ], groups: [ [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:71:13
+✖ the rows that move a conversation to the top set its order, and none leaves it unset (17.402917ms)
+  AssertionError [ERR_ASSERTION]: ordered: the records
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086205106,
+  ...
+              lastThreadOrderAt: 1850000000300,
+  +           pinned: false,
+              pinnedMessageId: null,
+              threadId: 'added-room-2',
+              title: null,
+              titleMode: null,
+              updatedAt: 9000000000000
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:45:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:74:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:71:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], groups: [ [Object] ] },
+    expected: { bots: [ [Object], [Object], [Object] ], groups: [ [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:79:13
+✖ rows keep the order of their keys, and a routine's owner tag is dropped (17.929083ms)
+  AssertionError [ERR_ASSERTION]: keys of rows: the records
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086205106,
+  ...
+              lastThreadOrderAt: 1850000000300,
+  +           pinned: false,
+              pinnedMessageId: null,
+              threadId: 'added-room-2',
+              title: null,
+              titleMode: null,
+              updatedAt: 9000000000000
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:45:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:81:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:79:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], groups: [ [Object] ] },
+    expected: { bots: [ [Object], [Object], [Object] ], groups: [ [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:84:13
+✖ a conversation removed here is not brought back, one without rows or with another thread's task makes nothing (4.41475ms)
+  AssertionError [ERR_ASSERTION]: removed: the records
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086205106,
+  ...
+              lastThreadOrderAt: 1850000000300,
+  +           pinned: false,
+              pinnedMessageId: null,
+              threadId: 'added-room-2',
+              title: null,
+              titleMode: null,
+              updatedAt: 9000000000000
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:45:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:86:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:84:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: [ [Object], [Object], [Object] ], groups: [ [Object] ] },
+    expected: { bots: [ [Object], [Object], [Object] ], groups: [ [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:66:13
+✖ null and false keys, a creation time after every row, two conversations of two rooms' lists in one send (26.412416ms)
+  AssertionError [ERR_ASSERTION]: nulls: the records
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086208566,
+  ...
+            lastThreadOrderAt: 1850000000300,
+  +         pinned: false,
+            pinnedMessageId: null,
+            threadId: 'added-room-2',
+            title: null,
+            titleMode: null,
+            updatedAt: 9000000000000
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:45:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:67:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:66:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:71:13
+✖ the rows that move a conversation to the top set its order, and none leaves it unset (25.743459ms)
+  AssertionError [ERR_ASSERTION]: ordered: the records
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086208566,
+  ...
+            lastThreadOrderAt: 1850000000300,
+  +         pinned: false,
+            pinnedMessageId: null,
+            threadId: 'added-room-2',
+            title: null,
+            titleMode: null,
+            updatedAt: 9000000000000
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:45:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:74:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:71:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:79:13
+✖ rows keep the order of their keys, and a routine's owner tag is dropped (30.933292ms)
+  AssertionError [ERR_ASSERTION]: keys of rows: the records
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086208566,
+  ...
+            lastThreadOrderAt: 1850000000300,
+  +         pinned: false,
+            pinnedMessageId: null,
+            threadId: 'added-room-2',
+            title: null,
+            titleMode: null,
+            updatedAt: 9000000000000
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:45:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:81:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:79:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-rooms-added.test.mjs:84:13
+✖ a conversation removed here is not brought back, one without rows or with another thread's task makes nothing (11.989625ms)
+  AssertionError [ERR_ASSERTION]: removed: the records
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bots: [
+        {
+          color: 'red',
+          createdAt: 1798086208566,
+  ...
+            lastThreadOrderAt: 1850000000300,
+  +         pinned: false,
+            pinnedMessageId: null,
+            threadId: 'added-room-2',
+            title: null,
+            titleMode: null,
+            updatedAt: 9000000000000
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:45:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:86:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aed9fcdebead4e411/backend/rust/tests/differential/move-rooms-added.test.mjs:84:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ]
+    },
+    expected: {
+      bots: [ [Object], [Object], [Object] ],
+      groups: [ [Object] ],
+      threads: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

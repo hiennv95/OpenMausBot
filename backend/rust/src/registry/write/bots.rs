@@ -1127,6 +1127,28 @@ pub fn create_room(
     .finish(directory, &mut db, |_| {})
 }
 
+pub(super) fn append_room_task_inline(
+    lease: &WorkspaceLease,
+    room: &str,
+    record: &Value,
+) -> io::Result<()> {
+    let mut found = false;
+    lifecycle::edit_groups(lease, |group| {
+        if group["id"] != room {
+            return false;
+        }
+        let Some(tasks) = group["tasks"].as_array_mut() else {
+            return false;
+        };
+        tasks.push(record.clone());
+        found = true;
+        true
+    })?;
+    found
+        .then_some(())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such channel"))
+}
+
 /// A time limit a room's conversation lacks takes the sender's, as Node's `patchGroupTask` does.
 pub fn adopt_room_turn_timeout(
     lease: &WorkspaceLease,

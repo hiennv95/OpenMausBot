@@ -343,25 +343,37 @@ fn place_task(
     front: bool,
 ) -> io::Result<()> {
     lease.ensure_current()?;
+    if inline::is_inline(lease.directory())? {
+        return inline::place_task_record(lease, bot, record, front);
+    }
+    place_task_row(lease, "bot", bot, record, front)
+}
+
+/// A task row of a format-3 folder at one end of its owner's list; the owner's own record is left as it is.
+fn place_task_row(
+    lease: &mut WorkspaceLease,
+    kind: &str,
+    owner: &str,
+    record: &Value,
+    front: bool,
+) -> io::Result<()> {
     let directory = lease.directory();
     let id = record["threadId"]
         .as_str()
         .ok_or_else(|| invalid("a task needs a thread ID"))?
         .to_owned();
-    if inline::is_inline(directory)? {
-        return inline::place_task_record(lease, bot, record, front);
-    }
     let mut db = open_settled_registry(directory)?;
     sql(db.pragma_update(None, "synchronous", "FULL"))?;
     sql(db.pragma_update(None, "fullfsync", true))?;
     let transaction = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
     let (database, generation) = checked_generation(directory, &transaction)?;
     let bots = checked_roster(directory, &transaction, "bots.json", "bot", generation)?;
-    checked_roster(directory, &transaction, "groups.json", "group", generation)?;
-    if !bots.iter().any(|candidate| candidate["id"] == bot) {
-        return Err(io::Error::new(io::ErrorKind::NotFound, "bot not found"));
+    let groups = checked_roster(directory, &transaction, "groups.json", "group", generation)?;
+    let owners = if kind == "bot" { &bots } else { &groups };
+    if !owners.iter().any(|candidate| candidate["id"] == owner) {
+        return Err(io::Error::new(io::ErrorKind::NotFound, "owner not found"));
     }
-    place_row(&transaction, "bot", bot, &id, record, front)?;
+    place_row(&transaction, kind, owner, &id, record, front)?;
     let next = generation + 1;
     set_generation(&transaction, next)?;
     let staged = Generation::new(database, next).stage(directory)?;
@@ -379,6 +391,19 @@ fn place_task(
         };
     }
     Ok(())
+}
+
+/// Registers a conversation a send carried at the end of a room's list.
+pub fn append_carried_room_task(
+    lease: &mut WorkspaceLease,
+    room: &str,
+    record: &Value,
+) -> io::Result<()> {
+    lease.ensure_current()?;
+    if inline::is_inline(lease.directory())? {
+        return bots::append_room_task_inline(lease, room, record);
+    }
+    place_task_row(lease, "group", room, record, false)
 }
 
 fn existing_task(
