@@ -1,0 +1,31 @@
+{
+  "events": [
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "turn.started"
+    },
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "runtime.error",
+      "message": "Codex isn't signed in on this computer. Sign in to Codex in Settings → AI → Providers, on Codex.",
+      "setup": true
+    },
+    {
+      "provider": "codex",
+      "threadId": "t1",
+      "turnId": "<turn>",
+      "type": "turn.completed",
+      "ok": false,
+      "stopReason": "auth_required",
+      "cost": null,
+      "unsent": true
+    }
+  ],
+  "responses": [],
+  "calls": [],
+  "receipts": []
+}

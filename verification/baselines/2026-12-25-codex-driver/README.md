@@ -42,7 +42,7 @@ Source: pinned Node `7e949472` (v0.1.213), `server/drivers/codex.ts` (1552 lines
 
 ## 3. What the app-server sends the driver
 
-Notifications: `mcpServer/startupStatus/updated` (left: no mounts), `error` (both shapes, `willRetry`), `guardianWarning`, `item/autoApprovalReview/completed`, `item/agentMessage/delta`, `item/reasoning/textDelta`, `item/reasoning/summaryTextDelta`, `item/fileChange/patchUpdated`, `item/commandExecution/outputDelta`, `item/started`, `item/completed` (agentMessage incl. async questions, imageGeneration, commandExecution, fileChange, mcpToolCall, webSearch, reasoning, contextCompaction), `thread/tokenUsage/updated`, `turn/plan/updated`, `turn/completed`, `modelProvider/authRecoveryStarted|Completed`; all others are ignored as Node does. All in this piece except `mcpServer/startupStatus/updated`, MCP images in tool results, and `item/*` of mounted MCP servers beyond the plain tool event.
+Notifications: `mcpServer/startupStatus/updated` (left: no mounts), `error` (both shapes, `willRetry`), `guardianWarning`, `item/autoApprovalReview/completed`, `item/agentMessage/delta`, `item/reasoning/textDelta`, `item/reasoning/summaryTextDelta`, `item/fileChange/patchUpdated` (left: no `turn.progress`), `item/commandExecution/outputDelta`, `item/started`, `item/completed` (agentMessage incl. async questions, imageGeneration, commandExecution, fileChange, mcpToolCall, webSearch, reasoning, contextCompaction), `thread/tokenUsage/updated`, `turn/plan/updated`, `turn/completed`, `modelProvider/authRecoveryStarted|Completed`; all others are ignored as Node does. All in this piece except `mcpServer/startupStatus/updated`, MCP images in tool results, and `item/*` of mounted MCP servers beyond the plain tool event.
 
 Server requests: `execCommandApproval`, `applyPatchApproval`, `item/commandExecution/requestApproval`, `item/fileChange/requestApproval`, `item/permissions/requestApproval`, `mcpServer/elicitation/request` (tool-call permission, app-access form), `item/tool/requestUserInput`: in this piece. `mcpServer/elicitation/request` that is a form: Node opens a form card; Rust answers `{action:"decline"}` (left). Any other method: error `-32601 "Unsupported server request: <method>"`.
 
@@ -53,3 +53,36 @@ Server requests: `execCommandApproval`, `applyPatchApproval`, `item/commandExecu
 ## 5. Retries and recovery
 
 Transient launch failure before `turn/start` is acknowledged: up to 3 launches, backoff 1 s / 3 s / 8 s with ±25 % jitter (`FAKE_CODEX_RETRY_SCALE`), `turn.retrying`: this piece. Login race retry and plan-model hiding: left (need a login file). Session rebuild from `recoveryText` after a missing, archived, busy or mismatched thread, dropped sessions, instruction overflow reset: left (a failed resume is reported as the error Codex gave).
+
+## 6. What the Rust driver does now, and how it is proved
+
+`backend/rust/src/codex/` is a standalone module (`omb_backend::codex`, Unix only); nothing in the running server calls it yet. `backend/rust/examples/codex_driver.rs` plays a scenario through it, and `backend/rust/tests/differential/codex-driver.test.mjs` plays each scenario through pinned Node's `CodexDriver` (`codex-driver-node.mjs`) and through the Rust driver, against the same fake app-server (`server/testing/fake-codex-app-server.ts`, run in an isolated `HOME`, `CODEX_HOME` and data folder).
+
+Compared per scenario, after replacing run-specific values (turn and request ids, times, the temp folder, process ids in native thread ids, retry jitter inside ±25 %):
+
+- the argv and the whole environment the app-server was started with (`PATH` is the value the server hands the driver; the test feeds Rust the one Node computed);
+- every JSON-RPC request the fake received from the process that got `turn/start`, in order, with params, and the client's reply to the app-server's last request (`decision`);
+- every event emitted, in order, with all fields;
+- the answers `respond`, `steer` and `interrupt` returned;
+- the instruction receipts left in the data folder (as parsed JSON, key order ignored).
+
+40 scenarios, all equal: happy, stream, resume, archived resume, approval allow and deny (legacy and current methods), full access, unauthorized, usage limit, legacy error, logged out, early tool error, transient launch crash (retry, kill, silent exit, exhausted), SIGKILL on `turn/start`, provider safety block (reply, completion, notification), sign-in refused, missing bearer, config read error, invalid encrypted content, start error, question (answer, denied), multi-question, mixed, empty and malformed questions, async question, permissions approval, late request, interrupt, interrupt ignored, steer, steer unanswered. `scenarios/` holds what both produced for each (scrubbed), `differential-run.txt` the run, `red-first.txt` the comparisons failing when the Rust side is changed on purpose.
+
+Rust unit tests: `cargo test --lib codex::` (12). Fuzz target `codex_messages` (the lines an app-server prints, the turn, the settings): built and run 60 s with libFuzzer (76 940 runs, no crash).
+
+## 7. Left (from sections 1–5)
+
+Warm process reuse; compaction (`thread/compact/start`, `context.compacted` after a compaction item is handled but nothing starts one); images in and out; MCP mounts, tool scope, integrations, guest and shell-off turns, native skill denials, bot box and Team Cloud homes; `codex exec` background text; split prompts (`systemStable`, `systemVolatile`, roster, layout; a receipt that carries them is refused); launch slots; session rebuild from `recoveryText`; the login race retry and plan-model hiding; model catalog, identity and rate-limit reads (`engine/codex_catalog.rs` exists, not called); rollout `unsupported call` notices; `turn.progress` for patches; MCP app-access forms and elicitation forms (declined with a notice instead of opening a form card); the Custom approval level (refused); a `CODEX_HOME` holding `auth.json`, plan, managed and endpoint sign-in modes (refused); a model id naming a provider other than openai, ollama or lmstudio (refused); a CLI setting that carries arguments (refused); any turn field the driver does not honor (refused whole by `Turn::parse`); computing the augmented `PATH`.
+
+## 8. Deviations from Node
+
+- Rust never answers a permission request by itself, not even at the Full level. Node's safety floor can answer some; that code lives in the binary crate and is not reachable from this module. A request in Full mode therefore waits for the caller (or its 15-minute timeout, which denies).
+- A line that is JSON but not an object, or a `method` that is not a string, is ignored; Node throws inside its line handler.
+- After a relaunch, a request opened by the earlier attempt cannot be answered (`respond` says unavailable).
+- A stdout line over 64 MiB settles the turn with a protocol error; Node has no cap.
+- Receipt files hold the same fields; key order differs.
+- Time zone names come from the system tables (`Asia/Ho_Chi_Minh`); Node prints ICU's older alias for some zones (`Asia/Saigon`), so a usage-limit message can name the zone differently on those machines.
+- Regular expressions: Node's `/i` folds Unicode case in its own way; Rust's differs for a few characters (Kelvin sign). Previews of tool input order integer-like object keys first in Node, in insertion order here.
+- Signal names are limited to a fixed table; others print as `SIG<number>`.
+- The environment's `OMB_ENGINE_TAG` is accepted by `Host` but not compared against Node.
+- The spawned process's working directory is not compared (the fake does not report it).

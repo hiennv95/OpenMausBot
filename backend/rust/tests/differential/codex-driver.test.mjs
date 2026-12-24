@@ -2,7 +2,7 @@
 // fake app-server, and compares what the fake received (argv, environment, JSON-RPC calls), the events emitted in order,
 // and the receipt the driver left on disk.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { basePath as baseEnvPath, cleanup, play } from "./codex-driver-rig.mjs";
@@ -67,6 +67,8 @@ function view(result) {
     responses: walk(result.responses ?? []).map((response) => ({ ...response, requestId: undefined })),
     error: result.error,
     argv: dump.argv,
+    // What the client answered the app-server's last request with.
+    decision: walk(dump.decision),
     env: dump.env && walk(Object.fromEntries(Object.entries(dump.env).sort())),
     calls: walk(turnCalls(result.calls)),
     receipts: walk(receipts(result.root)),
@@ -98,6 +100,14 @@ const scenarios = {
   "approval deny": {
     fake: { FAKE_CODEX_MODE: "approval" },
     reactions: [{ when: { type: "request.opened" }, do: "respond", decision: { behavior: "deny", message: "no" } }],
+  },
+  "approval allow (current method)": {
+    fake: { FAKE_CODEX_MODE: "approval", FAKE_CODEX_APPROVAL_REQUEST: JSON.stringify({ method: "item/commandExecution/requestApproval", params: { command: "rm -rf scratch", cwd: "/tmp" } }) },
+    reactions: [{ when: { type: "request.opened" }, do: "respond", decision: { behavior: "allow" } }],
+  },
+  "approval deny (current method)": {
+    fake: { FAKE_CODEX_MODE: "approval", FAKE_CODEX_APPROVAL_REQUEST: JSON.stringify({ method: "item/commandExecution/requestApproval", params: { command: "rm -rf scratch", cwd: "/tmp" } }) },
+    reactions: [{ when: { type: "request.opened" }, do: "respond", decision: { behavior: "deny" } }],
   },
   "full access": { fullAuto: true, turn: { approvalMode: "full" } },
   "unauthorized": { fake: { FAKE_CODEX_MODE: "unauthorized" } },
@@ -163,10 +173,23 @@ const scenarios = {
   "start error": { fake: { FAKE_CODEX_START_ERROR: JSON.stringify({ code: -32603, message: "503: unavailable" }), FAKE_CODEX_RETRY_SCALE: "0.001" } },
 };
 
+/** What both drivers produced (the two are equal here), with what names this machine left out. */
+function writeEvidence(dir, name, compared) {
+  const scrubbed = structuredClone(compared);
+  if (scrubbed.env) {
+    scrubbed.env.PATH = "<path>";
+    scrubbed.env.OMB_VERIFY_UPSTREAM_SOURCE = "<upstream source>";
+    delete scrubbed.env.__CF_USER_TEXT_ENCODING;
+  }
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `${name.replaceAll(/[^a-z0-9]+/gi, "-").toLowerCase()}.json`), `${JSON.stringify(scrubbed, null, 2)}\n`);
+}
+
 const only = process.env.CODEX_DRIVER_ONLY;
 for (const [name, scenario] of Object.entries(scenarios).filter(([name]) => !only || name === only)) {
   test(`codex driver: ${name} matches Node`, async () => {
     const { node, rust } = await both({ ...scenario, turn: { ...turn, ...scenario.turn } });
     assert.deepEqual(rust, node);
+    if (process.env.CODEX_DRIVER_EVIDENCE) writeEvidence(process.env.CODEX_DRIVER_EVIDENCE, name, rust);
   });
 }

@@ -1,0 +1,40 @@
+✔ codex driver: happy matches Node
+✔ codex driver: stream matches Node
+✔ codex driver: resume matches Node
+✔ codex driver: approval allow matches Node
+✔ codex driver: approval deny matches Node
+✔ codex driver: approval allow (current method) matches Node
+✔ codex driver: approval deny (current method) matches Node
+✔ codex driver: full access matches Node
+✔ codex driver: unauthorized matches Node
+✔ codex driver: usage limit matches Node
+✔ codex driver: legacy error matches Node
+✔ codex driver: logged out matches Node
+✔ codex driver: early tool error matches Node
+✔ codex driver: retry then complete matches Node
+✔ codex driver: question matches Node
+✔ codex driver: multi question matches Node
+✔ codex driver: question denied matches Node
+✔ codex driver: mixed question matches Node
+✔ codex driver: empty question matches Node
+✔ codex driver: malformed question matches Node
+✔ codex driver: permissions approval matches Node
+✔ codex driver: late request matches Node
+✔ codex driver: launch killed matches Node
+✔ codex driver: launch silent matches Node
+✔ codex driver: retry exhausted matches Node
+✔ codex driver: turn killed matches Node
+✔ codex driver: safety completion matches Node
+✔ codex driver: safety notification matches Node
+✔ codex driver: signin refused matches Node
+✔ codex driver: missing bearer matches Node
+✔ codex driver: config error matches Node
+✔ codex driver: invalid encrypted matches Node
+✔ codex driver: resume archived matches Node
+✔ codex driver: interrupt matches Node
+✔ codex driver: interrupt ignored matches Node
+✔ codex driver: steer matches Node
+✔ codex driver: steer hangs matches Node
+✔ codex driver: async question matches Node
+✔ codex driver: safety block matches Node
+✔ codex driver: start error matches Node
