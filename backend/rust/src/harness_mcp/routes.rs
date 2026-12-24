@@ -224,6 +224,9 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
         (&Method::POST, "/api/internal/coordinate-bots") => {
             coordinate_bots(&harness, &capability, body).await
         }
+        (&Method::GET, "/api/internal/assignment-status") => {
+            assignment_status(&harness, &capability, &query).await
+        }
         (&Method::POST, "/api/internal/data/mcp") => data_mcp(&harness, &capability, body).await,
         (&Method::POST, "/api/internal/hook") => {
             hook_event(&harness, &capability, authorization, body).await
@@ -445,6 +448,44 @@ async fn coordinate_bots(harness: &Harness, capability: &Capability, body: Body)
         Ok(targets) => handoffs.coordinate(calling, call, targets).await,
         Err(refused) => refused,
     };
+    (
+        StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+        [(header::CONTENT_TYPE, "application/json")],
+        answer.to_string(),
+    )
+        .into_response()
+}
+
+async fn assignment_status(
+    harness: &Harness,
+    capability: &Capability,
+    query: &[(String, String)],
+) -> Response {
+    if !harness.capabilities.is_active(capability) {
+        return error(StatusCode::UNAUTHORIZED, TURN_ENDED_REFUSAL);
+    }
+    let Some(handoffs) = harness.handoffs.clone() else {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: GET /api/internal/assignment-status",
+        );
+    };
+    let first = |key: &str| {
+        query
+            .iter()
+            .find(|(name, _)| name == key)
+            .map(|(_, value)| value.as_str())
+    };
+    let id = first("id").map_or("", super::roster::js_trim).to_owned();
+    let wait_ms = first("wait_ms")
+        .map_or(0.0, crate::js_data::number)
+        .clamp(0.0, 240_000.0);
+    let wait_ms = if wait_ms.is_nan() { 0 } else { wait_ms as u64 };
+    let calling = Calling::of(capability);
+    let active = || harness.capabilities.is_active(capability);
+    let (status, answer) = handoffs
+        .assignment_status(calling, id, wait_ms, &active)
+        .await;
     (
         StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
         [(header::CONTENT_TYPE, "application/json")],

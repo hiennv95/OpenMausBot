@@ -7,7 +7,7 @@ use axum::body::{Body, to_bytes};
 use axum::http::{Request, header};
 use hyper::client::conn::http1;
 use hyper_util::rt::TokioIo;
-use serde_json::Value;
+use serde_json::{Value, json};
 use tokio::net::TcpStream;
 
 use crate::engine::prompt::peer_name;
@@ -35,7 +35,12 @@ pub fn call(
 ) -> Option<Answer> {
     if !matches!(
         name,
-        "list_bots" | "list_rooms" | "tool_result_read" | "session_search"
+        "list_bots"
+            | "list_rooms"
+            | "tool_result_read"
+            | "session_search"
+            | "coordinate_bots"
+            | "assignment_status"
     ) {
         return None;
     }
@@ -60,6 +65,8 @@ pub fn call(
                 };
             }
             "session_search" => session(&arguments, env).await,
+            "coordinate_bots" => coordinate(&arguments, env).await,
+            "assignment_status" => status(&arguments, env).await,
             "list_rooms" => list_rooms(env).await.map(|text| (text, false)),
             _ => list_bots(env).await.map(|text| (text, false)),
         };
@@ -617,12 +624,12 @@ fn encode(text: &str) -> String {
 }
 
 /// `harnessClientFromEnv().api(path, init)`: the route's JSON object, or the route's `error` sentence.
-async fn api(
+async fn api_raw(
     env: &dyn Fn(&str) -> Option<String>,
     method: &str,
     path: &str,
     body: Option<String>,
-) -> Result<Value, String> {
+) -> Result<(u16, Option<Value>), String> {
     let url = env("OMB_HARNESS_URL").unwrap_or_default();
     let token = env("OMB_COMMS_TOKEN").unwrap_or_default();
     let (host, port) = harness_target(&url, &token).ok_or_else(|| {
@@ -669,6 +676,16 @@ async fn api(
     let body = crate::json_input::from_slice::<Value>(&bytes)
         .ok()
         .filter(Value::is_object);
+    Ok((status, body))
+}
+
+async fn api(
+    env: &dyn Fn(&str) -> Option<String>,
+    method: &str,
+    path: &str,
+    body: Option<String>,
+) -> Result<Value, String> {
+    let (status, body) = api_raw(env, method, path, body).await?;
     if !(200..300).contains(&status) {
         return Err(body
             .as_ref()
@@ -720,6 +737,271 @@ async fn bounded(text: &str, env: &dyn Fn(&str) -> Option<String>) -> String {
         ),
     }
 }
+
+async fn coordinate(
+    arguments: &Json,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Result<(String, bool), String> {
+    let body = match super::coordinate::bridge_body(arguments) {
+        Ok(body) => body,
+        Err(words) => return Ok((words, true)),
+    };
+    let (status, body) = api_raw(
+        env,
+        "POST",
+        "/api/internal/coordinate-bots",
+        Some(body.to_string()),
+    )
+    .await?;
+    let body = body.unwrap_or_else(|| json!({}));
+    Ok(super::coordinate::api_answer(
+        (200..300).contains(&status),
+        status,
+        &body,
+    ))
+}
+
+const STATUS_WORDS: [(&str, &str); 8] = [
+    ("queued", "queued, not started yet"),
+    ("running", "running"),
+    ("needs_input", "waiting on the person"),
+    ("waiting", "waiting on its own hand-offs"),
+    ("resume", "wrapping up (its hand-offs settled)"),
+    ("completed", "completed"),
+    ("failed", "failed"),
+    ("cancelled", "cancelled"),
+];
+
+fn field<'a>(row: &'a Value, key: &str) -> Option<&'a str> {
+    row.get(key).and_then(Value::as_str)
+}
+
+fn assignment_line(row: &Value) -> String {
+    let id = field(row, "id").filter(|id| !id.is_empty()).unwrap_or("?");
+    let who = match (field(row, "botName"), field(row, "botId")) {
+        (Some(name), _) if !name.is_empty() => format!("@{}", peer_name(name)),
+        (_, Some(bot)) if !bot.is_empty() => bot.to_owned(),
+        _ => "a teammate".to_owned(),
+    };
+    let status = match row.get("status") {
+        None | Some(Value::Null) => "unknown".to_owned(),
+        other => js_string(other),
+    };
+    let outcome = field(row, "outcome")
+        .filter(|outcome| !outcome.is_empty() && *outcome != "done" && **outcome != *status)
+        .map_or_else(String::new, |outcome| format!(" ({outcome})"));
+    let detail = if let Some(words) = field(row, "outcomeDetail")
+        .map(trim)
+        .filter(|words| !words.is_empty())
+    {
+        format!(": {words}")
+    } else if let Some(waiting) = field(row, "waiting").filter(|waiting| !waiting.is_empty()) {
+        format!(": {waiting}")
+    } else {
+        String::new()
+    };
+    let said = STATUS_WORDS
+        .iter()
+        .find(|(name, _)| *name == status)
+        .map_or(status.as_str(), |(_, words)| words);
+    format!("{id} → {who}: {said}{outcome}{detail}")
+}
+
+fn render_assignment_status(answer: &Value, id: &str) -> String {
+    let raw = answer
+        .get("assignment")
+        .filter(|row| row.is_object())
+        .unwrap_or(answer);
+    let mut row = json!({"id": id});
+    if let (Some(row), Some(raw)) = (row.as_object_mut(), raw.as_object()) {
+        row.extend(raw.clone());
+        let named = raw
+            .get("botName")
+            .filter(|name| !name.is_null())
+            .or_else(|| answer.get("toBotName"));
+        if let Some(name) = named {
+            row.insert("botName".into(), name.clone());
+        }
+    }
+    let mut lines = vec![format!("Assignment {}", assignment_line(&row))];
+    let question = field(&row, "question").map_or("", trim);
+    if !question.is_empty() && (row["status"] == "needs_input" || row["outcome"] == "needs_input") {
+        lines.push(format!(
+            "It is parked on a question for the person: {}. Nothing moves until the person answers it in that thread; tell them and do not keep checking.",
+            serde_json::to_string(question).unwrap_or_default()
+        ));
+    }
+    let result = field(&row, "result").map_or("", trim);
+    if !result.is_empty() {
+        lines.push(format!("Result: {result}"));
+    }
+    let children: Vec<&Value> = answer
+        .get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|child| child.is_object())
+        .collect();
+    if !children.is_empty() {
+        lines.push("Its own hand-offs:".to_owned());
+        lines.extend(
+            children
+                .iter()
+                .map(|child| format!("- {}", assignment_line(child))),
+        );
+    }
+    if !["completed", "failed", "cancelled", "done"].contains(&field(&row, "status").unwrap_or(""))
+    {
+        let returns = if answer.get("sentElsewhere") == Some(&Value::Bool(true)) {
+            "It was sent from another of your chats, so its result returns there and does not resume you here"
+        } else {
+            "Its result resumes you on its own"
+        };
+        lines.push(format!(
+            "It is not settled. {returns}; do not wait on it in this turn."
+        ));
+    }
+    lines.join("\n")
+}
+
+fn recently_settled_text(answer: &Value) -> String {
+    let rows: Vec<&Value> = answer
+        .get("recentlySettled")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|row| row.is_object())
+        .collect();
+    if rows.is_empty() {
+        return String::new();
+    }
+    let lines: Vec<String> = rows
+        .iter()
+        .map(|row| {
+            let who = match field(row, "botName") {
+                Some(name) if !name.is_empty() => format!("@{}", peer_name(name)),
+                _ => row
+                    .get("botId")
+                    .map_or_else(|| "a teammate".to_owned(), |bot| js_string(Some(bot))),
+            };
+            let finished = row
+                .get("finishedAt")
+                .and_then(Value::as_i64)
+                .and_then(|ms| jiff::Timestamp::from_millisecond(ms).ok())
+                .map_or_else(String::new, |at| {
+                    format!(", finished {}", at.strftime("%Y-%m-%dT%H:%M:%S%.3fZ"))
+                });
+            let preview = field(row, "resultPreview")
+                .filter(|words| !words.is_empty())
+                .map_or_else(String::new, |words| format!(" — {words}"));
+            let outcome = field(row, "outcome")
+                .filter(|words| !words.is_empty())
+                .map_or_else(String::new, |words| format!(" ({words})"));
+            format!(
+                "- {} → {who}: {}{outcome}{finished}{preview}",
+                js_string(row.get("id")),
+                js_string(row.get("status"))
+            )
+        })
+        .collect();
+    format!(
+        "\n\nRecently settled assignments ({}):\n{}\nUse assignment_status with an id for the full result.",
+        rows.len(),
+        lines.join("\n")
+    )
+}
+
+async fn status(
+    arguments: &Json,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Result<(String, bool), String> {
+    let id = match arguments.get("id") {
+        None | Some(Json::Null) => String::new(),
+        Some(Json::String(text)) if text.is_empty() => String::new(),
+        Some(other) => trim(&other.js_string()).to_owned(),
+    };
+    let word = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';
+    if !id.is_empty() && !((4..=64).contains(&id.len()) && id.chars().all(word)) {
+        return Ok(("assignment_status takes an optional \"id\" (the assignment id from a coordinate_bots receipt or list_threads) and an optional \"wait_ms\" (0-240000). Omit id to list every outstanding assignment of this conversation.".to_owned(), true));
+    }
+    let wait = match arguments.get("wait_ms") {
+        None => 0.0,
+        Some(Json::Number(number)) => match number.as_f64() {
+            Some(value) if value.is_finite() && value >= 0.0 => value,
+            _ => return Ok((WAIT_WORDS.to_owned(), true)),
+        },
+        Some(_) => return Ok((WAIT_WORDS.to_owned(), true)),
+    };
+    let wait = wait.trunc().min(240_000.0) as u64;
+    let mut query = Vec::new();
+    if !id.is_empty() {
+        query.push(format!("id={id}"));
+    }
+    if wait > 0 {
+        query.push(format!("wait_ms={wait}"));
+    }
+    let path = if query.is_empty() {
+        "/api/internal/assignment-status".to_owned()
+    } else {
+        format!("/api/internal/assignment-status?{}", query.join("&"))
+    };
+    let (code, body) = api_raw(env, "GET", &path, None).await?;
+    let answer = body.unwrap_or_else(|| json!({}));
+    if !(200..300).contains(&code) {
+        let reason = answer
+            .get("error")
+            .map_or_else(|| format!("HTTP {code}"), |error| js_string(Some(error)));
+        let why = match code {
+            404 => format!(
+                "No assignment {} is known here: check the id against your coordinate_bots receipt or list_threads.",
+                if id.is_empty() { "(none given)" } else { &id }
+            ),
+            403 => format!(
+                "Assignment {id} can't be read here: {}.",
+                answer.get("error").map_or_else(
+                    || "only the conversation that sent it can read it".to_owned(),
+                    |error| js_string(Some(error))
+                )
+            ),
+            _ => reason,
+        };
+        return Ok((why, answer.get("sentThisTurn") != Some(&Value::Bool(true))));
+    }
+    if !id.is_empty() {
+        return Ok((render_assignment_status(&answer, &id), false));
+    }
+    let outstanding: Vec<&Value> = answer
+        .get("outstanding")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|row| row.is_object())
+        .collect();
+    let settled = recently_settled_text(&answer);
+    if outstanding.is_empty() {
+        return Ok((
+            format!(
+                "Nothing outstanding: no assignment of this conversation is still open.{settled}"
+            ),
+            false,
+        ));
+    }
+    Ok((
+        format!(
+            "Outstanding assignments of this conversation ({}):\n{}\nEach resumes you when it settles; do not wait on them in this turn.{settled}",
+            outstanding.len(),
+            outstanding
+                .iter()
+                .map(|row| format!("- {}", assignment_line(row)))
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+        false,
+    ))
+}
+
+const WAIT_WORDS: &str =
+    "assignment_status wait_ms must be a whole number of milliseconds from 0 to 240000.";
 
 #[cfg(test)]
 mod tests {

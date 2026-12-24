@@ -36,6 +36,15 @@ pub trait HandoffSource: Send + Sync {
     fn room_problem(&self, calling: &Calling, group_id: Option<&str>) -> Option<(u16, String)>;
     /// The route's status and body for a call whose teammates are resolved and may be reached.
     fn coordinate(&self, calling: Calling, call: Call, targets: Vec<String>) -> Answered<'_>;
+    /// The status of one hand-off (`id`) or of every open one of the calling conversation (`id` empty), waiting up to
+    /// `wait_ms` for the first to settle while `active` says the calling turn still runs.
+    fn assignment_status<'a>(
+        &'a self,
+        calling: Calling,
+        id: String,
+        wait_ms: u64,
+        active: &'a (dyn Fn() -> bool + Send + Sync),
+    ) -> Answered<'a>;
 }
 
 pub(super) fn refusal(status: u16, error: impl Into<String>) -> (u16, Value) {

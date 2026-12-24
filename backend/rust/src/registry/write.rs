@@ -696,6 +696,27 @@ pub fn suggest_bot_thread_link(
     })
 }
 
+/// Sets (a value) or removes (null) fields of a bot's thread row, as the server's own bookkeeping does.
+pub fn patch_bot_thread(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    fields: &serde_json::Map<String, Value>,
+) -> io::Result<bool> {
+    edit_bot_thread(lease, bot, thread, |row| {
+        let mut changed = false;
+        for (key, value) in fields {
+            if value.is_null() {
+                changed |= row.shift_remove(key).is_some();
+            } else if row.get(key) != Some(value) {
+                row.insert(key.clone(), value.clone());
+                changed = true;
+            }
+        }
+        (changed, changed)
+    })
+}
+
 pub fn invalidate_bot_thread_resume(
     lease: &WorkspaceLease,
     bot: &str,

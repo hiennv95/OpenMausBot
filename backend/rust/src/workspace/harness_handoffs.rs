@@ -64,12 +64,38 @@ impl HandoffSource for WorkspaceHandoffs {
         })
     }
 
-    fn coordinate(&self, _calling: Calling, _call: Call, _targets: Vec<String>) -> Answered<'_> {
-        Box::pin(async {
-            (
-                409,
-                json!({"error": "not ported to the Rust backend: coordinate_bots"}),
-            )
+    fn coordinate(&self, calling: Calling, call: Call, targets: Vec<String>) -> Answered<'_> {
+        Box::pin(async move {
+            let Some(workspace) = self.workspace.upgrade() else {
+                return (
+                    409,
+                    json!({"error": "The workspace is closing, so nothing was sent"}),
+                );
+            };
+            workspace
+                .coordinator
+                .clone()
+                .coordinate(calling, call, targets)
+                .await
+        })
+    }
+
+    fn assignment_status<'a>(
+        &'a self,
+        calling: Calling,
+        id: String,
+        wait_ms: u64,
+        active: &'a (dyn Fn() -> bool + Send + Sync),
+    ) -> Answered<'a> {
+        Box::pin(async move {
+            let Some(workspace) = self.workspace.upgrade() else {
+                return (503, json!({"error": "The workspace is closing"}));
+            };
+            workspace
+                .coordinator
+                .clone()
+                .assignment_status(calling, id, wait_ms, active)
+                .await
         })
     }
 }

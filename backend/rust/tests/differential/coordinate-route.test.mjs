@@ -117,7 +117,7 @@ test("a department that is closed, or reached through Chiefs, refuses a hand-off
       return out;
     });
     for (const [key, answer] of Object.entries(node)) {
-      if (answer.status === 200) assert.equal(rust[key].status, 409, `${label} ${key}: Node hands the work on, Rust says it is not ported`);
+      if (answer.status === 200) assert.equal(rust[key].status, /chief/iu.test(key) ? 409 : 200, `${label} ${key}: Rust hands a plain bot on and refuses a Chief in words`);
       else assert.deepEqual(rust[key], answer, `${label} ${key}`);
     }
     outs[label] = node;

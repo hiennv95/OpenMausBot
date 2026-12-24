@@ -246,7 +246,7 @@ pub(super) fn tool_saved(roster: &Value, bot: &str, thread: &str, key: &str) -> 
 }
 
 /// Does this tool send something to someone, or move money?
-pub(super) fn outbound(tool: &str, summary: &str) -> bool {
+pub(in crate::workspace) fn outbound(tool: &str, summary: &str) -> bool {
     let trimmed = tool.trim();
     let tool = if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("other") {
         regex!(r"(?i)^Run\s+(mcp_[A-Za-z0-9_.:-]+)(?-u:\b)")

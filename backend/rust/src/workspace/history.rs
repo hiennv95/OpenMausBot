@@ -333,6 +333,34 @@ impl MessageWriter {
         })
     }
 
+    /// Sets fields of a stored row; the row as it now stands, or none when it is gone.
+    pub(super) fn patch_row(
+        &self,
+        held: &WorkspaceLease,
+        thread: &str,
+        id: &str,
+        fields: Value,
+    ) -> io::Result<Option<Value>> {
+        self.write(held, |tx| {
+            let Some(raw) = sql(tx
+                .query_row(
+                    "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2",
+                    params![thread, id],
+                    |row| row.get::<_, String>(0),
+                )
+                .optional())?
+            else {
+                return Ok(None);
+            };
+            let mut row: Value = serde_json::from_str(&raw)?;
+            if let (Some(row), Value::Object(fields)) = (row.as_object_mut(), fields) {
+                row.extend(fields);
+            }
+            update_message(tx, thread, &row)?;
+            Ok(Some(row))
+        })
+    }
+
     pub(super) fn append_greeting(
         &self,
         held: &WorkspaceLease,
@@ -473,7 +501,8 @@ impl Page {
             let Some(request) = request.filter(|row| {
                 self.active_leaf_id.as_deref() == Some(request_id)
                     && ((row["role"] == "user" && row["kind"] == "text")
-                        || row["kind"] == "activity")
+                        || row["kind"] == "activity"
+                        || (row["kind"] == "text" && row["roomRequest"]["phase"] == "request"))
                     && row["requestPending"] == true
                     && row["requestCancelled"] != true
             }) else {
@@ -508,7 +537,7 @@ impl Page {
                     "replyToId",
                 ]
                 .iter()
-                .any(|key| !message[*key].is_null())
+                .any(|key| !message[*key].is_null() && !handoff_line(&message))
                 || message["attachments"]
                     .as_array()
                     .is_some_and(|items| !items.is_empty())
@@ -535,6 +564,11 @@ impl Page {
         history.bound_transcript(rebuild_bytes);
         Ok(history)
     }
+}
+
+/// A hand-off's rows in an activity line say what the conversation already holds; none of it enters a transcript.
+fn handoff_line(message: &Value) -> bool {
+    message["kind"] == "activity" && message["role"] == "bot"
 }
 
 fn digest_prompt_line(message: &Value, bot_name: &str) -> Option<String> {
@@ -1212,8 +1246,14 @@ fn pending_turn(
         }
         row = before;
     }
-    if row["turnId"] != turn || row["requestMessageId"] != user_id {
-        return Err(io::Error::other("lost live reply ownership"));
+    let owned = |row: &Value| row["turnId"] == turn && row["requestMessageId"] == user_id;
+    if !owned(&row) {
+        let leads_back = row["kind"] == "activity"
+            && before_interjections(tx, thread, row.clone())?
+                .is_some_and(|before| before["id"] == user_id || owned(&before));
+        if !leads_back {
+            return Err(io::Error::other("lost live reply ownership"));
+        }
     }
     match row["kind"].as_str() {
         Some("text") => Ok((user, Some(row))),
@@ -1522,7 +1562,7 @@ pub(super) fn settle_turn(
     } else {
         let owned = |row: &Value| row["turnId"] == turn && row["requestMessageId"] == user_id;
         let row = message_row(tx, thread, &leaf)?;
-        if row["steered"] != true && !owned(&row) {
+        if row["steered"] != true && row["kind"] != "activity" && !owned(&row) {
             return Err(io::Error::other("lost live reply ownership"));
         }
         // A steer may be the newest row when no reply follows it, as long as it leads back here.
@@ -1684,14 +1724,17 @@ fn insert_request(
     let leaf = active_leaf(tx, thread)?;
     let id = uuid::Uuid::new_v4().to_string();
     if let Some(line) = &text.line {
-        let mut row = json!({
-            "id": id, "at": at, "parentId": leaf, "role": "bot", "kind": "activity",
-            "tool": { "name": line, "ok": true },
-        });
+        let mut row = json!({"id": id, "at": at, "parentId": leaf, "role": "bot"});
+        row.as_object_mut()
+            .expect("row")
+            .extend(line.as_object().cloned().unwrap_or_default());
         if pending {
             row["requestPending"] = json!(true);
         }
-        insert_live_summary(tx, thread, &row)?;
+        match row["text"].as_str() {
+            Some(words) => insert_text(tx, thread, &id, at, "bot", words, &row)?,
+            None => insert_live_summary(tx, thread, &row)?,
+        }
         set_leaf(tx, thread, &id)?;
         return Ok(row);
     }

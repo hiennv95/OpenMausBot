@@ -1,6 +1,8 @@
 //! The words an asker reads, from rows given on stdin, for the differential test that gives pinned Node the same rows.
-//! Input: [{"kind":"report","row":{..},"name":".."} | {"kind":"resume","row":{..},"person":"..","reports":[".."]}]
-use omb_backend::runtime_record::envelope::{compose_report, compose_resume, escape_notes};
+//! Input: [{"kind":"envelope","row":{..},"names":{..},"parent":{..}} | {"kind":"report","row":{..},"name":".."} | {"kind":"resume","row":{..},"person":"..","reports":[".."]}]
+use omb_backend::runtime_record::envelope::{
+    EnvelopeNames, compose_envelope, compose_report, compose_resume, escape_notes,
+};
 use serde_json::{Value, json};
 use std::io::Read;
 
@@ -17,6 +19,21 @@ fn main() {
                     &row,
                     case["name"].as_str().unwrap_or_default()
                 )),
+                "envelope" => {
+                    let names = &case["names"];
+                    let parent = case["parent"].as_object();
+                    json!(compose_envelope(
+                        &row,
+                        &EnvelopeNames {
+                            requester: names["requester"].as_str(),
+                            answerer: names["answerer"].as_str(),
+                            person: names["person"].as_str(),
+                            thread: names["thread"].as_str(),
+                            ask_tool: names["askTool"].as_str(),
+                        },
+                        parent,
+                    ))
+                }
                 "resume" => {
                     let reports: Vec<String> = case["reports"]
                         .as_array()

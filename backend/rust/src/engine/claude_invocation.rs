@@ -406,6 +406,11 @@ pub struct PreparedLaunch<'a> {
 
 #[cfg(unix)]
 impl PreparedLaunch<'_> {
+    /// The generation of the turn this launch belongs to, as its capabilities carry it.
+    pub fn generation(&self) -> &str {
+        &self.generation
+    }
+
     pub fn command(&self) -> std::io::Result<tokio::process::Command> {
         if let Some(expected) = self.executable
             && probe::identity(std::path::Path::new(&self.invocation.program))? != expected

@@ -4,6 +4,7 @@ mod control;
 mod edit;
 mod floor;
 mod grants;
+pub(super) use grants::outbound;
 mod late;
 mod native_skills;
 mod prepare;
@@ -120,9 +121,25 @@ pub(super) struct Ended {
 
 pub(super) type EndedHook = Arc<dyn Fn(Ended) + Send + Sync>;
 
+/// A turn whose capabilities are issued and whose engine has not started: what its record needs to begin.
+#[derive(Clone)]
+pub(super) struct Began {
+    pub(super) bot: String,
+    pub(super) thread: String,
+    pub(super) generation: String,
+    pub(super) turn: String,
+    /// What the turn was asked, as the engine reads it.
+    pub(super) brief: String,
+}
+
+pub(super) type BeganHook = Arc<
+    dyn Fn(Began) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>> + Send + Sync,
+>;
+
 #[derive(Clone)]
 pub(super) struct Dispatch {
     ended: Arc<Mutex<Vec<EndedHook>>>,
+    began: Arc<Mutex<Vec<BeganHook>>>,
     active: Arc<control::ActiveTurns>,
     /// Each thread's last request dispatched by this process, which an idle Stop cancels.
     latest: Arc<Mutex<HashMap<String, String>>>,
@@ -157,6 +174,11 @@ impl Dispatch {
         self.active.deleted(bot);
     }
 
+    /// Told, and waited for, when a turn's capabilities are issued and before its engine starts.
+    pub(super) fn on_began(&self, hook: BeganHook) {
+        self.began.lock().expect("began hooks").push(hook);
+    }
+
     /// Told of every turn that ends, once it is written down.
     pub(super) fn on_ended(&self, hook: EndedHook) {
         self.ended.lock().expect("ended hooks").push(hook);
@@ -189,6 +211,7 @@ impl Dispatch {
     pub(super) fn opt_in(audit: Arc<audit::Audit>, harness: super::HarnessLink) -> Option<Self> {
         (std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1")).then(|| Self {
             ended: Arc::default(),
+            began: Arc::default(),
             active: Arc::default(),
             latest: Arc::default(),
             harness,
@@ -495,7 +518,7 @@ impl Dispatch {
                 .clone()
                 .run(
                     text,
-                    self.harness.clone(),
+                    (self.harness.clone(), self.began.clone()),
                     asks,
                     (stopped, steering),
                     active,
@@ -1108,7 +1131,7 @@ impl RunningTurn {
     async fn run(
         self: Arc<Self>,
         text: TurnText,
-        harness: super::HarnessLink,
+        (harness, began_hooks): (super::HarnessLink, Arc<Mutex<Vec<BeganHook>>>),
         (turns, audit): (Arc<control::ActiveTurns>, Arc<audit::Audit>),
         (stopped, steering): (oneshot::Receiver<()>, mpsc::Receiver<steer::SteerRequest>),
         active: control::ActiveTurn,
@@ -1121,6 +1144,7 @@ impl RunningTurn {
                 _ = stopping.changed() => (),
             }
         });
+        let brief = text.text.clone();
         let owner = self.clone();
         let owned_lease = lease.clone();
         let hook_url = harness.url.clone();
@@ -1185,6 +1209,17 @@ impl RunningTurn {
             }
         };
 
+        let began = Began {
+            bot: self.target.bot_id.clone(),
+            thread: self.target.thread.clone(),
+            generation: launch.generation().to_owned(),
+            turn: self.turn_id.clone(),
+            brief,
+        };
+        let hooks = began_hooks.lock().expect("began hooks").clone();
+        for hook in hooks {
+            hook(began.clone()).await;
+        }
         let mut reply_stream = reply::Stream::new(&launch.invocation.env);
         let mut session_credentials: Vec<_> = reply_stream
             .held_credentials()
@@ -1661,7 +1696,11 @@ impl RunningTurn {
             held,
             &self.target.bot_id,
             &self.target.thread,
-            BotReadChange::ReplyFinished,
+            if saved.user["roomRequest"]["phase"] == "request" {
+                BotReadChange::ActivityEnded
+            } else {
+                BotReadChange::ReplyFinished
+            },
             Some(&self.conversations.writable),
         );
         if saved.user["role"] == "user" {
