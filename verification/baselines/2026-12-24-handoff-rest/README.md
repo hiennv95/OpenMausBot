@@ -107,3 +107,7 @@ it, nothing serves it), so a teammate cannot give a file back; and Node's hand-o
 - `cargo test --locked --all-features` through `with-upstream`: 62 suites, 932 passed, 0 failed, 16 ignored (`cargo-test-summary.log`).
 - `cargo fmt --check`, `cargo clippy --locked --all-targets -D warnings` with default, `--all-features` and `--no-default-features`, and
   `oxlint --deny-warnings backend/rust/tests/differential`: no findings.
+
+## Review
+
+Review added a bot's own `maxThreads`, which outranks the saved number (`coordinate-capacity`, "its own limit of threads, over a higher saved one"): 2 of 2 red on the build before the change, green after it. Where the text above says that number is not modelled, this replaces it.
