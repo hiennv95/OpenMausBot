@@ -540,7 +540,11 @@ impl Page {
                     "replyToId",
                 ]
                 .iter()
-                .any(|key| !message[*key].is_null() && !handoff_line(&message))
+                .any(|key| {
+                    !message[*key].is_null()
+                        && !handoff_line(&message)
+                        && !handoff_request(&message)
+                })
                 || message["attachments"]
                     .as_array()
                     .is_some_and(|items| !items.is_empty())
@@ -553,7 +557,7 @@ impl Page {
             if kind == Some("text")
                 && let Some(text) = message["text"].as_str()
             {
-                let role = if message["role"] == "user" {
+                let role = if message["role"] == "user" || handoff_request(&message) {
                     Role::User
                 } else {
                     Role::Assistant
@@ -567,6 +571,14 @@ impl Page {
         history.bound_transcript(rebuild_bytes);
         Ok(history)
     }
+}
+
+/// The request a teammate was handed opens its work thread and reads as what the person said there.
+fn handoff_request(message: &Value) -> bool {
+    message["kind"] == "text"
+        && message["role"] == "bot"
+        && message["roomRequest"]["phase"] == "request"
+        && !message["from"].is_null()
 }
 
 /// A hand-off's rows in an activity line say what the conversation already holds; none of it enters a transcript.
