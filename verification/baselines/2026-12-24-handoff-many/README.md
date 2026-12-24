@@ -196,3 +196,13 @@ Builds: default release (`--bins --examples`), `--features contract-fixture` rel
 second root row said `"wakes":0`, Rust's `"wakes":1`, and nothing else differed. Node starts a teammate while the asker's turn still
 ends, so a teammate that is fast enough has already ended and Node counts no wake; Rust starts it after that turn. The comparison now
 takes a lower count on Node's side as equal; a lower count on Rust's side still fails.
+
+## Found in review: a turn that did not start
+
+Under load, "two sends in one turn to a teammate busy in its standing thread share the new thread" failed: a teammate ended with
+"Could not start Claude." The check just before the engine starts compared the whole stored bot, and another thread of the same bot
+had become unread (`unread: false -> true`). Read marks and message times no longer count; rights, model and folder still do
+(`what_other_messages_note_keeps_the_launch_roster_and_a_changed_right_does_not`). Before the fix it failed 1 of 12 runs, three at a time.
+
+"Rework after the person stopped the teammate" also failed once: stopped at once, pinned Node replayed the whole conversation in the next
+prompt. The test now stops the teammate once its tool call is in the conversation.

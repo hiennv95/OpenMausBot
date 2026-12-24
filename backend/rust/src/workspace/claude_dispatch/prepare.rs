@@ -373,6 +373,15 @@ fn folder_id(id: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
 }
 
+/// What the server notes as messages arrive and are read. No launch depends on it.
+const NOTED: [&str; 5] = [
+    "unread",
+    "lastReadMessageId",
+    "updatedAt",
+    "lastThreadOrderAt",
+    "askedAt",
+];
+
 /// The roster a launch depends on: every bot, but of the threads only the one that runs. A turn saves its time, usage and
 /// cursor on its own thread, so another thread's must not cancel this launch.
 fn launch_roster(mut roster: Value, bot_id: &str, thread_id: &str) -> Value {
@@ -381,6 +390,7 @@ fn launch_roster(mut roster: Value, bot_id: &str, thread_id: &str) -> Value {
         let selected = requested_bot && bot["threadId"] == thread_id;
         if let Some(fields) = bot.as_object_mut() {
             fields.remove("mainThreadKept");
+            fields.retain(|name, _| !NOTED.contains(&name.as_str()));
             if !selected {
                 fields.remove("resumeCursors");
                 fields.remove("rewound");
@@ -390,7 +400,7 @@ fn launch_roster(mut roster: Value, bot_id: &str, thread_id: &str) -> Value {
             tasks.retain(|task| requested_bot && task["threadId"] == thread_id);
             for task in tasks {
                 if let Some(fields) = task.as_object_mut() {
-                    fields.remove("lastReadMessageId");
+                    fields.retain(|name, _| !NOTED.contains(&name.as_str()));
                 }
             }
         }
@@ -586,6 +596,35 @@ mod tests {
                 "a"
             )
         );
+    }
+
+    #[test]
+    fn what_other_messages_note_keeps_the_launch_roster_and_a_changed_right_does_not() {
+        let roster = json!([
+            {"id": "bot", "threadId": "main", "unread": false, "approvalMode": "ask",
+             "modelSelection": {"model": "a"}, "tasks": [
+                {"threadId": "chat", "unread": false, "updatedAt": 1, "lastThreadOrderAt": 1, "cwd": "/a"}]},
+            {"id": "other", "unread": false, "approvalMode": "ask", "tasks": []}
+        ]);
+        let before = launch_roster(roster.clone(), "bot", "chat");
+        let mut noted = roster.clone();
+        noted[0]["unread"] = json!(true);
+        noted[1]["unread"] = json!(true);
+        for key in ["updatedAt", "lastThreadOrderAt", "askedAt"] {
+            noted[0]["tasks"][0][key] = json!(9);
+        }
+        noted[0]["tasks"][0]["unread"] = json!(true);
+        assert_eq!(before, launch_roster(noted, "bot", "chat"));
+        for (path, value) in [
+            ("/0/approvalMode", json!("full")),
+            ("/0/modelSelection/model", json!("b")),
+            ("/0/tasks/0/cwd", json!("/b")),
+            ("/1/approvalMode", json!("full")),
+        ] {
+            let mut changed = roster.clone();
+            *changed.pointer_mut(path).unwrap() = value;
+            assert_ne!(before, launch_roster(changed, "bot", "chat"), "{path}");
+        }
     }
 
     #[test]

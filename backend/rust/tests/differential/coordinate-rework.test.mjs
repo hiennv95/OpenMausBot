@@ -86,7 +86,10 @@ for (const format of [2, 3]) {
         await s.send("walk", ASK);
         await s.until(() => s.rows().length === 2 && s.rows()[1].status === "running");
         await prompted(s, "Brief from @walk");
-        assert.equal((await s.stop("cloud", await workThread(s))).status, 200);
+        // Stopped sooner, pinned Node may not have saved yet what it handed the engine, and then replays the whole conversation.
+        const work = await workThread(s);
+        await s.until(async () => (await s.messages(work)).some((row) => row.tool?.itemId));
+        assert.equal((await s.stop("cloud", work)).status, 200);
         await quiet(s, 2);
         await s.place.releaseCalls();
         await s.send("walk", AGAIN);
