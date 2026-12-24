@@ -1,0 +1,82 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Done in 2.6s using pnpm v10.33.0
+✔ the teammate was deleted: the hand-off is answered in Node's words and leaves what Node leaves, on format 2 (8166.212708ms)
+✖ the asker was deleted while its turn runs: the hand-off is answered in Node's words and leaves what Node leaves, on format 2 (15196.726166ms)
+✔ the teammate was deleted: the hand-off is answered in Node's words and leaves what Node leaves, on format 3 (5513.932334ms)
+✖ the asker was deleted while its turn runs: the hand-off is answered in Node's words and leaves what Node leaves, on format 3 (16139.116208ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 45462.138833
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-gone.test.mjs:27:5
+✖ the asker was deleted while its turn runs: the hand-off is answered in Node's words and leaves what Node leaves, on format 2 (15196.726166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      assignments: [
+  +     '{"id":"<root0>","root_id":"<root0>","parent_id":null,"status":"failed","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id2>","assignee_thread_id":"<id1>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<root0>","rootId":"<root0>","depth":0,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"person","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id2>","destination":{"kind":"standing_thread","threadId":"<id1>"}},"mode":"work","reply":"resume","brief":"Ask cloud to count the orders","status":"failed","level":"ask","levelSource":"own","executions":1,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","result":"The addressed agent no longer exists","rework":false,"budgets":{"since":"<ms>","requests":0,"executions":1,"wakes":0,"total":1},"version":1,"outcome":"refused","finishedAt":"<ms>","outcomeDetail":"The addressed agent no longer exists","reportedAt":"<ms>"}}'
+  -     `{"id":"<root0>","root_id":"<root0>","parent_id":null,"status":"cancelled","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id2>","assignee_thread_id":"<id1>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<root0>","rootId":"<root0>","depth":0,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"person","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id2>","destination":{"kind":"standing_thread","threadId":"<id1>"}},"mode":"work","reply":"resume","brief":"Ask cloud to count the orders","status":"cancelled","level":"ask","levelSource":"own","executions":1,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","result":"The bot's work was stopped by the server","rework":false,"budgets":{"since":"<ms>","requests":0,"executions":1,"wakes":0,"total":1},"version":1,"outcome":"stopped","finishedAt":"<ms>","outcomeDetail":"The bot's work was stopped by the server","reportedAt":"<ms>"}}`
+      ],
+      events: {
+        '<root0>': [
+          'enqueued queued: root',
+          'started running: turn 1 (host), level ask',
+  +       'refused failed: refused — The addressed agent no longer exists',
+  -       "cancelled cancelled: stopped — The bot's work was stopped by the server",
+          'reported reported'
+        ]
+      },
+      inbox: []
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-gone.test.mjs:45:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { assignments: [ '{"id":"<root0>","root_id":"<root0>","parent_id":null,"status":"failed","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id2>","assignee_thread_id":"<id1>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<root0>","rootId":"<root0>","depth":0,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"person","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id2>","destination":{"kind":"standing_thread","threadId":"<id1>"}},"mode":"work","reply":"resume","brief":"Ask cloud to count the orders","status":"failed","level":"ask","levelSource":"own","executions":1,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","result":"The addressed agent no longer exists","rework":false,"budgets":{"since":"<ms>","requests":0,"executions":1,"wakes":0,"total":1},"version":1,"outcome":"refused","finishedAt":"<ms>","outcomeDetail":"The addressed agent no longer exists","reportedAt":"<ms>"}}' ], events: { '<root0>': [Array] }, inbox: [] },
+    expected: { assignments: [ `{"id":"<root0>","root_id":"<root0>","parent_id":null,"status":"cancelled","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id2>","assignee_thread_id":"<id1>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<root0>","rootId":"<root0>","depth":0,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"person","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id2>","destination":{"kind":"standing_thread","threadId":"<id1>"}},"mode":"work","reply":"resume","brief":"Ask cloud to count the orders","status":"cancelled","level":"ask","levelSource":"own","executions":1,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","result":"The bot's work was stopped by the server","rework":false,"budgets":{"since":"<ms>","requests":0,"executions":1,"wakes":0,"total":1},"version":1,"outcome":"stopped","finishedAt":"<ms>","outcomeDetail":"The bot's work was stopped by the server","reportedAt":"<ms>"}}` ], events: { '<root0>': [Array] }, inbox: [] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/coordinate-gone.test.mjs:27:5
+✖ the asker was deleted while its turn runs: the hand-off is answered in Node's words and leaves what Node leaves, on format 3 (16139.116208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      assignments: [
+  +     '{"id":"<root0>","root_id":"<root0>","parent_id":null,"status":"failed","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id2>","assignee_thread_id":"<id1>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<root0>","rootId":"<root0>","depth":0,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"person","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id2>","destination":{"kind":"standing_thread","threadId":"<id1>"}},"mode":"work","reply":"resume","brief":"Ask cloud to count the orders","status":"failed","level":"ask","levelSource":"own","executions":1,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","result":"The addressed agent no longer exists","rework":false,"budgets":{"since":"<ms>","requests":0,"executions":1,"wakes":0,"total":1},"version":1,"outcome":"refused","finishedAt":"<ms>","outcomeDetail":"The addressed agent no longer exists","reportedAt":"<ms>"}}'
+  -     `{"id":"<root0>","root_id":"<root0>","parent_id":null,"status":"cancelled","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id2>","assignee_thread_id":"<id1>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<root0>","rootId":"<root0>","depth":0,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"person","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id2>","destination":{"kind":"standing_thread","threadId":"<id1>"}},"mode":"work","reply":"resume","brief":"Ask cloud to count the orders","status":"cancelled","level":"ask","levelSource":"own","executions":1,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","result":"The bot's work was stopped by the server","rework":false,"budgets":{"since":"<ms>","requests":0,"executions":1,"wakes":0,"total":1},"version":1,"outcome":"stopped","finishedAt":"<ms>","outcomeDetail":"The bot's work was stopped by the server","reportedAt":"<ms>"}}`
+      ],
+      events: {
+        '<root0>': [
+          'enqueued queued: root',
+          'started running: turn 1 (host), level ask',
+  +       'refused failed: refused — The addressed agent no longer exists',
+  -       "cancelled cancelled: stopped — The bot's work was stopped by the server",
+          'reported reported'
+        ]
+      },
+      inbox: []
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-gone.test.mjs:45:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { assignments: [ '{"id":"<root0>","root_id":"<root0>","parent_id":null,"status":"failed","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id2>","assignee_thread_id":"<id1>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<root0>","rootId":"<root0>","depth":0,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"person","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id2>","destination":{"kind":"standing_thread","threadId":"<id1>"}},"mode":"work","reply":"resume","brief":"Ask cloud to count the orders","status":"failed","level":"ask","levelSource":"own","executions":1,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","result":"The addressed agent no longer exists","rework":false,"budgets":{"since":"<ms>","requests":0,"executions":1,"wakes":0,"total":1},"version":1,"outcome":"refused","finishedAt":"<ms>","outcomeDetail":"The addressed agent no longer exists","reportedAt":"<ms>"}}' ], events: { '<root0>': [Array] }, inbox: [] },
+    expected: { assignments: [ `{"id":"<root0>","root_id":"<root0>","parent_id":null,"status":"cancelled","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id2>","assignee_thread_id":"<id1>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<root0>","rootId":"<root0>","depth":0,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"person","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id2>","destination":{"kind":"standing_thread","threadId":"<id1>"}},"mode":"work","reply":"resume","brief":"Ask cloud to count the orders","status":"cancelled","level":"ask","levelSource":"own","executions":1,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","result":"The bot's work was stopped by the server","rework":false,"budgets":{"since":"<ms>","requests":0,"executions":1,"wakes":0,"total":1},"version":1,"outcome":"stopped","finishedAt":"<ms>","outcomeDetail":"The bot's work was stopped by the server","reportedAt":"<ms>"}}` ], events: { '<root0>': [Array] }, inbox: [] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

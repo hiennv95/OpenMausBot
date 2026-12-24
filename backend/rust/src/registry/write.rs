@@ -97,6 +97,8 @@ pub struct TaskOptions {
     pub device: Option<String>,
     /// Who opened the thread when it is not the person: the bot of another place that handed work over.
     pub opened_by: Option<Value>,
+    /// The id the thread takes, when the caller needs it before the task exists.
+    pub thread_id: Option<String>,
 }
 
 impl CreatedTask {
@@ -109,7 +111,9 @@ impl CreatedTask {
         let title = thread_title(title, "New thread")?;
         let created_at = timestamp()?;
         Ok(Self {
-            thread_id: Uuid::new_v4().to_string(),
+            thread_id: options
+                .thread_id
+                .unwrap_or_else(|| Uuid::new_v4().to_string()),
             title,
             created_at,
             updated_at: created_at,

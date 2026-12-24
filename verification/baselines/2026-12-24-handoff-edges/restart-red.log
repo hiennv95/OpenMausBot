@@ -1,0 +1,190 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Done in 2.2s using pnpm v10.33.0
+DBGSTART Error: Custom { kind: InvalidData, error: "unsupported workspace layout: task writes require workspace format 3; unsupported workspace state: tracked hand-offs whose status Node reads from its coordinator" }
+
+✖ SIGKILL while the hand-off is queued: both rows end with the reason, both conversations say it, nothing is run again, on format 2 (17309.4875ms)
+DBGSTART Error: Custom { kind: InvalidData, error: "unsupported workspace layout: task writes require workspace format 3; unsupported workspace state: tracked hand-offs whose status Node reads from its coordinator" }
+
+✖ SIGKILL while the hand-off is running: both rows end with the reason, both conversations say it, nothing is run again, on format 2 (17298.56075ms)
+DBGSTART Error: Custom { kind: InvalidData, error: "unsupported workspace layout: task writes require workspace format 3; unsupported workspace state: tracked hand-offs whose status Node reads from its coordinator" }
+
+✖ SIGTERM while the hand-off is queued: both rows end with the reason, both conversations say it, nothing is run again, on format 2 (16921.00625ms)
+DBGSTART Error: Custom { kind: InvalidData, error: "unsupported workspace layout: task writes require workspace format 3; unsupported workspace state: tracked hand-offs whose status Node reads from its coordinator" }
+
+✖ SIGTERM while the hand-off is running: both rows end with the reason, both conversations say it, nothing is run again, on format 2 (17287.205917ms)
+✔ a process that starts on results already in wakes the asker once, and a later kill -9 does not wake it again, on format 2 (1880.194ms)
+DBGSTART Error: Custom { kind: InvalidData, error: "unsupported workspace state: tracked hand-offs whose status Node reads from its coordinator" }
+
+✖ SIGKILL while the hand-off is queued: both rows end with the reason, both conversations say it, nothing is run again, on format 3 (16801.242041ms)
+DBGSTART Error: Custom { kind: InvalidData, error: "unsupported workspace state: tracked hand-offs whose status Node reads from its coordinator" }
+
+✖ SIGKILL while the hand-off is running: both rows end with the reason, both conversations say it, nothing is run again, on format 3 (17338.763583ms)
+DBGSTART Error: Custom { kind: InvalidData, error: "unsupported workspace state: tracked hand-offs whose status Node reads from its coordinator" }
+
+✖ SIGTERM while the hand-off is queued: both rows end with the reason, both conversations say it, nothing is run again, on format 3 (16941.119ms)
+DBGSTART Error: Custom { kind: InvalidData, error: "unsupported workspace state: tracked hand-offs whose status Node reads from its coordinator" }
+
+✖ SIGTERM while the hand-off is running: both rows end with the reason, both conversations say it, nothing is run again, on format 3 (17389.13875ms)
+✔ a process that starts on results already in wakes the asker once, and a later kill -9 does not wake it again, on format 3 (1973.673208ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 2
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 141573.748833
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-restart.test.mjs:72:7
+✖ SIGKILL while the hand-off is queued: both rows end with the reason, both conversations say it, nothing is run again, on format 2 (17309.4875ms)
+  Error [AbortError]: The operation was aborted
+      at AbortSignal.abortListener (node:events:1036:14)
+      at [nodejs.internal.kHybridDispatch] (node:internal/event_target:872:20)
+      at AbortSignal.dispatchEvent (node:internal/event_target:813:26)
+      at runAbort (node:internal/abort_controller:563:10)
+      at abortSignal (node:internal/abort_controller:527:3)
+      at Timeout._onTimeout (node:internal/abort_controller:210:7)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7) {
+    code: 'ABORT_ERR',
+    [cause]: TimeoutError: The operation was aborted due to timeout
+        at new DOMException (node:internal/per_context/domexception:79:18)
+        at Timeout._onTimeout (node:internal/abort_controller:212:9)
+        at listOnTimeout (node:internal/timers:685:17)
+        at process.processTimers (node:internal/timers:618:7)
+  }
+
+test at backend/rust/tests/differential/coordinate-restart.test.mjs:72:7
+✖ SIGKILL while the hand-off is running: both rows end with the reason, both conversations say it, nothing is run again, on format 2 (17298.56075ms)
+  Error [AbortError]: The operation was aborted
+      at AbortSignal.abortListener (node:events:1036:14)
+      at [nodejs.internal.kHybridDispatch] (node:internal/event_target:872:20)
+      at AbortSignal.dispatchEvent (node:internal/event_target:813:26)
+      at runAbort (node:internal/abort_controller:563:10)
+      at abortSignal (node:internal/abort_controller:527:3)
+      at Timeout._onTimeout (node:internal/abort_controller:210:7)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7) {
+    code: 'ABORT_ERR',
+    [cause]: TimeoutError: The operation was aborted due to timeout
+        at new DOMException (node:internal/per_context/domexception:79:18)
+        at Timeout._onTimeout (node:internal/abort_controller:212:9)
+        at listOnTimeout (node:internal/timers:685:17)
+        at process.processTimers (node:internal/timers:618:7)
+  }
+
+test at backend/rust/tests/differential/coordinate-restart.test.mjs:72:7
+✖ SIGTERM while the hand-off is queued: both rows end with the reason, both conversations say it, nothing is run again, on format 2 (16921.00625ms)
+  Error [AbortError]: The operation was aborted
+      at AbortSignal.abortListener (node:events:1036:14)
+      at [nodejs.internal.kHybridDispatch] (node:internal/event_target:872:20)
+      at AbortSignal.dispatchEvent (node:internal/event_target:813:26)
+      at runAbort (node:internal/abort_controller:563:10)
+      at abortSignal (node:internal/abort_controller:527:3)
+      at Timeout._onTimeout (node:internal/abort_controller:210:7)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7) {
+    code: 'ABORT_ERR',
+    [cause]: TimeoutError: The operation was aborted due to timeout
+        at new DOMException (node:internal/per_context/domexception:79:18)
+        at Timeout._onTimeout (node:internal/abort_controller:212:9)
+        at listOnTimeout (node:internal/timers:685:17)
+        at process.processTimers (node:internal/timers:618:7)
+  }
+
+test at backend/rust/tests/differential/coordinate-restart.test.mjs:72:7
+✖ SIGTERM while the hand-off is running: both rows end with the reason, both conversations say it, nothing is run again, on format 2 (17287.205917ms)
+  Error [AbortError]: The operation was aborted
+      at AbortSignal.abortListener (node:events:1036:14)
+      at [nodejs.internal.kHybridDispatch] (node:internal/event_target:872:20)
+      at AbortSignal.dispatchEvent (node:internal/event_target:813:26)
+      at runAbort (node:internal/abort_controller:563:10)
+      at abortSignal (node:internal/abort_controller:527:3)
+      at Timeout._onTimeout (node:internal/abort_controller:210:7)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7) {
+    code: 'ABORT_ERR',
+    [cause]: TimeoutError: The operation was aborted due to timeout
+        at new DOMException (node:internal/per_context/domexception:79:18)
+        at Timeout._onTimeout (node:internal/abort_controller:212:9)
+        at listOnTimeout (node:internal/timers:685:17)
+        at process.processTimers (node:internal/timers:618:7)
+  }
+
+test at backend/rust/tests/differential/coordinate-restart.test.mjs:72:7
+✖ SIGKILL while the hand-off is queued: both rows end with the reason, both conversations say it, nothing is run again, on format 3 (16801.242041ms)
+  Error [AbortError]: The operation was aborted
+      at AbortSignal.abortListener (node:events:1036:14)
+      at [nodejs.internal.kHybridDispatch] (node:internal/event_target:872:20)
+      at AbortSignal.dispatchEvent (node:internal/event_target:813:26)
+      at runAbort (node:internal/abort_controller:563:10)
+      at abortSignal (node:internal/abort_controller:527:3)
+      at Timeout._onTimeout (node:internal/abort_controller:210:7)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7) {
+    code: 'ABORT_ERR',
+    [cause]: TimeoutError: The operation was aborted due to timeout
+        at new DOMException (node:internal/per_context/domexception:79:18)
+        at Timeout._onTimeout (node:internal/abort_controller:212:9)
+        at listOnTimeout (node:internal/timers:685:17)
+        at process.processTimers (node:internal/timers:618:7)
+  }
+
+test at backend/rust/tests/differential/coordinate-restart.test.mjs:72:7
+✖ SIGKILL while the hand-off is running: both rows end with the reason, both conversations say it, nothing is run again, on format 3 (17338.763583ms)
+  Error [AbortError]: The operation was aborted
+      at AbortSignal.abortListener (node:events:1036:14)
+      at [nodejs.internal.kHybridDispatch] (node:internal/event_target:872:20)
+      at AbortSignal.dispatchEvent (node:internal/event_target:813:26)
+      at runAbort (node:internal/abort_controller:563:10)
+      at abortSignal (node:internal/abort_controller:527:3)
+      at Timeout._onTimeout (node:internal/abort_controller:210:7)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7) {
+    code: 'ABORT_ERR',
+    [cause]: TimeoutError: The operation was aborted due to timeout
+        at new DOMException (node:internal/per_context/domexception:79:18)
+        at Timeout._onTimeout (node:internal/abort_controller:212:9)
+        at listOnTimeout (node:internal/timers:685:17)
+        at process.processTimers (node:internal/timers:618:7)
+  }
+
+test at backend/rust/tests/differential/coordinate-restart.test.mjs:72:7
+✖ SIGTERM while the hand-off is queued: both rows end with the reason, both conversations say it, nothing is run again, on format 3 (16941.119ms)
+  Error [AbortError]: The operation was aborted
+      at AbortSignal.abortListener (node:events:1036:14)
+      at [nodejs.internal.kHybridDispatch] (node:internal/event_target:872:20)
+      at AbortSignal.dispatchEvent (node:internal/event_target:813:26)
+      at runAbort (node:internal/abort_controller:563:10)
+      at abortSignal (node:internal/abort_controller:527:3)
+      at Timeout._onTimeout (node:internal/abort_controller:210:7)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7) {
+    code: 'ABORT_ERR',
+    [cause]: TimeoutError: The operation was aborted due to timeout
+        at new DOMException (node:internal/per_context/domexception:79:18)
+        at Timeout._onTimeout (node:internal/abort_controller:212:9)
+        at listOnTimeout (node:internal/timers:685:17)
+        at process.processTimers (node:internal/timers:618:7)
+  }
+
+test at backend/rust/tests/differential/coordinate-restart.test.mjs:72:7
+✖ SIGTERM while the hand-off is running: both rows end with the reason, both conversations say it, nothing is run again, on format 3 (17389.13875ms)
+  Error [AbortError]: The operation was aborted
+      at AbortSignal.abortListener (node:events:1036:14)
+      at [nodejs.internal.kHybridDispatch] (node:internal/event_target:872:20)
+      at AbortSignal.dispatchEvent (node:internal/event_target:813:26)
+      at runAbort (node:internal/abort_controller:563:10)
+      at abortSignal (node:internal/abort_controller:527:3)
+      at Timeout._onTimeout (node:internal/abort_controller:210:7)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7) {
+    code: 'ABORT_ERR',
+    [cause]: TimeoutError: The operation was aborted due to timeout
+        at new DOMException (node:internal/per_context/domexception:79:18)
+        at Timeout._onTimeout (node:internal/abort_controller:212:9)
+        at listOnTimeout (node:internal/timers:685:17)
+        at process.processTimers (node:internal/timers:618:7)
+  }

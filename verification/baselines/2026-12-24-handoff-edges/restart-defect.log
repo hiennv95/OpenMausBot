@@ -1,0 +1,58 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Done in 2.1s using pnpm v10.33.0
+✖ SIGKILL while the hand-off is queued: both rows end with the reason, both conversations say it, nothing is run again, on format 2 (62378.596958ms)
+✔ SIGKILL while the hand-off is running: both rows end with the reason, both conversations say it, nothing is run again, on format 2 (2450.618792ms)
+✖ SIGTERM while the hand-off is queued: both rows end with the reason, both conversations say it, nothing is run again, on format 2 (62057.188417ms)
+✔ SIGTERM while the hand-off is running: both rows end with the reason, both conversations say it, nothing is run again, on format 2 (2725.049958ms)
+✔ a process that starts on results already in wakes the asker once, and a later kill -9 does not wake it again, on format 2 (2199.24ms)
+✖ SIGKILL while the hand-off is queued: both rows end with the reason, both conversations say it, nothing is run again, on format 3 (62096.140583ms)
+✔ SIGKILL while the hand-off is running: both rows end with the reason, both conversations say it, nothing is run again, on format 3 (2537.960375ms)
+✖ SIGTERM while the hand-off is queued: both rows end with the reason, both conversations say it, nothing is run again, on format 3 (61893.483375ms)
+✔ SIGTERM while the hand-off is running: both rows end with the reason, both conversations say it, nothing is run again, on format 3 (2930.101292ms)
+✔ a process that starts on results already in wakes the asker once, and a later kill -9 does not wake it again, on format 3 (2553.353417ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 6
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 264264.669167
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-restart.test.mjs:72:7
+✖ SIGKILL while the hand-off is queued: both rows end with the reason, both conversations say it, nothing is run again, on format 2 (62378.596958ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-restart.test.mjs:82:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/coordinate-restart.test.mjs:72:7
+✖ SIGTERM while the hand-off is queued: both rows end with the reason, both conversations say it, nothing is run again, on format 2 (62057.188417ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-restart.test.mjs:82:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/coordinate-restart.test.mjs:72:7
+✖ SIGKILL while the hand-off is queued: both rows end with the reason, both conversations say it, nothing is run again, on format 3 (62096.140583ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-restart.test.mjs:82:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/coordinate-restart.test.mjs:72:7
+✖ SIGTERM while the hand-off is queued: both rows end with the reason, both conversations say it, nothing is run again, on format 3 (61893.483375ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-restart.test.mjs:82:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

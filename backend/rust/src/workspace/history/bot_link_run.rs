@@ -479,6 +479,7 @@ impl Runs {
                             "botId": address.bot_id, "name": h.from_name,
                             "threadId": address.thread_id, "at": now, "kind": "work",
                         })),
+                        thread_id: None,
                     },
                 );
                 if !response.status().is_success() {

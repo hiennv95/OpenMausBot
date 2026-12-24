@@ -276,6 +276,7 @@ pub(in crate::workspace) async fn create(
         start,
         device,
         opened_by: None,
+        thread_id: None,
     };
     tokio::task::spawn_blocking(move || {
         let _slot = slot;
@@ -301,6 +302,7 @@ pub(in crate::workspace) struct NewTask {
     pub(in crate::workspace) start: Option<Value>,
     pub(in crate::workspace) device: Option<String>,
     pub(in crate::workspace) opened_by: Option<Value>,
+    pub(in crate::workspace) thread_id: Option<String>,
 }
 
 pub(in crate::workspace) fn persist(
@@ -331,6 +333,7 @@ pub(in crate::workspace) fn persist(
         start,
         device,
         opened_by,
+        thread_id,
     } = new;
     let main = projected["mainThreadId"]
         .as_str()
@@ -363,6 +366,7 @@ pub(in crate::workspace) fn persist(
         quiet,
         device,
         opened_by,
+        thread_id,
         ..TaskOptions::default()
     };
     let admit = |options: &mut TaskOptions| {
