@@ -119,6 +119,11 @@ for (const format of [2, 3]) {
       assert.deepEqual(gone.answer.removed, [thread(33)]);
     });
 
+    await t.test("a second conversation of the room the same send makes", async () => {
+      const first = entry(ids, 40);
+      await agree("two in one send", send(dataDir, [first, { ...first, threadId: thread(41), task: { threadId: thread(41), createdAt: 1 }, rows: lines(41) }]), { groups: 4 });
+    });
+
     await t.test("what this server cannot make is refused whole with nothing written", async () => {
       const before = await state(found, 1, format);
       const refused = async (label, entries, why) => {
@@ -128,11 +133,9 @@ for (const format of [2, 3]) {
         assert.equal(theirs.status, 200, `${label}: Node makes it`);
         return { theirs, ours };
       };
-      const probe = (n) => entry(ids, n);
-      await refused("a narrower audience floor", [entry(ids, 41, { info: { audienceFloor: { people: ["a@example.test"] } } })], /audience/);
-      await refused("a task that names another thread", [entry(ids, 42, { task: { threadId: "other-thread-id" } })], /another thread/);
-      await refused("a thread whose ID is short", [{ ...entry(ids, 43), threadId: "short", task: { threadId: "short", createdAt: 1 } }], /fewer than 8/);
-      await refused("a second conversation of the room the send made", [probe(40), { ...probe(40), threadId: thread(41), task: { threadId: thread(41), createdAt: 1 }, rows: lines(41) }], /second conversation|room the send makes/);
+      await refused("a narrower audience floor", [entry(ids, 51, { info: { audienceFloor: { people: ["a@example.test"] } } })], /audience/);
+      await refused("a task that names another thread", [entry(ids, 52, { task: { threadId: "other-thread-id" } })], /another thread/);
+      await refused("a thread whose ID is short", [{ ...entry(ids, 53), threadId: "short", task: { threadId: "short", createdAt: 1 } }], /fewer than 8/);
       assert.deepEqual(await state(found, 1, format), before, "nothing written by any refusal");
     });
   });

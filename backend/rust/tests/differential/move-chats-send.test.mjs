@@ -134,8 +134,8 @@ for (const format of [2, 3]) {
         assert.deepEqual(after.bots, before[1].bots, label);
         return answered(theirs).body;
       };
-      const newRoom = { room: "made-room", roomInfo: { name: "Made", memberIds: [one], bulletin: "" }, threadId: "made-thread", task: null, rows: [{ id: "made-row-1", at: 1, role: "user", kind: "text", text: "x" }], leaf: "made-row-1", sent: false };
-      assert.equal((await refuse("a room this server lacks", send(dataDir, [newRoom]))).messages, 1);
+      const newRoom = { room: "made-room", roomInfo: { name: "Made", memberIds: [one], bulletin: "", audienceFloor: { people: ["a@example.test"] } }, threadId: "made-thread", task: null, rows: [{ id: "made-row-1", at: 1, role: "user", kind: "text", text: "x" }], leaf: "made-row-1", sent: false };
+      assert.equal((await refuse("a room this server lacks that narrows who may see it", send(dataDir, [newRoom]))).messages, 1);
     });
   });
 }

@@ -27,7 +27,7 @@ Logs here are the output of `node verification/with-upstream.mjs node --test <fi
   on both sides, as in the earlier steps.
 - Refused whole with 501, nothing written (each asserted against Node making it): a room whose `roomInfo` carries an audience floor (slice 3), a
   sent task that names another thread than the conversation, a conversation ID of fewer than 8 or more than 128 characters (the registry's
-  recovery journal takes none other), a second conversation of a room the same send makes (slice 2), a new department while a bot is Chief of
+  recovery journal takes none other), a new department while a bot is Chief of
   Staff (Node may put the Chief in charge of it; unit-tested, not in the differential test), and a department name Node would cut inside a
   character.
 - Red: `red-rooms-made.log`, 12 of 12 top-level tests fail (the build before answered 501). Green: `green-rooms-made.log`, 28 of 28.
@@ -50,3 +50,7 @@ Logs here are the output of `node verification/with-upstream.mjs node --test <fi
 - Red: not recorded as a separate run (implementation was written before the test run); `first-run-rooms-added.log` is the first run, 10 fail, which
   found `pinned: false` being stored. Green: `green-rooms-added.log`, 26 of 26. Planted defects (`defects-rooms-added.log`): entry put at the front
   and the announced list reversed: 23 of 26 fail.
+
+After slice 2 `move-rooms-made.test.mjs` has 30 tests (the "second conversation of the room the same send makes" refusal became an equality
+test, `green-rooms-made-after-slice-2.log`, 30 of 30). `move-chats-send.test.mjs` "what would add a room is refused" now sends a room with an
+audience floor, which stays refused until slice 3.
