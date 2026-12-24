@@ -257,6 +257,9 @@ struct ResumeQuery {
     ticket: Option<String>,
 }
 
+#[cfg(all(unix, feature = "data"))]
+type BeforeBotFilesRemoved = Box<dyn Fn(&str) + Send + Sync>;
+
 pub(super) struct Workspace {
     epoch: String,
     state: Mutex<OrderedState>,
@@ -266,6 +269,9 @@ pub(super) struct Workspace {
     records: Arc<history::Records>,
     /// Set once the workspace can be written to: what a send of chats to this server merges into.
     writes: std::sync::OnceLock<writable::CloudWrites>,
+    /// Runs with a deleted bot's id just before its folders are removed.
+    #[cfg(all(unix, feature = "data"))]
+    before_bot_files_removed: std::sync::OnceLock<BeforeBotFilesRemoved>,
     slots: Arc<Semaphore>,
     whole_listeners: Arc<()>,
     heartbeat: Duration,
@@ -283,6 +289,14 @@ struct OrderedState {
 }
 
 impl Workspace {
+    #[cfg(all(unix, feature = "data"))]
+    pub(super) fn set_before_bot_files_removed(
+        &self,
+        close: impl Fn(&str) + Send + Sync + 'static,
+    ) -> bool {
+        self.before_bot_files_removed.set(Box::new(close)).is_ok()
+    }
+
     #[cfg(unix)]
     pub(super) fn server_listens(&self) {
         self.listening.notify_one();
@@ -352,6 +366,8 @@ impl Workspace {
             coordinator: Arc::default(),
             records: Arc::default(),
             writes: std::sync::OnceLock::new(),
+            #[cfg(all(unix, feature = "data"))]
+            before_bot_files_removed: std::sync::OnceLock::new(),
             slots: Arc::new(Semaphore::new(MAX_STREAMS)),
             whole_listeners: Arc::new(()),
             heartbeat: heartbeat_interval(std::env::var("OMB_SSE_HEARTBEAT_MS").ok().as_deref()),

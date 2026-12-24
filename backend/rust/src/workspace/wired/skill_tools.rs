@@ -28,12 +28,12 @@ fn truthy(value: Option<&Value>) -> bool {
 
 /// The conversation's cards: written through the workspace's one message writer and announced as Node's store does.
 pub(crate) struct WorkspaceCards {
-    workspace: Weak<Workspace>,
-    skills: WorkspaceSkills,
+    pub(super) workspace: Weak<Workspace>,
+    pub(super) skills: WorkspaceSkills,
 }
 
 impl WorkspaceCards {
-    fn in_room(&self, thread: &str) -> bool {
+    pub(super) fn in_room(&self, thread: &str) -> bool {
         let Some(workspace) = self.workspace.upgrade() else {
             return true;
         };

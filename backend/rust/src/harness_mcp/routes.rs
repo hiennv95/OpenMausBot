@@ -36,7 +36,12 @@ pub struct Harness {
     burgers: Option<Arc<dyn BurgerSource>>,
     #[cfg(feature = "data")]
     data: Option<Arc<crate::data::tools::DataService>>,
+    #[cfg(feature = "data")]
+    data_shown: Option<DataShown>,
 }
+
+#[cfg(feature = "data")]
+type DataShown = Arc<dyn Fn(&Capability, &serde_json::Value) + Send + Sync>;
 
 /// What `memory_log` needs to know of a bot and its conversation.
 pub trait MemorySource: Send + Sync {
@@ -110,6 +115,8 @@ impl Harness {
             burgers: None,
             #[cfg(feature = "data")]
             data: None,
+            #[cfg(feature = "data")]
+            data_shown: None,
         }
     }
 
@@ -153,6 +160,16 @@ impl Harness {
     #[cfg(feature = "data")]
     pub fn with_data(mut self, data: Arc<crate::data::tools::DataService>) -> Self {
         self.data = Some(data);
+        self
+    }
+
+    /// Gets the card a turn's `data_show` made, to post into the conversation.
+    #[cfg(feature = "data")]
+    pub fn with_data_shown(
+        mut self,
+        shown: impl Fn(&Capability, &serde_json::Value) + Send + Sync + 'static,
+    ) -> Self {
+        self.data_shown = Some(Arc::new(shown));
         self
     }
 }
@@ -970,8 +987,15 @@ async fn data_mcp(harness: &Harness, capability: &Capability, body: Body) -> Res
         let turn = capability.clone();
         let is_active: Arc<dyn Fn() -> bool + Send + Sync> =
             Arc::new(move || capabilities.is_active(&turn));
-        return match data.call(&capability.bot_id, &request, is_active).await {
-            Ok(result) => {
+        return match data
+            .call_showing(&capability.bot_id, &request, is_active)
+            .await
+        {
+            Ok((result, card)) => {
+                if let (Some(card), Some(shown)) = (card, &harness.data_shown) {
+                    let (shown, turn) = (shown.clone(), capability.clone());
+                    let _ = tokio::task::spawn_blocking(move || shown(&turn, &card)).await;
+                }
                 let text = serde_json::to_string(&serde_json::json!({ "result": result }))
                     .unwrap_or_default();
                 (

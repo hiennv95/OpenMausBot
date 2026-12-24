@@ -1,0 +1,35 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 4.3s using pnpm v10.33.0
+✔ every history read answers like pinned Node for each caller on format 3 (6677.447125ms)
+✔ every history write answers like pinned Node for each caller on format 3 (4985.354167ms)
+✔ every history read answers like pinned Node for each caller on format 2 (4417.873042ms)
+✔ every history write answers like pinned Node for each caller on format 2 (3827.400292ms)
+✔ a file a message shares is opened only through its own conversation like pinned Node on format 3 (4132.376292ms)
+✔ a file a message shares is opened only through its own conversation like pinned Node on format 2 (3864.697458ms)
+✔ history authority matches pinned Node for admin and chat phones when one admin is named (3860.565916ms)
+✔ history authority matches pinned Node for admin and chat phones when members sign in too (3807.121333ms)
+✔ history authority matches pinned Node for admin and chat phones when two admins are named (3603.659083ms)
+✔ history authority matches pinned Node for admin and chat phones when a whole domain is admin (3892.875583ms)
+✔ a send ID retried after a leaf change keeps its receipt on format 3 like pinned Node (7893.512791ms)
+✔ a send ID retried after a leaf change keeps its receipt on format 2 like pinned Node (8175.0975ms)
+✔ forking a conversation copies its history like pinned Node on format 3 (6322.718708ms)
+✔ forking a conversation copies its history like pinned Node on format 2 (5948.071333ms)
+✔ a conversation that is running a turn refuses a fork like pinned Node on format 3 (5059.8155ms)
+✔ a conversation that is running a turn refuses a fork like pinned Node on format 2 (4113.839792ms)
+fork failed: disk full
+✔ a fork that cannot be written leaves nothing behind like pinned Node on format 3 (2754.636167ms)
+fork failed: Permission denied (os error 13) at path "/private<tmp>"
+✔ a fork that cannot be written leaves nothing behind like pinned Node on format 2 (2705.919125ms)
+✔ a leaf chosen between two pages pages like pinned Node on format 3 (2767.148625ms)
+✔ a leaf chosen between two pages pages like pinned Node on format 2 (2703.662ms)
+✔ a client that stalls half way through a body does not hold up the owner on format 3 (8056.449292ms)
+✔ a client that stalls half way through a body does not hold up the owner on format 2 (8379.079125ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 108635.5315

@@ -237,7 +237,7 @@ async fn main() -> io::Result<()> {
         }
         _ => harness,
     };
-    #[cfg(all(unix, feature = "data"))]
+    #[cfg(all(unix, feature = "data", not(feature = "companion-direct")))]
     let harness = match &workspace_lease {
         Some(lease) => harness.with_data(std::sync::Arc::new(
             omb_backend::data::tools::DataService::new(
@@ -245,6 +245,49 @@ async fn main() -> io::Result<()> {
                 |name| std::env::var(name).ok(),
             ),
         )),
+        None => harness,
+    };
+    #[cfg(all(unix, feature = "data", feature = "companion-direct"))]
+    let harness = match &workspace_lease {
+        Some(lease) => {
+            let directory = lease.lock().await.directory().to_owned();
+            let service = omb_backend::data::tools::DataService::new(directory.clone(), |name| {
+                std::env::var(name).ok()
+            });
+            match (&workspace_events, &desktop) {
+                (Some(events), Some(owner)) => {
+                    let skills = workspace::wired::WorkspaceSkills {
+                        workspace: std::sync::Arc::downgrade(events),
+                        directory,
+                    };
+                    let roots = skills.clone();
+                    let service =
+                        std::sync::Arc::new(service.with_export_roots(move |bot| {
+                            workspace::wired::export_roots(&roots, bot)
+                        }));
+                    drop(service.spawn_idle_closer());
+                    let releasing = service.clone();
+                    workspace::backup_routes::release_data_before_backup(move || {
+                        releasing.release();
+                    });
+                    let closing = service.clone();
+                    let _ = events.set_before_bot_files_removed(move |bot| {
+                        let _ = closing.delete_bot(bot);
+                    });
+                    wired_routes = wired_routes.merge(workspace::wired::data_router(
+                        owner.clone(),
+                        service.clone(),
+                        std::sync::Arc::downgrade(events),
+                    ));
+                    harness
+                        .with_data(service)
+                        .with_data_shown(move |turn, card| {
+                            workspace::wired::post_shown(&skills, turn, card);
+                        })
+                }
+                _ => harness.with_data(std::sync::Arc::new(service)),
+            }
+        }
         None => harness,
     };
     #[cfg(not(unix))]
