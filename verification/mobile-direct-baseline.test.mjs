@@ -1231,6 +1231,23 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
     { id: "tied-goal-a", at: 300, role: "bot", kind: "goal.run", goalRun: { startedAt: 200 } },
     { id: "tied-goal-z", at: 300, role: "bot", kind: "goal.run", goalRun: { startedAt: 200 } },
   ];
+  // The picture is larger than both the stream window (256 KiB) and the session's pending bytes (512 KiB).
+  const files = {
+    "44444444-4444-4444-8444-444444444444.jpg": randomBytes(700_000),
+    "55555555-5555-4555-8555-555555555555.json": Buffer.from('{ "resumeCursors": {"claude":"kept"},  "vpsAlias": "kept" }\n'),
+    "66666666-6666-4666-8666-666666666666.mp3": randomBytes(1_000),
+  };
+  const [picture, document, voice] = Object.keys(files);
+  const sentFiles = [
+    { id: "sent-picture", at: 120, role: "user", kind: "text", text: `<attached-image path="${picture}" name="Photo.jpg" />` },
+    { id: "sent-document", at: 121, role: "user", kind: "text", text: `<attached-file path="${document}" name="data.json" />` },
+    { id: "bot-picture", at: 122, role: "bot", kind: "text", text: "Here", attachments: [{ kind: "image", path: picture, name: "shot.jpg", mime: "image/jpeg" }] },
+  ];
+  const putFiles = async (root) => {
+    await mkdir(join(root, "attachments"), { recursive: true, mode: 0o700 });
+    for (const [name, bytes] of Object.entries(files)) await writeFile(join(root, "attachments", name), bytes, { mode: 0o600 });
+  };
+  await putFiles(directory);
   const db = new DatabaseSync(join(directory, "messages.db"));
   try {
     const insert = db.prepare("INSERT INTO messages (thread_id, id, at, role, kind, text, json) VALUES (?, ?, ?, ?, ?, ?, ?)");
@@ -1239,6 +1256,7 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
     db.exec("BEGIN");
     for (const row of goals) insertRow(assetThread, row);
     insertRow(mainThread, { ...goals[0], id: "other-thread-goal" });
+    for (const row of sentFiles) insertRow(assetThread, row);
     for (let index = 0; index < 2400; index++) {
       insertRow(assetThread, { id: "goal-unrelated-" + index, at: previous.at + index + 1, role: "bot", kind: "text" });
     }
@@ -1301,9 +1319,11 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   await writeFile(bannerPath, bannerRecord);
   const owner = randomBytes(32).toString("base64url");
   const companionToken = randomBytes(32).toString("base64url");
+  let nodeDirectory;
   const upstream = await launchVerificationServer({
     OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken,
   }, t.signal, undefined, undefined, undefined, undefined, [], undefined, undefined, (config, target) => {
+    nodeDirectory = target;
     copyVerificationWorkspace(directory, target);
     copyFileSync(join(directory, "place-inbox.json"), join(target, "place-inbox.json"));
     copyFileSync(bannerPath, join(target, bannerFile));
@@ -1313,6 +1333,7 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   });
   t.after(() => upstream.close());
   const nodePhone = await pairReferencePhone(t, upstream.info.url, companionToken);
+  await putFiles(nodeDirectory);
 
   const companionDir = join(directory, "rust-companion");
   const { stdout: seeded } = await promisify(execFile)(process.execPath, [companionSeed, "seed-local"], {
@@ -1373,7 +1394,7 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
       const type = response.headers["content-type"]?.split(";")[0];
       const body = type === "application/json" ? json(response) : response.body.toString("base64");
       if (body && typeof body === "object" && !Array.isArray(body)) delete body.cursor;
-      return { status: response.status, type, cache: response.headers["cache-control"], body };
+      return { status: response.status, type, cache: response.headers["cache-control"], disposition: response.headers["content-disposition"], range: response.headers["content-range"], body };
     } finally {
       session.shutdown();
     }
@@ -1402,6 +1423,22 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
     compared.push([path, ours.status]);
   }
   assert.ok(compared.filter(([, status]) => status === 200).length >= 10, JSON.stringify(compared));
+  const fileOf = (message, path, headers = { "content-type": "application/json" }) => [
+    `/api/threads/${assetThread}/messages/${message}/file`, { method: "POST", headers, body: JSON.stringify({ path }) },
+  ];
+  const ranged = (range, status) => [`/api/attachments/${voice}`, { headers: { range } }, status];
+  const fileReads = [
+    ranged("bytes=0-99", 206), ranged(" bytes=900- ", 206), ranged("bytes=-10", 206), ranged("bytes=5000-", 416), ranged("bytes=0-1,5-6", 200),
+    [`/api/attachments/${picture}`, {}, 200], [...fileOf("sent-picture", picture), 200], [...fileOf("bot-picture", picture), 200],
+    [...fileOf("sent-document", document), 200], [...fileOf("sent-picture", document), 403], [...fileOf("sent-picture", "../config.json"), 403],
+    [...fileOf("missing", picture), 404], [...fileOf("sent-picture", ""), 400], [...fileOf("sent-picture", picture, { "content-type": "text/plain" }), 415],
+  ];
+  for (const [path, init, status] of fileReads) {
+    const [reference, candidate] = await Promise.all([read(nodePhone, path, init), read(rustPhone, path, init)]);
+    assert.equal(reference.status, status, path + (init.body ?? init.headers?.range ?? ""));
+    assert.deepEqual(candidate, reference, path + (init.body ?? init.headers?.range ?? ""));
+  }
+  assert.equal((await read(rustPhone, ...fileOf("sent-picture", picture))).body, files[picture].toString("base64"));
   const goalPath = "/api/threads/" + assetThread + "/goals";
   const goalReads = [
     [goalPath + "?limit=1", 200, { messages: [goals[2]], nextBefore: goals[2].id }],
