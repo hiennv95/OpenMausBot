@@ -7,7 +7,7 @@ use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{any, get, post};
 use axum::{Json, Router};
-use futures_util::stream;
+use futures_util::{StreamExt, stream};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::io::{self, Read, Write};
@@ -930,6 +930,41 @@ fn router_with_data_dir(
         );
     }
     Ok(router)
+}
+
+/// What of an answered request's body is still read: more than any part a client sends whole (32 MiB).
+const UNREAD_MAX: usize = 40 * 1024 * 1024;
+const UNREAD_WAIT: Duration = Duration::from_secs(30);
+
+/// Reads on to the end of a body its route answered without reading, before the answer goes out. hyper closes such a connection,
+/// and a client still sending then sees a broken pipe instead of the answer; Node reads on.
+pub(crate) async fn read_on(request: Request, next: axum::middleware::Next) -> Response {
+    let large = request
+        .headers()
+        .get(header::CONTENT_LENGTH)
+        .and_then(|value| value.to_str().ok()?.parse::<usize>().ok())
+        .is_some_and(|length| (64 * 1024..=UNREAD_MAX).contains(&length));
+    if !large {
+        return next.run(request).await;
+    }
+    let (parts, body) = request.into_parts();
+    let shared = Arc::new(std::sync::Mutex::new(body.into_data_stream()));
+    let lent = shared.clone();
+    let mut rest = stream::poll_fn(move |context| {
+        shared
+            .lock()
+            .expect("request body")
+            .poll_next_unpin(context)
+    });
+    let body = Body::from_stream(stream::poll_fn(move |context| {
+        lent.lock().expect("request body").poll_next_unpin(context)
+    }));
+    let response = next.run(Request::from_parts(parts, body)).await;
+    let _ = tokio::time::timeout(UNREAD_WAIT, async {
+        while let Some(Ok(_)) = rest.next().await {}
+    })
+    .await;
+    response
 }
 
 /// API JSON is per-session data: caches must not keep it and browsers must not guess its type.

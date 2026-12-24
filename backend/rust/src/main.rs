@@ -246,6 +246,7 @@ async fn main() -> io::Result<()> {
         None => router,
     };
     let router = router.layer(axum::middleware::from_fn(protocol::private_json));
+    let router = router.layer(axum::middleware::from_fn(protocol::read_on));
     #[cfg(all(unix, feature = "companion-direct"))]
     let (router, lan) = companion_host::attach(router, desktop, address, stopping.clone()).await?;
     tokio::pin!(signal);
