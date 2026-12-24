@@ -152,7 +152,7 @@ fn ms(value: Option<&Value>) -> Option<i64> {
 fn count(value: Option<&Value>, cap: i64) -> i64 {
     match value {
         Some(Value::Number(number)) => match number.as_f64() {
-            Some(v) if v.fract() == 0.0 && v >= 0.0 && v <= 9_007_199_254_740_991.0 => {
+            Some(v) if v.fract() == 0.0 && (0.0..=9_007_199_254_740_991.0).contains(&v) => {
                 (v as i64).min(cap)
             }
             _ => 0,
@@ -202,7 +202,7 @@ fn children_of(raw: Option<&Value>, place: &str) -> Vec<Value> {
         merged[index].1 += count(one.get("n"), 1_000).max(1);
         merged[index].2 = (merged[index].2 + took).min(MAX_MS as i64);
     }
-    merged.sort_by(|left, right| right.2.cmp(&left.2));
+    merged.sort_by_key(|kept| std::cmp::Reverse(kept.2));
     merged
         .into_iter()
         .take(CHILDREN_KEPT)
@@ -290,7 +290,7 @@ struct PagePart {
 }
 
 enum Part {
-    Main(MainPart),
+    Main(Box<MainPart>),
     Page(PagePart),
 }
 
@@ -342,7 +342,7 @@ fn parse_part(raw: &Value) -> Option<Part> {
             spans.insert(span.into(), json!(took));
         }
     }
-    Some(Part::Main(MainPart {
+    Some(Part::Main(Box::new(MainPart {
         launch_id,
         process_start,
         marks,
@@ -355,7 +355,7 @@ fn parse_part(raw: &Value) -> Option<Part> {
         }),
         arch: one_of(body.get("arch"), &["arm64", "x64", "ia32"], |_| true),
         hidden: body.get("hidden") == Some(&Value::Bool(true)),
-    }))
+    })))
 }
 
 /// `parseLaunch` of pinned Node: a record read back from the file.
@@ -623,7 +623,7 @@ impl LaunchTimings {
                         settle: false,
                     };
                 }
-                state.main = Some(main);
+                state.main = Some(*main);
             }
             Part::Page(page) => {
                 if state.page.is_none() {
