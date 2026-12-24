@@ -14,6 +14,7 @@ mod login;
 mod mcp;
 mod preview;
 mod progress;
+mod recovery;
 mod rollout;
 mod run;
 mod skills;
@@ -36,7 +37,7 @@ use std::{
 };
 use tokio::sync::{mpsc, oneshot};
 
-const TURN_FIELDS: [&str; 14] = [
+const TURN_FIELDS: [&str; 15] = [
     "threadId",
     "text",
     "cwd",
@@ -51,6 +52,7 @@ const TURN_FIELDS: [&str; 14] = [
     "integrations",
     "images",
     "deniedNativeSkills",
+    "recoveryText",
 ];
 
 /// What the server around the driver knows: where its data lives and the environment a Codex process starts from.
@@ -134,6 +136,7 @@ pub struct Turn {
     pub custom_mcp: Vec<(String, Stdio)>,
     pub images: Vec<Image>,
     pub denied_skills: Denied,
+    pub recovery_text: Option<String>,
 }
 
 impl Turn {
@@ -178,6 +181,7 @@ impl Turn {
             custom_mcp: custom_mcp(map.get("integrations"))?,
             images: images(map.get("images"))?,
             denied_skills: denied_skills(map.get("deniedNativeSkills"))?,
+            recovery_text: string("recoveryText")?,
         })
     }
 }

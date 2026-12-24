@@ -324,7 +324,7 @@ pub(super) fn missing_credentials(text: &str) -> bool {
     re!(r"missing bearer or basic authentication").is_match(text)
 }
 
-fn thread_busy(text: &str) -> bool {
+pub(super) fn thread_busy(text: &str) -> bool {
     Regex::new(r"\bthread\b[^\n]*\balready has an active writer\b")
         .expect("pattern")
         .is_match(text)

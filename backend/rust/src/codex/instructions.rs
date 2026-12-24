@@ -75,6 +75,16 @@ pub(super) fn developer_instructions(
     })
 }
 
+/// Providers merge developer content into one system prompt with a hard cap (GLM rejects above 100,000). Only Codex's own
+/// ChatGPT login on OpenAI's provider was measured at 800,000.
+pub(super) fn limit(chatgpt_login: bool, provider: Option<&str>) -> u64 {
+    if chatgpt_login && provider == Some("openai") {
+        800_000
+    } else {
+        85_000
+    }
+}
+
 #[derive(Clone, Default)]
 struct Receipt {
     instructions: String,
@@ -213,6 +223,8 @@ fn write_atomic(path: &Path, value: &Value) -> Result<(), String> {
 /// What a turn must still do after the receipt is read: send an update first, and write the receipt once Codex took the input.
 pub(super) struct Sync {
     pub inject: Option<Value>,
+    /// The session is replaced instead: its instructions would outgrow what the provider takes.
+    pub reset: Option<&'static str>,
     path: PathBuf,
     previous: Option<Receipt>,
     after_inject: Option<Receipt>,
@@ -227,6 +239,8 @@ pub(super) fn sync(
     native_thread_id: &str,
     instructions: &str,
     resumed: bool,
+    limit: u64,
+    can_reset: bool,
 ) -> Result<Sync, String> {
     let path = receipt_path(data_dir, key, native_thread_id);
     let previous = read_receipt(&path)?;
@@ -247,6 +261,18 @@ pub(super) fn sync(
         }
     );
     let replacement_length = utf16_len(&replacement) as u64;
+    if can_reset && changed && injected + replacement_length > limit {
+        return Ok(Sync {
+            inject: None,
+            reset: Some("instruction-overflow"),
+            path,
+            previous,
+            after_inject: None,
+            committed: None,
+            pending: None,
+            persisted: None,
+        });
+    }
     let launched_instructions = Some(fingerprint.clone());
     let launched_length = Some(length);
     let next_injected = if !resumed {
@@ -302,6 +328,7 @@ pub(super) fn sync(
     }));
     Sync {
         inject,
+        reset: None,
         path,
         previous,
         after_inject: None,

@@ -4,7 +4,10 @@ use super::core::{
 use super::errors::{self, Route};
 use super::json::Fields;
 use super::login::{Logins, Present};
-use super::{Config, Control, Handle, Host, Sink, Turn, args, home, instructions, mcp, skills};
+use super::text::trim;
+use super::{
+    Config, Control, Handle, Host, Sink, Turn, args, home, instructions, mcp, recovery, skills,
+};
 use crate::engine::probe_process::ProbeProcess;
 use rustix::process::{Pid, Signal, kill_process_group};
 use serde_json::{Map, Value, json};
@@ -313,6 +316,8 @@ pub(super) async fn send_turn(
         pid,
         stop_requested: false,
         race_retried: false,
+        recovered: false,
+        dropped: None,
         ctl_open: true,
         waiters: Vec::new(),
     };
@@ -348,6 +353,8 @@ struct Runner {
     pid: Arc<Mutex<Option<u32>>>,
     stop_requested: bool,
     race_retried: bool,
+    recovered: bool,
+    dropped: Option<&'static str>,
     ctl_open: bool,
     waiters: Vec<oneshot::Sender<()>>,
 }
@@ -975,14 +982,25 @@ impl Runner {
         };
         for_approval(&self.approval)?;
         let selection = args::decode_selection(self.turn.model.as_deref());
+        let recovery_text = self.turn.recovery_text.clone();
+        let recovery = recovery_text.as_deref();
         let cursor = self
             .turn
             .resume_cursor
             .clone()
-            .filter(|cursor| !cursor.is_empty());
+            .filter(|_| self.dropped.is_none());
+        let cold = cursor.is_some()
+            && self.turn.ephemeral
+            && recovery.is_some_and(|text| !trim(text).is_empty());
+        let (mut prompt_text, mut replayed) = if self.dropped.is_some() || cold {
+            recovery::prompt(recovery, &self.turn.text)
+        } else {
+            (self.turn.text.clone(), false)
+        };
+        let mut busy = false;
         let mut approval = self.approval.clone();
         let mut started_model = Value::Null;
-        if let Some(cursor) = &cursor {
+        if let Some(cursor) = cursor.as_ref().filter(|cursor| !cursor.is_empty() && !cold) {
             let mut params = json!({"threadId": cursor, "developerInstructions": for_approval(&approval)?, "model": selection.model});
             if let Some(provider) = &selection.provider {
                 params["modelProvider"] = json!(provider);
@@ -1000,9 +1018,24 @@ impl Runner {
             {
                 resumed = self.call(run, "thread/resume", params).await;
             }
-            let resumed = resumed?;
-            approval = args::with_resolved_sandbox(approval, &resumed).map_err(Failure::Plain)?;
-            run.core.resumed_native_thread = true;
+            match resumed {
+                Ok(resumed) => {
+                    approval =
+                        args::with_resolved_sandbox(approval, &resumed).map_err(Failure::Plain)?;
+                    run.core.resumed_native_thread = true;
+                }
+                Err(failure) => {
+                    let rebuild = recovery::resume_rebuild(&failure, cursor, recovery, archived);
+                    let Some(held) = rebuild
+                        .filter(|_| !self.recovered && !self.stop_requested && !run.core.settled)
+                    else {
+                        return Err(failure);
+                    };
+                    self.recovered = true;
+                    busy = held;
+                    (prompt_text, replayed) = recovery::prompt(recovery, &self.turn.text);
+                }
+            }
         }
         if run.core.codex_thread_id.is_none() {
             let mut params = json!({"developerInstructions": for_approval(&approval)?, "cwd": self.cwd, "model": selection.model});
@@ -1028,8 +1061,13 @@ impl Runner {
             &native,
             &for_approval(&approval)?,
             run.core.resumed_native_thread,
+            instructions::limit(self.login_mark()().is_some(), selection.provider.as_deref()),
+            recovery.is_some_and(|text| !trim(text).is_empty()),
         )
         .map_err(Failure::Plain)?;
+        if let Some(reason) = sync.reset {
+            return Ok(self.drop_session(run, reason));
+        }
         if let Some(inject) = &sync.inject {
             match self.call(run, "thread/inject_items", inject.clone()).await {
                 Ok(_) => {}
@@ -1039,6 +1077,9 @@ impl Runner {
                     }
                     let message = failure.message();
                     if method_missing(&message) {
+                        if recovery.is_some_and(|text| !trim(text).is_empty()) {
+                            return Ok(self.drop_session(run, "instruction-unsupported"));
+                        }
                         return Err(Failure::Plain(format!(
                             "This Codex version cannot update bot instructions in a resumed session. Update Codex and retry: {message}"
                         )));
@@ -1060,8 +1101,16 @@ impl Runner {
         if let Some(selected) = self.turn.model.as_ref().filter(|model| !model.is_empty()) {
             session["selectedModel"] = json!(selected);
         }
+        if replayed || busy {
+            session["rebuilt"] = json!(true);
+        }
         self.emit(fields_of(session));
-        let text = with_trailing_clock(&self.turn.text);
+        if busy || self.dropped == Some("instruction-unsupported") || (replayed && !cold) {
+            self.emit(fields_of(
+                json!({"type": "runtime.notice", "message": recovery::notice(busy, self.dropped)}),
+            ));
+        }
+        let text = with_trailing_clock(&prompt_text);
         let mut input = if text.is_empty() {
             Vec::new()
         } else {
@@ -1119,6 +1168,17 @@ impl Runner {
         Ok(())
     }
 
+    /// The conversation moves to a fresh session, built from the chat, on the next launch.
+    fn drop_session(&mut self, run: &mut Attempt, reason: &'static str) {
+        self.dropped = Some(reason);
+        run.relaunch = Some(Relaunch {
+            reason: reason.replace('-', "_"),
+            message: "Codex did not shut down while moving this conversation to a fresh session"
+                .into(),
+            failed_stop: "rpc_error",
+        });
+    }
+
     async fn failed(&mut self, run: &mut Attempt, failure: Failure) -> Option<End> {
         if run.core.settled || run.core.abandoned || run.relaunch.is_some() {
             return None;
@@ -1143,6 +1203,7 @@ impl Runner {
             && verdict.transient
             && run.number < MAX_ATTEMPTS - 1
             && !run.core.saw_stream_delta()
+            && !self.recovered
         {
             let relaunch = Relaunch {
                 reason: verdict.reason.to_owned(),

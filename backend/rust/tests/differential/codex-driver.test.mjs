@@ -278,7 +278,37 @@ const elicitations = {
   "app access too many required": elicit({ _meta: { app_name: "Mail" }, requestedSchema: { type: "object", properties: Object.fromEntries("abcdefghi".split("").map((key) => [key, { type: "string", enum: ["once"] }])), required: "abcdefghi".split("") } }),
 };
 
+const chat = "Earlier we talked.\n\nhello";
+const lost = (extra = {}) => ({ turn: { resumeCursor: "codex-thread-gone", recoveryText: chat, ...extra.turn }, ...(extra.fake ? { fake: extra.fake } : {}) });
+const refusedResume = (error, turnExtra = {}) => lost({ fake: { FAKE_CODEX_RESUME_ERROR: JSON.stringify(error) }, turn: turnExtra });
+const receipt = (cursor, content) => ({ path: `data/codex-instructions/${createHash("sha256").update(JSON.stringify(["t1", cursor])).digest("hex")}.sha256`, content: JSON.stringify(content) });
+const olderBlock = { instructions: "a".repeat(64), injected: 85_000 };
+const rebuilds = {
+  "rebuild missing thread": lost(),
+  "rebuild missing thread, no chat to rebuild from": { turn: { resumeCursor: "codex-thread-gone" } },
+  "rebuild missing thread, blank chat": lost({ turn: { recoveryText: "  " } }),
+  "rebuild missing thread, chat is the message": lost({ turn: { recoveryText: "hello" } }),
+  "rebuild archived, unarchive refused": lost({ fake: { FAKE_CODEX_MODE: "resume", FAKE_CODEX_ARCHIVED: "unarchive-fails" } }),
+  "rebuild archived, unarchived": lost({ fake: { FAKE_CODEX_MODE: "resume", FAKE_CODEX_ARCHIVED: "1" }, turn: { resumeCursor: "codex-thread-old" } }),
+  "rebuild thread held by another app": refusedResume({ code: -32000, message: "thread codex-thread-gone already has an active writer" }),
+  "thread held by another app, no chat": { fake: { FAKE_CODEX_RESUME_ERROR: JSON.stringify({ code: -32000, message: "thread codex-thread-gone already has an active writer" }) }, turn: { resumeCursor: "codex-thread-gone" } },
+  "rebuild other provider (data)": refusedResume({ code: -32600, message: "This chat uses custom, but your current provider is magpie.", data: { type: "modelProviderMismatch" } }),
+  "rebuild other provider (words)": refusedResume({ code: -32603, message: "failed to load configuration: Cannot change this thread's model provider from `a` to `b` on resume." }),
+  "rebuild encrypted content refused": refusedResume({ code: -32600, message: "invalid_encrypted_content: could not verify" }),
+  "rebuild only once": { ...refusedResume({ code: -32600, message: "no rollout found for thread id codex-thread-gone" }), fake: { FAKE_CODEX_RESUME_ERROR: JSON.stringify({ code: -32600, message: "no rollout found for thread id codex-thread-gone" }), FAKE_CODEX_START_ERROR: JSON.stringify({ code: -32603, message: "503: unavailable" }), FAKE_CODEX_RETRY_SCALE: "0.001" } },
+  "resume refused for another reason": refusedResume({ code: -32603, message: "boom" }),
+  "rebuild cold ephemeral": lost({ turn: { ephemeral: true, resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } }),
+  "rebuild cold ephemeral, no chat": { turn: { ephemeral: true, resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+  "instructions overflow, fresh session": { setup: [receipt("codex-thread-resume", olderBlock)], turn: { resumeCursor: "codex-thread-resume", recoveryText: chat, system: "You are a test bot, changed." }, fake: { FAKE_CODEX_MODE: "resume", FAKE_CODEX_RETRY_SCALE: "0.001" } },
+  "instructions overflow, no chat": { setup: [receipt("codex-thread-resume", olderBlock)], turn: { resumeCursor: "codex-thread-resume", system: "You are a test bot, changed." }, fake: { FAKE_CODEX_MODE: "resume" } },
+  "instructions under the limit": { setup: [receipt("codex-thread-resume", { ...olderBlock, injected: 1_000 })], turn: { resumeCursor: "codex-thread-resume", recoveryText: chat, system: "You are a test bot, changed." }, fake: { FAKE_CODEX_MODE: "resume" } },
+  "instructions unsupported, fresh session": { setup: [receipt("codex-thread-resume", { instructions: "a".repeat(64) })], turn: { resumeCursor: "codex-thread-resume", recoveryText: chat }, fake: { FAKE_CODEX_MODE: "instructions-unsupported", FAKE_CODEX_RETRY_SCALE: "0.001" } },
+  "instructions unknown variant, fresh session": { setup: [receipt("codex-thread-resume", { instructions: "a".repeat(64) })], turn: { resumeCursor: "codex-thread-resume", recoveryText: chat }, fake: { FAKE_CODEX_MODE: "instructions-unknown-variant", FAKE_CODEX_RETRY_SCALE: "0.001" } },
+  "instructions unsupported, no chat": { setup: [receipt("codex-thread-resume", { instructions: "a".repeat(64) })], turn: { resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "instructions-unsupported" } },
+};
+
 const scenarios = {
+  ...rebuilds,
   ...elicitations,
   ...turnExtras,
   ...loginScenarios,
@@ -379,7 +409,7 @@ function writeEvidence(dir, name, compared) {
 }
 
 const only = process.env.CODEX_DRIVER_ONLY;
-for (const [name, scenario] of Object.entries(scenarios).filter(([name]) => !only || name === only)) {
+for (const [name, scenario] of Object.entries(scenarios).filter(([name]) => !only || name === only || (process.env.CODEX_DRIVER_PREFIX && name.startsWith(only)))) {
   test(`codex driver: ${name} matches Node`, async () => {
     const { node, rust } = await both({ ...scenario, turn: { ...turn, ...scenario.turn } });
     assert.deepEqual(rust, node);
