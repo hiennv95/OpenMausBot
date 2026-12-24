@@ -3,9 +3,9 @@
 //! devices), this computer's, its engine's, then the project's; the first of a name wins.
 //!
 //! Security: these routes check no session; mount them behind the workspace's gate. Not served: importing a skill
-//! (from GitHub, a folder or a template), the skills library, "on all my bots" and the staged writes' review.
+//! (from GitHub, a folder or a template), the skills library and "on all my bots".
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Arc, LazyLock};
 
 use axum::Router;
@@ -22,6 +22,7 @@ use super::native::{
     self, Engine, NativeChoices, NativeSkill, project_skills, supports_workspace_files,
 };
 use super::own::OwnSkills;
+use super::staged::StagedWrites;
 use super::workspace::{ScopeBot, WorkspaceSkills};
 
 const MAX_BODY_BYTES: usize = 1_000_000;
@@ -74,6 +75,7 @@ pub struct BotSkills {
     pub imported: ImportedSkills,
     pub workspace: WorkspaceSkills,
     pub native_choices: NativeChoices,
+    pub staged: StagedWrites,
     source: Box<dyn SkillsSource>,
 }
 
@@ -84,6 +86,7 @@ impl BotSkills {
             imported: ImportedSkills::new(data_dir.clone()),
             workspace: WorkspaceSkills::new(data_dir.clone()),
             native_choices: NativeChoices::new(data_dir.clone()),
+            staged: StagedWrites::new(data_dir.clone()),
             data_dir,
             source: Box::new(source),
         }
@@ -148,12 +151,12 @@ impl BotSkills {
     }
 
     /// `projectForListing`.
-    fn project(&self, bot: &SkillBot, thread_id: &str) -> Vec<NativeSkill> {
+    fn project(&self, bot: &SkillBot, thread_id: &str, include_vm: bool) -> Vec<NativeSkill> {
         let Some(engine) = self.source.engine(&bot.instance_id) else {
             return Vec::new();
         };
         let files = supports_workspace_files(&engine.driver_kind);
-        let vm = if files {
+        let vm = if files || !include_vm {
             None
         } else {
             self.source.vm_workspace(bot, thread_id)
@@ -183,6 +186,11 @@ impl BotSkills {
 
     /// `listBotSkills`.
     pub fn list(&self, bot: &SkillBot, thread_id: &str) -> Vec<Value> {
+        self.list_with(bot, thread_id, true)
+    }
+
+    /// `listBotSkills(bot, threadId, includeVm)`.
+    pub fn list_with(&self, bot: &SkillBot, thread_id: &str, include_vm: bool) -> Vec<Value> {
         let own = self.own.list(&bot.id);
         let mut names: Vec<String> = own
             .iter()
@@ -210,7 +218,7 @@ impl BotSkills {
             .collect();
         names.extend(natives.iter().map(|skill| skill.name.clone()));
         let project: Vec<NativeSkill> = self
-            .project(bot, thread_id)
+            .project(bot, thread_id, include_vm)
             .into_iter()
             .filter(|skill| !names.contains(&skill.name))
             .collect();
@@ -256,7 +264,7 @@ impl BotSkills {
             .into_iter()
             .find(|skill| skill.name == name)
             .or_else(|| {
-                self.project(bot, &bot.thread_id)
+                self.project(bot, &bot.thread_id, true)
                     .into_iter()
                     .find(|skill| skill.name == name)
             });
@@ -313,22 +321,6 @@ async fn body_json(body: Body) -> Result<Value, Box<Response>> {
         return Ok(json!({}));
     }
     crate::json_input::from_slice(&bytes).map_err(|_| Box::new(failed(400, "invalid JSON body")))
-}
-
-fn staged_count(data_dir: &Path, bot_id: &str) -> usize {
-    super::files::read_json(
-        &data_dir
-            .join("skill-state")
-            .join(bot_id)
-            .join("staged.json"),
-    )
-    .and_then(|store| {
-        store
-            .get("writes")
-            .and_then(Value::as_object)
-            .map(|writes| writes.len())
-    })
-    .unwrap_or(0)
 }
 
 async fn answer(State(skills): State<Arc<BotSkills>>, request: Request) -> Response {
@@ -397,12 +389,9 @@ fn handle(
             let thread = asked
                 .filter(|asked| !asked.is_empty() && source.task(&bot.id, asked).is_some())
                 .unwrap_or_else(|| bot.thread_id.clone());
-            if staged_count(&skills.data_dir, &bot.id) > 0 {
-                return not_ported("the staged skill writes' review");
-            }
             reply(
                 StatusCode::OK,
-                &json!({ "skills": skills.list(&bot, &thread), "staged": [] }),
+                &json!({ "skills": skills.list(&bot, &thread), "staged": skills.staged.listing(&bot.id, &skills.own) }),
             )
         }
         (Method::POST, None) => not_ported("importing a skill"),

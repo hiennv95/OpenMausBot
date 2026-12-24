@@ -8,4 +8,5 @@ pub mod imported;
 pub mod md;
 pub mod native;
 pub mod own;
+pub mod staged;
 pub mod workspace;

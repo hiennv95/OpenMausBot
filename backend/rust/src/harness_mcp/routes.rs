@@ -32,6 +32,7 @@ pub struct Harness {
     history: Option<Arc<dyn HistorySource>>,
     handoffs: Option<Arc<dyn HandoffSource>>,
     memory: Option<Arc<dyn MemorySource>>,
+    skills: Option<Arc<dyn SkillToolSource>>,
     #[cfg(feature = "data")]
     data: Option<Arc<crate::data::tools::DataService>>,
 }
@@ -50,6 +51,21 @@ pub trait MemorySource: Send + Sync {
     fn thread_scoped(&self, bot_id: &str, thread_id: &str) -> bool;
     /// The person's own words began this work, so a forget reaches their About me, which this backend does not hold.
     fn owners_own_ask(&self, bot_id: &str, thread_id: &str) -> bool;
+}
+
+/// What `skills_list` and `skill_manage` need beyond the bot's skills.
+pub trait SkillToolSource: Send + Sync {
+    fn skills(&self) -> &crate::skills::bot::BotSkills;
+    /// Settings → skill authoring (`features.skillAuthoring`, on unless switched off).
+    fn authoring_enabled(&self) -> bool;
+    /// This turn was started with the right to list and write skills.
+    fn turn_writes_skills(&self, capability: &Capability) -> bool;
+    /// In a room: Some(whether the turn is a teammate's hand-off).
+    fn room_turn(&self, capability: &Capability) -> Option<bool>;
+    /// `connectorThread`: the conversation is the bot's own, one of its tasks, or a room it is in.
+    fn owns_thread(&self, bot_id: &str, thread_id: &str) -> bool;
+    /// MCP servers mounted for the bot, whose skill offers a search would ask for.
+    fn has_mcp_servers(&self, bot_id: &str) -> bool;
 }
 
 pub const OUTSIDE_STAYS_HERE: &str = "This work came in from outside, so it stays in this conversation and can't reach that one. Finish it here and say plainly what a person would need to do.";
@@ -71,6 +87,7 @@ impl Harness {
             history: None,
             handoffs: None,
             memory: None,
+            skills: None,
             #[cfg(feature = "data")]
             data: None,
         }
@@ -79,6 +96,12 @@ impl Harness {
     /// The bots' memory files; without them `memory_log` answers not ported.
     pub fn with_memory(mut self, memory: impl MemorySource + 'static) -> Self {
         self.memory = Some(Arc::new(memory));
+        self
+    }
+
+    /// The bots' skills behind `skills_list`; without them it answers not ported.
+    pub fn with_skills(mut self, skills: impl SkillToolSource + 'static) -> Self {
+        self.skills = Some(Arc::new(skills));
         self
     }
 
@@ -258,12 +281,103 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
             memory_log(&harness, &capability, body).await
         }
         (&Method::POST, "/api/internal/memory") => memory_update(&harness, &capability, body).await,
+        (&Method::GET, "/api/internal/skills") => skills_list(&harness, &capability, &query).await,
         (&Method::POST, "/api/internal/hook") => {
             hook_event(&harness, &capability, authorization, body).await
         }
         (method, path) => error(
             StatusCode::NOT_IMPLEMENTED,
             &format!("not ported to the Rust backend: {method} {path}"),
+        ),
+    }
+}
+
+const SKILL_AUTHORING_OFF: &str = "skill authoring is not enabled in Settings";
+
+/// `roomSkillsRefusal`.
+fn room_skills_refusal(handoff: bool) -> String {
+    format!(
+        "In a room, only the first bot answering a person's message, and a bot it @mentions in that answer, can list or write skills. {}, so carry on without changing skills.",
+        if handoff {
+            "This turn is a teammate's hand-off"
+        } else {
+            "This turn is a follow-up"
+        }
+    )
+}
+
+/// The gates `GET /api/internal/skills` and `POST /api/internal/skills/stage` share, in pinned Node's order.
+fn skill_gate(source: &dyn SkillToolSource, capability: &Capability) -> Option<Response> {
+    if !source.authoring_enabled() {
+        return Some(error(StatusCode::FORBIDDEN, SKILL_AUTHORING_OFF));
+    }
+    if !source.turn_writes_skills(capability) {
+        let refusal = source.room_turn(capability).map_or_else(
+            || "skill authoring is not enabled for this turn".to_owned(),
+            room_skills_refusal,
+        );
+        return Some(error(StatusCode::FORBIDDEN, &refusal));
+    }
+    None
+}
+
+/// `GET /api/internal/skills`: the bot's skills a model may use, and its staged writes.
+async fn skills_list(
+    harness: &Harness,
+    capability: &Capability,
+    query: &[(String, String)],
+) -> Response {
+    let Some(source) = harness.skills.clone() else {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: GET /api/internal/skills",
+        );
+    };
+    if let Some(refused) = skill_gate(source.as_ref(), capability) {
+        return refused;
+    }
+    if !source.owns_thread(&capability.bot_id, &capability.thread_id) {
+        return error(
+            StatusCode::FORBIDDEN,
+            "source conversation does not belong to sender",
+        );
+    }
+    let searched = query
+        .iter()
+        .any(|(key, value)| key == "query" && !crate::js_data::trim(value).is_empty());
+    if searched && source.has_mcp_servers(&capability.bot_id) {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "the skills a bot's MCP servers offer are not ported to the Rust backend, so this search was not answered",
+        );
+    }
+    let bot = capability.bot_id.clone();
+    let answered = tokio::task::spawn_blocking(move || {
+        let skills = source.skills();
+        let record = skills.source().bot(&bot)?;
+        let listed: Vec<serde_json::Value> = skills
+            .list_with(&record, &record.thread_id, false)
+            .into_iter()
+            .filter(|skill| skill.get("disableModelInvocation") != Some(&serde_json::Value::Bool(true)))
+            .collect();
+        let mut body = serde_json::json!({ "skills": listed, "staged": skills.staged.listing(&bot, &skills.own) });
+        if searched {
+            body["offered"] = serde_json::json!([]);
+        }
+        Some(body)
+    })
+    .await;
+    match answered {
+        Ok(Some(body)) => (
+            StatusCode::OK,
+            [(header::CONTENT_TYPE, "application/json")],
+            body.to_string(),
+        )
+            .into_response(),
+        Ok(None) => error(StatusCode::UNAUTHORIZED, "unauthorized"),
+        Err(_) => error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "The bot's skills could not be read",
         ),
     }
 }
