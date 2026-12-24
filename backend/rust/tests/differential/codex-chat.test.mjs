@@ -22,6 +22,8 @@ function normalizer(place) {
     .replace(/codex-thread-\d+-/g, "codex-thread-<pid>-")
     .replace(/ev-[0-9a-z]+-\d+/g, "<event>")
     // The prompt tells the bot the minute it is; the two runs are a few seconds apart and can straddle one.
+    // The retry backoff is jittered, so the seconds in a retry line are random.
+    .replace(/(retrying — attempt \d+\/\d+ in )\d+s/g, "$1<n>s")
     .replace(/Current time when this message was sent: [^\n]*/g, "Current time when this message was sent: <now>");
   const walk = (value, key) => {
     if (typeof value === "string") return TIME_KEYS.has(key) ? "<time>" : text(value);
@@ -123,6 +125,7 @@ const REFUSED = [
   ["Full access", { approvalMode: "full" }],
   ["Edits", { approvalMode: "edits" }],
   ["Custom", { approvalMode: "custom" }],
+  ["the legacy auto-approve flag", { approvalMode: null, autoApprove: true }],
   ["Ask with a standing grant", { approvalMode: "ask", approvalGrant: { grantedAt: 1 } }],
 ];
 for (const format of [2, 3]) {

@@ -11,7 +11,7 @@ import { copyVerificationWorkspace, launchVerificationServer, upstreamPath } fro
 import { removeTempDir, waitForExit } from "../../../../server/testing/cleanup.ts";
 import { openSse } from "../../../../server/testing/sse.ts";
 import { copyFileSync } from "node:fs";
-import { binary, ownerHeader, request, seedFixture, startRust, waitFor } from "./handoff-run-rig.mjs";
+import { ownerHeader, request, seedFixture, startRust, waitFor } from "./handoff-run-rig.mjs";
 
 export { request, waitFor };
 const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
