@@ -91,6 +91,23 @@ pub struct ParsedSkill {
     pub license: Option<String>,
     pub compatibility: Option<String>,
     pub disable_model_invocation: bool,
+    /// `parseSkillTags`: browsing tags, None when there are none.
+    pub tags: Option<Vec<String>>,
+}
+
+/// `parseSkillTags`.
+pub fn parse_skill_tags(raw: Option<&str>) -> Option<Vec<String>> {
+    static TAG: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"\A[a-z0-9][a-z0-9-]{0,23}\z").expect("tag"));
+    let mut tags: Vec<String> = Vec::new();
+    for tag in raw.filter(|raw| !raw.is_empty())?.split(',') {
+        let tag = tag.trim().to_lowercase();
+        if TAG.is_match(&tag) && !tags.contains(&tag) {
+            tags.push(tag);
+        }
+    }
+    tags.truncate(8);
+    (!tags.is_empty()).then_some(tags)
 }
 
 /// `parseSkillMd`.
@@ -127,6 +144,7 @@ pub fn parse_skill_md(raw: &str) -> Result<ParsedSkill, String> {
         compatibility: optional("compatibility"),
         name,
         description,
+        tags: parse_skill_tags(frontmatter.fields.get("tags").map(String::as_str)),
         disable_model_invocation: is_truthy_flag(
             frontmatter
                 .fields

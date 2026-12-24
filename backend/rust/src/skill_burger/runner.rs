@@ -543,7 +543,7 @@ fn target(action: &Value) -> String {
 }
 
 /// One action as a line of the step: "Click “Save” in TextEdit".
-fn action_line(action: &Value, on: &str) -> String {
+pub(crate) fn action_line(action: &Value, on: &str) -> String {
     let element = action["element"]["label"].as_str();
     let app = app_name(action);
     let app_or = |fallback: &str| {

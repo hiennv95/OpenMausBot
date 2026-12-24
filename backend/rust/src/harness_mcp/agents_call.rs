@@ -46,6 +46,7 @@ pub fn call(
             | "skills_list"
             | "skill_manage"
             | "run_workflow"
+            | "workflow_edit"
     ) {
         return None;
     }
@@ -77,6 +78,7 @@ pub fn call(
             "skills_list" => skills_list(&arguments, env).await,
             "skill_manage" => skill_manage(&arguments, env).await,
             "run_workflow" => run_workflow(&arguments, env).await,
+            "workflow_edit" => workflow_edit(&arguments, env).await,
             "list_rooms" => list_rooms(env).await.map(|text| (text, false)),
             _ => list_bots(env).await.map(|text| (text, false)),
         };
@@ -2193,6 +2195,62 @@ async fn run_workflow(
     Ok(run_workflow_reply(status, &answer.unwrap_or(json!({}))))
 }
 
+/// workflow_edit: the request it sends, as (path, body).
+fn workflow_edit_request(arguments: &Value) -> (&'static str, Value) {
+    if js_string(arguments.get("action").filter(|action| !action.is_null())) == "undo" {
+        let undo = arguments.get("undo").filter(|undo| !undo.is_null());
+        return (
+            "/api/internal/skill-burgers/undo",
+            json!({ "undo": undo.map_or_else(String::new, |undo| js_string(Some(undo))) }),
+        );
+    }
+    ("/api/internal/skill-burgers/edit", arguments.clone())
+}
+
+/// What workflow_edit says once the route answered `status` with `body`.
+fn workflow_edit_reply(arguments: &Value, status: u16, body: &Value) -> (String, bool) {
+    let ok = (200..300).contains(&status);
+    let error = |fallback: &str| {
+        body.get("error")
+            .filter(|error| !error.is_null())
+            .map_or_else(|| fallback.to_owned(), |error| js_string(Some(error)))
+    };
+    if js_string(arguments.get("action").filter(|action| !action.is_null())) == "undo" {
+        return if ok {
+            ("Put the Skill Burger back as it was.".into(), false)
+        } else {
+            (error("Couldn't undo that."), true)
+        };
+    }
+    if !ok {
+        return (error("Couldn't change that Skill Burger."), true);
+    }
+    let undo = body
+        .get("undo")
+        .map_or_else(|| "undefined".to_owned(), Value::to_string);
+    (
+        format!(
+            "Changed the Skill Burger {}. The card shows it with an Undo; to take it back yourself, call workflow_edit with action \"undo\" and undo {undo}.",
+            js_string(arguments.get("name"))
+        ),
+        false,
+    )
+}
+
+async fn workflow_edit(
+    arguments: &Json,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Result<(String, bool), String> {
+    let arguments = json_value(Some(arguments)).unwrap_or(json!({}));
+    let (path, body) = workflow_edit_request(&arguments);
+    let (status, answer) = api_raw(env, "POST", path, Some(body.to_string())).await?;
+    Ok(workflow_edit_reply(
+        &arguments,
+        status,
+        &answer.unwrap_or(json!({})),
+    ))
+}
+
 #[cfg(test)]
 mod run_workflow_tests {
     use serde_json::{Value, json};
@@ -2255,5 +2313,54 @@ mod run_workflow_tests {
         for (case, answer) in cases[8..].iter().zip(&canned) {
             check(case, answer);
         }
+    }
+}
+
+#[cfg(test)]
+mod workflow_edit_tests {
+    use serde_json::{Value, json};
+
+    const GOLDEN: &str = include_str!(
+        "../../../../verification/baselines/2026-12-24-e4-skills-memory/skill-burger-edit-node.json"
+    );
+
+    #[test]
+    fn workflow_edit_says_what_pinned_node_says() {
+        let golden: Value = serde_json::from_str(GOLDEN).unwrap();
+        let mut checked = 0;
+        for step in golden["steps"].as_array().unwrap() {
+            let Some(said) = step.get("said") else {
+                continue;
+            };
+            let undoing = step["op"].get("undo").is_some();
+            let args = if undoing {
+                json!({ "action": "undo", "undo": step["body"]["undo"] })
+            } else {
+                step["op"].clone()
+            };
+            let (path, body) = super::workflow_edit_request(&args);
+            let expected_path = if undoing {
+                "/api/internal/skill-burgers/undo"
+            } else {
+                "/api/internal/skill-burgers/edit"
+            };
+            assert_eq!((path, &body), (expected_path, &step["body"]), "{args}");
+            let answer = &step["answer"];
+            let reply = super::workflow_edit_reply(
+                &args,
+                answer["status"].as_u64().unwrap() as u16,
+                &answer["body"],
+            );
+            assert_eq!(
+                reply,
+                (
+                    said["text"].as_str().unwrap().to_owned(),
+                    said["isError"] == true
+                ),
+                "{args}"
+            );
+            checked += 1;
+        }
+        assert_eq!(checked, 47);
     }
 }

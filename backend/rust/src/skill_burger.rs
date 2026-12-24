@@ -1,3 +1,4 @@
+pub mod edit;
 pub mod format;
 pub mod runner;
 pub mod runs;

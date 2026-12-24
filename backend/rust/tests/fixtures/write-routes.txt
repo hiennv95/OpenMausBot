@@ -31,7 +31,10 @@
 /api/bots/{id}/queue/{queue}/steer
 /api/bots/{id}/read
 /api/bots/{id}/respond
+/api/bots/{id}/skill-template
 /api/bots/{id}/skills
+/api/bots/{id}/skills-library
+/api/bots/{id}/skills-library/{name}
 /api/bots/{id}/skills/{name}
 /api/bots/{id}/tasks
 /api/bots/{id}/tasks/{thread}
@@ -76,6 +79,8 @@
 /api/share/import
 /api/share/{id}/save
 /api/skills
+/api/skills-library
+/api/skills-library/{name}
 /api/stop-line
 /api/team-library/catalog
 /api/team-library/teams/{slug}
