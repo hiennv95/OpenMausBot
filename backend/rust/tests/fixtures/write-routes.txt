@@ -22,6 +22,8 @@
 /api/bots/{id}/data
 /api/bots/{id}/data/{*rest}
 /api/bots/{id}/interrupt
+/api/bots/{id}/memory
+/api/bots/{id}/memory/{*rest}
 /api/bots/{id}/messages
 /api/bots/{id}/messages/{message}/edit
 /api/bots/{id}/profile
