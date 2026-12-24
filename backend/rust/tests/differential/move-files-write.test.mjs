@@ -166,20 +166,14 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
     const bot = found.live.ids.one;
     const bytes = Buffer.from("owner?");
     let landed = 0;
-    const agree = (ours, theirs, label, caller) => {
-      const [mine, node] = [view(found.sides[1], ours), view(found.sides[0], theirs)];
-      if (caller === "bot-link sign-in") {
-        assert.deepEqual([mine.status, mine.body], [node.status, node.body], label);
-        assert.deepEqual([mine.headers["cache-control"], node.headers["cache-control"]], [null, "no-store"], "the link guard's refusal lacks no-store, as the gate test pins");
-      } else assert.deepEqual(mine, node, label);
-    };
+    const agree = (ours, theirs, label) => assert.deepEqual(view(found.sides[1], ours), view(found.sides[0], theirs), label);
     for (const caller of found.who) {
       const q = query(bytes, `workspaces/${bot}/${caller.replace(/\W/g, "-")}.txt`);
       const answers = await Promise.all(found.sides.map((side, i) => whole(side, { ...found.headers(caller, i), "content-type": "application/octet-stream" }, "POST", `/api/cloud-send/files?${q}`, bytes)));
-      agree(answers[1], answers[0], caller, caller);
+      agree(answers[1], answers[0], caller);
       if (answers[0].status === 201) landed++;
       const bad = await Promise.all(found.sides.map((side, i) => whole(side, found.headers(caller, i), "POST", "/api/cloud-send/files?path=x", bytes)));
-      agree(bad[1], bad[0], `${caller} bad query`, caller);
+      agree(bad[1], bad[0], `${caller} bad query`);
     }
     assert.ok(landed > 0, "someone may move files in");
   });
