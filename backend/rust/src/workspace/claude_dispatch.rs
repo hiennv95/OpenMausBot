@@ -134,7 +134,11 @@ pub(super) struct Began {
 
 /// Told, with the workspace lease held, that the person stopped this conversation; answers the other conversations whose
 /// turns must stop with it.
-pub(super) type StoppingHook = Arc<dyn Fn(&WorkspaceLease, &str) -> Vec<TurnTarget> + Send + Sync>;
+pub(super) type StoppingHook =
+    Arc<dyn Fn(&WorkspaceLease, &str, Option<&str>) -> Vec<TurnTarget> + Send + Sync>;
+
+/// What a hand-off a deleted bot asked for, or was asked, ends with.
+pub(super) const BOT_STOPPED: &str = "The bot's work was stopped by the server";
 
 pub(super) type BeganHook = Arc<
     dyn Fn(Began) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>> + Send + Sync,
@@ -153,10 +157,20 @@ pub(super) struct Dispatch {
 }
 
 impl Dispatch {
-    pub(super) async fn stop_bot(&self, conversations: &ConversationWrites, bot: &str) -> bool {
+    pub(super) async fn stop_bot(
+        &self,
+        conversations: &ConversationWrites,
+        bot: &str,
+        threads: &[String],
+    ) -> bool {
         self.active.delete_bot(bot);
         let held = conversations.writable.lease.lock().await;
         let mut settlements = Vec::new();
+        for thread in threads {
+            for target in self.stopping(&held, thread, Some(BOT_STOPPED)) {
+                settlements.extend(self.cut(conversations, &held, &target));
+            }
+        }
         for thread in self.active.bot_threads(bot) {
             let target = TurnTarget {
                 bot_id: bot.to_owned(),
@@ -189,9 +203,17 @@ impl Dispatch {
         self.stopping.lock().expect("stopping hooks").push(hook);
     }
 
-    fn stopping(&self, lease: &WorkspaceLease, thread: &str) -> Vec<TurnTarget> {
+    fn stopping(
+        &self,
+        lease: &WorkspaceLease,
+        thread: &str,
+        reason: Option<&str>,
+    ) -> Vec<TurnTarget> {
         let hooks = self.stopping.lock().expect("stopping hooks").clone();
-        hooks.iter().flat_map(|hook| hook(lease, thread)).collect()
+        hooks
+            .iter()
+            .flat_map(|hook| hook(lease, thread, reason))
+            .collect()
     }
 
     /// Told of every turn that ends, once it is written down.
@@ -766,7 +788,7 @@ async fn stop(
         .is_some_and(|owner| turn.as_deref().is_none_or(|id| id == owner.turn_id));
     let with_it: Vec<_> = if current || turn.is_none() {
         dispatch
-            .stopping(&held, &thread)
+            .stopping(&held, &thread, None)
             .iter()
             .filter_map(|target| dispatch.cut(&conversations, &held, target))
             .collect()

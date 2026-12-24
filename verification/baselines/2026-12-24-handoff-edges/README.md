@@ -68,3 +68,42 @@ from the reason again: 6 pass, 4 fail; reverted), `restart-green.log` (the full 
 - The asker's wake turn killed while it runs (not between "answered" and "woken"): that is a cut turn, handled as before.
 - The "answered but not yet woken" stage is a record written by Node's coordinator and opened by Rust, not a kill at that
   instant: the window between the teammate's row settling and the wake turn starting is too short to hit from outside.
+
+## Slice 3: the teammate or the asker is deleted
+
+`backend/rust/tests/differential/coordinate-gone.test.mjs`, pinned Node against Rust, formats 2 and 3: the teammate is deleted
+before the asker's `coordinate_bots`, and the asker is deleted while its turn runs. Answers, record, conversations and tasks
+are compared; no turn is started.
+
+`gone-red.log` (tree before the change: 2 pass, 2 fail: Node ends the asker's row `cancelled`/`stopped` with "The bot's
+work was stopped by the server", Rust left it `failed`/`refused`), `gone-defect.log` (the deletion no longer ends the
+bot's hand-offs: 2 of 4 fail again; reverted), `gone-green.log` (the full affected set, 16 files: 196 of 196).
+
+Change in Rust: deleting a bot now stops what its conversations asked of teammates and what teammates asked of it, with Node's
+words (`Dispatch::stop_bot` takes the bot's threads and runs the stop hook with the cause), as pinned Node's
+`interruptDirectThread(…, SYSTEM_STOP.bot)` does.
+
+`gone-neighbours.log`: task-writes, history, bot-move-states, conversation-writes, desktop-readiness and
+companion-revoke-reconnect with a `--features contract-fixture` build: 228 pass, 5 fail. The 5 are not hand-off tests:
+two phone tests (404 on `/api/companion/pairing`) and three format-2 task-write tests ("task writes require workspace
+format 3") fail at start or at the pairing route with the contract build I made. I did not build the tree before my changes
+to show they fail there too, so these 5 are unverified, not shown unrelated.
+
+### Not done in slice 3 (stated plainly)
+
+- B paused, B moved, B busy, and the frozen folder (`moved.json`) have no test. A freeze is refused while any bot works
+  (409 "A bot is still working.", the same words on both servers in the run that compared them), so no hand-off can be in
+  flight when a place is frozen; a frozen place refuses `/api/internal/*` writes (`move-freeze.test.mjs`, which this slice
+  did not touch).
+- B busy stays as it was: Rust refuses `coordinate_bots` to a teammate whose standing work thread is running with
+  "not ported to the Rust backend: …work thread that is busy", writing nothing. Node sends beside the busy one
+  (`besideBusy`, a second work thread chosen by capacity and by what the asker's turn already holds). Not ported.
+- A deleted after its turn ended while the teammate runs: the same stop path as slice 1 with another cause, not compared
+  separately.
+
+## Slices 4, 5 and 6: not started
+
+Two hand-offs at once, B handing on to C, depth/request/turn limits; a real `assignment_status` wait that settles; rework
+and a closed or archived work thread. Rust still refuses a hand-off to a closed or archived standing thread, a rework, a
+thread other than the standing one, a consult or a notice, answers, and files, in words and with nothing written
+(`handoff.rs`, `not_ported`). No test and no port was written for these.

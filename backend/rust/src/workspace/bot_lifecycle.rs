@@ -59,8 +59,19 @@ async fn remove(
     let Some(slot) = state.writes.slot() else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
+    let task_threads: Vec<String> = std::iter::once(&record["threadId"])
+        .chain(
+            record["tasks"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|task| &task["threadId"]),
+        )
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect();
     if let Some(dispatch) = &state.dispatch
-        && !dispatch.stop_bot(&state.writes, &bot).await
+        && !dispatch.stop_bot(&state.writes, &bot, &task_threads).await
     {
         dispatch.deleted(&bot);
         return error(StatusCode::SERVICE_UNAVAILABLE, "Could not stop Claude");

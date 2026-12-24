@@ -98,8 +98,8 @@ impl Coordinator {
                 tokio::spawn(async move { this.ended(ended).await });
             }));
             let stopped = this.clone();
-            dispatch.on_stopping(Arc::new(move |lease, thread| {
-                stopped.stopping(lease, thread)
+            dispatch.on_stopping(Arc::new(move |lease, thread, reason| {
+                stopped.stopping(lease, thread, reason)
             }));
             dispatch.on_began(Arc::new(move |began| {
                 let this = this.clone();
@@ -222,7 +222,12 @@ impl Coordinator {
 
     /// The person stopped this conversation (`stopAwaitingDirect`): what it asked of teammates ends with it, a teammate
     /// whose turn was cut is answered here, and its turn is the one to stop.
-    fn stopping(self: &Arc<Self>, lease: &WorkspaceLease, thread: &str) -> Vec<TurnTarget> {
+    fn stopping(
+        self: &Arc<Self>,
+        lease: &WorkspaceLease,
+        thread: &str,
+        reason: Option<&str>,
+    ) -> Vec<TurnTarget> {
         let (Some(reads), Some(turns)) = (self.reads(), held(&self.turns).clone()) else {
             return Vec::new();
         };
@@ -231,7 +236,7 @@ impl Coordinator {
                 non_terminal: true,
                 ..Filter::default()
             })?;
-            runtime.stop_requester(thread, None)?;
+            runtime.stop_requester(thread, reason)?;
             let mut running = Vec::new();
             for before in &live {
                 let Some(now) = runtime.store().get(text(before, "id"))? else {

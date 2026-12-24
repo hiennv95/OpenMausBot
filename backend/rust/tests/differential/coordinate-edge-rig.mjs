@@ -89,7 +89,7 @@ export async function look(place, { drop = [] } = {}) {
   for (const [name, thread] of [...threads].sort(([a], [b]) => a.localeCompare(b))) {
     messages[name] = bare(clean((await request(place.url, `/api/threads/${thread}/messages?limit=80`, { headers: place.desk })).body.messages, drop));
   }
-  const tasks = clean(Object.fromEntries(Object.keys(place.seeded.bots).map((name) => [name, bots.find((bot) => bot.id === place.bot(name)).tasks])), ["lastThreadOrderAt", "titleFromFirstMessage", "titleMode", "cwd", ...drop]);
+  const tasks = clean(Object.fromEntries(Object.keys(place.seeded.bots).map((name) => [name, bots.find((bot) => bot.id === place.bot(name))?.tasks ?? null])), ["lastThreadOrderAt", "titleFromFirstMessage", "titleMode", "cwd", ...drop]);
   const prompts = (await readFile(join(place.root, "prompts.jsonl"), "utf8").catch(() => "")).trim().split("\n").filter(Boolean).map((line) => JSON.parse(line))
     .map((line) => label(typeof line.message?.content === "string" ? line.message.content : JSON.stringify(line.message?.content)));
   return { runtime: { assignments: rows.assignments, events: perAssignment, inbox: rows.inbox }, messages, tasks, prompts };
