@@ -765,6 +765,39 @@ pub(super) struct Tracked {
 const LINES_FILE: &str = "handoff-lines.json";
 
 impl Coordinator {
+    /// The hand-offs a process before this one left showing a state: they are looked at again with the record.
+    pub(super) fn load_lines(&self, lease: &WorkspaceLease) {
+        #[derive(serde::Deserialize)]
+        struct Saved {
+            lines: Vec<SavedLine>,
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct SavedLine {
+            id: String,
+            thread_id: String,
+            message_id: String,
+            work_thread_id: String,
+            work_bot_id: String,
+        }
+        let Ok(bytes) = std::fs::read(lease.directory().join(LINES_FILE)) else {
+            return;
+        };
+        let Ok(saved) = omb_backend::json_input::from_slice::<Saved>(&bytes) else {
+            return;
+        };
+        let mut lines = held(&self.lines);
+        for line in saved.lines {
+            lines.entry(line.id).or_insert(Tracked {
+                thread: line.thread_id,
+                message: line.message_id,
+                work_thread: line.work_thread_id,
+                work_bot: line.work_bot_id,
+                state: None,
+            });
+        }
+    }
+
     fn save_lines(&self, lease: &WorkspaceLease) {
         let lines: Vec<Value> = held(&self.lines)
             .iter()

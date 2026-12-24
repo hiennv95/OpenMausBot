@@ -2,7 +2,7 @@
 // who acts at moments the test waits for, and one look at everything the hand-off left, with ids and times named.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { openSse } from "../../../../server/testing/sse.ts";
@@ -138,4 +138,21 @@ export async function play(t, kind, format, spec) {
     }
     return { seen, s };
   }
+}
+
+/** The command line of the engine process the place started for `bot`'s turn: the one whose tools are that bot's. */
+export async function engineOf(place, bot) {
+  let found;
+  await waitFor(async () => {
+    const files = (await readdir(place.root)).filter((one) => one.startsWith("argv-"));
+    for (const file of files) {
+      const args = (await readFile(join(place.root, file), "utf8")).split("\0");
+      const at = args.indexOf("--mcp-config");
+      if (at < 0) continue;
+      const agents = await readFile(args[at + 1], "utf8").then((text) => JSON.parse(text).mcpServers.agents, () => undefined);
+      if (agents?.env?.OMB_BOT_ID === bot) { found = args; return true; }
+    }
+    return false;
+  }, 30_000);
+  return found;
 }

@@ -2,10 +2,10 @@
 // the teammate still works, and a hand-off the same request makes after that. Pinned Node and Rust are driven the same
 // way and compared on the record, every conversation the hand-off touched, the tasks, and the prompts the engines got.
 import assert from "node:assert/strict";
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
-import { ASK, BRIEF, HOLD, hand, play, prompted, script, waitFor, workThread } from "./coordinate-edge-rig.mjs";
+import { ASK, BRIEF, HOLD, engineOf, hand, play, prompted, script, workThread } from "./coordinate-edge-rig.mjs";
 import { TIME, UUID, maskPrompt, toolAnswer, turnWords } from "./coordinate-rig.mjs";
 
 const SCRATCH = process.env.OMB_SCRATCH ?? "";
@@ -88,22 +88,6 @@ for (const format of [2, 3]) {
   });
 }
 
-/** The command line of the engine process the place started for `bot`'s turn: the one whose tools are that bot's. */
-async function engineOf(place, bot) {
-  let found;
-  await waitFor(async () => {
-    const files = (await readdir(place.root)).filter((one) => one.startsWith("argv-"));
-    for (const file of files) {
-      const args = (await readFile(join(place.root, file), "utf8")).split("\0");
-      const at = args.indexOf("--mcp-config");
-      if (at < 0) continue;
-      const agents = await readFile(args[at + 1], "utf8").then((text) => JSON.parse(text).mcpServers.agents, () => undefined);
-      if (agents?.env?.OMB_BOT_ID === bot) { found = args; return true; }
-    }
-    return false;
-  }, 30_000);
-  return found;
-}
 
 for (const format of [2, 3]) {
   test(`a bot handing the stopped request to the teammate whose work the person stopped is refused in Node's words, on format ${format}`, { timeout: 300_000 }, async (t) => {

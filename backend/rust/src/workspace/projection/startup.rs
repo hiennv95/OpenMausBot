@@ -473,11 +473,6 @@ fn refuse_runtime_state(directory: &Path, bots: &[Record]) -> io::Result<()> {
             "conversations Node removes as unused prepared threads",
         ));
     }
-    if listed("handoff-lines.json", Some("lines"))? {
-        return Err(unsupported(
-            "tracked hand-offs whose status Node reads from its coordinator",
-        ));
-    }
     if bots.iter().any(|bot| bot.contains_key("browserProfile")) {
         return Err(unsupported(
             "browser profiles Node reconciles with its configuration",

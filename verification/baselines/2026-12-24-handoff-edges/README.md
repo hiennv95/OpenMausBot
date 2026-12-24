@@ -35,3 +35,36 @@ examples not being built, rebuilt and rerun: 22 of 22 pass).
 A stop of a conversation now ends what it asked of teammates in the record and cuts their running turns
 (`Coordinator::stopping`, `Dispatch::on_stopping`/`cut`, `LiveOutcome::Cut`); a refused hand-off no longer leaves an empty work thread
 (`Records::with_planned`); the restart sweep no longer ends this process's own plain-turn rows.
+
+## Slice 2: kill -9 and a clean restart in the middle of a hand-off
+
+`backend/rust/tests/differential/coordinate-restart.test.mjs`, Rust only, formats 2 and 3: pinned Node resumes such work and
+Rust deliberately does not, so the rows and words are checked against what the pinned coordinator writes
+(`coordinator-restart.test.mjs` already pins those words).
+
+| stage | how | proves |
+| --- | --- | --- |
+| the teammate is queued behind the asker's running turn | SIGKILL, SIGTERM | both rows end `failed`/`interrupted` with the reason, each conversation shows it once, no engine turn is started again, no conversation is left working |
+| the teammate is running, the asker waits | SIGKILL, SIGTERM | the same |
+| the teammate answered, the asker not yet woken (a record written by pinned Node's own coordinator) | start, then SIGKILL | the asker is woken once with the results, its row completes with nothing said about a restart, and a later kill -9 does not wake it again |
+
+`restart-red.log` (tree before the change: 2 pass, 8 fail), `restart-defect.log` (the asker's own running turn exempted
+from the reason again: 6 pass, 4 fail; reverted), `restart-green.log` (the full affected set, 15 files: 192 of 192).
+
+### What was wrong, what changed
+
+- A restart on a workspace with a non-empty `handoff-lines.json` was refused ("tracked hand-offs whose status Node reads
+  from its coordinator"), and Rust writes that file itself for every live hand-off, so a kill -9 while a teammate
+  worked made the next start fail. The refusal is gone; the lines are read at recovery and settled against the record
+  (`Coordinator::load_lines`), which shows "failed" with the reason on the asker's "Sent to" row and the teammate's thread.
+- An asker whose own turn was cut by a kill -9 with a hand-off queued said nothing in its conversation (the clean
+  shutdown writes "turn interrupted — OpenMausBot restarted"; a kill -9 cannot). Recovery now says the reason there too. After a
+  clean shutdown that conversation therefore shows both lines.
+
+### Not covered
+
+- A kill in the instant between the hand-off row being recorded and the teammate's standing conversation being created:
+  the reason has no conversation to be written in. The test waits for the conversation to exist.
+- The asker's wake turn killed while it runs (not between "answered" and "woken"): that is a cut turn, handled as before.
+- The "answered but not yet woken" stage is a record written by Node's coordinator and opened by Rust, not a kill at that
+  instant: the window between the teammate's row settling and the wake turn starting is too short to hit from outside.
