@@ -66,6 +66,10 @@ pub trait SkillToolSource: Send + Sync {
     fn owns_thread(&self, bot_id: &str, thread_id: &str) -> bool;
     /// MCP servers mounted for the bot, whose skill offers a search would ask for.
     fn has_mcp_servers(&self, bot_id: &str) -> bool;
+    /// The conversation's cards, the owner's rule and its language; without them `skill_manage` answers not ported.
+    fn cards(&self) -> Option<&dyn crate::skills::manage::SkillCards> {
+        None
+    }
 }
 
 pub const OUTSIDE_STAYS_HERE: &str = "This work came in from outside, so it stays in this conversation and can't reach that one. Finish it here and say plainly what a person would need to do.";
@@ -282,6 +286,9 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
         }
         (&Method::POST, "/api/internal/memory") => memory_update(&harness, &capability, body).await,
         (&Method::GET, "/api/internal/skills") => skills_list(&harness, &capability, &query).await,
+        (&Method::POST, "/api/internal/skills/stage") => {
+            skill_stage(&harness, &capability, body).await
+        }
         (&Method::POST, "/api/internal/hook") => {
             hook_event(&harness, &capability, authorization, body).await
         }
@@ -378,6 +385,68 @@ async fn skills_list(
         Err(_) => error(
             StatusCode::SERVICE_UNAVAILABLE,
             "The bot's skills could not be read",
+        ),
+    }
+}
+
+/// `POST /api/internal/skills/stage`: skill_manage from the bot's turn.
+async fn skill_stage(harness: &Arc<Harness>, capability: &Capability, body: Body) -> Response {
+    let Some(source) = harness.skills.clone() else {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: POST /api/internal/skills/stage",
+        );
+    };
+    if source.cards().is_none() {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: POST /api/internal/skills/stage",
+        );
+    }
+    if let Some(refused) = skill_gate(source.as_ref(), capability) {
+        return refused;
+    }
+    let body = match read_body(body).await {
+        Ok(body) => body,
+        Err((status, message)) => return error(status, message),
+    };
+    if !harness.capabilities.is_active(capability) {
+        return error(StatusCode::UNAUTHORIZED, TURN_ENDED_REFUSAL);
+    }
+    if let Some(refusal) = body_identity_refusal(&body, capability) {
+        return error(StatusCode::FORBIDDEN, refusal);
+    }
+    let body = serde_json::to_value(&body).unwrap_or_default();
+    let (harness, capability) = (harness.clone(), capability.clone());
+    let answered = tokio::task::spawn_blocking(move || {
+        let skills = source.skills();
+        let Some(from) = skills.source().bot(&capability.bot_id) else {
+            return (403, serde_json::json!({ "error": "unknown sender" }));
+        };
+        let cards = source.cards().expect("checked above");
+        let owns = source.owns_thread(&capability.bot_id, &capability.thread_id);
+        let active = || harness.capabilities.is_active(&capability);
+        crate::skills::manage::SkillManage { skills, cards }.stage(
+            &crate::skills::manage::Turn {
+                from: &from,
+                thread_id: &capability.thread_id,
+                owns_thread: owns,
+                active: &active,
+            },
+            &body,
+        )
+    })
+    .await;
+    match answered {
+        Ok((status, body)) => (
+            StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            [(header::CONTENT_TYPE, "application/json")],
+            body.to_string(),
+        )
+            .into_response(),
+        Err(_) => error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "The bot's skills could not be changed",
         ),
     }
 }

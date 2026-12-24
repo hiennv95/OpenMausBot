@@ -88,6 +88,8 @@ pub fn read_frontmatter(raw: &str) -> Option<Frontmatter> {
 pub struct ParsedSkill {
     pub name: String,
     pub description: String,
+    pub license: Option<String>,
+    pub compatibility: Option<String>,
     pub disable_model_invocation: bool,
 }
 
@@ -113,7 +115,16 @@ pub fn parse_skill_md(raw: &str) -> Result<ParsedSkill, String> {
             "frontmatter description is required and must be at most {DESCRIPTION_MAX} characters"
         ));
     }
+    let optional = |key: &str| {
+        frontmatter
+            .fields
+            .get(key)
+            .filter(|value| !value.is_empty())
+            .cloned()
+    };
     Ok(ParsedSkill {
+        license: optional("license"),
+        compatibility: optional("compatibility"),
         name,
         description,
         disable_model_invocation: is_truthy_flag(

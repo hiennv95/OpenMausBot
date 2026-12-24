@@ -33,6 +33,7 @@ pub struct SkillBot {
     pub id: String,
     pub thread_id: String,
     pub name: String,
+    pub color: Option<String>,
     pub description: Option<String>,
     pub soul: Option<String>,
     pub section: Option<String>,

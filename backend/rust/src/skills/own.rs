@@ -14,7 +14,7 @@ use super::files::{
 };
 use super::md::{SKILL_FILE_MAX_BYTES, disables_model_invocation, is_skill_name, parse_skill_md};
 
-const LEARN_SOURCE_PREFIX: &str = "learn:";
+pub(crate) const LEARN_SOURCE_PREFIX: &str = "learn:";
 const NATIVE_SKILL_DIRS: [&str; 3] = [".claude/skills", ".agents/skills", ".grok/skills"];
 const MAX_SKILL_REFERENCES: usize = 8;
 const REFERENCE_MAX_BYTES: u64 = 32 * 1024;
@@ -274,7 +274,7 @@ pub(crate) fn folder_digest(dir: &Path, paths: &[String]) -> Option<String> {
     Some(sha256_hex(hash.as_bytes()))
 }
 
-fn is_reference_path(path: &str) -> bool {
+pub(crate) fn is_reference_path(path: &str) -> bool {
     static REFERENCE: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"\Areferences/[a-z0-9][a-z0-9-]{0,63}\.md\z").expect("reference path")
     });
@@ -282,7 +282,7 @@ fn is_reference_path(path: &str) -> bool {
 }
 
 /// `readReferenceFiles`.
-fn reference_files(directory: &Path) -> Option<Vec<(String, Vec<u8>)>> {
+pub(crate) fn reference_files(directory: &Path) -> Option<Vec<(String, Vec<u8>)>> {
     let references = directory.join("references");
     if directory_state(&references) != EntryState::Directory {
         return None;
@@ -313,7 +313,7 @@ fn reference_files(directory: &Path) -> Option<Vec<(String, Vec<u8>)>> {
 }
 
 /// `skillReferencesSha256`.
-fn references_sha256(files: &[(String, Vec<u8>)]) -> Option<String> {
+pub(crate) fn references_sha256(files: &[(String, Vec<u8>)]) -> Option<String> {
     let mut references: Vec<&(String, Vec<u8>)> = files
         .iter()
         .filter(|(path, _)| path != "SKILL.md")
@@ -330,7 +330,11 @@ fn references_sha256(files: &[(String, Vec<u8>)]) -> Option<String> {
 }
 
 /// `learnedSkillDirectoryMatches`.
-fn learned_directory_matches(directory: &Path, sha256: &str, references: Option<&str>) -> bool {
+pub(crate) fn learned_directory_matches(
+    directory: &Path,
+    sha256: &str,
+    references: Option<&str>,
+) -> bool {
     if directory_state(directory) != EntryState::Directory {
         return false;
     }
@@ -387,11 +391,15 @@ impl OwnSkills {
         Self { data_dir }
     }
 
+    pub fn data_dir(&self) -> &Path {
+        &self.data_dir
+    }
+
     pub fn workspace_dir(&self, bot_id: &str) -> PathBuf {
         self.data_dir.join("workspaces").join(bot_id)
     }
 
-    fn skills_dir(&self, bot_id: &str) -> PathBuf {
+    pub(crate) fn skills_dir(&self, bot_id: &str) -> PathBuf {
         self.workspace_dir(bot_id).join("skills")
     }
 
@@ -403,7 +411,7 @@ impl OwnSkills {
         self.state_dir(bot_id).join("skills.json")
     }
 
-    fn existing_root(&self, bot_id: &str) -> Option<PathBuf> {
+    pub(crate) fn existing_root(&self, bot_id: &str) -> Option<PathBuf> {
         let root = self.skills_dir(bot_id);
         (directory_state(&root) == EntryState::Directory).then_some(root)
     }
@@ -434,7 +442,11 @@ impl OwnSkills {
         migrated
     }
 
-    fn write_manifest(&self, bot_id: &str, manifest: &Map<String, Value>) -> std::io::Result<()> {
+    pub(crate) fn write_manifest(
+        &self,
+        bot_id: &str,
+        manifest: &Map<String, Value>,
+    ) -> std::io::Result<()> {
         write_json(
             &self.manifest_path(bot_id),
             &Value::Object(manifest.clone()),
@@ -442,7 +454,12 @@ impl OwnSkills {
     }
 
     /// `skillDirectory`.
-    fn directory(&self, bot_id: &str, name: &str, entry: &Map<String, Value>) -> Option<PathBuf> {
+    pub(crate) fn directory(
+        &self,
+        bot_id: &str,
+        name: &str,
+        entry: &Map<String, Value>,
+    ) -> Option<PathBuf> {
         let root = self.existing_root(bot_id)?;
         let directory = match entry.get("storageRevision").and_then(Value::as_str) {
             None => root.join(name),
@@ -466,7 +483,7 @@ impl OwnSkills {
     }
 
     /// `skillContentMatches`.
-    fn intact(&self, bot_id: &str, name: &str, entry: &Map<String, Value>) -> bool {
+    pub(crate) fn intact(&self, bot_id: &str, name: &str, entry: &Map<String, Value>) -> bool {
         let Some(directory) = self.directory(bot_id, name, entry) else {
             return false;
         };
@@ -510,7 +527,7 @@ impl OwnSkills {
     }
 
     /// `skillListing`.
-    fn listing(&self, bot_id: &str, name: &str, entry: &Map<String, Value>) -> Value {
+    pub(crate) fn listing(&self, bot_id: &str, name: &str, entry: &Map<String, Value>) -> Value {
         let intact = self.intact(bot_id, name, entry);
         let mut out = Map::new();
         out.insert("name".into(), json!(name));
@@ -605,7 +622,7 @@ impl OwnSkills {
         Ok(self.listing(bot_id, name, &entry))
     }
 
-    fn remove_revision(
+    pub(crate) fn remove_revision(
         &self,
         bot_id: &str,
         revision: &str,
@@ -886,6 +903,28 @@ impl OwnSkills {
             let _ = fs::rename(&moved, link);
         }
         false
+    }
+
+    /// `readSkillReferences`: empty without references, None when they no longer match review.
+    pub fn references(&self, bot_id: &str, name: &str) -> Option<Vec<(String, String)>> {
+        if !is_skill_name(name) {
+            return None;
+        }
+        let manifest = self.manifest(bot_id);
+        let entry = manifest.get(name)?.as_object()?;
+        let Some(expected) = entry.get("referencesSha256").and_then(Value::as_str) else {
+            return Some(Vec::new());
+        };
+        let directory = self.directory(bot_id, name, entry)?;
+        if !learned_directory_matches(&directory, text(entry, "sha256"), Some(expected)) {
+            return None;
+        }
+        reference_files(&directory).map(|files| {
+            files
+                .into_iter()
+                .map(|(path, bytes)| (path, String::from_utf8_lossy(&bytes).into_owned()))
+                .collect()
+        })
     }
 
     /// Where the links to this bot's enabled skills point.

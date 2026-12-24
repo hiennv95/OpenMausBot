@@ -44,6 +44,7 @@ pub fn call(
             | "memory_log"
             | "memory_update"
             | "skills_list"
+            | "skill_manage"
     ) {
         return None;
     }
@@ -73,6 +74,7 @@ pub fn call(
             "memory_log" => memory_log(&arguments, env).await,
             "memory_update" => memory_update(&arguments, env).await,
             "skills_list" => skills_list(&arguments, env).await,
+            "skill_manage" => skill_manage(&arguments, env).await,
             "list_rooms" => list_rooms(env).await.map(|text| (text, false)),
             _ => list_bots(env).await.map(|text| (text, false)),
         };
@@ -1543,4 +1545,426 @@ mod skills_list_tests {
             );
         }
     }
+}
+
+fn skill_manage_argument_names() -> String {
+    super::catalog::catalog()
+        .agents
+        .definitions
+        .iter()
+        .find(|tool| tool.get("name").and_then(Json::as_str) == Some("skill_manage"))
+        .and_then(|tool| {
+            match tool
+                .get("inputSchema")
+                .and_then(|schema| schema.get("properties"))
+            {
+                Some(Json::Object(entries)) => Some(
+                    entries
+                        .iter()
+                        .map(|(key, _)| key.clone())
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                ),
+                _ => None,
+            }
+        })
+        .unwrap_or_default()
+}
+
+fn text_argument(arguments: &Json, key: &str) -> String {
+    arguments
+        .get(key)
+        .and_then(Json::as_str)
+        .map(|text| trim(text).to_owned())
+        .unwrap_or_default()
+}
+
+/// `needed`: what a write, patch, import or rename is missing, before anything is sent.
+fn skill_manage_needed(arguments: &Json) -> Option<String> {
+    let action = arguments
+        .get("action")
+        .and_then(Json::as_str)
+        .unwrap_or_default();
+    let skill_name = text_argument(arguments, "skill_name");
+    if action == "rename" {
+        let new_name = text_argument(arguments, "new_name");
+        if skill_name.is_empty() || new_name.is_empty() {
+            return Some("skill_manage needs skill_name (the exact name from skills_list) and new_name to rename a skill.".into());
+        }
+        return text_argument(arguments, "base_revision").is_empty().then(|| {
+            format!("skill_manage needs base_revision to rename skill “{skill_name}”: call skills_list and pass the revision it lists for that skill.")
+        });
+    }
+    if !matches!(action, "create" | "update" | "patch" | "import") {
+        return Some(format!(
+            "skill_manage action must be \"create\", \"update\", \"patch\", \"rename\", \"import\", \"enable\", \"disable\", \"delete\", \"teammates\" or \"batch\". It takes {}.",
+            skill_manage_argument_names()
+        ));
+    }
+    if matches!(action, "update" | "patch") && skill_name.is_empty() {
+        return Some(format!(
+            "skill_manage needs skill_name for {}. Copy the exact name from skills_list.",
+            if action == "patch" {
+                "a patch"
+            } else {
+                "an update"
+            }
+        ));
+    }
+    if action == "patch" {
+        let old = arguments
+            .get("old_string")
+            .and_then(Json::as_str)
+            .is_some_and(|old| !old.is_empty());
+        let new = arguments.get("new_string").and_then(Json::as_str).is_some();
+        return (!(old && new)).then(|| "skill_manage patch needs old_string (an exact, unique passage of the current SKILL.md: read the file first) and new_string (its replacement).".to_owned());
+    }
+    let skill_md = arguments
+        .get("skill_md")
+        .and_then(Json::as_str)
+        .unwrap_or_default();
+    if trim(skill_md).is_empty() && action != "import" {
+        return Some("skill_manage needs skill_md: the full SKILL.md including YAML frontmatter, e.g. \"---\\nname: file-expense\\ndescription: Use when filing an expense in the company portal.\\n---\\n\\n# File expense\\n\".".into());
+    }
+    text_argument(arguments, "source").is_empty().then(|| {
+        "skill_manage needs source: the URL, folder, or \"conversation\" used to author the skill (for import, the GitHub or skills.sh link).".to_owned()
+    })
+}
+
+/// `completedProposalResult`: None while a card waits for the person.
+fn completed_proposal(answer: &Value, subject: &str) -> Option<(String, bool)> {
+    let state = answer.get("state");
+    let result = answer.get("result").filter(|result| result.is_object());
+    let error = answer
+        .get("error")
+        .and_then(Value::as_str)
+        .or_else(|| {
+            result
+                .and_then(|result| result.get("error"))
+                .and_then(Value::as_str)
+        })
+        .map(str::to_owned);
+    let attention = error.clone().or_else(|| {
+        (truthy(answer.get("settlementPending"))
+            && answer.get("message").is_some_and(Value::is_string))
+        .then(|| answer["message"].as_str().unwrap_or_default().to_owned())
+    });
+    let pending = !truthy(state) || state == Some(&json!("pending"));
+    if pending && error.is_none() {
+        return None;
+    }
+    let summary = answer
+        .get("summary")
+        .and_then(Value::as_str)
+        .map(trim)
+        .filter(|summary| !summary.is_empty())
+        .map(|summary| format!("\n\n{summary}"))
+        .unwrap_or_default();
+    let details = result
+        .map(|result| format!("\n\nResult: {result}"))
+        .unwrap_or_default();
+    let result_state = result.and_then(|result| result.get("state"));
+    if state != Some(&json!("applied")) || result_state.is_some_and(|state| state != "applied") {
+        return Some((
+            format!(
+                "The request for {subject} did not complete successfully.{}{summary}{details}\n\nDo not claim it was applied. Address the reported blocker rather than repeating the request or asking for a duplicate confirmation.",
+                error.map(|error| format!(" {error}")).unwrap_or_default()
+            ),
+            true,
+        ));
+    }
+    Some((
+        format!(
+            "Applied {subject}.{summary}{details}{}\n\nNo additional confirmation is needed. Continue the requested work; do not wait for a review card or ask the user to approve this change again.",
+            attention
+                .map(|attention| format!("\n\nNeeds attention: {attention}"))
+                .unwrap_or_default()
+        ),
+        false,
+    ))
+}
+
+/// `describeSkillScanWarnings`.
+fn scan_warnings_text(warnings: Option<&Value>) -> String {
+    let Some(warnings) = warnings
+        .and_then(Value::as_array)
+        .filter(|warnings| !warnings.is_empty())
+    else {
+        return String::new();
+    };
+    let english = |code: &str| match code {
+        "base64-blob" => Some(
+            "contains a long base64-looking blob — a common wrapper for hidden instructions or payloads",
+        ),
+        "curl-pipe-sh" => Some(
+            "pipes a download straight into a shell (curl|sh) — never enable without understanding why",
+        ),
+        "invisible-unicode" => Some(
+            "contains invisible Unicode characters (zero-width or bidi controls) — text you cannot see",
+        ),
+        _ => None,
+    };
+    let described: Vec<String> = warnings
+        .iter()
+        .map(|warning| {
+            let stored = js_string(Some(warning));
+            if let Some(text) = english(&stored) {
+                return text.to_owned();
+            }
+            if let Some(colon) = stored.rfind(':').filter(|colon| *colon > 0)
+                && let Some(text) = english(&stored[colon + 1..])
+            {
+                return format!("{}: {text}", &stored[..colon]);
+            }
+            for code in ["base64-blob", "curl-pipe-sh", "invisible-unicode"] {
+                let text = english(code).unwrap_or_default();
+                if stored == text {
+                    return text.to_owned();
+                }
+                let suffix = format!(": {text}");
+                if let Some(path) = stored.strip_suffix(&suffix).filter(|path| !path.is_empty()) {
+                    return format!("{path}: {text}");
+                }
+            }
+            stored
+        })
+        .collect();
+    format!("\n\nScan warnings:\n- {}", described.join("\n- "))
+}
+
+async fn skill_stage(env: &dyn Fn(&str) -> Option<String>, body: Value) -> Result<Value, String> {
+    api(
+        env,
+        "POST",
+        "/api/internal/skills/stage",
+        Some(body.to_string()),
+    )
+    .await
+}
+
+fn skill_from(env: &dyn Fn(&str) -> Option<String>) -> serde_json::Map<String, Value> {
+    let mut from = serde_json::Map::new();
+    from.insert(
+        "fromBotId".into(),
+        json!(env("OMB_BOT_ID").unwrap_or_default()),
+    );
+    from.insert(
+        "fromThreadId".into(),
+        json!(env("OMB_THREAD_ID").unwrap_or_default()),
+    );
+    from
+}
+
+fn json_value(value: Option<&Json>) -> Option<Value> {
+    value.and_then(|value| serde_json::to_value(value).ok())
+}
+
+async fn skill_manage(
+    arguments: &Json,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Result<(String, bool), String> {
+    let body = match skill_manage_request(arguments, skill_from(env)) {
+        Ok(body) => body,
+        Err(answer) => return Ok(answer),
+    };
+    let answer = skill_stage(env, body).await?;
+    Ok(skill_manage_reply(arguments, &answer))
+}
+
+/// The body `skill_manage` sends, or what it says without sending anything.
+fn skill_manage_request(
+    arguments: &Json,
+    from: serde_json::Map<String, Value>,
+) -> Result<Value, (String, bool)> {
+    let action = arguments
+        .get("action")
+        .and_then(Json::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    let skill_name = text_argument(arguments, "skill_name");
+    let mut body = from;
+    if action == "teammates" {
+        body.insert("action".into(), json!("teammates"));
+        if let Some(changes) = json_value(arguments.get("changes")) {
+            body.insert("changes".into(), changes);
+        }
+        return Ok(Value::Object(body));
+    }
+    if action == "batch" {
+        return Err((
+            "skill_manage batch is not ported to the Rust backend, so nothing was staged.".into(),
+            true,
+        ));
+    }
+    if matches!(action.as_str(), "enable" | "disable" | "delete") {
+        if skill_name.is_empty() {
+            return Err((
+                format!(
+                    "skill_manage needs skill_name to {} a skill. Copy the exact name from skills_list.",
+                    switch_verb(&action)
+                ),
+                true,
+            ));
+        }
+        body.insert("action".into(), json!(action));
+        body.insert("skill_name".into(), json!(skill_name));
+        return Ok(Value::Object(body));
+    }
+    if let Some(problem) = skill_manage_needed(arguments) {
+        return Err((problem, true));
+    }
+    if action == "rename" {
+        body.insert("action".into(), json!("rename"));
+        body.insert("skill_name".into(), json!(skill_name));
+        body.insert(
+            "new_name".into(),
+            json!(text_argument(arguments, "new_name")),
+        );
+        body.insert(
+            "base_revision".into(),
+            json!(text_argument(arguments, "base_revision")),
+        );
+        return Ok(Value::Object(body));
+    }
+    body.insert("action".into(), json!(action));
+    if !skill_name.is_empty() {
+        body.insert("skill_name".into(), json!(skill_name));
+    }
+    body.insert(
+        "skill_md".into(),
+        json!(
+            arguments
+                .get("skill_md")
+                .and_then(Json::as_str)
+                .unwrap_or_default()
+        ),
+    );
+    if action == "patch" {
+        for key in ["old_string", "new_string"] {
+            if let Some(value) = json_value(arguments.get(key)) {
+                body.insert(key.into(), value);
+            }
+        }
+    }
+    if matches!(arguments.get("person_rules"), Some(Json::Bool(true))) {
+        body.insert("person_rules".into(), json!(true));
+    }
+    if let Some(references) = json_value(arguments.get("references")).filter(Value::is_array) {
+        body.insert("references".into(), references);
+    }
+    for key in ["gist", "base_revision"] {
+        if let Some(text) = arguments.get(key).and_then(Json::as_str) {
+            body.insert(key.into(), json!(text));
+        }
+    }
+    if arguments.get("source").and_then(Json::as_str).is_some() {
+        body.insert("source".into(), json!(text_argument(arguments, "source")));
+    }
+    if matches!(arguments.get("all_bots"), Some(Json::Bool(true))) {
+        body.insert("all_bots".into(), json!(true));
+    }
+    Ok(Value::Object(body))
+}
+
+fn switch_verb(action: &str) -> &'static str {
+    match action {
+        "enable" => "turn on",
+        "disable" => "turn off",
+        _ => "delete",
+    }
+}
+
+/// What `skill_manage` says about the route's answer.
+fn skill_manage_reply(arguments: &Json, answer: &Value) -> (String, bool) {
+    let action = arguments
+        .get("action")
+        .and_then(Json::as_str)
+        .unwrap_or_default();
+    let skill_name = text_argument(arguments, "skill_name");
+    match action {
+        "teammates" => completed_proposal(answer, "the change to your teammates' skills").unwrap_or_else(|| {
+            ("A confirmation card is now visible to the user listing every teammate skill to turn on or off. Nothing changes until they approve it. End this turn and wait for the decision.".into(), false)
+        }),
+        "enable" | "disable" | "delete" => {
+            let verb = switch_verb(action);
+            completed_proposal(answer, &format!("a request to {verb} skill “{skill_name}”")).unwrap_or_else(|| {
+                (format!("A confirmation card is now visible to the user to {verb} skill “{skill_name}”. Nothing changes until they approve it. End this turn and wait for the decision."), false)
+            })
+        }
+        "rename" => {
+            let new_name = text_argument(arguments, "new_name");
+            completed_proposal(answer, &format!("renaming skill “{skill_name}” to “{new_name}”"))
+                .unwrap_or_else(|| (format!("The rename of skill “{skill_name}” to “{new_name}” did not complete."), true))
+        }
+        _ => skill_write_text(action, answer),
+    }
+}
+
+#[cfg(test)]
+mod skill_manage_tests {
+    use serde_json::Value;
+
+    const GOLDEN: &str = include_str!(
+        "../../../../verification/baselines/2026-12-24-e4-skills-memory/skill-manage-node.json"
+    );
+
+    #[test]
+    fn skill_manage_says_what_pinned_node_says() {
+        let golden: Value = serde_json::from_str(GOLDEN).unwrap();
+        let texts = golden["texts"].as_array().unwrap();
+        assert_eq!(texts.len(), 18);
+        for case in texts {
+            let arguments: super::Json = serde_json::from_value(case["args"].clone()).unwrap();
+            let said = match super::skill_manage_request(&arguments, serde_json::Map::new()) {
+                Err(said) => said,
+                Ok(_) => super::skill_manage_reply(&arguments, &case["answer"]),
+            };
+            assert_eq!(
+                said,
+                (
+                    case["text"].as_str().unwrap().to_owned(),
+                    case["isError"] == true
+                ),
+                "{}",
+                case["args"]
+            );
+        }
+    }
+}
+
+/// What `skill_manage` says after a create, update, patch or import was sent.
+fn skill_write_text(action: &str, answer: &Value) -> (String, bool) {
+    let changes = action == "update" || action == "patch";
+    let name = answer
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or("the skill");
+    let warnings = scan_warnings_text(answer.get("warnings"));
+    let subject = if changes {
+        format!(
+            "the {} to skill “{name}”",
+            if action == "patch" { "patch" } else { "update" }
+        )
+    } else {
+        format!("the new skill “{name}”")
+    };
+    if let Some((text, is_error)) = completed_proposal(answer, &subject) {
+        return (format!("{text}{warnings}"), is_error);
+    }
+    let status = if changes {
+        "The current version remains unchanged until the user reviews and applies the update."
+    } else {
+        "The skill is staged and inactive until the user reviews and enables it."
+    };
+    let proposal = if changes {
+        format!("updating skill “{name}”")
+    } else {
+        format!("new skill “{name}”")
+    };
+    (
+        format!(
+            "A confirmation card is now visible to the user for {proposal}.{warnings}\n\n{status} End this turn and wait for the decision."
+        ),
+        false,
+    )
 }
