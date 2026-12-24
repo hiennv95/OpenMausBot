@@ -1,0 +1,292 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 356
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+✖ memory routes, format 2: every caller is answered as pinned Node answers it (2647.097125ms)
+✖ memory routes, format 3: every caller is answered as pinned Node answers it (2639.95525ms)
+✖ memory writes, format 2: the same files, and each server opens the folder the other wrote (2506.708083ms)
+✖ memory writes, format 3: the same files, and each server opens the folder the other wrote (2522.590834ms)
+✖ session_search scope memory finds what pinned Node finds, with the index in messages.db (1482.101292ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 0
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31204.481459
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/wire-memory.test.mjs:31:3
+✖ memory routes, format 2: every caller is answered as pinned Node answers it (2647.097125ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/bots/56dc02cb-9db1-4af3-b375-e8d5840b5b58/memory
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     botId: '56dc02cb-9db1-4af3-b375-e8d5840b5b58',
+  -     index: {
+  -       bytes: 0,
+  -       hash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  -       lines: 0,
+  -       loadedBytes: 0,
+  -       loadedLines: 0,
+  -       maxBytes: 24000,
+  -       maxLines: 200,
+  -       truncated: false
+  -     },
+  -     logs: [],
+  -     text: '',
+  -     topics: [],
+  -     truncated: false,
+  -     workspacePath: '<dir>/workspaces/56dc02cb-9db1-4af3-b375-e8d5840b5b58'
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (<repo>/backend/rust/tests/differential/wire-memory.test.mjs:59:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { botId: '56dc02cb-9db1-4af3-b375-e8d5840b5b58', workspacePath: '<dir>/workspaces/56dc02cb-9db1-4af3-b375-e8d5840b5b58', index: [Object], topics: [], logs: [], text: '', truncated: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-memory.test.mjs:31:3
+✖ memory routes, format 3: every caller is answered as pinned Node answers it (2639.95525ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/bots/46b8bc0b-8b97-4fca-9e84-7701ddb8c886/memory
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     botId: '46b8bc0b-8b97-4fca-9e84-7701ddb8c886',
+  -     index: {
+  -       bytes: 0,
+  -       hash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  -       lines: 0,
+  -       loadedBytes: 0,
+  -       loadedLines: 0,
+  -       maxBytes: 24000,
+  -       maxLines: 200,
+  -       truncated: false
+  -     },
+  -     logs: [],
+  -     text: '',
+  -     topics: [],
+  -     truncated: false,
+  -     workspacePath: '<dir>/workspaces/46b8bc0b-8b97-4fca-9e84-7701ddb8c886'
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (<repo>/backend/rust/tests/differential/wire-memory.test.mjs:59:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { botId: '46b8bc0b-8b97-4fca-9e84-7701ddb8c886', workspacePath: '<dir>/workspaces/46b8bc0b-8b97-4fca-9e84-7701ddb8c886', index: [Object], topics: [], logs: [], text: '', truncated: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-memory.test.mjs:101:3
+✖ memory writes, format 2: the same files, and each server opens the folder the other wrote (2506.708083ms)
+  AssertionError [ERR_ASSERTION]: PUT /api/bots/4eecf29f-4f4f-4918-87bd-1ee8c581292f/memory/file
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     entry: {
+  -       actor: 'person',
+  -       added: 2,
+  -       afterHash: '6684a661f77d5c05ea03083281723f35b7e5ce7df4885f394cce21a053352815',
+  -       at: '<ms>',
+  -       beforeHash: null,
+  -       botId: '4eecf29f-4f4f-4918-87bd-1ee8c581292f',
+  -       canRevert: true,
+  -       diff: '--- a/memory/people.md\n' +
+  -         '+++ b/memory/people.md\n' +
+  -         '@@ -0,0 +1,2 @@\n' +
+  -         '+# People\n' +
+  -         '+- Ada Lovelace',
+  -       id: '<id0>',
+  -       kind: 'created',
+  -       path: 'memory/people.md',
+  -       removed: 0,
+  -       via: 'ui'
+  -     },
+  -     exists: true,
+  -     hash: '6684a661f77d5c05ea03083281723f35b7e5ce7df4885f394cce21a053352815',
+  -     ok: true,
+  -     overview: {
+  -       botId: '4eecf29f-4f4f-4918-87bd-1ee8c581292f',
+  -       index: {
+  -         bytes: 211,
+  -         hash: '0fe2c93ec8a02a38458bf1ccc86aa01a726a213107eb422308d1aeba2e278bee',
+  -         lines: 6,
+  -         loadedBytes: 211,
+  -         loadedLines: 6,
+  -         maxBytes: 24000,
+  -         maxLines: 200,
+  -         truncated: false
+  -       },
+  -       logs: [],
+  -       topics: [
+  -         {
+  -           bytes: 24,
+  -           modifiedAt: '<ms>',
+  -           name: 'people.md',
+  -           path: 'memory/people.md'
+  -         }
+  -       ],
+  -       workspacePath: '<dir>/workspaces/4eecf29f-4f4f-4918-87bd-1ee8c581292f'
+  -     },
+  -     path: 'memory/people.md',
+  -     text: '# People\n- Ada Lovelace\n'
+  -   },
+  -   status: 200
+    }
+  
+      at both (<repo>/backend/rust/tests/differential/wire-memory.test.mjs:111:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (<repo>/backend/rust/tests/differential/wire-memory.test.mjs:114:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { ok: true, path: 'memory/people.md', text: '# People\n- Ada Lovelace\n', hash: '6684a661f77d5c05ea03083281723f35b7e5ce7df4885f394cce21a053352815', exists: true, entry: [Object], overview: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-memory.test.mjs:101:3
+✖ memory writes, format 3: the same files, and each server opens the folder the other wrote (2522.590834ms)
+  AssertionError [ERR_ASSERTION]: PUT /api/bots/72da9b73-809b-4e75-9c33-106e23184960/memory/file
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     entry: {
+  -       actor: 'person',
+  -       added: 2,
+  -       afterHash: '6684a661f77d5c05ea03083281723f35b7e5ce7df4885f394cce21a053352815',
+  -       at: '<ms>',
+  -       beforeHash: null,
+  -       botId: '72da9b73-809b-4e75-9c33-106e23184960',
+  -       canRevert: true,
+  -       diff: '--- a/memory/people.md\n' +
+  -         '+++ b/memory/people.md\n' +
+  -         '@@ -0,0 +1,2 @@\n' +
+  -         '+# People\n' +
+  -         '+- Ada Lovelace',
+  -       id: '<id0>',
+  -       kind: 'created',
+  -       path: 'memory/people.md',
+  -       removed: 0,
+  -       via: 'ui'
+  -     },
+  -     exists: true,
+  -     hash: '6684a661f77d5c05ea03083281723f35b7e5ce7df4885f394cce21a053352815',
+  -     ok: true,
+  -     overview: {
+  -       botId: '72da9b73-809b-4e75-9c33-106e23184960',
+  -       index: {
+  -         bytes: 211,
+  -         hash: '0fe2c93ec8a02a38458bf1ccc86aa01a726a213107eb422308d1aeba2e278bee',
+  -         lines: 6,
+  -         loadedBytes: 211,
+  -         loadedLines: 6,
+  -         maxBytes: 24000,
+  -         maxLines: 200,
+  -         truncated: false
+  -       },
+  -       logs: [],
+  -       topics: [
+  -         {
+  -           bytes: 24,
+  -           modifiedAt: '<ms>',
+  -           name: 'people.md',
+  -           path: 'memory/people.md'
+  -         }
+  -       ],
+  -       workspacePath: '<dir>/workspaces/72da9b73-809b-4e75-9c33-106e23184960'
+  -     },
+  -     path: 'memory/people.md',
+  -     text: '# People\n- Ada Lovelace\n'
+  -   },
+  -   status: 200
+    }
+  
+      at both (<repo>/backend/rust/tests/differential/wire-memory.test.mjs:111:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (<repo>/backend/rust/tests/differential/wire-memory.test.mjs:114:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { ok: true, path: 'memory/people.md', text: '# People\n- Ada Lovelace\n', hash: '6684a661f77d5c05ea03083281723f35b7e5ce7df4885f394cce21a053352815', exists: true, entry: [Object], overview: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-memory.test.mjs:156:1
+✖ session_search scope memory finds what pinned Node finds, with the index in messages.db (1482.101292ms)
+  AssertionError [ERR_ASSERTION]: null
+  
+  404 !== 200
+  
+      at <repo>/backend/rust/tests/differential/wire-memory.test.mjs:168:14
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async both (<repo>/backend/rust/tests/differential/agents-rig.mjs:195:24)
+      at async TestContext.<anonymous> (<repo>/backend/rust/tests/differential/wire-memory.test.mjs:164:26)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

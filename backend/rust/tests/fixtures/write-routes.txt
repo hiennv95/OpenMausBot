@@ -20,6 +20,7 @@
 /api/bots/{id}/bot-api/{action}
 /api/bots/{id}/context
 /api/bots/{id}/data
+/api/bots/{id}/data/
 /api/bots/{id}/data/{*rest}
 /api/bots/{id}/interrupt
 /api/bots/{id}/memory
@@ -70,6 +71,8 @@
 /api/notifications/{id}/read
 /api/pair
 /api/presence/active
+/api/profile/learned
+/api/profile/learned/{*rest}
 /api/push/activity
 /api/seats
 /api/share/export

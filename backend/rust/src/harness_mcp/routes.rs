@@ -36,7 +36,12 @@ pub struct Harness {
     burgers: Option<Arc<dyn BurgerSource>>,
     #[cfg(feature = "data")]
     data: Option<Arc<crate::data::tools::DataService>>,
+    #[cfg(feature = "data")]
+    data_shown: Option<DataShown>,
 }
+
+#[cfg(feature = "data")]
+type DataShown = Arc<dyn Fn(&Capability, &serde_json::Value) + Send + Sync>;
 
 /// What `memory_log` needs to know of a bot and its conversation.
 pub trait MemorySource: Send + Sync {
@@ -52,6 +57,10 @@ pub trait MemorySource: Send + Sync {
     fn thread_scoped(&self, bot_id: &str, thread_id: &str) -> bool;
     /// The person's own words began this work, so a forget reaches their About me, which this backend does not hold.
     fn owners_own_ask(&self, bot_id: &str, thread_id: &str) -> bool;
+    /// What this conversation's memory rules depend on that the backend cannot decide yet; the call is then refused whole.
+    fn unported(&self, _bot_id: &str, _thread_id: &str) -> Option<&'static str> {
+        None
+    }
 }
 
 /// What `skills_list` and `skill_manage` need beyond the bot's skills.
@@ -69,6 +78,10 @@ pub trait SkillToolSource: Send + Sync {
     fn has_mcp_servers(&self, bot_id: &str) -> bool;
     /// The conversation's cards, the owner's rule and its language; without them `skill_manage` answers not ported.
     fn cards(&self) -> Option<&dyn crate::skills::manage::SkillCards> {
+        None
+    }
+    /// What this server cannot answer as pinned Node does for the turn; the call is refused whole with 501.
+    fn unported(&self, _capability: &Capability) -> Option<&'static str> {
         None
     }
 }
@@ -102,6 +115,8 @@ impl Harness {
             burgers: None,
             #[cfg(feature = "data")]
             data: None,
+            #[cfg(feature = "data")]
+            data_shown: None,
         }
     }
 
@@ -145,6 +160,16 @@ impl Harness {
     #[cfg(feature = "data")]
     pub fn with_data(mut self, data: Arc<crate::data::tools::DataService>) -> Self {
         self.data = Some(data);
+        self
+    }
+
+    /// Gets the card a turn's `data_show` made, to post into the conversation.
+    #[cfg(feature = "data")]
+    pub fn with_data_shown(
+        mut self,
+        shown: impl Fn(&Capability, &serde_json::Value) + Send + Sync + 'static,
+    ) -> Self {
+        self.data_shown = Some(Arc::new(shown));
         self
     }
 }
@@ -335,6 +360,12 @@ fn room_skills_refusal(handoff: bool) -> String {
 fn skill_gate(source: &dyn SkillToolSource, capability: &Capability) -> Option<Response> {
     if !source.authoring_enabled() {
         return Some(error(StatusCode::FORBIDDEN, SKILL_AUTHORING_OFF));
+    }
+    if let Some(what) = source.unported(capability) {
+        return Some(error(
+            StatusCode::NOT_IMPLEMENTED,
+            &format!("{what} is not ported to the Rust backend, so this call was not answered"),
+        ));
     }
     if !source.turn_writes_skills(capability) {
         let refusal = source.room_turn(capability).map_or_else(
@@ -628,6 +659,12 @@ async fn memory_request(
                 "not ported to the Rust backend: a memory proposal from a conversation driven from outside",
             )
         }));
+    }
+    if let Some(what) = memory.unported(bot, thread) {
+        return Err(Box::new(error(
+            StatusCode::NOT_IMPLEMENTED,
+            &format!("not ported to the Rust backend: {what}"),
+        )));
     }
     if !memory.room_can_feed(bot, thread) {
         return Err(Box::new(error(
@@ -950,8 +987,15 @@ async fn data_mcp(harness: &Harness, capability: &Capability, body: Body) -> Res
         let turn = capability.clone();
         let is_active: Arc<dyn Fn() -> bool + Send + Sync> =
             Arc::new(move || capabilities.is_active(&turn));
-        return match data.call(&capability.bot_id, &request, is_active).await {
-            Ok(result) => {
+        return match data
+            .call_showing(&capability.bot_id, &request, is_active)
+            .await
+        {
+            Ok((result, card)) => {
+                if let (Some(card), Some(shown)) = (card, &harness.data_shown) {
+                    let (shown, turn) = (shown.clone(), capability.clone());
+                    let _ = tokio::task::spawn_blocking(move || shown(&turn, &card)).await;
+                }
                 let text = serde_json::to_string(&serde_json::json!({ "result": result }))
                     .unwrap_or_default();
                 (

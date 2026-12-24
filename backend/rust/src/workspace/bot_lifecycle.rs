@@ -109,6 +109,10 @@ async fn remove(
                 let _ = std::fs::remove_file(directory.join(file));
             }
         }
+        #[cfg(all(unix, feature = "data"))]
+        if let Some(close) = state.writes.app.workspace.before_bot_files_removed.get() {
+            close(&bot);
+        }
         for folder in ["workspaces", "skill-state", "bots"] {
             let _ = std::fs::remove_dir_all(directory.join(folder).join(&bot));
         }

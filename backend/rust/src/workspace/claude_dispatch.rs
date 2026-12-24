@@ -1005,6 +1005,9 @@ struct Respond {
     allow_turn: Value,
     #[serde(default)]
     dismiss: Value,
+    #[cfg(feature = "companion-direct")]
+    #[serde(default, rename = "reviewedSha256")]
+    reviewed_sha256: Value,
 }
 
 fn present_value<'de, D: Deserializer<'de>>(value: D) -> Result<Option<Value>, D::Error> {
@@ -1096,6 +1099,30 @@ async fn answer(
             (None, None) => unreachable!("respond routes name a bot or a thread"),
         }
     };
+    #[cfg(feature = "companion-direct")]
+    if let Some(behavior) = body.behavior.as_deref() {
+        let workspace = conversations.app.workspace.clone();
+        let directory = conversations
+            .writable
+            .lease
+            .lock()
+            .await
+            .directory()
+            .to_owned();
+        let (thread, request, behavior) =
+            (thread.clone(), body.request_id.clone(), behavior.to_owned());
+        let reviewed = body.reviewed_sha256.as_str().map(str::to_owned);
+        let skill = tokio::task::spawn_blocking(move || {
+            super::wired::resolve_skill_card(
+                &workspace, &directory, &thread, &request, &behavior, reviewed,
+            )
+        })
+        .await
+        .unwrap_or_else(|_| Some(dispatch_unavailable()));
+        if let Some(response) = skill {
+            return response;
+        }
+    }
     let remember = body.remember_command == true;
     if remember && !(allow == Some(true) && dispatch.active.rememberable(&thread, &body.request_id))
     {

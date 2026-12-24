@@ -1,0 +1,24 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 2.9s using pnpm v10.33.0
+✔ data routes, format 2, one owner: every caller is answered as pinned Node answers it (7395.463083ms)
+✔ data routes, format 2, two admins: every caller is answered as pinned Node answers it (5302.29625ms)
+✔ data routes, format 2, a member: every caller is answered as pinned Node answers it (5254.828041ms)
+✔ data routes, format 3, one owner: every caller is answered as pinned Node answers it (5447.990792ms)
+✔ data routes, format 3, two admins: every caller is answered as pinned Node answers it (5593.417833ms)
+✔ data routes, format 3, a member: every caller is answered as pinned Node answers it (4572.371167ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ data_show and data_export in a turn: the same answers, the card posted into the chat, the file in the bot's folder (3345.922167ms)
+✔ data writes, format 2: the same files, each server opens the other's folder, frozen, restarted, backed up and deleted (6872.203209ms)
+✔ data writes, format 3: the same files, each server opens the other's folder, frozen, restarted, backed up and deleted (7631.685416ms)
+✔ data runs cut off by kill -9 leave a whole sheet and a readable database, and both servers open the folder (7597.8355ms)
+✔ workspace backup, format 2: a bot's Data folder is in it, as on pinned Node (5876.293416ms)
+✔ workspace backup, format 3: a bot's Data folder is in it, as on pinned Node (5730.163333ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 71147.34625

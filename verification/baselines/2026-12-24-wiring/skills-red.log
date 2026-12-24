@@ -1,0 +1,490 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 3.3s using pnpm v10.33.0
+✖ skills routes, format 2, one owner: every caller is answered as pinned Node answers it (4684.291542ms)
+✖ skills routes, format 2, two admins: every caller is answered as pinned Node answers it (4068.594792ms)
+✖ skills routes, format 2, a member: every caller is answered as pinned Node answers it (4066.406666ms)
+✖ skills routes, format 3, one owner: every caller is answered as pinned Node answers it (3592.707042ms)
+✖ skills routes, format 3, two admins: every caller is answered as pinned Node answers it (3562.020875ms)
+✖ skills routes, format 3, a member: every caller is answered as pinned Node answers it (3539.364625ms)
+✖ skills writes, format 2: the same files, each server opens the other's folder, frozen, restarted and deleted (4171.341458ms)
+✖ skills writes, format 3: the same files, each server opens the other's folder, frozen, restarted and deleted (3889.910208ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ skills_list and skill_manage: the same answers, cards and person's answer as pinned Node (8376.054458ms)
+✖ skill switches cut off by kill -9 leave whole files, and both servers open the folder (6822.170625ms)
+✖ workspace backup, format 2: the switched skills' state is in it, as on pinned Node (5754.7425ms)
+✖ workspace backup, format 3: the switched skills' state is in it, as on pinned Node (4889.940791ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 0
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58047.500958
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/wire-skills.test.mjs:37:3
+✖ skills routes, format 2, one owner: every caller is answered as pinned Node answers it (4684.291542ms)
+  AssertionError [ERR_ASSERTION]: turning on alpha
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     skill: {
+  -       description: 'Does alpha things',
+  -       editable: false,
+  -       enabled: true,
+  -       importedAt: '2026-12-24T13:10:19.202Z',
+  -       name: 'alpha',
+  -       sha256: '807b2b87a71f21d781fd6e858bcd3f3332d378daca8d92779c1b5ca2dcf259e5',
+  -       skippedFiles: [],
+  -       source: 'Local folder',
+  -       warnings: []
+  -     }
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { skill: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-skills.test.mjs:37:3
+✖ skills routes, format 2, two admins: every caller is answered as pinned Node answers it (4068.594792ms)
+  AssertionError [ERR_ASSERTION]: turning on alpha
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     skill: {
+  -       description: 'Does alpha things',
+  -       editable: false,
+  -       enabled: true,
+  -       importedAt: '2026-12-24T13:10:23.953Z',
+  -       name: 'alpha',
+  -       sha256: '807b2b87a71f21d781fd6e858bcd3f3332d378daca8d92779c1b5ca2dcf259e5',
+  -       skippedFiles: [],
+  -       source: 'Local folder',
+  -       warnings: []
+  -     }
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { skill: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-skills.test.mjs:37:3
+✖ skills routes, format 2, a member: every caller is answered as pinned Node answers it (4066.406666ms)
+  AssertionError [ERR_ASSERTION]: turning on alpha
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     skill: {
+  -       description: 'Does alpha things',
+  -       editable: false,
+  -       enabled: true,
+  -       importedAt: '2026-12-24T13:10:27.858Z',
+  -       name: 'alpha',
+  -       sha256: '807b2b87a71f21d781fd6e858bcd3f3332d378daca8d92779c1b5ca2dcf259e5',
+  -       skippedFiles: [],
+  -       source: 'Local folder',
+  -       warnings: []
+  -     }
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { skill: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-skills.test.mjs:37:3
+✖ skills routes, format 3, one owner: every caller is answered as pinned Node answers it (3592.707042ms)
+  AssertionError [ERR_ASSERTION]: turning on alpha
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     skill: {
+  -       description: 'Does alpha things',
+  -       editable: false,
+  -       enabled: true,
+  -       importedAt: '2026-12-24T13:10:31.719Z',
+  -       name: 'alpha',
+  -       sha256: '807b2b87a71f21d781fd6e858bcd3f3332d378daca8d92779c1b5ca2dcf259e5',
+  -       skippedFiles: [],
+  -       source: 'Local folder',
+  -       warnings: []
+  -     }
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { skill: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-skills.test.mjs:37:3
+✖ skills routes, format 3, two admins: every caller is answered as pinned Node answers it (3562.020875ms)
+  AssertionError [ERR_ASSERTION]: turning on alpha
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     skill: {
+  -       description: 'Does alpha things',
+  -       editable: false,
+  -       enabled: true,
+  -       importedAt: '2026-12-24T13:10:35.538Z',
+  -       name: 'alpha',
+  -       sha256: '807b2b87a71f21d781fd6e858bcd3f3332d378daca8d92779c1b5ca2dcf259e5',
+  -       skippedFiles: [],
+  -       source: 'Local folder',
+  -       warnings: []
+  -     }
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { skill: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-skills.test.mjs:37:3
+✖ skills routes, format 3, a member: every caller is answered as pinned Node answers it (3539.364625ms)
+  AssertionError [ERR_ASSERTION]: turning on alpha
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     skill: {
+  -       description: 'Does alpha things',
+  -       editable: false,
+  -       enabled: true,
+  -       importedAt: '2026-12-24T13:10:38.974Z',
+  -       name: 'alpha',
+  -       sha256: '807b2b87a71f21d781fd6e858bcd3f3332d378daca8d92779c1b5ca2dcf259e5',
+  -       skippedFiles: [],
+  -       source: 'Local folder',
+  -       warnings: []
+  -     }
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { skill: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-skills.test.mjs:109:3
+✖ skills writes, format 2: the same files, each server opens the other's folder, frozen, restarted and deleted (4171.341458ms)
+  AssertionError [ERR_ASSERTION]: PATCH /api/bots/33502edc-bfb2-4779-a664-edba27fe5d93/skills/alpha
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     skill: {
+  -       description: 'Does alpha things',
+  -       editable: false,
+  -       enabled: true,
+  -       importedAt: '<x>',
+  -       name: 'alpha',
+  -       sha256: '807b2b87a71f21d781fd6e858bcd3f3332d378daca8d92779c1b5ca2dcf259e5',
+  -       skippedFiles: [],
+  -       source: 'Local folder',
+  -       warnings: []
+  -     }
+  -   },
+  -   status: 200
+    }
+  
+      at both (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { skill: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-skills.test.mjs:109:3
+✖ skills writes, format 3: the same files, each server opens the other's folder, frozen, restarted and deleted (3889.910208ms)
+  AssertionError [ERR_ASSERTION]: PATCH /api/bots/fb77e241-0b16-44f0-87b9-4c0539877fdc/skills/alpha
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     skill: {
+  -       description: 'Does alpha things',
+  -       editable: false,
+  -       enabled: true,
+  -       importedAt: '<x>',
+  -       name: 'alpha',
+  -       sha256: '807b2b87a71f21d781fd6e858bcd3f3332d378daca8d92779c1b5ca2dcf259e5',
+  -       skippedFiles: [],
+  -       source: 'Local folder',
+  -       warnings: []
+  -     }
+  -   },
+  -   status: 200
+    }
+  
+      at both (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { skill: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-skills.test.mjs:178:1
+✖ skills_list and skill_manage: the same answers, cards and person's answer as pinned Node (8376.054458ms)
+  AssertionError [ERR_ASSERTION]: list
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      'list',
+      {
+        id: 2,
+        jsonrpc: '2.0',
+  ...
+            {
+  +           text: 'not ported to the Rust backend: GET /api/internal/skills',
+  -           text: 'Your skills:\n' +
+  -             '- alpha (disabled, imported: read-only)\n' +
+  -             '\n' +
+  -             "Staged (waiting for the user's decision):\n" +
+  -             '(none)',
+              type: 'text'
+            }
+          ],
+  +       isError: true
+  -       isError: false
+        }
+      }
+    ]
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'list', { jsonrpc: '2.0', id: 2, result: [Object] } ],
+    expected: [ 'list', { jsonrpc: '2.0', id: 2, result: [Object] } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-skills.test.mjs:227:1
+✖ skill switches cut off by kill -9 leave whole files, and both servers open the folder (6822.170625ms)
+  TypeError [Error]: Cannot read properties of null (reading 'skills')
+      at state (file://<repo>)
+      at asked (file://<repo>)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/wire-skills.test.mjs:259:3
+✖ workspace backup, format 2: the switched skills' state is in it, as on pinned Node (5754.7425ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      'skill-state/433ec9cb-5327-4a1c-9dc8-c75f1af28935/skills.json': '{\n' +
+        '  "alpha": {\n' +
+        '    "description": "Does alpha things",\n' +
+        '    "enabled": false,\n' +
+  ...
+        '    "description": "Beta helper",\n' +
+  +     '    "enabled": false,\n' +
+  -     '    "enabled": true,\n' +
+        '    "source": "Local folder",\n' +
+        '    "sha256": "eef3ac8f07906ffc5200a1ed2d282ebc5f4a1283bc44140f0b14f4df3e6549ae",\n' +
+        '    "importedAt": "2026-12-24T13:11:06.282Z",\n' +
+        '    "warnings": [],\n' +
+        '    "skippedFiles": []\n' +
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { 'skill-state/433ec9cb-5327-4a1c-9dc8-c75f1af28935/skills.json': '{\n  "alpha": {\n    "description": "Does alpha things",\n    "enabled": false,\n    "source": "Local folder",\n    "sha256": "807b2b87a71f21d781fd6e858bcd3f3332d378daca8d92779c1b5ca2dcf259e5",\n    "importedAt": "2026-12-24T13:11:06.276Z",\n    "warnings": [],\n    "skippedFiles": []\n  },\n  "beta": {\n    "description": "Beta helper",\n    "enabled": false,\n    "source": "Local folder",\n    "sha256": "eef3ac8f07906ffc5200a1ed2d282ebc5f4a1283bc44140f0b14f4df3e6549ae",\n    "importedAt": "2026-12-24T13:11:06.282Z",\n    "warnings": [],\n    "skippedFiles": []\n  },\n  "gamma": {\n    "description": "Gamma, left off",\n    "enabled": false,\n    "source": "Local folder",\n    "sha256": "82befa63c222b79a867adb3c8f648bef3824074d970eba5a2d40b6886596b80b",\n    "importedAt": "2026-12-24T13:11:06.287Z",\n    "warnings": [],\n    "skippedFiles": []\n  }\n}\n' },
+    expected: { 'skill-state/433ec9cb-5327-4a1c-9dc8-c75f1af28935/skills.json': '{\n  "alpha": {\n    "description": "Does alpha things",\n    "enabled": false,\n    "source": "Local folder",\n    "sha256": "807b2b87a71f21d781fd6e858bcd3f3332d378daca8d92779c1b5ca2dcf259e5",\n    "importedAt": "2026-12-24T13:11:06.276Z",\n    "warnings": [],\n    "skippedFiles": []\n  },\n  "beta": {\n    "description": "Beta helper",\n    "enabled": true,\n    "source": "Local folder",\n    "sha256": "eef3ac8f07906ffc5200a1ed2d282ebc5f4a1283bc44140f0b14f4df3e6549ae",\n    "importedAt": "2026-12-24T13:11:06.282Z",\n    "warnings": [],\n    "skippedFiles": []\n  },\n  "gamma": {\n    "description": "Gamma, left off",\n    "enabled": false,\n    "source": "Local folder",\n    "sha256": "82befa63c222b79a867adb3c8f648bef3824074d970eba5a2d40b6886596b80b",\n    "importedAt": "2026-12-24T13:11:06.287Z",\n    "warnings": [],\n    "skippedFiles": []\n  }\n}\n' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/wire-skills.test.mjs:259:3
+✖ workspace backup, format 3: the switched skills' state is in it, as on pinned Node (4889.940791ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      'skill-state/ec4290b0-3c9f-413c-a466-22486cd458a3/skills.json': '{\n' +
+        '  "alpha": {\n' +
+        '    "description": "Does alpha things",\n' +
+        '    "enabled": false,\n' +
+  ...
+        '    "description": "Beta helper",\n' +
+  +     '    "enabled": false,\n' +
+  -     '    "enabled": true,\n' +
+        '    "source": "Local folder",\n' +
+        '    "sha256": "eef3ac8f07906ffc5200a1ed2d282ebc5f4a1283bc44140f0b14f4df3e6549ae",\n' +
+        '    "importedAt": "2026-12-24T13:11:11.650Z",\n' +
+        '    "warnings": [],\n' +
+        '    "skippedFiles": []\n' +
+  
+      at TestContext.<anonymous> (file://<repo>)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { 'skill-state/ec4290b0-3c9f-413c-a466-22486cd458a3/skills.json': '{\n  "alpha": {\n    "description": "Does alpha things",\n    "enabled": false,\n    "source": "Local folder",\n    "sha256": "807b2b87a71f21d781fd6e858bcd3f3332d378daca8d92779c1b5ca2dcf259e5",\n    "importedAt": "2026-12-24T13:11:11.643Z",\n    "warnings": [],\n    "skippedFiles": []\n  },\n  "beta": {\n    "description": "Beta helper",\n    "enabled": false,\n    "source": "Local folder",\n    "sha256": "eef3ac8f07906ffc5200a1ed2d282ebc5f4a1283bc44140f0b14f4df3e6549ae",\n    "importedAt": "2026-12-24T13:11:11.650Z",\n    "warnings": [],\n    "skippedFiles": []\n  },\n  "gamma": {\n    "description": "Gamma, left off",\n    "enabled": false,\n    "source": "Local folder",\n    "sha256": "82befa63c222b79a867adb3c8f648bef3824074d970eba5a2d40b6886596b80b",\n    "importedAt": "2026-12-24T13:11:11.655Z",\n    "warnings": [],\n    "skippedFiles": []\n  }\n}\n' },
+    expected: { 'skill-state/ec4290b0-3c9f-413c-a466-22486cd458a3/skills.json': '{\n  "alpha": {\n    "description": "Does alpha things",\n    "enabled": false,\n    "source": "Local folder",\n    "sha256": "807b2b87a71f21d781fd6e858bcd3f3332d378daca8d92779c1b5ca2dcf259e5",\n    "importedAt": "2026-12-24T13:11:11.643Z",\n    "warnings": [],\n    "skippedFiles": []\n  },\n  "beta": {\n    "description": "Beta helper",\n    "enabled": true,\n    "source": "Local folder",\n    "sha256": "eef3ac8f07906ffc5200a1ed2d282ebc5f4a1283bc44140f0b14f4df3e6549ae",\n    "importedAt": "2026-12-24T13:11:11.650Z",\n    "warnings": [],\n    "skippedFiles": []\n  },\n  "gamma": {\n    "description": "Gamma, left off",\n    "enabled": false,\n    "source": "Local folder",\n    "sha256": "82befa63c222b79a867adb3c8f648bef3824074d970eba5a2d40b6886596b80b",\n    "importedAt": "2026-12-24T13:11:11.655Z",\n    "warnings": [],\n    "skippedFiles": []\n  }\n}\n' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,383 @@
+use std::path::PathBuf;
+use std::sync::{Arc, Weak};
+
+use axum::Router;
+use axum::extract::{Request, State};
+use axum::http::{Method, StatusCode, header};
+use axum::response::{IntoResponse, Response};
+use axum::routing::any;
+use omb_backend::registry::{self, Part};
+use omb_backend::skills::bot::{BotSkills, SkillBot, SkillsSource, TaskPlace};
+use omb_backend::skills::native::Engine;
+use serde_json::{Value, json};
+use tower::ServiceExt;
+
+use super::gate::{Gate, Rule, Scope, gate};
+use crate::desktop::Desktop;
+use crate::workspace::Workspace;
+
+const LIBRARY: &str = "the skills library";
+const ENGINE: &str = "an engine instance that config.json does not define";
+const OTHER_COMPUTER: &str = "a bot that runs on another computer";
+const DRIVE: &str = "a folder on a drive macOS asks about first";
+const NO_HOME: &str = "a server without a home folder";
+
+/// What the Skills page and `skills_list` read about a bot and the server: the stored records and `config.json`.
+#[derive(Clone)]
+pub(crate) struct WorkspaceSkills {
+    pub(crate) workspace: Weak<Workspace>,
+    pub(crate) directory: PathBuf,
+}
+
+fn flag(config: &Value, key: &str) -> Option<bool> {
+    config["features"][key].as_bool()
+}
+
+fn truthy(value: Option<&Value>) -> bool {
+    match value {
+        None | Some(Value::Null | Value::Bool(false)) => false,
+        Some(Value::String(text)) => !text.is_empty(),
+        Some(Value::Number(number)) => number.as_f64() != Some(0.0),
+        Some(_) => true,
+    }
+}
+
+impl WorkspaceSkills {
+    pub(super) fn config(&self) -> Value {
+        std::fs::read(self.directory.join("config.json"))
+            .ok()
+            .and_then(|bytes| omb_backend::json_input::from_slice(&bytes).ok())
+            .unwrap_or(Value::Null)
+    }
+
+    pub(super) fn raw_bot(&self, id: &str) -> Option<Value> {
+        let bots = registry::read_part(&self.directory, Part::Bots).ok()?;
+        bots.as_array()?.iter().find(|bot| bot["id"] == id).cloned()
+    }
+
+    fn engine_of(&self, config: &Value, instance: &str) -> Option<Engine> {
+        let entry = config["instances"].get(instance)?;
+        Some(Engine {
+            driver_kind: entry["driver"].as_str()?.to_owned(),
+            environment: entry["environment"]
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+        })
+    }
+
+    /// What this server cannot answer as pinned Node does for the bot, whichever route asks.
+    pub(super) fn unported_for(&self, id: &str, thread: Option<&str>) -> Option<&'static str> {
+        let bot = self.raw_bot(id)?;
+        let config = self.config();
+        if flag(&config, "skillsLibrary") == Some(true) {
+            return Some(LIBRARY);
+        }
+        let instance = bot["modelSelection"]["instanceId"]
+            .as_str()
+            .unwrap_or_default();
+        if self.engine_of(&config, instance).is_none() {
+            return Some(ENGINE);
+        }
+        if ["computer", "cloudBackend", "vpsAlias"]
+            .iter()
+            .any(|key| truthy(bot.get(*key)))
+            || self.directory.join("team-computers.json").exists()
+        {
+            return Some(OTHER_COMPUTER);
+        }
+        if std::env::var_os("HOME").is_none_or(|home| home.is_empty()) {
+            return Some(NO_HOME);
+        }
+        let task_cwd = thread.and_then(|thread| {
+            bot["tasks"]
+                .as_array()?
+                .iter()
+                .find(|task| task["threadId"] == thread)?
+                .get("cwd")?
+                .as_str()
+                .map(str::to_owned)
+        });
+        let on_drive = |cwd: &str| cfg!(target_os = "macos") && cwd.starts_with("/Volumes/");
+        let drives = bot["cwd"].as_str().is_some_and(on_drive)
+            || task_cwd.as_deref().is_some_and(on_drive)
+            || bot["tasks"].as_array().is_some_and(|tasks| {
+                tasks
+                    .iter()
+                    .any(|task| task["cwd"].as_str().is_some_and(on_drive))
+            });
+        drives.then_some(DRIVE)
+    }
+
+    /// `sharedMembership` with the sign-in list in `config.json` or the environment.
+    fn shared_membership(&self, config: &Value) -> bool {
+        let named = std::env::var("OMB_SIGNIN_MEMBER_EMAILS")
+            .map(|value| {
+                value
+                    .split([',', ' ', '\n', '\t'])
+                    .any(|part| !part.is_empty())
+            })
+            .unwrap_or(false);
+        named
+            || config["signIn"]["members"]
+                .as_array()
+                .is_some_and(|members| !members.is_empty())
+    }
+
+    /// Whether pinned Node marks an own skill with `canUseOnAllBots`: the bot has a home of its own scope and the server is
+    /// not shared by several people.
+    pub(super) fn offers_all_bots(&self, bot: &Value) -> bool {
+        !truthy(bot.get("home")) && !self.shared_membership(&self.config())
+    }
+}
+
+impl SkillsSource for WorkspaceSkills {
+    fn bot(&self, id: &str) -> Option<SkillBot> {
+        let bot = self.raw_bot(id)?;
+        let text = |key: &str| bot[key].as_str().map(str::to_owned);
+        Some(SkillBot {
+            id: id.to_owned(),
+            thread_id: text("threadId")?,
+            name: text("name").unwrap_or_default(),
+            color: text("color"),
+            description: text("description"),
+            soul: text("soul"),
+            section: text("section"),
+            cwd: text("cwd").filter(|cwd| !cwd.is_empty()),
+            instance_id: bot["modelSelection"]["instanceId"]
+                .as_str()
+                .unwrap_or_default()
+                .to_owned(),
+        })
+    }
+
+    fn task(&self, bot_id: &str, thread_id: &str) -> Option<TaskPlace> {
+        let bot = self.raw_bot(bot_id)?;
+        let task = bot["tasks"]
+            .as_array()?
+            .iter()
+            .find(|task| task["threadId"] == thread_id)?;
+        Some(TaskPlace {
+            cwd: task["cwd"].as_str().map(str::to_owned),
+            resumed: task["resumeCursors"]
+                .as_object()
+                .is_some_and(|cursors| !cursors.is_empty()),
+        })
+    }
+
+    fn engine(&self, instance_id: &str) -> Option<Engine> {
+        self.engine_of(&self.config(), instance_id)
+    }
+
+    fn claude_user_skills(&self) -> bool {
+        flag(&self.config(), "claudeUserSkills") == Some(true)
+    }
+
+    fn skills_library(&self) -> bool {
+        flag(&self.config(), "skillsLibrary") == Some(true)
+    }
+
+    fn device_ids(&self, bot: &SkillBot) -> Vec<String> {
+        let away = self.raw_bot(&bot.id).is_some_and(|bot| {
+            ["computer", "cloudBackend"]
+                .iter()
+                .any(|key| truthy(bot.get(*key)))
+        });
+        if away {
+            Vec::new()
+        } else {
+            vec!["local".to_owned()]
+        }
+    }
+
+    fn section_context(&self, section: &str) -> Option<String> {
+        let record = std::fs::read(self.directory.join("section-contexts.json")).ok()?;
+        let record: Value = omb_backend::json_input::from_slice(&record).ok()?;
+        record["contexts"][omb_backend::js_data::trim(section)]["text"]
+            .as_str()
+            .map(str::to_owned)
+    }
+
+    fn home(&self) -> PathBuf {
+        std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .unwrap_or_default()
+    }
+
+    fn env(&self, key: &str) -> Option<String> {
+        std::env::var(key).ok()
+    }
+}
+
+enum Class {
+    List,
+    Named,
+    NoRoute,
+}
+
+fn classify(method: &Method, path: &str) -> (Option<String>, Class) {
+    let rest = path.strip_prefix("/api/bots/");
+    let Some((bot, tail)) = rest.and_then(|rest| rest.split_once('/')) else {
+        return (None, Class::NoRoute);
+    };
+    let bot = (!bot.is_empty()
+        && bot
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-')))
+    .then(|| bot.to_owned());
+    let name = tail.strip_prefix("skills/").filter(|name| {
+        !name.is_empty()
+            && name
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+    });
+    let class = match (bot.is_some(), tail, name, method.as_str()) {
+        (false, ..) => Class::NoRoute,
+        (_, "skills", _, "GET" | "POST") => Class::List,
+        (_, _, Some(_), "GET" | "PATCH" | "DELETE") => Class::Named,
+        _ => Class::NoRoute,
+    };
+    (bot, class)
+}
+
+/// Pinned Node's `requiredScope` and `companion/src/routes.ts` for the skill routes.
+fn rule(method: &Method, path: &str) -> (Scope, bool) {
+    let tail = path.rsplit('/').next().unwrap_or_default();
+    let named = path.contains("/skills/");
+    let companion = match method.as_str() {
+        "GET" | "POST" => !named && tail == "skills",
+        "PATCH" | "DELETE" => {
+            named
+                && tail
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+        }
+        _ => false,
+    };
+    (Scope::Admin, companion)
+}
+
+struct Front {
+    inner: Router,
+    skills: WorkspaceSkills,
+}
+
+fn reply(status: StatusCode, body: &Value) -> Response {
+    (
+        status,
+        [
+            (header::CONTENT_TYPE, "application/json"),
+            (header::CACHE_CONTROL, "no-store"),
+        ],
+        body.to_string(),
+    )
+        .into_response()
+}
+
+fn no_route(method: &Method, path: &str) -> Response {
+    reply(
+        StatusCode::NOT_FOUND,
+        &json!({ "error": format!("no route: {method} {path}") }),
+    )
+}
+
+fn unported(what: &str) -> Response {
+    reply(
+        StatusCode::NOT_IMPLEMENTED,
+        &json!({ "error": format!("{what} is not ported to the Rust backend, so this call was not answered") }),
+    )
+}
+
+fn query_value(request: &Request, key: &str) -> Option<String> {
+    url::form_urlencoded::parse(request.uri().query()?.as_bytes())
+        .find(|(name, _)| name == key)
+        .map(|(_, value)| value.into_owned())
+}
+
+async fn serve(State(front): State<Arc<Front>>, request: Request) -> Response {
+    let (method, path) = (request.method().clone(), request.uri().path().to_owned());
+    if path == "/api/skills" {
+        return if method == Method::GET {
+            reply(
+                StatusCode::NOT_FOUND,
+                &json!({ "error": "Use GET /api/bots/<bot-id>/skills to list a bot's skills." }),
+            )
+        } else {
+            no_route(&method, &path)
+        };
+    }
+    let (bot, class) = classify(&method, &path);
+    let (Some(bot), Class::List | Class::Named) = (bot, class) else {
+        return no_route(&method, &path);
+    };
+    let thread = query_value(&request, "threadId");
+    if let Some(what) = front.skills.unported_for(&bot, thread.as_deref()) {
+        return unported(what);
+    }
+    let listing = method == Method::GET && !path.contains("/skills/");
+    if listing
+        && thread.as_deref().is_some_and(|thread| !thread.is_empty())
+        && front.skills.directory.join("skills-library").exists()
+    {
+        return unported("the saved Skill Burgers in the skills listing");
+    }
+    let response = match front.inner.clone().oneshot(request).await {
+        Ok(response) => response,
+        Err(never) => match never {},
+    };
+    if !listing || response.status() != StatusCode::OK {
+        return response;
+    }
+    offer_all_bots(&front.skills, &bot, response).await
+}
+
+/// `withAllBotsOffer`: each of the bot's own skills that is on carries the mark that lets the page offer it to every bot.
+async fn offer_all_bots(skills: &WorkspaceSkills, bot: &str, response: Response) -> Response {
+    let (parts, body) = response.into_parts();
+    let Ok(bytes) = axum::body::to_bytes(body, 8 * 1024 * 1024).await else {
+        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+    };
+    let Some(record) = skills.raw_bot(bot) else {
+        return Response::from_parts(parts, bytes.into());
+    };
+    if !skills.offers_all_bots(&record) {
+        return Response::from_parts(parts, bytes.into());
+    }
+    let Ok(mut listed) = serde_json::from_slice::<Value>(&bytes) else {
+        return Response::from_parts(parts, bytes.into());
+    };
+    let own = omb_backend::skills::own::OwnSkills::new(skills.directory.clone()).list(bot);
+    if let Some(list) = listed["skills"].as_array_mut() {
+        for skill in list {
+            let private = matches!(skill.get("origin"), None | Some(Value::Null))
+                || skill["origin"] == "private";
+            if own.iter().any(|mine| mine["name"] == skill["name"])
+                && skill["enabled"] == true
+                && !truthy(skill.get("allBots"))
+                && private
+                && let Some(skill) = skill.as_object_mut()
+            {
+                skill.insert("canUseOnAllBots".into(), Value::Bool(true));
+            }
+        }
+    }
+    let mut response = Response::from_parts(parts, listed.to_string().into());
+    response.headers_mut().remove(header::CONTENT_LENGTH);
+    response
+}
+
+/// The Skills page's routes behind the workspace's gate.
+pub(crate) fn skills_router(desktop: Arc<Desktop>, skills: WorkspaceSkills) -> Router {
+    let inner = BotSkills::new(skills.directory.clone(), skills.clone()).router();
+    let front = Arc::new(Front { inner, skills });
+    let rule: Rule = rule;
+    Router::new()
+        .route("/api/skills", any(serve))
+        .route("/api/bots/{id}/skills", any(serve))
+        .route("/api/bots/{id}/skills/{name}", any(serve))
+        .with_state(front)
+        .layer(axum::middleware::from_fn_with_state(
+            Gate { desktop, rule },
+            gate,
+        ))
+}

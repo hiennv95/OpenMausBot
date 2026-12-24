@@ -1,5 +1,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+#[cfg(all(unix, feature = "companion-direct"))]
+use std::sync::Arc;
 use std::sync::Weak;
 
 use omb_backend::harness_mcp::{
@@ -21,6 +23,8 @@ const NO_INDEX: &str = "The message search index is missing or damaged, so earli
 pub(crate) struct WorkspaceHistory {
     pub workspace: Weak<Workspace>,
     pub directory: PathBuf,
+    #[cfg(all(unix, feature = "companion-direct"))]
+    pub memory: Arc<super::wired::MemoryIndexing>,
 }
 
 fn title(task: &Value) -> Option<String> {
@@ -162,6 +166,21 @@ fn sender<'a>(
 }
 
 impl HistorySource for WorkspaceHistory {
+    #[cfg(all(unix, feature = "companion-direct"))]
+    fn memory_recall(
+        &self,
+        bot_id: &str,
+        _thread_id: &str,
+        fts: &str,
+        limit: usize,
+    ) -> Result<Vec<Value>, Refusal> {
+        let workspace = self
+            .workspace
+            .upgrade()
+            .ok_or(Refusal::Unavailable(UNREADABLE))?;
+        self.memory.recall(&workspace, bot_id, fts, limit)
+    }
+
     fn scope(&self, bot_id: &str, thread_id: &str) -> Result<Scope, Refusal> {
         let workspace = self
             .workspace
