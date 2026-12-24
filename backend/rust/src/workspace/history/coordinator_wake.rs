@@ -56,6 +56,10 @@ fn text<'a>(row: &'a Rec, key: &str) -> &'a str {
     row.get(key).and_then(Value::as_str).unwrap_or("")
 }
 
+fn ended(row: &Rec) -> bool {
+    matches!(text(row, "status"), "completed" | "failed" | "cancelled")
+}
+
 fn thread_of(row: &Rec) -> &str {
     row["assignee"]["destination"]["threadId"]
         .as_str()
@@ -92,6 +96,10 @@ impl Coordinator {
             dispatch.on_ended(Arc::new(move |ended| {
                 let this = on_ended.clone();
                 tokio::spawn(async move { this.ended(ended).await });
+            }));
+            let stopped = this.clone();
+            dispatch.on_stopping(Arc::new(move |lease, thread| {
+                stopped.stopping(lease, thread)
             }));
             dispatch.on_began(Arc::new(move |began| {
                 let this = this.clone();
@@ -206,6 +214,53 @@ impl Coordinator {
         }
         hold_message(&reads.app.workspace, lease, bot)
             .unwrap_or_else(|_| Some(UNREADABLE.to_owned()))
+    }
+
+    /// The person stopped this conversation (`stopAwaitingDirect`): what it asked of teammates ends with it, a teammate
+    /// whose turn was cut is answered here, and its turn is the one to stop.
+    fn stopping(self: &Arc<Self>, lease: &WorkspaceLease, thread: &str) -> Vec<TurnTarget> {
+        let (Some(reads), Some(turns)) = (self.reads(), held(&self.turns).clone()) else {
+            return Vec::new();
+        };
+        let cut = self.with_runtime(&reads, lease, &turns.dispatch, |runtime| {
+            let live = runtime.store().all(&Filter {
+                non_terminal: true,
+                ..Filter::default()
+            })?;
+            runtime.stop_requester(thread, None)?;
+            let mut running = Vec::new();
+            for before in &live {
+                let Some(now) = runtime.store().get(text(before, "id"))? else {
+                    continue;
+                };
+                if !ended(&now) {
+                    continue;
+                }
+                if text(before, "status") == "running" && thread_of(before) != thread {
+                    running.push(TurnTarget {
+                        bot_id: before["assignee"]["botId"]
+                            .as_str()
+                            .unwrap_or("")
+                            .to_owned(),
+                        thread: thread_of(before).to_owned(),
+                    });
+                }
+                if let Some(parent) = now
+                    .get("parentId")
+                    .and_then(Value::as_str)
+                    .map(|id| runtime.store().get(id))
+                    .transpose()?
+                    .flatten()
+                {
+                    self.report(&reads, &turns, lease, &now, &parent);
+                }
+            }
+            self.refresh_lines(&reads, &turns, lease, runtime);
+            Ok(running)
+        });
+        let this = self.clone();
+        tokio::spawn(async move { this.wake().await });
+        cut.unwrap_or_default()
     }
 
     /// Askers whose teammates all answered are woken, each once.
@@ -369,6 +424,7 @@ impl Coordinator {
                 this.say(&reads, &turns, &lease, &bot, &thread, &words);
             }
             let ended = this.with_runtime(&reads, &lease, &turns.dispatch, |runtime| {
+                let already = runtime.store().get(&id)?.is_some_and(|row| ended(&row));
                 let evidence = if said.is_some() {
                     json!({
                         "toolCalls": 0, "okToolCalls": 0,
@@ -395,7 +451,7 @@ impl Coordinator {
                     Some(parent) => runtime.store().get(parent)?,
                     None => None,
                 };
-                if let (Some(child), Some(parent)) = (child, parent) {
+                if let (Some(child), Some(parent), false) = (child, parent, already) {
                     this.report(&reads, &turns, &lease, &child, &parent);
                     this.finish_work(&reads, &turns, &lease, &child, &parent);
                 }

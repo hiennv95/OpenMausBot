@@ -63,11 +63,28 @@ impl Records {
     pub(super) fn with<T>(
         &self,
         reads: &Reads,
-        _lease: &WorkspaceLease,
+        lease: &WorkspaceLease,
         dispatch: &Dispatch,
         act: impl FnOnce(&Runtime) -> io::Result<T>,
     ) -> io::Result<T> {
+        self.with_planned(reads, lease, dispatch, None, act)
+    }
+
+    /// As `with`, for a hand-off whose work thread `planned` (bot, thread) is only made once the record accepts it.
+    pub(super) fn with_planned<T>(
+        &self,
+        reads: &Reads,
+        _lease: &WorkspaceLease,
+        dispatch: &Dispatch,
+        planned: Option<(&str, &str)>,
+        act: impl FnOnce(&Runtime) -> io::Result<T>,
+    ) -> io::Result<T> {
         self.refresh(reads);
+        if let Some((bot, thread)) = planned
+            && let Some(facts) = held(&self.roster).get_mut(bot)
+        {
+            facts.threads.insert(thread.to_owned());
+        }
         let mut slot = held(&self.runtime);
         if slot.is_none() {
             let store = Store::open(&_lease.directory().join("runtime.db"))?;

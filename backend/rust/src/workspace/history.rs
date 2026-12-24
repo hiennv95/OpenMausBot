@@ -227,10 +227,10 @@ impl MessageWriter {
                 &target.thread,
                 turn,
                 user_id,
-                matches!(outcome, LiveOutcome::Stopped),
+                matches!(outcome, LiveOutcome::Stopped | LiveOutcome::Cut),
             )?;
             let saved = settle_turn(tx, &target.thread, &target.bot_id, turn, user, outcome, &[])?;
-            if matches!(outcome, LiveOutcome::Stopped) {
+            if matches!(outcome, LiveOutcome::Stopped | LiveOutcome::Cut) {
                 stop::clear_matched(tx, target, turn, user_id)?;
             }
             Ok(saved)
@@ -1372,9 +1372,18 @@ pub(super) struct Completion {
     pub context_tokens: Option<u64>,
 }
 
+/// Only a request a person wrote is marked cancelled; the line a hand-off or a wake writes as its request is not.
+fn mark_cancelled(user: &mut Value) {
+    if user["role"] == "user" {
+        user["requestCancelled"] = json!(true);
+    }
+}
+
 pub(super) enum LiveOutcome {
     Answered(Completion),
     Stopped,
+    /// Another turn's stop ended this one, and it says nothing of it in its conversation.
+    Cut,
 }
 
 pub(super) struct Settlement {
@@ -1591,8 +1600,12 @@ pub(super) fn settle_turn(
             }
             None
         }
+        LiveOutcome::Cut => {
+            mark_cancelled(&mut user);
+            None
+        }
         LiveOutcome::Stopped => {
-            user["requestCancelled"] = json!(true);
+            mark_cancelled(&mut user);
             let stopped = json!({
                 "id": uuid::Uuid::new_v4().to_string(), "at": at, "parentId": leaf, "role": "bot",
                 "kind": "activity", "tool": { "name": "stopped: You stopped this.", "ok": true },
@@ -1618,7 +1631,7 @@ pub(super) fn settle_turn(
             error: None,
             completion: match outcome {
                 LiveOutcome::Answered(completion) => Some(completion),
-                LiveOutcome::Stopped => None,
+                LiveOutcome::Stopped | LiveOutcome::Cut => None,
             },
         },
     )?;

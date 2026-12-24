@@ -1,0 +1,164 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Done in 2.5s using pnpm v10.33.0
+✖ the person stops the asker's turn while its hand-off waits for a turn: all of it ends stopped, on format 2 (62606.084625ms)
+✖ the person stops the asker's turn while its hand-off waits for a turn: all of it ends stopped, on format 3 (62262.878292ms)
+✖ the person stops the asker after its turn ended, while the teammate works: both end stopped and the teammate's turn is cut, on format 2 (63329.7595ms)
+✖ the person stops the teammate's turn: its row ends stopped and the asker is woken with that, on format 2 (4418.777333ms)
+✖ the person stops the asker after its turn ended, while the teammate works: both end stopped and the teammate's turn is cut, on format 3 (62814.038958ms)
+✖ the person stops the teammate's turn: its row ends stopped and the asker is woken with that, on format 3 (5973.924333ms)
+✖ a bot handing the stopped request to the teammate whose work the person stopped is refused in Node's words, on format 2 (68377.146875ms)
+✖ a bot handing the stopped request to the teammate whose work the person stopped is refused in Node's words, on format 3 (71974.690833ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 0
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 402208.706083
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-stop.test.mjs:43:3
+✖ the person stops the asker's turn while its hand-off waits for a turn: all of it ends stopped, on format 2 (62606.084625ms)
+  Error: timed out waiting: {"rows":[{"id":"f1d459e6-bec0-4fb6-98ef-730f3f39877a","parent_id":null,"status":"waiting","outcome":null,"detail":null},{"id":"8d6fa837-ead8-4f49-b09e-a713b3c7a6ce","parent_id":"f1d459e6-bec0-4fb6-98ef-730f3f39877a","status":"running","outcome":null,"detail":null}],"tasks":[[true,"working"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:118:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:109:3)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:131:5)
+      at async Promise.all (index 1)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:30:24)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:44:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/coordinate-stop.test.mjs:43:3
+✖ the person stops the asker's turn while its hand-off waits for a turn: all of it ends stopped, on format 3 (62262.878292ms)
+  Error: timed out waiting: {"rows":[{"id":"a14df4c5-e3f0-4331-abfd-6d14ddf46147","parent_id":null,"status":"waiting","outcome":null,"detail":null},{"id":"c43830c9-0f86-4a5f-a7fb-8df981250c46","parent_id":"a14df4c5-e3f0-4331-abfd-6d14ddf46147","status":"running","outcome":null,"detail":null}],"tasks":[[true,"working"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:118:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:109:3)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:131:5)
+      at async Promise.all (index 1)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:30:24)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:44:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/coordinate-stop.test.mjs:61:3
+✖ the person stops the asker after its turn ended, while the teammate works: both end stopped and the teammate's turn is cut, on format 2 (63329.7595ms)
+  Error: timed out waiting: {"rows":[{"id":"394de0e3-6c6c-4b2d-b574-9b07dac3931b","parent_id":null,"status":"waiting","outcome":null,"detail":null},{"id":"dab3ea15-531b-4bdb-993e-f002b0111977","parent_id":"394de0e3-6c6c-4b2d-b574-9b07dac3931b","status":"running","outcome":null,"detail":null}],"tasks":[[true,"working"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:118:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:109:3)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:131:5)
+      at async Promise.all (index 1)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:30:24)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:62:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/coordinate-stop.test.mjs:76:3
+✖ the person stops the teammate's turn: its row ends stopped and the asker is woken with that, on format 2 (4418.777333ms)
+  AssertionError [ERR_ASSERTION]: the record
+  + actual - expected
+  
+    {
+      assignments: [
+        '{"id":"<root0>","root_id":"<root0>","parent_id":null,"status":"completed","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id2>","assignee_thread_id":"<id1>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<root0>","rootId":"<root0>","depth":0,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"person","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id2>","destination":{"kind":"standing_thread","threadId":"<id1>"}},"mode":"work","reply":"resume","brief":"Ask cloud to count the orders","status":"completed","level":"ask","levelSource":"own","executions":2,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","result":"Counted 42 orders.","evidence":{"toolCalls":0,"okToolCalls":0,"errors":[]},"rework":false,"budgets":{"since":"<ms>","requests":0,"executions":1,"wakes":1,"total":3},"version":1,"outcome":"done","finishedAt":"<ms>","reportedAt":"<ms>"}}',
+  +     `{"id":"<child0>","root_id":"<root0>","parent_id":"<root0>","status":"failed","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id3>","assignee_thread_id":"<id4>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<child0>","rootId":"<root0>","parentId":"<root0>","depth":1,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"bot_turn","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id3>","destination":{"kind":"standing_thread","threadId":"<id4>"}},"mode":"work","reply":"resume","brief":"Count this week's orders.","status":"failed","outcome":"provider_error","level":"ask","levelSource":"own","executions":1,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","finishedAt":"<ms>","result":"Coordinated work was stopped","evidence":{"toolCalls":1,"okToolCalls":1,"errors":[]},"reportedAt":"<ms>","rework":false,"version":1,"delivered":{"at":"<ms>"}}}`
+  -     `{"id":"<child0>","root_id":"<root0>","parent_id":"<root0>","status":"cancelled","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id3>","assignee_thread_id":"<id4>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<child0>","rootId":"<root0>","parentId":"<root0>","depth":1,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"bot_turn","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id3>","destination":{"kind":"standing_thread","threadId":"<id4>"}},"mode":"work","reply":"resume","brief":"Count this week's orders.","status":"cancelled","outcome":"stopped","outcomeDetail":"Stopped by user","level":"ask","levelSource":"own","executions":1,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","finishedAt":"<ms>","result":"Stopped by user","reportedAt":"<ms>","rework":false,"version":1,"delivered":{"at":"<ms>"}}}`
+      ],
+      events: {
+        '<child0>': [
+          'enqueued queued',
+          'admitted admitted',
+          'started running: turn 1, level ask',
+  +       'settled failed: provider_error',
+  -       'cancelled cancelled: stopped — Stopped by user',
+          'reported reported',
+          'woken settled'
+        ],
+        '<root0>': [
+          'enqueued queued: root',
+  
+      at both (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:35:10)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:77:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { assignments: [ '{"id":"<root0>","root_id":"<root0>","parent_id":null,"status":"completed","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id2>","assignee_thread_id":"<id1>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<root0>","rootId":"<root0>","depth":0,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"person","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id2>","destination":{"kind":"standing_thread","threadId":"<id1>"}},"mode":"work","reply":"resume","brief":"Ask cloud to count the orders","status":"completed","level":"ask","levelSource":"own","executions":2,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","result":"Counted 42 orders.","evidence":{"toolCalls":0,"okToolCalls":0,"errors":[]},"rework":false,"budgets":{"since":"<ms>","requests":0,"executions":1,"wakes":1,"total":3},"version":1,"outcome":"done","finishedAt":"<ms>","reportedAt":"<ms>"}}', `{"id":"<child0>","root_id":"<root0>","parent_id":"<root0>","status":"failed","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id3>","assignee_thread_id":"<id4>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<child0>","rootId":"<root0>","parentId":"<root0>","depth":1,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"bot_turn","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id3>","destination":{"kind":"standing_thread","threadId":"<id4>"}},"mode":"work","reply":"resume","brief":"Count this week's orders.","status":"failed","outcome":"provider_error","level":"ask","levelSource":"own","executions":1,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","finishedAt":"<ms>","result":"Coordinated work was stopped","evidence":{"toolCalls":1,"okToolCalls":1,"errors":[]},"reportedAt":"<ms>","rework":false,"version":1,"delivered":{"at":"<ms>"}}}` ], events: { '<root0>': [Array], '<child0>': [Array] }, inbox: [ '{"id":"<id5>","owner_bot_id":"<id2>","owner_thread_id":"<id1>","owner_run_id":null,"assignment_id":"<child0>","kind":"settled","created_at":"<ms>","delivered_at":"<ms>"}' ] },
+    expected: { assignments: [ '{"id":"<root0>","root_id":"<root0>","parent_id":null,"status":"completed","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id2>","assignee_thread_id":"<id1>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<root0>","rootId":"<root0>","depth":0,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"person","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id2>","destination":{"kind":"standing_thread","threadId":"<id1>"}},"mode":"work","reply":"resume","brief":"Ask cloud to count the orders","status":"completed","level":"ask","levelSource":"own","executions":2,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","result":"Counted 42 orders.","evidence":{"toolCalls":0,"okToolCalls":0,"errors":[]},"rework":false,"budgets":{"since":"<ms>","requests":0,"executions":1,"wakes":1,"total":3},"version":1,"outcome":"done","finishedAt":"<ms>","reportedAt":"<ms>"}}', `{"id":"<child0>","root_id":"<root0>","parent_id":"<root0>","status":"cancelled","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id3>","assignee_thread_id":"<id4>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<child0>","rootId":"<root0>","parentId":"<root0>","depth":1,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"bot_turn","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id3>","destination":{"kind":"standing_thread","threadId":"<id4>"}},"mode":"work","reply":"resume","brief":"Count this week's orders.","status":"cancelled","outcome":"stopped","outcomeDetail":"Stopped by user","level":"ask","levelSource":"own","executions":1,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","finishedAt":"<ms>","result":"Stopped by user","reportedAt":"<ms>","rework":false,"version":1,"delivered":{"at":"<ms>"}}}` ], events: { '<root0>': [Array], '<child0>': [Array] }, inbox: [ '{"id":"<id5>","owner_bot_id":"<id2>","owner_thread_id":"<id1>","owner_run_id":null,"assignment_id":"<child0>","kind":"settled","created_at":"<ms>","delivered_at":"<ms>"}' ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/coordinate-stop.test.mjs:61:3
+✖ the person stops the asker after its turn ended, while the teammate works: both end stopped and the teammate's turn is cut, on format 3 (62814.038958ms)
+  Error: timed out waiting: {"rows":[{"id":"d29351fe-6f77-4a71-8ea0-5130723cc96f","parent_id":null,"status":"waiting","outcome":null,"detail":null},{"id":"9b5b21a5-c797-4838-a8bf-2318c2de7fae","parent_id":"d29351fe-6f77-4a71-8ea0-5130723cc96f","status":"running","outcome":null,"detail":null}],"tasks":[[true,"working"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:118:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:109:3)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:131:5)
+      at async Promise.all (index 1)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:30:24)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:62:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/coordinate-stop.test.mjs:76:3
+✖ the person stops the teammate's turn: its row ends stopped and the asker is woken with that, on format 3 (5973.924333ms)
+  AssertionError [ERR_ASSERTION]: the record
+  + actual - expected
+  
+    {
+      assignments: [
+        '{"id":"<root0>","root_id":"<root0>","parent_id":null,"status":"completed","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id2>","assignee_thread_id":"<id1>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<root0>","rootId":"<root0>","depth":0,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"person","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id2>","destination":{"kind":"standing_thread","threadId":"<id1>"}},"mode":"work","reply":"resume","brief":"Ask cloud to count the orders","status":"completed","level":"ask","levelSource":"own","executions":2,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","result":"Counted 42 orders.","evidence":{"toolCalls":0,"okToolCalls":0,"errors":[]},"rework":false,"budgets":{"since":"<ms>","requests":0,"executions":1,"wakes":1,"total":3},"version":1,"outcome":"done","finishedAt":"<ms>","reportedAt":"<ms>"}}',
+  +     `{"id":"<child0>","root_id":"<root0>","parent_id":"<root0>","status":"failed","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id3>","assignee_thread_id":"<id4>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<child0>","rootId":"<root0>","parentId":"<root0>","depth":1,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"bot_turn","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id3>","destination":{"kind":"standing_thread","threadId":"<id4>"}},"mode":"work","reply":"resume","brief":"Count this week's orders.","status":"failed","outcome":"provider_error","level":"ask","levelSource":"own","executions":1,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","finishedAt":"<ms>","result":"Coordinated work was stopped","evidence":{"toolCalls":1,"okToolCalls":1,"errors":[]},"reportedAt":"<ms>","rework":false,"version":1,"delivered":{"at":"<ms>"}}}`
+  -     `{"id":"<child0>","root_id":"<root0>","parent_id":"<root0>","status":"cancelled","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id3>","assignee_thread_id":"<id4>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<child0>","rootId":"<root0>","parentId":"<root0>","depth":1,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"bot_turn","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id3>","destination":{"kind":"standing_thread","threadId":"<id4>"}},"mode":"work","reply":"resume","brief":"Count this week's orders.","status":"cancelled","outcome":"stopped","outcomeDetail":"Stopped by user","level":"ask","levelSource":"own","executions":1,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","finishedAt":"<ms>","result":"Stopped by user","reportedAt":"<ms>","rework":false,"version":1,"delivered":{"at":"<ms>"}}}`
+      ],
+      events: {
+        '<child0>': [
+          'enqueued queued',
+          'admitted admitted',
+          'started running: turn 1, level ask',
+  +       'settled failed: provider_error',
+  -       'cancelled cancelled: stopped — Stopped by user',
+          'reported reported',
+          'woken settled'
+        ],
+        '<root0>': [
+          'enqueued queued: root',
+  
+      at both (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:35:10)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:77:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { assignments: [ '{"id":"<root0>","root_id":"<root0>","parent_id":null,"status":"completed","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id2>","assignee_thread_id":"<id1>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<root0>","rootId":"<root0>","depth":0,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"person","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id2>","destination":{"kind":"standing_thread","threadId":"<id1>"}},"mode":"work","reply":"resume","brief":"Ask cloud to count the orders","status":"completed","level":"ask","levelSource":"own","executions":2,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","result":"Counted 42 orders.","evidence":{"toolCalls":0,"okToolCalls":0,"errors":[]},"rework":false,"budgets":{"since":"<ms>","requests":0,"executions":1,"wakes":1,"total":3},"version":1,"outcome":"done","finishedAt":"<ms>","reportedAt":"<ms>"}}', `{"id":"<child0>","root_id":"<root0>","parent_id":"<root0>","status":"failed","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id3>","assignee_thread_id":"<id4>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<child0>","rootId":"<root0>","parentId":"<root0>","depth":1,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"bot_turn","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id3>","destination":{"kind":"standing_thread","threadId":"<id4>"}},"mode":"work","reply":"resume","brief":"Count this week's orders.","status":"failed","outcome":"provider_error","level":"ask","levelSource":"own","executions":1,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","finishedAt":"<ms>","result":"Coordinated work was stopped","evidence":{"toolCalls":1,"okToolCalls":1,"errors":[]},"reportedAt":"<ms>","rework":false,"version":1,"delivered":{"at":"<ms>"}}}` ], events: { '<root0>': [Array], '<child0>': [Array] }, inbox: [ '{"id":"<id5>","owner_bot_id":"<id2>","owner_thread_id":"<id1>","owner_run_id":null,"assignment_id":"<child0>","kind":"settled","created_at":"<ms>","delivered_at":"<ms>"}' ] },
+    expected: { assignments: [ '{"id":"<root0>","root_id":"<root0>","parent_id":null,"status":"completed","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id2>","assignee_thread_id":"<id1>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<root0>","rootId":"<root0>","depth":0,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"person","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id2>","destination":{"kind":"standing_thread","threadId":"<id1>"}},"mode":"work","reply":"resume","brief":"Ask cloud to count the orders","status":"completed","level":"ask","levelSource":"own","executions":2,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","result":"Counted 42 orders.","evidence":{"toolCalls":0,"okToolCalls":0,"errors":[]},"rework":false,"budgets":{"since":"<ms>","requests":0,"executions":1,"wakes":1,"total":3},"version":1,"outcome":"done","finishedAt":"<ms>","reportedAt":"<ms>"}}', `{"id":"<child0>","root_id":"<root0>","parent_id":"<root0>","status":"cancelled","requester_thread_id":"<id1>","requester_run_id":null,"assignee_bot_id":"<id3>","assignee_thread_id":"<id4>","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<child0>","rootId":"<root0>","parentId":"<root0>","depth":1,"origin":{"kind":"person","source":"chat","ref":"<id1>","quote":"Ask cloud to count the orders"},"requester":{"kind":"bot_turn","botId":"<id2>","threadId":"<id1>","chief":false},"assignee":{"botId":"<id3>","destination":{"kind":"standing_thread","threadId":"<id4>"}},"mode":"work","reply":"resume","brief":"Count this week's orders.","status":"cancelled","outcome":"stopped","outcomeDetail":"Stopped by user","level":"ask","levelSource":"own","executions":1,"restarts":0,"createdAt":"<ms>","startedAt":"<ms>","lastActivityAt":"<ms>","finishedAt":"<ms>","result":"Stopped by user","reportedAt":"<ms>","rework":false,"version":1,"delivered":{"at":"<ms>"}}}` ], events: { '<root0>': [Array], '<child0>': [Array] }, inbox: [ '{"id":"<id5>","owner_bot_id":"<id2>","owner_thread_id":"<id1>","owner_run_id":null,"assignment_id":"<child0>","kind":"settled","created_at":"<ms>","delivered_at":"<ms>"}' ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/coordinate-stop.test.mjs:109:3
+✖ a bot handing the stopped request to the teammate whose work the person stopped is refused in Node's words, on format 2 (68377.146875ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async Object.drive (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:126:11)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:130:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:113:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/coordinate-stop.test.mjs:109:3
+✖ a bot handing the stopped request to the teammate whose work the person stopped is refused in Node's words, on format 3 (71974.690833ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async Object.drive (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:126:11)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:130:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:113:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

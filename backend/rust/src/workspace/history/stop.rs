@@ -142,7 +142,8 @@ impl MessageWriter {
             };
             if let Some(raw) = read(tx, KIND, thread)? {
                 let saved: StopIntent = serde_json::from_str(&raw)?;
-                if saved == intended && user["requestCancelled"] == true {
+                if saved == intended && (user["requestCancelled"] == true || user["role"] != "user")
+                {
                     return Ok(None);
                 }
                 return Err(io::Error::other("conflicting Claude Stop intent"));
@@ -152,7 +153,9 @@ impl MessageWriter {
                 "INSERT INTO command_receipts(kind, key, at, result) VALUES (?1, ?2, ?3, ?4)",
                 params![KIND, thread, now_ms()?, serde_json::to_string(&intended)?],
             ))?;
-            user["requestCancelled"] = json!(true);
+            if user["role"] == "user" {
+                user["requestCancelled"] = json!(true);
+            }
             update_message(tx, thread, &user)?;
             Ok(Some(user))
         })

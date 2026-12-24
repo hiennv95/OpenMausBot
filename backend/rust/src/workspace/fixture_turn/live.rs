@@ -757,7 +757,7 @@ impl Recorder {
         }
         let completion = outcome.as_ref().and_then(|outcome| match outcome {
             LiveOutcome::Answered(completion) => Some(completion),
-            LiveOutcome::Stopped => None,
+            LiveOutcome::Stopped | LiveOutcome::Cut => None,
         });
         let mut event = json!({
             "type": "turn.completed", "ok": completion.is_some(),

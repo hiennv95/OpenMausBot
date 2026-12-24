@@ -132,6 +132,10 @@ pub(super) struct Began {
     pub(super) brief: String,
 }
 
+/// Told, with the workspace lease held, that the person stopped this conversation; answers the other conversations whose
+/// turns must stop with it.
+pub(super) type StoppingHook = Arc<dyn Fn(&WorkspaceLease, &str) -> Vec<TurnTarget> + Send + Sync>;
+
 pub(super) type BeganHook = Arc<
     dyn Fn(Began) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>> + Send + Sync,
 >;
@@ -140,6 +144,7 @@ pub(super) type BeganHook = Arc<
 pub(super) struct Dispatch {
     ended: Arc<Mutex<Vec<EndedHook>>>,
     began: Arc<Mutex<Vec<BeganHook>>>,
+    stopping: Arc<Mutex<Vec<StoppingHook>>>,
     active: Arc<control::ActiveTurns>,
     /// Each thread's last request dispatched by this process, which an idle Stop cancels.
     latest: Arc<Mutex<HashMap<String, String>>>,
@@ -179,6 +184,16 @@ impl Dispatch {
         self.began.lock().expect("began hooks").push(hook);
     }
 
+    /// Told when the person stops a conversation, before its turn is stopped.
+    pub(super) fn on_stopping(&self, hook: StoppingHook) {
+        self.stopping.lock().expect("stopping hooks").push(hook);
+    }
+
+    fn stopping(&self, lease: &WorkspaceLease, thread: &str) -> Vec<TurnTarget> {
+        let hooks = self.stopping.lock().expect("stopping hooks").clone();
+        hooks.iter().flat_map(|hook| hook(lease, thread)).collect()
+    }
+
     /// Told of every turn that ends, once it is written down.
     pub(super) fn on_ended(&self, hook: EndedHook) {
         self.ended.lock().expect("ended hooks").push(hook);
@@ -209,13 +224,17 @@ impl Dispatch {
     }
 
     pub(super) fn opt_in(audit: Arc<audit::Audit>, harness: super::HarnessLink) -> Option<Self> {
-        (std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1")).then(|| Self {
-            ended: Arc::default(),
-            began: Arc::default(),
-            active: Arc::default(),
-            latest: Arc::default(),
-            harness,
-            audit,
+        (std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1")).then(|| {
+            History::note_start();
+            Self {
+                ended: Arc::default(),
+                began: Arc::default(),
+                stopping: Arc::default(),
+                active: Arc::default(),
+                latest: Arc::default(),
+                harness,
+                audit,
+            }
         })
     }
 
@@ -370,6 +389,20 @@ impl Dispatch {
             .stop(&target.bot_id, &target.thread, Some(&owner.turn_id))
     }
 
+    /// Stops a turn because another conversation was stopped, which leaves no line of its own.
+    fn cut(
+        &self,
+        conversations: &ConversationWrites,
+        held: &WorkspaceLease,
+        target: &TurnTarget,
+    ) -> Option<tokio::sync::watch::Receiver<Option<bool>>> {
+        self.active
+            .owner(&target.bot_id, &target.thread)?
+            .cut
+            .store(true, Ordering::Relaxed);
+        self.interrupt(conversations, held, target)
+    }
+
     /// Starts the next queued turn of a task whose turn just ended.
     fn start_next(self, conversations: ConversationWrites, bot: &str, thread: &str) {
         let held = conversations.writable.lease.clone().blocking_lock_owned();
@@ -485,6 +518,7 @@ impl Dispatch {
             credentials: Mutex::default(),
             billing: OnceLock::new(),
             answer: Mutex::default(),
+            cut: AtomicBool::new(false),
         });
         active.bind(turn.clone());
         if !earlier.is_empty() {
@@ -726,6 +760,24 @@ async fn stop(
         }
         thread
     };
+    let current = dispatch
+        .active
+        .owner(&bot, &thread)
+        .is_some_and(|owner| turn.as_deref().is_none_or(|id| id == owner.turn_id));
+    let with_it: Vec<_> = if current || turn.is_none() {
+        dispatch
+            .stopping(&held, &thread)
+            .iter()
+            .filter_map(|target| dispatch.cut(&conversations, &held, target))
+            .collect()
+    } else {
+        Vec::new()
+    };
+    tokio::spawn(async move {
+        for settled in with_it {
+            control::confirmed_stop(settled).await;
+        }
+    });
     if let Some(owner) = dispatch.active.owner(&bot, &thread) {
         if turn.as_deref().is_some_and(|id| id != owner.turn_id) {
             return Json(json!({ "ok": true, "outcome": "already-stopped" })).into_response();
@@ -802,6 +854,7 @@ async fn stop(
                     credentials: Mutex::default(),
                     billing: OnceLock::new(),
                     answer: Mutex::default(),
+                    cut: AtomicBool::new(false),
                 };
                 let mut state = conversations
                     .app
@@ -888,6 +941,7 @@ fn recover_stop(
         credentials: Mutex::default(),
         billing: OnceLock::new(),
         answer: Mutex::default(),
+        cut: AtomicBool::new(false),
     };
     recovered.publish_settlement(held, &saved, None);
     Ok(true)
@@ -1109,6 +1163,8 @@ struct RunningTurn {
     billing: OnceLock<Value>,
     /// The last words it committed.
     answer: Mutex<String>,
+    /// Another conversation's stop is ending it.
+    cut: AtomicBool,
 }
 
 impl RunningTurn {
@@ -1524,7 +1580,14 @@ impl RunningTurn {
                 }
                 (Some(LiveOutcome::Answered(completion)), event)
             }
-            Ok(EngineEnd::Stopped(cost)) => (Some(LiveOutcome::Stopped), stopped_event(cost)),
+            Ok(EngineEnd::Stopped(cost)) => (
+                Some(if self.cut.load(Ordering::Relaxed) {
+                    LiveOutcome::Cut
+                } else {
+                    LiveOutcome::Stopped
+                }),
+                stopped_event(cost),
+            ),
             Err(cause) => {
                 failed_result = cause
                     .into_inner()

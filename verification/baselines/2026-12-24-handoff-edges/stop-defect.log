@@ -1,0 +1,40 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Done in 2.6s using pnpm v10.33.0
+✖ the person stops the asker after its turn ended, while the teammate works: both end stopped and the teammate's turn is cut, on format 2 (63137.322708ms)
+✖ the person stops the asker after its turn ended, while the teammate works: both end stopped and the teammate's turn is cut, on format 3 (63191.779167ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 126907.284708
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/coordinate-stop.test.mjs:61:3
+✖ the person stops the asker after its turn ended, while the teammate works: both end stopped and the teammate's turn is cut, on format 2 (63137.322708ms)
+  Error: timed out waiting: {"rows":[{"id":"fa40d48c-9018-4a91-86b1-9368c362dd4a","parent_id":null,"status":"cancelled","outcome":"stopped","detail":"Stopped by user"},{"id":"afa8cb8e-e3e7-403d-91df-565c093a9df3","parent_id":"fa40d48c-9018-4a91-86b1-9368c362dd4a","status":"cancelled","outcome":"stopped","detail":"Stopped with the request it was for"}],"tasks":[[true,"working"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:118:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:109:3)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:131:5)
+      at async Promise.all (index 1)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:30:24)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:62:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/coordinate-stop.test.mjs:61:3
+✖ the person stops the asker after its turn ended, while the teammate works: both end stopped and the teammate's turn is cut, on format 3 (63191.779167ms)
+  Error: timed out waiting: {"rows":[{"id":"2847e964-65d2-4fae-bc62-7280bf03310a","parent_id":null,"status":"cancelled","outcome":"stopped","detail":"Stopped by user"},{"id":"d714ff22-a44d-4688-88d5-38165832d381","parent_id":"2847e964-65d2-4fae-bc62-7280bf03310a","status":"cancelled","outcome":"stopped","detail":"Stopped with the request it was for"}],"tasks":[[true,"working"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"],[false,"idle"]]}
+      at file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:118:37
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async quiet (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:109:3)
+      at async play (file://<repo>/backend/rust/tests/differential/coordinate-edge-rig.mjs:131:5)
+      at async Promise.all (index 1)
+      at async both (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:30:24)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/coordinate-stop.test.mjs:62:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

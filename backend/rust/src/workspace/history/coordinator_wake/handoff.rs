@@ -343,72 +343,71 @@ impl Coordinator {
             );
         }
         let now = crate::workspace::now_ms().unwrap_or(0);
-        let thread = match existing {
-            Some(thread) => thread,
-            None => {
-                let response = task_create::persist(
-                    &turns.writes,
-                    lease,
-                    target,
-                    task_create::NewTask {
-                        title: run::thread_title(name_of(sender)),
-                        select: false,
-                        approval: None,
-                        send_id: None,
-                        cwd: None,
-                        project: None,
-                        quiet: false,
-                        start: None,
-                        device: None,
-                        opened_by: Some(json!({
-                            "botId": calling.bot_id, "name": name_of(sender),
-                            "threadId": calling.thread_id, "at": now, "forOwner": true,
-                            "kind": "work",
-                        })),
+        let fresh = existing.is_none().then(|| uuid::Uuid::new_v4().to_string());
+        let thread = existing.or_else(|| fresh.clone()).unwrap_or_default();
+        let planned = fresh.as_deref().map(|thread| (target, thread));
+        let queued = reads.app.workspace.records.with_planned(
+            reads,
+            lease,
+            &turns.dispatch,
+            planned,
+            |runtime| {
+                Ok(runtime.enqueue(Enqueue {
+                    source: Address {
+                        bot_id: calling.bot_id.clone(),
+                        thread_id: calling.thread_id.clone(),
+                        group_id: None,
                     },
-                );
-                if !response.status().is_success() {
-                    return Err("The recipient no longer exists".to_owned());
-                }
-                let body = tokio::runtime::Handle::current()
-                    .block_on(axum::body::to_bytes(response.into_body(), 1 << 20))
-                    .map_err(|cause| cause.to_string())?;
-                let made: Value =
-                    serde_json::from_slice(&body).map_err(|cause| cause.to_string())?;
-                let thread = made["task"]["threadId"]
-                    .as_str()
-                    .ok_or("the new thread has no id")?;
-                thread.to_owned()
-            }
-        };
-        let queued = self.with_runtime(reads, lease, &turns.dispatch, |runtime| {
-            Ok(runtime.enqueue(Enqueue {
-                source: Address {
-                    bot_id: calling.bot_id.clone(),
-                    thread_id: calling.thread_id.clone(),
-                    group_id: None,
-                },
-                generation: parent.to_owned(),
-                target: Address {
-                    bot_id: target.to_owned(),
-                    thread_id: thread.clone(),
-                    group_id: None,
-                },
-                text: call.message.clone(),
-                mode: "work".to_owned(),
-                reply: Some("resume".to_owned()),
-                standing: true,
-                done_when: call.done_when.clone(),
-                own_level: "ask".to_owned(),
-                rework: call.rework,
-                own_thread: false,
-            }))
-        });
+                    generation: parent.to_owned(),
+                    target: Address {
+                        bot_id: target.to_owned(),
+                        thread_id: thread.clone(),
+                        group_id: None,
+                    },
+                    text: call.message.clone(),
+                    mode: "work".to_owned(),
+                    reply: Some("resume".to_owned()),
+                    standing: true,
+                    done_when: call.done_when.clone(),
+                    own_level: "ask".to_owned(),
+                    rework: call.rework,
+                    own_thread: false,
+                }))
+            },
+        );
         let queued = match queued {
             Ok(Ok(queued)) => queued,
             Ok(Err(refusal)) => return Err(refusal.0),
             Err(cause) => return Err(cause.to_string()),
         };
+        if let Some(planned) = fresh.filter(|_| !queued.duplicate) {
+            let response = task_create::persist(
+                &turns.writes,
+                lease,
+                target,
+                task_create::NewTask {
+                    title: run::thread_title(name_of(sender)),
+                    select: false,
+                    approval: None,
+                    send_id: None,
+                    cwd: None,
+                    project: None,
+                    quiet: false,
+                    start: None,
+                    device: None,
+                    opened_by: Some(json!({
+                        "botId": calling.bot_id, "name": name_of(sender),
+                        "threadId": calling.thread_id, "at": now, "forOwner": true,
+                        "kind": "work",
+                    })),
+                    thread_id: Some(planned),
+                },
+            );
+            if !response.status().is_success() {
+                return Err("The recipient no longer exists".to_owned());
+            }
+        }
+        let thread = thread_of(&queued.node).to_owned();
         let node = queued.node;
         let id = text(&node, "id").to_owned();
         let title = recipient["tasks"]

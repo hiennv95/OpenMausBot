@@ -577,7 +577,9 @@ impl Running {
             Some(LiveOutcome::Answered(completion)) => {
                 (true, "end_turn", completion.cost, completion.usage)
             }
-            Some(LiveOutcome::Stopped) => (false, "interrupted", Some(0.0), None),
+            Some(LiveOutcome::Stopped | LiveOutcome::Cut) => {
+                (false, "interrupted", Some(0.0), None)
+            }
             None => (false, "error", None, None),
         };
         let mut event = json!({ "type": "turn.completed", "ok": ok && persisted,
