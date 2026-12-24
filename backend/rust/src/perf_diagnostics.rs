@@ -5,6 +5,7 @@ pub const BOT_FOOTPRINT_PATH: &str = "/api/diagnostics/bots";
 pub const STORAGE_PATH: &str = "/api/diagnostics/storage";
 pub const STORAGE_MEASURE_PATH: &str = "/api/diagnostics/storage/measure";
 pub const LAUNCH_PATH: &str = "/api/diagnostics/launch";
+pub const MEMORY_PRESSURE_PATH: &str = "/api/diagnostics/memory-pressure";
 pub const LAUNCH_BODY_MAX: usize = 16 * 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -90,9 +91,15 @@ pub fn perf_diagnostics_route(
         };
     }
     if method != "GET"
-        || (path != PERF_DIAGNOSTICS_PATH && path != BOT_FOOTPRINT_PATH && path != STORAGE_PATH)
+        || (path != PERF_DIAGNOSTICS_PATH
+            && path != BOT_FOOTPRINT_PATH
+            && path != STORAGE_PATH
+            && path != MEMORY_PRESSURE_PATH)
     {
         return None;
+    }
+    if path == MEMORY_PRESSURE_PATH {
+        return answered(200, json!({ "turns": null, "pressure": null }));
     }
     if path == BOT_FOOTPRINT_PATH {
         return answered(
