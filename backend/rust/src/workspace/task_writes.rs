@@ -8,7 +8,7 @@ use crate::desktop::Desktop;
 use axum::extract::{DefaultBodyLimit, FromRef};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, patch, post};
+use axum::routing::{patch, post};
 use axum::{Json, Router};
 use omb_backend::registry::recover_pending_bot_append;
 use omb_backend::workspace_lease::WorkspaceLease;
@@ -20,14 +20,10 @@ use tokio::sync::{Mutex, Semaphore, watch};
 
 use super::attachments;
 use super::bot_api;
-use super::folder;
 #[cfg(feature = "contract-fixture")]
 mod presence;
 mod room_tasks;
 mod selection;
-mod template;
-mod template_export;
-mod template_files;
 mod thread_read;
 
 #[derive(Clone)]
@@ -118,6 +114,12 @@ pub(super) fn router(
     let uploads = attachments::router(app.desktop.clone(), dir, history.clone(), lease.clone());
     let routes = reads
         .merge(uploads)
+        .merge(super::share::router(
+            app.clone(),
+            lease.clone(),
+            pending.clone(),
+            None,
+        ))
         .merge(audit::decision_router(app.desktop.clone(), audit.clone()))
         .merge(bot_api::router(
             app.clone(),
@@ -150,17 +152,6 @@ pub(super) fn router(
                 post(room_tasks::create).layer(DefaultBodyLimit::max(8192)),
             )
             .route("/api/groups/{id}/tasks/{thread}", post(room_tasks::switch))
-            .route("/api/share/import", post(template::install))
-            .route(
-                "/api/share/export",
-                post(template_export::create).layer(DefaultBodyLimit::max(8192)),
-            )
-            .route("/api/share/{id}", get(template_export::details))
-            .route("/api/share/{id}/download", get(template_export::download))
-            .route(
-                "/api/share/{id}/save",
-                post(template_export::save).layer(DefaultBodyLimit::max(8192)),
-            )
             .route(
                 "/api/bots/{id}/tasks",
                 post(writable::task_create::create)

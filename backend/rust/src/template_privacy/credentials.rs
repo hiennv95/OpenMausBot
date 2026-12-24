@@ -271,7 +271,7 @@ fn prefix_matches(captures: &Captures<'_>, suffix: &str) -> bool {
 }
 
 #[cfg(unix)]
-pub(crate) fn holds_credential(input: &str) -> bool {
+pub fn holds_credential(input: &str) -> bool {
     pem_begin().is_match(input)
         || any_provider_match_at_word_start(input).next().is_some()
         || jwt_spans(input).next().is_some()

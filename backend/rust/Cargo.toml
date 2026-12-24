@@ -8,7 +8,7 @@ license = "Apache-2.0"
 [features]
 default = ["companion-direct"]
 companion-direct = ["axum/ws", "dep:tower"]
-contract-fixture = ["companion-direct", "dep:crc32fast"]
+contract-fixture = ["companion-direct"]
 # Opt-in Data MCP engine: bundled DuckDB 1.5.6, the version pinned Node ships. Off by default (build size/packaging undecided).
 data = ["dep:duckdb"]
 
@@ -19,7 +19,6 @@ saphyr-parser = "0.4.1"
 rusqlite = { version = "0.32.1", features = ["functions", "hooks"] }
 sha1 = "0.10.7"
 sha2 = "0.10.9"
-crc32fast = { version = "1.5.0", optional = true }
 duckdb = { version = "=1.10506.1", default-features = false, features = ["bundled", "json", "parquet"], optional = true }
 hyper = { version = "1", features = ["client", "http1", "server"] }
 hyper-util = { version = "0.1", features = ["tokio"] }

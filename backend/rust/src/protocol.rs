@@ -662,14 +662,17 @@ pub(super) fn template_refusal(error: BotMrrError) -> Response {
             StatusCode::BAD_REQUEST,
             "This folder could not be read as a BotMRR v2 template",
         ),
+        BotMrrError::Refused(message) => {
+            return (StatusCode::BAD_REQUEST, Json(json!({ "error": message }))).into_response();
+        }
         BotMrrError::TooLarge => (
             StatusCode::PAYLOAD_TOO_LARGE,
             "This folder is larger than allowed",
         ),
-        #[cfg(all(feature = "contract-fixture", unix))]
+        #[cfg(unix)]
         BotMrrError::Unsupported => (
             StatusCode::UNPROCESSABLE_ENTITY,
-            "This template uses features outside this Rust fixture",
+            "This template uses features the Rust backend cannot install yet",
         ),
     };
     (status, Json(json!({ "error": message }))).into_response()

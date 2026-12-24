@@ -1,0 +1,11 @@
+✔ community packages on format 2: Rust installs, runs, exports and reimports like pinned Node, leaves nothing when an install fails, and Node reopens the workspace (8383.82975ms)
+✔ community packages on format 3: Rust installs, runs, exports and reimports like pinned Node, leaves nothing when an install fails, and Node reopens the workspace (4851.343875ms)
+✔ an install that stopped part way on format 2 is undone when Rust restarts, and pinned Node can open and write the stopped workspace first (6109.396167ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19927.396917

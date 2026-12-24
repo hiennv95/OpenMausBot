@@ -1,10 +1,11 @@
-#[cfg(all(feature = "contract-fixture", unix))]
+#[cfg(unix)]
 pub(super) mod export;
 mod frontmatter;
-#[cfg(all(feature = "contract-fixture", unix))]
+#[cfg(unix)]
 pub(crate) mod install;
 mod legacy;
-#[cfg(all(feature = "contract-fixture", unix))]
+pub(crate) mod skill_files;
+#[cfg(unix)]
 pub(super) use install::InstallTemplate;
 
 use crate::community_catalog::valid_picture;
@@ -22,11 +23,17 @@ const FOLDER_LIMIT: usize = 5 * 1024 * 1024;
 const MAX_FILES: usize = 300;
 pub(super) const MANIFEST_LIMIT: usize = 4 * 1024 * 1024;
 
+pub(super) const NO_MANIFEST: &str = "This folder has no bot.md or team.md.";
+pub(super) const NEWER_PACKAGE: &str =
+    "This file was made by a newer OpenMausBot. Update the app, then import it again.";
+pub(super) const INVALID_BODY: &str = "invalid JSON body";
+
 #[derive(Debug)]
 pub(super) enum PreviewError {
     Invalid,
+    Refused(Cow<'static, str>),
     TooLarge,
-    #[cfg(all(feature = "contract-fixture", unix))]
+    #[cfg(unix)]
     Unsupported,
 }
 
@@ -136,6 +143,7 @@ struct Agent {
     appearance: Appearance,
     #[serde(default)]
     skills: Vec<String>,
+    seed: Option<skill_files::Seed>,
 }
 
 #[derive(Deserialize)]
@@ -164,8 +172,8 @@ struct Room {
 }
 
 pub(super) fn preview(body: &[u8]) -> Result<Value, PreviewError> {
-    let upload: Upload =
-        omb_backend::json_input::from_slice(body).map_err(|_| PreviewError::Invalid)?;
+    let upload: Upload = omb_backend::json_input::from_slice(body)
+        .map_err(|_| PreviewError::Refused(INVALID_BODY.into()))?;
     let (kind, manifest, files) = folder(&upload)?;
     preview_manifest(kind, manifest, |path, _| {
         files
@@ -192,7 +200,11 @@ pub(super) fn preview_manifest<'a>(
     if kind == ManifestKind::LegacyMarkdown && content.len() > legacy::MARKDOWN_LIMIT {
         return Err(PreviewError::TooLarge);
     }
-    let metadata = frontmatter::read(content)?;
+    let metadata = if kind == ManifestKind::LegacyMarkdown {
+        frontmatter::read_legacy(content)?
+    } else {
+        frontmatter::read(content)?
+    };
     let version = metadata.get("botmrr").and_then(Value::as_f64);
     if kind == ManifestKind::LegacyMarkdown || version == Some(1.0) {
         return legacy::preview_markdown(scope, content, metadata);
@@ -226,7 +238,7 @@ fn folder(upload: &Upload) -> Result<Folder<'_>, PreviewError> {
         let (leading, _) = safe
             .first()
             .and_then(|(path, _)| path.split_once('/'))
-            .ok_or(PreviewError::Invalid)?;
+            .ok_or(PreviewError::Refused(NO_MANIFEST.into()))?;
         let prefix = &safe[0].0[..leading.len() + 1];
         if safe.iter().any(|(path, _)| !path.starts_with(prefix)) {
             return Err(PreviewError::Invalid);
@@ -242,18 +254,25 @@ fn folder(upload: &Upload) -> Result<Folder<'_>, PreviewError> {
     let (kind, content) = match (files.get("bot.md"), files.get("team.md")) {
         (Some(manifest), None) => (ManifestKind::Bot, *manifest),
         (None, Some(manifest)) => (ManifestKind::Team, *manifest),
-        (Some(_), Some(_)) => return Err(PreviewError::Invalid),
+        (Some(_), Some(_)) => {
+            return Err(PreviewError::Refused(
+                "A template folder holds bot.md or team.md, not both.".into(),
+            ));
+        }
         (None, None) => {
             if let Some(markdown) = files.get("botmrr.md") {
                 (ManifestKind::LegacyMarkdown, *markdown)
             } else {
-                let json = files
+                let (path, json) = files
                     .iter()
-                    .find_map(|(path, content)| {
-                        (manifest_kind(path) == Some(ManifestKind::LegacyJson)).then_some(*content)
-                    })
-                    .ok_or(PreviewError::Invalid)?;
-                (ManifestKind::LegacyJson, json)
+                    .find(|(path, _)| manifest_kind(path) == Some(ManifestKind::LegacyJson))
+                    .ok_or(PreviewError::Refused(NO_MANIFEST.into()))?;
+                if serde_json::from_str::<serde::de::IgnoredAny>(json).is_err() {
+                    return Err(PreviewError::Refused(
+                        format!("{path} is not valid JSON.").into(),
+                    ));
+                }
+                (ManifestKind::LegacyJson, *json)
             }
         }
     };
@@ -416,6 +435,9 @@ impl Agent {
         {
             return Err(PreviewError::Invalid);
         }
+        if let Some(seed) = &self.seed {
+            seed.check()?;
+        }
         let mut bot = json!({ "key": id, "name": name, "color": self.appearance.color, "skills": self.skills });
         copy_text(&mut bot, "title", self.title.as_deref(), 200)?;
         copy_text(&mut bot, "description", self.description.as_deref(), 4_000)?;
@@ -492,25 +514,7 @@ fn load_skill<'a>(
         return Err(PreviewError::Invalid);
     }
     if let Some(listed) = listed {
-        let mut seen = HashSet::new();
-        let mut bytes = 0;
-        for path in listed {
-            if safe_path(path) != Some(path.as_str())
-                || path.split('/').count() > 6
-                || !skill_sidecar_path(path)
-                || !seen.insert(path.to_ascii_lowercase())
-            {
-                return Err(PreviewError::Invalid);
-            }
-            let content = assets.read(&format!("skills/{skill}/{path}"))?;
-            if content.len() > 128 * 1024 || content.contains(['\0', '\u{fffd}']) {
-                return Err(PreviewError::Invalid);
-            }
-            bytes += content.len();
-        }
-        if listed.len() > 30 || bytes > 512 * 1024 {
-            return Err(PreviewError::TooLarge);
-        }
+        skill_files::read_listed(skill, listed, |path, _| assets.read(path))?;
     }
     description
         .filter(|value| !value.trim().is_empty() && value.encode_utf16().count() <= 1_024)

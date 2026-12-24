@@ -16,6 +16,7 @@ fn read(directory: &Path) -> io::Result<Vec<Value>> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => {}
         Err(error) => return Err(error),
     }
+    super::bots::recover_inline_append(directory)?;
     Ok(serde_json::from_slice(&fs::read(directory.join(FILE))?)?)
 }
 

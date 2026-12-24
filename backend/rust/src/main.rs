@@ -107,6 +107,8 @@ async fn main() -> io::Result<()> {
         }
         _ => None,
     };
+    #[cfg(unix)]
+    let workspace_installs = workspace_installs || workspace_lease.is_some();
     let router = protocol::router(
         desktop.clone(),
         std::env::var_os("OMB_STATIC_DIR").map(Into::into),

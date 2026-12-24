@@ -1,8 +1,9 @@
 use super::{
-    TaskWrites, error,
+    ShareWrites, error,
     folder::{DIR, SelectionError, read, selected_dir},
     projection, template_files,
 };
+use crate::workspace::bot_profile::history;
 use crate::{
     botmrr::{self, InstallTemplate, ManifestKind},
     protocol,
@@ -12,7 +13,9 @@ use axum::extract::{Request, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use omb_backend::registry::{CreatedBot, ModelChoice, TeamBatch, add_personal_bots, add_team};
+use omb_backend::registry::{
+    CreatedBot, ModelChoice, TeamBatch, add_personal_bots, add_team, chiefs_in_charge_of,
+};
 use rustix::fs::{AtFlags, Dir, FileType, Mode, openat, statat};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -242,22 +245,43 @@ fn default_model(directory: &Path) -> io::Result<ConfiguredModel> {
     Ok(selection)
 }
 
-pub(super) async fn install(State(writes): State<TaskWrites>, request: Request) -> Response {
+async fn preview(
+    desktop: &crate::desktop::Desktop,
+    owner: Result<(), crate::desktop::Refusal>,
+    request: Request,
+) -> Response {
+    protocol::preview_template_from(desktop, request, move |body| {
+        let result = if let Ok(LocalPath { path }) = serde_json::from_slice(body) {
+            owner.map_err(|refusal| Box::new(protocol::refusal_response(refusal)))?;
+            LocalFolder::open(&path)?.preview()
+        } else {
+            botmrr::preview(body)
+        };
+        result.map_err(|error| Box::new(protocol::template_refusal(error)))
+    })
+    .await
+}
+
+pub(super) async fn preview_only(
+    State(desktop): State<std::sync::Arc<crate::desktop::Desktop>>,
+    request: Request,
+) -> Response {
+    if !protocol::is_template_preview(&request) {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    protocol::preview_template_from(&desktop, request, |body| {
+        botmrr::preview(body).map_err(|error| Box::new(protocol::template_refusal(error)))
+    })
+    .await
+}
+
+pub(super) async fn install(State(writes): State<ShareWrites>, request: Request) -> Response {
     let owner = writes
         .app
         .desktop
         .authorize_fixture_write(request.headers());
     if protocol::is_template_preview(&request) {
-        return protocol::preview_template_from(&writes.app.desktop, request, move |body| {
-            let result = if let Ok(LocalPath { path }) = serde_json::from_slice(body) {
-                owner.map_err(|refusal| Box::new(protocol::refusal_response(refusal)))?;
-                LocalFolder::open(&path)?.preview()
-            } else {
-                botmrr::preview(body)
-            };
-            result.map_err(|error| Box::new(protocol::template_refusal(error)))
-        })
-        .await;
+        return preview(&writes.app.desktop, owner, request).await;
     }
     if let Err(refusal) = owner {
         return protocol::refusal_response(refusal);
@@ -274,6 +298,7 @@ pub(super) async fn install(State(writes): State<TaskWrites>, request: Request) 
     };
     let mut lease = writes.lease.lock_owned().await;
     let workspace = writes.app.workspace;
+    let conversations = writes.conversations;
     tokio::task::spawn_blocking(move || {
         let _permits = (permit, slot);
         let parsed = if let Ok(LocalPath { path }) = serde_json::from_slice(&body) {
@@ -346,11 +371,13 @@ pub(super) async fn install(State(writes): State<TaskWrites>, request: Request) 
             }
         };
         let mut project = |section, bots: Vec<CreatedBot>, rooms: Vec<Value>| {
+            let records: Vec<Value> = bots.iter().map(|bot| bot.record.clone()).collect();
             let bots = bots.into_iter().map(|bot| projection::project_empty_bot(bot.record))
                 .collect::<io::Result<Vec<_>>>()?;
             let rooms = rooms.into_iter().map(|room| projection::project_group(room, &bots))
                 .collect::<io::Result<Vec<_>>>()?;
             let mut targets: Vec<template_files::SkillTarget<'_>> = Vec::new();
+            let mut seeds: Vec<template_files::SeedTarget<'_>> = Vec::new();
             for (index, _) in agent_keys.iter().enumerate() {
                 let Some(bot) = bots.get(index) else {
                     continue;
@@ -358,6 +385,9 @@ pub(super) async fn install(State(writes): State<TaskWrites>, request: Request) 
                 let Some(bot_id) = bot["id"].as_str() else {
                     continue;
                 };
+                if let Some(memory) = template.agent_memory(index) {
+                    seeds.push(template_files::SeedTarget { bot_id, memory });
+                }
                 for name in template.agent_skill_names(index) {
                     if let Some(skill) = template.skills().iter().find(|skill| skill.name == name) {
                         targets.push(template_files::SkillTarget { bot_id, skill });
@@ -391,11 +421,11 @@ pub(super) async fn install(State(writes): State<TaskWrites>, request: Request) 
                 now_ms,
                 &template_files::imported_at(now_ms),
                 &package_id,
-                &targets,
+                (&targets, &seeds),
                 &plans,
                 &mut written,
             )?;
-            Ok((section, bots, rooms, rows))
+            Ok((section, bots, rooms, rows, records))
         };
         let saved = match template.department() {
             None => add_personal_bots(&mut lease, &drafts, &selection, |bots| {
@@ -408,7 +438,7 @@ pub(super) async fn install(State(writes): State<TaskWrites>, request: Request) 
                 project,
             ),
         };
-        let (section, bots, rooms, routines) = match saved {
+        let (section, bots, rooms, routines, records) = match saved {
             Ok(saved) => saved,
             Err(cause) => {
                 template_files::remove_package_files(&directory, &written, &routines_backup);
@@ -418,6 +448,23 @@ pub(super) async fn install(State(writes): State<TaskWrites>, request: Request) 
                     "Template installation failed",
                 );
             }
+        };
+        for bot in &bots {
+            let folder = lease
+                .directory()
+                .join("bots")
+                .join(bot["id"].as_str().expect("projected bot id"));
+            if history::mirror(&folder, bot["soul"].as_str().unwrap_or_default()).is_err() {
+                eprintln!("could not write bot soul mirror");
+            }
+        }
+        let chiefs = if section.is_empty() {
+            Vec::new()
+        } else {
+            chiefs_in_charge_of(&lease, &section).unwrap_or_else(|cause| {
+                eprintln!("template installation: could not read the Chiefs again: {cause}");
+                Vec::new()
+            })
         };
         let mut state = workspace.state.lock().expect("workspace lock");
         for bot in &bots {
@@ -438,8 +485,36 @@ pub(super) async fn install(State(writes): State<TaskWrites>, request: Request) 
         for bot in &bots {
             workspace.publish(&mut state, bot.clone());
         }
+        for (id, managed) in chiefs {
+            let chief = state.snapshot["bots"]
+                .as_array_mut()
+                .expect("projected bots")
+                .iter_mut()
+                .find(|bot| bot["id"] == id.as_str());
+            if let Some(chief) = chief {
+                chief["managedSections"] = managed;
+                let chief = chief.clone();
+                workspace.publish(&mut state, chief);
+            }
+        }
         for room in &rooms {
             workspace.publish_frame(&mut state, "group", json!({ "group": room }));
+        }
+        if let Some(conversations) = &conversations {
+            if let Some(mut stored) = conversations.writable.stored() {
+                for record in records {
+                    let mut record = record.as_object().expect("stored bot").clone();
+                    for task in record["tasks"].as_array_mut().expect("tasks") {
+                        task["activity"] = json!("idle");
+                        task["busy"] = json!(false);
+                    }
+                    stored.prepend(record);
+                }
+            }
+            conversations.refresh_roster(
+                state.snapshot["bots"].as_array().expect("projected bots"),
+                state.snapshot["groups"].as_array().expect("projected groups"),
+            );
         }
         (
             StatusCode::CREATED,

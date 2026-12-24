@@ -22,7 +22,7 @@ pub(super) struct Catalog {
     manifests: manifests::Library,
 }
 
-#[cfg(all(feature = "contract-fixture", unix))]
+#[cfg(unix)]
 pub(super) use manifests::parse_manifest as parse_team_manifest;
 #[cfg(unix)]
 pub(super) use manifests::{PreviewError, legacy_share_details};

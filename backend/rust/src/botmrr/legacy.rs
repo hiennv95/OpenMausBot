@@ -75,6 +75,9 @@ pub(super) fn preview_json(content: &str) -> Result<Value, PreviewError> {
             crate::community_catalog::legacy_share_details(content.as_bytes())
                 .map_err(|_| PreviewError::Invalid)
         }
+        ("openmaus.package", version) if version > 3.0 => {
+            Err(PreviewError::Refused(super::NEWER_PACKAGE.into()))
+        }
         _ => Err(PreviewError::Invalid),
     }
 }
@@ -87,20 +90,25 @@ pub(super) fn preview_markdown(
     if content.len() > MARKDOWN_LIMIT {
         return Err(PreviewError::TooLarge);
     }
-    if metadata.remove("botmrr").and_then(|value| value.as_f64()) != Some(1.0)
-        || [
-            "Activation",
-            "Mission",
-            "Outcomes",
-            "Connections",
-            "Team",
-            "Chief of Staff",
-            "Completion rule",
-        ]
-        .iter()
-        .any(|heading| !content.contains(&format!("## {heading}")))
-    {
-        return Err(PreviewError::Invalid);
+    if metadata.remove("botmrr").and_then(|value| value.as_f64()) != Some(1.0) {
+        return Err(PreviewError::Refused(
+            "BotMRR Markdown version is not supported".into(),
+        ));
+    }
+    for heading in [
+        "Activation",
+        "Mission",
+        "Outcomes",
+        "Connections",
+        "Team",
+        "Chief of Staff",
+        "Completion rule",
+    ] {
+        if !content.contains(&format!("## {heading}")) {
+            return Err(PreviewError::Refused(
+                format!("This Markdown is missing its {heading} section").into(),
+            ));
+        }
     }
     let definition =
         serde_json::from_value(Value::Object(metadata)).map_err(|_| PreviewError::Invalid)?;
