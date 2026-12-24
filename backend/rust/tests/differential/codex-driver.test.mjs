@@ -95,6 +95,8 @@ function view(result) {
     argv: dump.argv,
     // What the client answered the app-server's last request with.
     decision: walk(dump.decision),
+    // Whether every mounted server had reported when `turn/start` arrived.
+    mcpReadyAtTurnStart: dump.mcpReadyAtTurnStart,
     env: dump.env && walk(Object.fromEntries(Object.entries(dump.env).sort())),
     calls: walk(turnCalls(result.calls)),
     receipts: walk(receipts(result.root)),
@@ -171,8 +173,25 @@ const loginScenarios = {
   "sign-in refused, API key login": { fake: { ...signedIn, ...retry, FAKE_CODEX_MODE: "signin-refused", FAKE_CODEX_ACCOUNT_MODE: "api-key" }, setup: [login] },
 };
 
+const notes = { command: "fake-notes-server", args: ["--stdio", "--quiet"], env: { NOTES_KEY: "fake words, not a key", NPM_CONFIG_LOGLEVEL: "error", LC_ALL: "C", HOME: "/nowhere" } };
+const mounted = (custom, extra = {}) => ({ fake: { FAKE_CODEX_MCP_READY_MS: "150", ...extra }, turn: { integrations: { custom } } });
+const mcpScenarios = {
+  "mcp mount": mounted({ notes }),
+  "mcp mount, two servers": mounted({ notes, "second-one": { command: "other", args: [], env: { OTHER_KEY: "more fake words", ELECTRON_RUN_AS_NODE: "1" } } }, { FAKE_CODEX_MCP_STAGGER: "1" }),
+  "mcp mount, no variables": mounted({ plain: { command: "plain", args: ["a b", "c\"d"], env: {} } }),
+  "mcp mount, resume": { ...mounted({ notes }), turn: { integrations: { custom: { notes } }, resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume", FAKE_CODEX_MCP_READY_MS: "100" } },
+  "mcp mount, a shell exclusion list": mounted({ notes }, { FAKE_CODEX_SHELL_ENVIRONMENT_POLICY: JSON.stringify({ exclude: ["SECRET_*", "NOTES_KEY"] }) }),
+  "mcp mount, a shell filter table": mounted({ notes }, { FAKE_CODEX_SHELL_ENVIRONMENT_POLICY: JSON.stringify({ filters: { "AWS_*": "exclude", notes_key: "include", "OK_*": "include" } }) }),
+  "mcp mount, a shell policy of both kinds": mounted({ notes }, { FAKE_CODEX_SHELL_ENVIRONMENT_POLICY: JSON.stringify({ exclude: ["A"], filters: { B: "exclude" } }) }),
+  "mcp mount, a shell policy that is not a table": mounted({ notes }, { FAKE_CODEX_SHELL_ENVIRONMENT_POLICY: JSON.stringify("oops") }),
+  "mcp mount, a server that is switched off in config": mounted({ notes }, { FAKE_CODEX_MCP_CONFIG: JSON.stringify({ notes: { enabled: false } }) }),
+  "mcp server failed to start": mounted({ notes }, { FAKE_CODEX_MCP_FAILED: "notes" }),
+  "team tools failed to start": { fake: { FAKE_CODEX_MCP_FAILED: "agents" } },
+};
+
 const scenarios = {
   ...loginScenarios,
+  ...mcpScenarios,
   happy: {},
   stream: { fake: { FAKE_CODEX_MODE: "stream" } },
   resume: { fake: { FAKE_CODEX_MODE: "resume" }, turn: { resumeCursor: "codex-thread-resume" } },

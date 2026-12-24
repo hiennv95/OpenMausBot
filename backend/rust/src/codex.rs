@@ -9,6 +9,7 @@ mod home;
 mod instructions;
 mod json;
 mod login;
+mod mcp;
 mod preview;
 mod run;
 #[cfg(test)]
@@ -16,6 +17,7 @@ mod tests;
 mod text;
 
 pub use self::core::{Decision, Respond, SteerOutcome};
+pub use self::mcp::Stdio;
 use crate::engine::claude_invocation::Entries;
 use serde_json::Value;
 pub use std::future::Future;
@@ -27,7 +29,7 @@ use std::{
 };
 use tokio::sync::{mpsc, oneshot};
 
-const TURN_FIELDS: [&str; 11] = [
+const TURN_FIELDS: [&str; 12] = [
     "threadId",
     "text",
     "cwd",
@@ -39,6 +41,7 @@ const TURN_FIELDS: [&str; 11] = [
     "effort",
     "noEngineImages",
     "mentionTurn",
+    "integrations",
 ];
 
 /// What the server around the driver knows: where its data lives and the environment a Codex process starts from.
@@ -118,6 +121,8 @@ pub struct Turn {
     pub system: Option<String>,
     pub effort: Option<String>,
     pub no_engine_images: bool,
+    /// The person's own stdio MCP servers, mounted for this turn.
+    pub custom_mcp: Vec<(String, Stdio)>,
 }
 
 impl Turn {
@@ -159,6 +164,7 @@ impl Turn {
             system: string("system")?,
             effort: string("effort")?,
             no_engine_images: flag("noEngineImages")?,
+            custom_mcp: custom_mcp(map.get("integrations"))?,
         })
     }
 }
@@ -302,4 +308,57 @@ pub fn replay_output(lines: &str, own_route: bool) -> (Vec<Value>, Vec<Value>) {
         }
     }
     (events, writes)
+}
+
+fn custom_mcp(integrations: Option<&Value>) -> Result<Vec<(String, Stdio)>, String> {
+    let Some(integrations) = integrations.filter(|value| !value.is_null()) else {
+        return Ok(Vec::new());
+    };
+    let Some(integrations) = integrations.as_object() else {
+        return Err("The turn field \"integrations\" must be an object.".into());
+    };
+    if let Some(key) = integrations
+        .iter()
+        .find(|(key, value)| *key != "custom" && !value.is_null())
+        .map(|(key, _)| key)
+    {
+        return Err(format!(
+            "The turn integration {key:?} is not supported by this driver yet."
+        ));
+    }
+    let Some(custom) = integrations.get("custom").filter(|value| !value.is_null()) else {
+        return Ok(Vec::new());
+    };
+    let Some(custom) = custom.as_object() else {
+        return Err("The turn field \"integrations.custom\" must be an object.".into());
+    };
+    custom
+        .iter()
+        .map(|(name, server)| {
+            let bad = || format!("The MCP server {name:?} must have a command, args and env.");
+            if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') || name.bytes().all(|b| b.is_ascii_digit()) {
+                return Err(format!("The MCP server name {name:?} is not supported by this driver yet."));
+            }
+            if server.get("url").is_some() {
+                return Err(format!("The MCP server {name:?} is a URL server, which needs OpenMausBot's remote proxy; this driver does not mount those yet."));
+            }
+            let strings = |value: &Value| -> Option<Vec<String>> {
+                value
+                    .as_array()?
+                    .iter()
+                    .map(|item| item.as_str().map(str::to_owned))
+                    .collect()
+            };
+            let command = server["command"].as_str().ok_or_else(bad)?.to_owned();
+            let args = strings(&server["args"]).ok_or_else(bad)?;
+            let env = server["env"]
+                .as_object()
+                .ok_or_else(bad)?
+                .iter()
+                .map(|(key, value)| Some((key.clone(), value.as_str()?.to_owned())))
+                .collect::<Option<Vec<_>>>()
+                .ok_or_else(bad)?;
+            Ok((name.clone(), Stdio { command, args, env }))
+        })
+        .collect()
 }

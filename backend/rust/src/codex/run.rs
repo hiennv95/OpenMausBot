@@ -4,10 +4,10 @@ use super::core::{
 use super::errors::{self, Route};
 use super::json::Fields;
 use super::login::{Logins, Present};
-use super::{Config, Control, Handle, Host, Sink, Turn, args, home, instructions};
+use super::{Config, Control, Handle, Host, Sink, Turn, args, home, instructions, mcp};
 use crate::engine::probe_process::ProbeProcess;
 use rustix::process::{Pid, Signal, kill_process_group};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::{
     collections::HashSet,
     io,
@@ -235,6 +235,23 @@ fn with_trailing_clock(text: &str) -> String {
     }
 }
 
+/// Refuses whole a turn whose servers config.toml may already declare; config.toml is read only when the turn brings servers.
+fn check_mcp(
+    env: &crate::engine::claude_invocation::Entries<String>,
+    home: &std::path::Path,
+    turn: &Turn,
+) -> Result<(), String> {
+    if turn.custom_mcp.is_empty() {
+        return Ok(());
+    }
+    let text = home::codex_home(env, home)
+        .and_then(|home| std::fs::read(home.join("config.toml")).ok())
+        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+        .unwrap_or_default();
+    let declared = mcp::config_names(&text)?;
+    mcp::check(&turn.custom_mcp, &declared)
+}
+
 pub(super) async fn send_turn(
     shared: &Arc<Shared>,
     turn: Turn,
@@ -253,6 +270,7 @@ pub(super) async fn send_turn(
     let approval = args::named_approval(&mode)?;
     let route = selection_route(turn.model.as_deref());
     let env = shared.child_env();
+    check_mcp(&env, &shared.host.home, &turn)?;
     let running = Running::claim(shared, &turn.thread_id)?;
     let signed_out = route == Route::Own
         && shared
@@ -380,6 +398,8 @@ struct Attempt {
     closed_handled: bool,
     completed: bool,
     compaction_handled: bool,
+    mounted: mcp::Mounted,
+    wait_until: Option<Instant>,
 }
 
 impl Runner {
@@ -666,6 +686,9 @@ impl Runner {
 
     fn deadline(&self, run: &Attempt) -> Option<Instant> {
         let mut earliest = run.core.next_deadline();
+        if let Some(at) = run.wait_until {
+            earliest = Some(earliest.map_or(at, |known| known.min(at)));
+        }
         let mut offer = |at: Instant| earliest = Some(earliest.map_or(at, |known| known.min(at)));
         if let StopPhase::Grace(at) = run.stop_phase {
             offer(at);
@@ -809,10 +832,15 @@ impl Runner {
         if let Some(tag) = &self.shared.host.engine_tag {
             env.set("OMB_ENGINE_TAG", tag.clone());
         }
+        let base = env.clone();
+        let mounted = mcp::mount(&mut env, &base, &self.turn.custom_mcp);
         let mut app_server = vec!["app-server".to_owned()];
         app_server.extend(self.provider_args.clone());
         app_server.extend(args::tool_surface_args());
         app_server.extend(args::turn_config_args(self.turn.no_engine_images));
+        if !mounted.private_env.is_empty() {
+            app_server.extend(["-c".to_owned(), "features.shell_snapshot=false".to_owned()]);
+        }
         let mut core = Core::new(
             self.route,
             self.command_cwd.clone(),
@@ -839,6 +867,8 @@ impl Runner {
             closed_handled: false,
             completed: false,
             compaction_handled: false,
+            mounted,
+            wait_until: None,
         };
         match self.spawn(app_server, &env) {
             Ok(process) => run.process = Some(process),
@@ -876,7 +906,7 @@ impl Runner {
 
     async fn handshake(&mut self, run: &mut Attempt) -> Result<(), Failure> {
         let version = self.shared.host.version.clone();
-        self.call(run, "initialize", json!({"clientInfo": {"name": "openmausbot", "title": "OpenMausBot", "version": version}, "capabilities": {"experimentalApi": true}})).await?;
+        let initialized = self.call(run, "initialize", json!({"clientInfo": {"name": "openmausbot", "title": "OpenMausBot", "version": version}, "capabilities": {"experimentalApi": true}})).await?;
         run.core
             .write(json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}));
         self.drain(run);
@@ -887,6 +917,34 @@ impl Runner {
                 return Err(Failure::Plain("Codex rejected its configuration as invalid. Check ~/.codex/config.toml (or CODEX_HOME) for a broken entry, then retry.".into()));
             }
             Err(_) => return Err(Failure::Plain("Could not read Codex configuration; cannot safely update bot instructions. Retry after checking Codex.".into())),
+        };
+        let mut thread_config = Map::new();
+        thread_config.extend(run.mounted.config.clone());
+        if !run.mounted.private_env.is_empty() {
+            if config["features"]["shell_snapshot"] == true {
+                return Err(Failure::Plain(
+                    "Codex could not disable inherited shell snapshots. No prompt was sent.".into(),
+                ));
+            }
+            let policy = config.get("shell_environment_policy");
+            if policy.is_some_and(|policy| !policy.is_object()) {
+                return Err(Failure::Plain(
+                    "Codex could not confirm its shell environment policy. No prompt was sent."
+                        .into(),
+                ));
+            }
+            thread_config.extend(
+                mcp::extend_shell_exclusions(
+                    policy.unwrap_or(&json!({})),
+                    &run.mounted.private_env,
+                )
+                .map_err(Failure::Plain)?,
+            );
+        }
+        let thread_config = if thread_config.is_empty() {
+            json!({})
+        } else {
+            json!({"config": thread_config})
         };
         let system = self.turn.system.clone().unwrap_or_default();
         let note = |approval: &args::Approval| {
@@ -911,6 +969,7 @@ impl Runner {
                 params["modelProvider"] = json!(provider);
             }
             merge(&mut params, &approval.thread);
+            merge(&mut params, &thread_config);
             let mut resumed = self.call(run, "thread/resume", params.clone()).await;
             if let Err(Failure::Rpc { message, .. }) = &resumed
                 && message.contains(cursor.as_str())
@@ -933,6 +992,7 @@ impl Runner {
             }
             merge(&mut params, &approval.thread);
             params["ephemeral"] = json!(self.turn.ephemeral);
+            merge(&mut params, &thread_config);
             let started = self.call(run, "thread/start", params).await?;
             approval = args::with_resolved_sandbox(approval, &started).map_err(Failure::Plain)?;
             run.core.codex_thread_id = json_id(&started["thread"]["id"]);
@@ -988,6 +1048,25 @@ impl Runner {
         } else {
             json!([{"type": "text", "text": text}])
         };
+        let waiting = if mcp::supports_startup(&initialized["userAgent"]) {
+            mcp::enabled(&run.mounted.names, &config)
+        } else {
+            Vec::new()
+        };
+        run.wait_until = Some(Instant::now() + mcp::STARTUP_WAIT);
+        while !run.core.startup.settled(&waiting)
+            && !self.stop_requested
+            && !run.core.settled
+            && run.relaunch.is_none()
+            && run.wait_until.is_some_and(|at| Instant::now() < at)
+            && run
+                .process
+                .as_ref()
+                .is_some_and(|process| process.exit.is_none())
+        {
+            self.step(run).await;
+        }
+        run.wait_until = None;
         let alive = run
             .process
             .as_ref()

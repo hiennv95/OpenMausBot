@@ -318,6 +318,20 @@ impl Core {
     pub(super) fn notification(&mut self, msg: &Value) {
         let method = msg["method"].as_str().unwrap_or_default();
         let params = &msg["params"];
+        if method == "mcpServer/startupStatus/updated" {
+            self.startup.record(params);
+            if !self.startup.team_noticed
+                && params["name"] == "agents"
+                && params["status"] == "failed"
+            {
+                self.startup.team_noticed = true;
+                self.emit(event(
+                    "runtime.notice",
+                    json!({"message": "This bot's team tools didn't connect, so it couldn't reach other bots this time. They reconnect on your next message."}),
+                ));
+            }
+            return;
+        }
         let connection_error =
             method == "error" && params.get("threadId").is_none() && params.get("turnId").is_none();
         if !connection_error {

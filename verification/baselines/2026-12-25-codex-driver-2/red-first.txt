@@ -25,3 +25,10 @@ Defects planted in the Rust driver, one per step, each seen failing the differen
   -       provider: 'codex',
   -       selectedModel: 'gpt-fake-default',
   -       sessionId: 'codex-thread-<pid>-1',
+
+== step 2: features.shell_snapshot=false left off the command line for a mount that brings variables (run.rs attempt) ==
+✖ codex driver: mcp mount matches Node (1610.145625ms)
+✖ codex driver: mcp mount matches Node (1610.145625ms)
+  + actual - expected
+  -     '-c',
+  -     'features.shell_snapshot=false'

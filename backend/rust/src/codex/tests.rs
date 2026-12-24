@@ -338,3 +338,30 @@ fn the_last_attempt_is_never_retried_for_a_login_race() {
     );
     assert!(core.relaunch_request.is_none());
 }
+
+#[test]
+fn a_turn_names_its_own_stdio_servers_or_is_refused() {
+    let turn = |integrations: Value| {
+        Turn::parse(
+            &json!({"threadId": "t", "text": "x", "integrations": integrations}).to_string(),
+        )
+    };
+    let parsed =
+        turn(json!({"custom": {"notes": {"command": "run", "args": ["a"], "env": {"K": "v"}}}}))
+            .expect("a stdio server");
+    assert_eq!(parsed.custom_mcp.len(), 1);
+    for refused in [
+        json!({"composio": {"command": "x", "args": [], "env": {}}}),
+        json!({"custom": {"web": {"url": "https://example.test", "headers": {}}}}),
+        json!({"custom": {"7": {"command": "x", "args": [], "env": {}}}}),
+        json!({"custom": {"has space": {"command": "x", "args": [], "env": {}}}}),
+        json!({"custom": {"a": {"command": "x", "args": [1], "env": {}}}}),
+        json!({"custom": {"a": {"command": "x", "args": [], "env": {"K": 1}}}}),
+    ] {
+        assert!(turn(refused.clone()).is_err(), "{refused}");
+    }
+    assert!(
+        Turn::parse(&json!({"threadId": "t", "text": "x", "toolScope": ["a"]}).to_string())
+            .is_err()
+    );
+}
