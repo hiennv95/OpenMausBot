@@ -17,7 +17,7 @@ use super::{DATA_DB_FILE, DATA_RESULTS_SCHEMA, DATA_TMP_DIR, DataError, limits, 
 pub const DUCKDB_VERSION: &str = "v1.5.6";
 const SAMPLE_SCAN_ROWS: usize = 1_000;
 pub const SMALL_BOX_DUCKDB_MIB: u64 = 192;
-const SMALL_BOX_BYTES: f64 = 2.5 * 1024.0 * 1024.0 * 1024.0;
+pub const SMALL_BOX_BYTES: f64 = 2.5 * 1024.0 * 1024.0 * 1024.0;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Column {
