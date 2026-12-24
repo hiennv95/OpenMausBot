@@ -179,8 +179,6 @@ const record = async (label, run) => {
   for (const m of appended) if (m.card?.requestId) lastRequest[m.card.skillRequest.action] = { thread: m.thread, requestId: m.card.requestId, sha256: m.card.skillRequest.sha256 };
   steps.push({ label, status, answer: JSON.parse(hide(JSON.stringify(answer))), appended: JSON.parse(hide(JSON.stringify(appended))), tree: tree() });
 };
-const REQUESTS = [];
-const call = (label, thread, body) => REQUESTS.push({ label, thread, body });
 await record("create with a reference", () => stage("t-a", { action: "create", skill_md: recap, source: "conversation", gist: "Meeting  recaps\nformat", references: [{ path: " references/example.md ", content: "An example recap.\n" }] }));
 await record("create again", () => stage("t-a", { action: "create", skill_md: recap, source: "conversation" }));
 await record("patch it", () => stage("t-a", { action: "patch", skill_name: "recap-notes", old_string: "2. Note decisions.", new_string: "2. Note decisions and owners." }));
