@@ -51,3 +51,9 @@ Found by reading, fixed after the runs above, 21 of 21 tests on the fixed build:
 - The key for stored names is written whole or not at all.
 - A result withheld from a deleted asker now also compares the record, conversations and tasks. One count is masked: the
   request's `executions`, which Rust counts after the asker's turn renews the budget because it starts the teammate later.
+
+The full check then found one fault outside this work: a connected event stream that fell 500 frames behind was closed, where
+Node keeps it until 4 MiB wait for it. A long reply in small pieces reached that on a busy machine (1 failure in the run, 0 of 8
+alone). A connected stream may now fall behind by size, not by count (`events::tests`, `workspace::tests`); a reconnect still
+resumes within the last 500 frames. Two tests were corrected: one read only 50 of up to 60 journal entries, one did not wait
+for a notice pinned Node sends by itself.
