@@ -1,0 +1,23 @@
+Commit 02d47f45d, macOS arm64, CARGO_BUILD_JOBS=4, run in backend/rust.
+
+cargo fmt --check                                                   ok
+cargo clippy --locked --all-targets -- -D warnings                  ok
+cargo clippy --locked --all-targets --features data -- -D warnings  ok
+cargo clippy --locked --all-targets --features contract-fixture -- -D warnings  ok
+cargo clippy --locked --all-targets --all-features -- -D warnings   ok
+cargo build --locked --release --examples                           ok
+cargo build --locked --release --examples --features data           ok
+./test-without-node.sh                    663 passed, 0 failed, 15 ignored
+./test-without-node.sh --features data    698 passed, 0 failed, 15 ignored
+
+The script leaves out the tests named in tests/needs-node.txt; none of them is a Data test.
+
+Pinned Node recordings made again on this branch:
+verification/data-charts-oracle.mjs   same as node.json here
+verification/data-routes-oracle.mjs   same as ../2026-12-24-e9-data-routes/node.json
+verification/data-load-oracle.mjs     same as ../2026-12-24-e9-data-load/node.json except elapsed
+                                      milliseconds and the order of sample values, which data_load.rs masks
+
+examples/data_read_gap against ../2026-12-19-data-read/node.json fails as on its own commit: the example
+builds the harness without Data (Harness::new), so every call answers 503. It records the harness gap that
+main.rs wiring closes; data_mcp.rs runs the same fixture with the Data service and passes.
