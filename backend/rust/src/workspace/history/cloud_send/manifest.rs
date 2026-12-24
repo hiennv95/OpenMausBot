@@ -129,10 +129,10 @@ pub(super) fn gather(
     root: File,
     home: bool,
     asked: &Asked,
-) -> Result<Gathered, Response> {
-    let failed = |cause: &io::Error| io_failed("move", cause);
+) -> Result<Gathered, Box<Response>> {
+    let failed = |cause: &io::Error| Box::new(io_failed("move", cause));
     let Some(settings) = settings_of(&root).map_err(|cause| failed(&cause))? else {
-        return Err(unserved());
+        return Err(Box::new(unserved()));
     };
     let candidates: Vec<&str> = bots
         .iter()
@@ -145,7 +145,7 @@ pub(super) fn gather(
         || (!only && stores::vault_held(&root))
         || asked.move_ && stores::automations_held(&root).map_err(|cause| failed(&cause))?;
     if held {
-        return Err(unserved());
+        return Err(Box::new(unserved()));
     }
     let brought: HashSet<String> = copied::kept(&root).keys().cloned().collect();
     let folder = dir.join("attachments");
@@ -251,7 +251,7 @@ pub(super) async fn manifest_get(
         let bots = crate::workspace::projection::loaded_bots(&dir, bots)?;
         let gathered = match gather(&reads, &bots, &rooms, &dir, root, home, &asked) {
             Ok(gathered) => gathered,
-            Err(refusal) => return Ok(Err(refusal)),
+            Err(refusal) => return Ok(Err(*refusal)),
         };
         build(&reads, gathered, &asked, attachments, listed)
     })

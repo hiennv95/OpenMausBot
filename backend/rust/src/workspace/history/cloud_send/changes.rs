@@ -84,7 +84,7 @@ pub(super) async fn changes_get(reads: &Reads, uri: &Uri) -> Response {
         Ok::<_, io::Error>(match changes::facts(&bots, &instances, &ids, now) {
             Ok(Some(facts)) => answer(StatusCode::OK, json!({ "v": 1, "facts": facts })),
             Ok(None) => say(StatusCode::NOT_FOUND, NOBODY),
-            Err(()) => unserved(),
+            Err(changes::Unsaid) => unserved(),
         })
     })
     .await;

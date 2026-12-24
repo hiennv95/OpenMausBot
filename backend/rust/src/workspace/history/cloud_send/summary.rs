@@ -69,7 +69,7 @@ pub(super) async fn summary_get(
         let bots = crate::workspace::projection::loaded_bots(&dir, bots)?;
         let gathered = match gather(&reads, &bots, &rooms, &dir, root, home, &asked) {
             Ok(gathered) => gathered,
-            Err(refusal) => return Ok(refusal),
+            Err(refusal) => return Ok(*refusal),
         };
         let mut summary = gathered.summary;
         let made = match &keep {

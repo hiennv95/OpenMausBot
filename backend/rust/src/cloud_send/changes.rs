@@ -210,11 +210,15 @@ fn teammates(chosen: &[&Value], all: &[Value], now: f64) -> Vec<String> {
         .collect()
 }
 
+/// What this server cannot say as Node does.
+#[derive(Debug)]
+pub struct Unsaid;
+
 /// A bot's engine as the move names it. `Err` where the name would come from an answer this server never asked for.
 fn engine_of(
     instances: &serde_json::Map<String, Value>,
     bot: &Value,
-) -> Result<Option<String>, ()> {
+) -> Result<Option<String>, Unsaid> {
     let id = bot["modelSelection"]["instanceId"]
         .as_str()
         .unwrap_or_default();
@@ -233,14 +237,14 @@ fn engine_of(
             return Ok(Some(js_trim(name).to_owned()));
         }
         Value::String(_) => {}
-        _ => return Err(()),
+        _ => return Err(Unsaid),
     }
     let catalog = entry["config"].get("catalog");
     match catalog {
         Some(Value::String(catalog)) if catalog == "ollama" => Ok(Some("Ollama".into())),
         Some(Value::String(catalog)) if catalog == "lmstudio" => Ok(Some("LM Studio".into())),
         Some(_) => Ok(Some(id.to_owned())),
-        None => Err(()),
+        None => Err(Unsaid),
     }
 }
 
@@ -250,7 +254,7 @@ pub fn facts(
     instances: &serde_json::Map<String, Value>,
     ids: &[String],
     now: f64,
-) -> Result<Option<Value>, ()> {
+) -> Result<Option<Value>, Unsaid> {
     let asked: HashSet<&str> = ids.iter().map(String::as_str).collect();
     let chosen: Vec<&Value> = bots
         .iter()
