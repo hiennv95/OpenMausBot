@@ -1,0 +1,1546 @@
+{
+ "reference": "verification/upstream.lock",
+ "outcomes": [
+  {
+   "label": "active: none yet",
+   "method": "GET",
+   "path": "/api/themes/active",
+   "status": 200,
+   "answer": {
+    "id": null,
+    "theme": null
+   },
+   "frames": []
+  },
+  {
+   "label": "list: empty",
+   "method": "GET",
+   "path": "/api/themes",
+   "status": 200,
+   "answer": {
+    "active": null,
+    "themes": []
+   },
+   "frames": []
+  },
+  {
+   "label": "history: empty",
+   "method": "GET",
+   "path": "/api/themes/history",
+   "status": 200,
+   "answer": {
+    "items": []
+   },
+   "frames": []
+  },
+  {
+   "label": "save ocean",
+   "method": "PUT",
+   "path": "/api/themes/ocean",
+   "sent": "{\"theme\":{\"name\":\"  Ocean  \",\"canvas\":\" #0a2540 \",\"accent\":\"#00D4FF\",\"colors\":{\"ink\":\"#ffffff\",\"bubble-user\":\"color-mix(in srgb, #00d4ff 40%, #0a2540)\"},\"font\":\"\\\"Inter Variable\\\", serif\"}}",
+   "status": 200,
+   "answer": {
+    "ok": true
+   },
+   "frames": []
+  },
+  {
+   "label": "read ocean, trimmed",
+   "method": "GET",
+   "path": "/api/themes/ocean",
+   "status": 200,
+   "answer": {
+    "id": "ocean",
+    "theme": {
+     "name": "Ocean",
+     "canvas": "#0a2540",
+     "accent": "#00D4FF",
+     "colors": {
+      "ink": "#ffffff",
+      "bubble-user": "color-mix(in srgb, #00d4ff 40%, #0a2540)"
+     },
+     "font": "\"Inter Variable\", serif"
+    }
+   },
+   "frames": []
+  },
+  {
+   "label": "wear ocean",
+   "method": "PUT",
+   "path": "/api/themes/active",
+   "sent": "{\"id\":\"ocean\"}",
+   "status": 200,
+   "answer": {
+    "ok": true
+   },
+   "frames": [
+    {
+     "person": "owner"
+    }
+   ]
+  },
+  {
+   "label": "active: ocean",
+   "method": "GET",
+   "path": "/api/themes/active",
+   "status": 200,
+   "answer": {
+    "id": "ocean",
+    "theme": {
+     "name": "Ocean",
+     "canvas": "#0a2540",
+     "accent": "#00D4FF",
+     "colors": {
+      "ink": "#ffffff",
+      "bubble-user": "color-mix(in srgb, #00d4ff 40%, #0a2540)"
+     },
+     "font": "\"Inter Variable\", serif"
+    }
+   },
+   "frames": []
+  },
+  {
+   "label": "save forest",
+   "method": "PUT",
+   "path": "/api/themes/forest",
+   "sent": "{\"theme\":{\"name\":\"Forest\",\"skin\":\"meadow\",\"light\":{\"canvas\":\"#f4f8f1\",\"colors\":{\"accent\":\"#2f6b3a\"}},\"dark\":{\"canvas\":\"#0f1a12\"},\"css\":\"[data-look=\\\"chat\\\"] { border-radius: 12px; background: url(\\\"/api/theme-assets/forest/leaf.png\\\") }\"}}",
+   "status": 200,
+   "answer": {
+    "ok": true
+   },
+   "frames": []
+  },
+  {
+   "label": "edit ocean while worn",
+   "method": "PUT",
+   "path": "/api/themes/ocean",
+   "sent": "{\"theme\":{\"name\":\"  Ocean  \",\"canvas\":\" #0a2540 \",\"accent\":\"#ff8800\",\"colors\":{\"ink\":\"#ffffff\",\"bubble-user\":\"color-mix(in srgb, #00d4ff 40%, #0a2540)\"},\"font\":\"\\\"Inter Variable\\\", serif\"}}",
+   "status": 200,
+   "answer": {
+    "ok": true
+   },
+   "frames": [
+    {
+     "person": "owner"
+    }
+   ]
+  },
+  {
+   "label": "save ocean unchanged",
+   "method": "PUT",
+   "path": "/api/themes/ocean",
+   "sent": "{\"theme\":{\"name\":\"  Ocean  \",\"canvas\":\" #0a2540 \",\"accent\":\"#ff8800\",\"colors\":{\"ink\":\"#ffffff\",\"bubble-user\":\"color-mix(in srgb, #00d4ff 40%, #0a2540)\"},\"font\":\"\\\"Inter Variable\\\", serif\"}}",
+   "status": 200,
+   "answer": {
+    "ok": true
+   },
+   "frames": [
+    {
+     "person": "owner"
+    }
+   ]
+  },
+  {
+   "label": "wear forest with a skin",
+   "method": "PUT",
+   "path": "/api/themes/active",
+   "sent": "{\"id\":\"forest\",\"skin\":\"lagoon\"}",
+   "status": 200,
+   "answer": {
+    "ok": true
+   },
+   "frames": [
+    {
+     "person": "owner",
+     "skin": "lagoon"
+    }
+   ]
+  },
+  {
+   "label": "wear the same again",
+   "method": "PUT",
+   "path": "/api/themes/active",
+   "sent": "{\"id\":\"forest\",\"skin\":\"lagoon\"}",
+   "status": 200,
+   "answer": {
+    "ok": true
+   },
+   "frames": [
+    {
+     "person": "owner",
+     "skin": "lagoon"
+    }
+   ]
+  },
+  {
+   "label": "skin only",
+   "method": "PUT",
+   "path": "/api/themes/active",
+   "sent": "{\"id\":null,\"skin\":\"dusk\"}",
+   "status": 200,
+   "answer": {
+    "ok": true
+   },
+   "frames": [
+    {
+     "person": "owner",
+     "skin": "dusk"
+    }
+   ]
+  },
+  {
+   "label": "back to system",
+   "method": "PUT",
+   "path": "/api/themes/active",
+   "sent": "{\"id\":null,\"skin\":\"system\"}",
+   "status": 200,
+   "answer": {
+    "ok": true
+   },
+   "frames": [
+    {
+     "person": "owner",
+     "skin": "system"
+    }
+   ]
+  },
+  {
+   "label": "wear missing",
+   "method": "PUT",
+   "path": "/api/themes/active",
+   "sent": "{\"id\":\"nope\"}",
+   "status": 404,
+   "answer": {
+    "error": "No saved theme has the id nope."
+   },
+   "frames": []
+  },
+  {
+   "label": "wear: bad id",
+   "method": "PUT",
+   "path": "/api/themes/active",
+   "sent": "{\"id\":\"Bad Id\"}",
+   "status": 400,
+   "answer": {
+    "error": "id must be a saved theme's id or null"
+   },
+   "frames": []
+  },
+  {
+   "label": "wear: unknown key",
+   "method": "PUT",
+   "path": "/api/themes/active",
+   "sent": "{\"id\":null,\"extra\":1}",
+   "status": 400,
+   "answer": {
+    "error": "id must be a saved theme's id or null"
+   },
+   "frames": []
+  },
+  {
+   "label": "wear: bad skin",
+   "method": "PUT",
+   "path": "/api/themes/active",
+   "sent": "{\"id\":null,\"skin\":\"neon\"}",
+   "status": 400,
+   "answer": {
+    "error": "id must be a saved theme's id or null"
+   },
+   "frames": []
+  },
+  {
+   "label": "active: wrong method",
+   "method": "POST",
+   "path": "/api/themes/active",
+   "sent": "{}",
+   "status": 405,
+   "answer": {
+    "error": "GET or PUT"
+   },
+   "frames": []
+  },
+  {
+   "label": "list: two",
+   "method": "GET",
+   "path": "/api/themes",
+   "status": 200,
+   "answer": {
+    "active": null,
+    "themes": [
+     {
+      "id": "forest",
+      "name": "Forest",
+      "hasCss": true,
+      "assets": []
+     },
+     {
+      "id": "ocean",
+      "name": "Ocean",
+      "hasCss": false,
+      "assets": []
+     }
+    ]
+   },
+   "frames": []
+  },
+  {
+   "label": "history",
+   "method": "GET",
+   "path": "/api/themes/history",
+   "status": 200,
+   "answer": {
+    "items": [
+     {
+      "index": 1,
+      "at": "2026-12-24T06:51:02.330Z",
+      "kind": "default"
+     },
+     {
+      "index": 2,
+      "at": "2026-12-24T06:51:02.322Z",
+      "kind": "skin",
+      "name": "dusk"
+     },
+     {
+      "index": 3,
+      "at": "2026-12-24T06:51:02.310Z",
+      "kind": "wore",
+      "name": "Forest"
+     },
+     {
+      "index": 4,
+      "at": "2026-12-24T06:51:02.299Z",
+      "kind": "edited",
+      "name": "Ocean"
+     },
+     {
+      "index": 5,
+      "at": "2026-12-24T06:51:02.291Z",
+      "kind": "made",
+      "name": "Forest"
+     },
+     {
+      "index": 6,
+      "at": "2026-12-24T06:51:02.284Z",
+      "kind": "wore",
+      "name": "Ocean"
+     },
+     {
+      "index": 7,
+      "at": "2026-12-24T06:51:02.277Z",
+      "kind": "made",
+      "name": "Ocean"
+     }
+    ]
+   },
+   "frames": []
+  },
+  {
+   "label": "undo to after the first edit",
+   "method": "POST",
+   "path": "/api/themes/history",
+   "sent": "{\"index\":6}",
+   "status": 200,
+   "answer": {
+    "ok": true
+   },
+   "frames": [
+    {
+     "person": "owner",
+     "skin": "system"
+    }
+   ]
+  },
+  {
+   "label": "active after undo",
+   "method": "GET",
+   "path": "/api/themes/active",
+   "status": 200,
+   "answer": {
+    "id": "ocean",
+    "theme": {
+     "name": "Ocean",
+     "canvas": "#0a2540",
+     "accent": "#00D4FF",
+     "colors": {
+      "ink": "#ffffff",
+      "bubble-user": "color-mix(in srgb, #00d4ff 40%, #0a2540)"
+     },
+     "font": "\"Inter Variable\", serif"
+    }
+   },
+   "frames": []
+  },
+  {
+   "label": "ocean after undo",
+   "method": "GET",
+   "path": "/api/themes/ocean",
+   "status": 200,
+   "answer": {
+    "id": "ocean",
+    "theme": {
+     "name": "Ocean",
+     "canvas": "#0a2540",
+     "accent": "#00D4FF",
+     "colors": {
+      "ink": "#ffffff",
+      "bubble-user": "color-mix(in srgb, #00d4ff 40%, #0a2540)"
+     },
+     "font": "\"Inter Variable\", serif"
+    }
+   },
+   "frames": []
+  },
+  {
+   "label": "history after undo",
+   "method": "GET",
+   "path": "/api/themes/history",
+   "status": 200,
+   "answer": {
+    "items": [
+     {
+      "index": 1,
+      "at": "2026-12-24T06:51:02.344Z",
+      "kind": "undid",
+      "count": 5
+     },
+     {
+      "index": 2,
+      "at": "2026-12-24T06:51:02.330Z",
+      "kind": "default"
+     },
+     {
+      "index": 3,
+      "at": "2026-12-24T06:51:02.322Z",
+      "kind": "skin",
+      "name": "dusk"
+     },
+     {
+      "index": 4,
+      "at": "2026-12-24T06:51:02.310Z",
+      "kind": "wore",
+      "name": "Forest"
+     },
+     {
+      "index": 5,
+      "at": "2026-12-24T06:51:02.299Z",
+      "kind": "edited",
+      "name": "Ocean"
+     },
+     {
+      "index": 6,
+      "at": "2026-12-24T06:51:02.291Z",
+      "kind": "made",
+      "name": "Forest"
+     },
+     {
+      "index": 7,
+      "at": "2026-12-24T06:51:02.284Z",
+      "kind": "wore",
+      "name": "Ocean"
+     },
+     {
+      "index": 8,
+      "at": "2026-12-24T06:51:02.277Z",
+      "kind": "made",
+      "name": "Ocean"
+     }
+    ]
+   },
+   "frames": []
+  },
+  {
+   "label": "redo",
+   "method": "POST",
+   "path": "/api/themes/history",
+   "sent": "{\"index\":2}",
+   "status": 200,
+   "answer": {
+    "ok": true
+   },
+   "frames": [
+    {
+     "person": "owner",
+     "skin": "system"
+    }
+   ]
+  },
+  {
+   "label": "ocean after redo",
+   "method": "GET",
+   "path": "/api/themes/ocean",
+   "status": 200,
+   "answer": {
+    "id": "ocean",
+    "theme": {
+     "name": "Ocean",
+     "canvas": "#0a2540",
+     "accent": "#ff8800",
+     "colors": {
+      "ink": "#ffffff",
+      "bubble-user": "color-mix(in srgb, #00d4ff 40%, #0a2540)"
+     },
+     "font": "\"Inter Variable\", serif"
+    }
+   },
+   "frames": []
+  },
+  {
+   "label": "undo to now",
+   "method": "POST",
+   "path": "/api/themes/history",
+   "sent": "{\"index\":1}",
+   "status": 409,
+   "answer": {
+    "error": "That is how it looks now."
+   },
+   "frames": []
+  },
+  {
+   "label": "undo: index past the end",
+   "method": "POST",
+   "path": "/api/themes/history",
+   "sent": "{\"index\":99}",
+   "status": 400,
+   "answer": {
+    "error": "index must be one of the changes listed."
+   },
+   "frames": []
+  },
+  {
+   "label": "undo: zero",
+   "method": "POST",
+   "path": "/api/themes/history",
+   "sent": "{\"index\":0}",
+   "status": 400,
+   "answer": {
+    "error": "index must be one of the changes listed."
+   },
+   "frames": []
+  },
+  {
+   "label": "undo: text",
+   "method": "POST",
+   "path": "/api/themes/history",
+   "sent": "{\"index\":\"1\"}",
+   "status": 400,
+   "answer": {
+    "error": "index must be one of the changes listed."
+   },
+   "frames": []
+  },
+  {
+   "label": "history: wrong method",
+   "method": "PUT",
+   "path": "/api/themes/history",
+   "sent": "{}",
+   "status": 405,
+   "answer": {
+    "error": "GET or POST"
+   },
+   "frames": []
+  },
+  {
+   "label": "rename forest",
+   "method": "PATCH",
+   "path": "/api/themes/forest",
+   "sent": "{\"name\":\" Deep Forest \"}",
+   "status": 200,
+   "answer": {
+    "ok": true
+   },
+   "frames": []
+  },
+  {
+   "label": "rename: empty",
+   "method": "PATCH",
+   "path": "/api/themes/forest",
+   "sent": "{\"name\":\"  \"}",
+   "status": 400,
+   "answer": {
+    "error": "name is required"
+   },
+   "frames": []
+  },
+  {
+   "label": "rename missing",
+   "method": "PATCH",
+   "path": "/api/themes/nope",
+   "sent": "{\"name\":\"X\"}",
+   "status": 404,
+   "answer": {
+    "error": "No such theme."
+   },
+   "frames": []
+  },
+  {
+   "label": "duplicate forest",
+   "method": "POST",
+   "path": "/api/themes/forest/duplicate",
+   "sent": "{\"name\":\"Forest Copy\"}",
+   "status": 200,
+   "answer": {
+    "id": "forest-copy"
+   },
+   "frames": []
+  },
+  {
+   "label": "duplicate again",
+   "method": "POST",
+   "path": "/api/themes/forest/duplicate",
+   "sent": "{\"name\":\"Forest Copy\"}",
+   "status": 200,
+   "answer": {
+    "id": "forest-copy-2"
+   },
+   "frames": []
+  },
+  {
+   "label": "duplicate: reserved name",
+   "method": "POST",
+   "path": "/api/themes/forest/duplicate",
+   "sent": "{\"name\":\"History\"}",
+   "status": 200,
+   "answer": {
+    "id": "history-2"
+   },
+   "frames": []
+  },
+  {
+   "label": "duplicate missing",
+   "method": "POST",
+   "path": "/api/themes/nope/duplicate",
+   "sent": "{\"name\":\"X\"}",
+   "status": 400,
+   "answer": {
+    "error": "No saved theme has the id nope."
+   },
+   "frames": []
+  },
+  {
+   "label": "duplicate: no name",
+   "method": "POST",
+   "path": "/api/themes/forest/duplicate",
+   "sent": "{}",
+   "status": 400,
+   "answer": {
+    "error": "name is required"
+   },
+   "frames": []
+  },
+  {
+   "label": "read the copy",
+   "method": "GET",
+   "path": "/api/themes/forest-copy",
+   "status": 200,
+   "answer": {
+    "id": "forest-copy",
+    "theme": {
+     "name": "Forest Copy",
+     "skin": "meadow",
+     "light": {
+      "canvas": "#f4f8f1",
+      "colors": {
+       "accent": "#2f6b3a"
+      }
+     },
+     "dark": {
+      "canvas": "#0f1a12"
+     },
+     "css": "[data-look=\"chat\"] { border-radius: 12px; background: url(\"/api/theme-assets/forest-copy/leaf.png\") }"
+    }
+   },
+   "frames": []
+  },
+  {
+   "label": "export forest",
+   "method": "GET",
+   "path": "/api/themes/forest/export",
+   "status": 200,
+   "answer": {
+    "mausbotTheme": 1,
+    "id": "forest",
+    "theme": {
+     "name": "Deep Forest",
+     "skin": "meadow",
+     "light": {
+      "canvas": "#f4f8f1",
+      "colors": {
+       "accent": "#2f6b3a"
+      }
+     },
+     "dark": {
+      "canvas": "#0f1a12"
+     },
+     "css": "[data-look=\"chat\"] { border-radius: 12px; background: url(\"/api/theme-assets/forest/leaf.png\") }"
+    }
+   },
+   "frames": []
+  },
+  {
+   "label": "export missing",
+   "method": "GET",
+   "path": "/api/themes/nope/export",
+   "status": 404,
+   "answer": {
+    "error": "No such theme."
+   },
+   "frames": []
+  },
+  {
+   "label": "export: wrong method",
+   "method": "POST",
+   "path": "/api/themes/forest/export",
+   "sent": "{}",
+   "status": 405,
+   "answer": {
+    "error": "Method not allowed."
+   },
+   "frames": []
+  },
+  {
+   "label": "import",
+   "method": "POST",
+   "path": "/api/themes/import",
+   "sent": "{\"mausbotTheme\":1,\"id\":\"forest\",\"theme\":{\"name\":\"Imported\",\"skin\":\"meadow\",\"light\":{\"canvas\":\"#f4f8f1\",\"colors\":{\"accent\":\"#2f6b3a\"}},\"dark\":{\"canvas\":\"#0f1a12\"},\"css\":\"[data-look=\\\"chat\\\"] { border-radius: 12px; background: url(\\\"/api/theme-assets/forest/leaf.png\\\") }\"}}",
+   "status": 200,
+   "answer": {
+    "id": "forest-2"
+   },
+   "frames": []
+  },
+  {
+   "label": "import without id",
+   "method": "POST",
+   "path": "/api/themes/import",
+   "sent": "{\"mausbotTheme\":1,\"theme\":{\"name\":\"Ünïcode Look!\"}}",
+   "status": 200,
+   "answer": {
+    "id": "u-ni-code-look"
+   },
+   "frames": []
+  },
+  {
+   "label": "import: wrong version",
+   "method": "POST",
+   "path": "/api/themes/import",
+   "sent": "{\"mausbotTheme\":2,\"theme\":{\"name\":\"X\"}}",
+   "status": 400,
+   "answer": {
+    "error": "This is not a MausBot theme file."
+   },
+   "frames": []
+  },
+  {
+   "label": "read import",
+   "method": "GET",
+   "path": "/api/themes/forest-2",
+   "status": 200,
+   "answer": {
+    "id": "forest-2",
+    "theme": {
+     "name": "Imported",
+     "skin": "meadow",
+     "light": {
+      "canvas": "#f4f8f1",
+      "colors": {
+       "accent": "#2f6b3a"
+      }
+     },
+     "dark": {
+      "canvas": "#0f1a12"
+     },
+     "css": "[data-look=\"chat\"] { border-radius: 12px; background: url(\"/api/theme-assets/forest-2/leaf.png\") }"
+    }
+   },
+   "frames": []
+  },
+  {
+   "label": "save: bad hex",
+   "method": "PUT",
+   "path": "/api/themes/bad",
+   "sent": "{\"theme\":{\"name\":\"Bad\",\"canvas\":\"blue\"}}",
+   "status": 400,
+   "answer": {
+    "error": "theme.canvas: a hex colour such as #1a2b3c"
+   },
+   "frames": []
+  },
+  {
+   "label": "save: colour names a file",
+   "method": "PUT",
+   "path": "/api/themes/bad",
+   "sent": "{\"theme\":{\"name\":\"Bad\",\"colors\":{\"ink\":\"url(x)\"}}}",
+   "status": 400,
+   "answer": {
+    "error": "theme.colors.ink: a colour, not a file"
+   },
+   "frames": []
+  },
+  {
+   "label": "save: @import",
+   "method": "PUT",
+   "path": "/api/themes/bad",
+   "sent": "{\"theme\":{\"name\":\"Bad\",\"css\":\"@import 'x.css';\"}}",
+   "status": 400,
+   "answer": {
+    "error": "@import is not allowed: themes cannot load other stylesheets."
+   },
+   "frames": []
+  },
+  {
+   "label": "save: escape",
+   "method": "PUT",
+   "path": "/api/themes/bad",
+   "sent": "{\"theme\":{\"name\":\"Bad\",\"css\":\"a { color: \\\\72 ed }\"}}",
+   "status": 400,
+   "answer": {
+    "error": "Backslash escapes are only allowed inside quoted strings."
+   },
+   "frames": []
+  },
+  {
+   "label": "save: image-set",
+   "method": "PUT",
+   "path": "/api/themes/bad",
+   "sent": "{\"theme\":{\"name\":\"Bad\",\"css\":\"a { background: image-set('x.png' 1x) }\"}}",
+   "status": 400,
+   "answer": {
+    "error": "image-set(), image() and src() are not allowed: use url() with a theme file or a data: address."
+   },
+   "frames": []
+  },
+  {
+   "label": "save: remote url",
+   "method": "PUT",
+   "path": "/api/themes/bad",
+   "sent": "{\"theme\":{\"name\":\"Bad\",\"css\":\"a { background: url(https://example.com/x.png) }\"}}",
+   "status": 400,
+   "answer": {
+    "error": "url(https://example.com/x.png) is not allowed: themes load only their own files (/api/theme-assets/<theme>/<file>), data: addresses or #ids, never the internet."
+   },
+   "frames": []
+  },
+  {
+   "label": "save: unreadable url",
+   "method": "PUT",
+   "path": "/api/themes/bad",
+   "sent": "{\"theme\":{\"name\":\"Bad\",\"css\":\"a { background: url(\\\"x }\"}}",
+   "status": 400,
+   "answer": {
+    "error": "A url() could not be read. Write url(\"/api/theme-assets/<theme>/<file>\")."
+   },
+   "frames": []
+  },
+  {
+   "label": "save: data url and comment",
+   "method": "PUT",
+   "path": "/api/themes/ok-css",
+   "sent": "{\"theme\":{\"name\":\"Ok\",\"css\":\"/* url(https://x) @import */ a { background: url(data:image/png;base64,AAAA) } b { content: \\\"\\\\\\\\ @import\\\" }\"}}",
+   "status": 200,
+   "answer": {
+    "ok": true
+   },
+   "frames": []
+  },
+  {
+   "label": "save: reserved id",
+   "method": "PUT",
+   "path": "/api/themes/history",
+   "sent": "{\"theme\":{\"name\":\"X\"}}",
+   "status": 405,
+   "answer": {
+    "error": "GET or POST"
+   },
+   "frames": []
+  },
+  {
+   "label": "save: id route word none",
+   "method": "PUT",
+   "path": "/api/themes/none",
+   "sent": "{\"theme\":{\"name\":\"X\"}}",
+   "status": 400,
+   "answer": {
+    "error": "A theme id is lowercase letters, digits and dashes, up to 48 characters."
+   },
+   "frames": []
+  },
+  {
+   "label": "save: bad font",
+   "method": "PUT",
+   "path": "/api/themes/bad",
+   "sent": "{\"theme\":{\"name\":\"Bad\",\"font\":\"Inter; color: red\"}}",
+   "status": 400,
+   "answer": {
+    "error": "theme.font: a font-family list such as \"Inter Variable\", serif"
+   },
+   "frames": []
+  },
+  {
+   "label": "save: font too long",
+   "method": "PUT",
+   "path": "/api/themes/bad",
+   "sent": "{\"theme\":{\"name\":\"Bad\",\"font\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}",
+   "status": 400,
+   "answer": {
+    "error": "theme.font: Too big: expected string to have <=300 characters"
+   },
+   "frames": []
+  },
+  {
+   "label": "save: name too long",
+   "method": "PUT",
+   "path": "/api/themes/bad",
+   "sent": "{\"theme\":{\"name\":\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\"}}",
+   "status": 400,
+   "answer": {
+    "error": "theme.name: Too big: expected string to have <=60 characters"
+   },
+   "frames": []
+  },
+  {
+   "label": "save: no theme",
+   "method": "PUT",
+   "path": "/api/themes/bad",
+   "sent": "{}",
+   "status": 400,
+   "answer": {
+    "error": "theme: Invalid input: expected object, received undefined"
+   },
+   "frames": []
+  },
+  {
+   "label": "read: invalid id",
+   "method": "GET",
+   "path": "/api/themes/Bad",
+   "status": 404,
+   "answer": {
+    "error": "No such theme route."
+   },
+   "frames": []
+  },
+  {
+   "label": "read: missing",
+   "method": "GET",
+   "path": "/api/themes/nope",
+   "status": 404,
+   "answer": {
+    "error": "No such theme."
+   },
+   "frames": []
+  },
+  {
+   "label": "no such route",
+   "method": "GET",
+   "path": "/api/themes/a/b",
+   "status": 404,
+   "answer": {
+    "error": "No such theme route."
+   },
+   "frames": []
+  },
+  {
+   "label": "theme: wrong method",
+   "method": "POST",
+   "path": "/api/themes/forest",
+   "sent": "{}",
+   "status": 405,
+   "answer": {
+    "error": "Method not allowed."
+   },
+   "frames": []
+  },
+  {
+   "label": "delete the worn theme",
+   "method": "DELETE",
+   "path": "/api/themes/forest",
+   "status": 200,
+   "answer": {
+    "ok": true
+   },
+   "frames": []
+  },
+  {
+   "label": "active after delete",
+   "method": "GET",
+   "path": "/api/themes/active",
+   "status": 200,
+   "answer": {
+    "id": null,
+    "theme": null
+   },
+   "frames": []
+  },
+  {
+   "label": "history after delete",
+   "method": "GET",
+   "path": "/api/themes/history",
+   "status": 200,
+   "answer": {
+    "items": [
+     {
+      "index": 1,
+      "at": "2026-12-24T06:51:02.388Z",
+      "kind": "made",
+      "name": "Ok"
+     },
+     {
+      "index": 2,
+      "at": "2026-12-24T06:51:02.355Z",
+      "kind": "undid",
+      "count": 1
+     },
+     {
+      "index": 3,
+      "at": "2026-12-24T06:51:02.344Z",
+      "kind": "undid",
+      "count": 5
+     },
+     {
+      "index": 4,
+      "at": "2026-12-24T06:51:02.330Z",
+      "kind": "default"
+     },
+     {
+      "index": 5,
+      "at": "2026-12-24T06:51:02.322Z",
+      "kind": "skin",
+      "name": "dusk"
+     },
+     {
+      "index": 6,
+      "at": "2026-12-24T06:51:02.310Z",
+      "kind": "wore",
+      "name": "Forest"
+     },
+     {
+      "index": 7,
+      "at": "2026-12-24T06:51:02.299Z",
+      "kind": "edited",
+      "name": "Ocean"
+     },
+     {
+      "index": 8,
+      "at": "2026-12-24T06:51:02.291Z",
+      "kind": "made",
+      "name": "Forest"
+     },
+     {
+      "index": 9,
+      "at": "2026-12-24T06:51:02.284Z",
+      "kind": "wore",
+      "name": "Ocean"
+     },
+     {
+      "index": 10,
+      "at": "2026-12-24T06:51:02.277Z",
+      "kind": "made",
+      "name": "Ocean"
+     }
+    ]
+   },
+   "frames": []
+  },
+  {
+   "label": "undo the delete",
+   "method": "POST",
+   "path": "/api/themes/history",
+   "sent": "{\"index\":2}",
+   "status": 200,
+   "answer": {
+    "ok": true
+   },
+   "frames": [
+    {
+     "person": "owner",
+     "skin": "system"
+    }
+   ]
+  },
+  {
+   "label": "forest is back",
+   "method": "GET",
+   "path": "/api/themes/forest",
+   "status": 404,
+   "answer": {
+    "error": "No such theme."
+   },
+   "frames": []
+  },
+  {
+   "label": "active after undoing the delete",
+   "method": "GET",
+   "path": "/api/themes/active",
+   "status": 200,
+   "answer": {
+    "id": null,
+    "theme": null
+   },
+   "frames": []
+  },
+  {
+   "label": "delete a theme not worn",
+   "method": "DELETE",
+   "path": "/api/themes/forest-copy",
+   "status": 200,
+   "answer": {
+    "ok": true
+   },
+   "frames": []
+  },
+  {
+   "label": "delete missing",
+   "method": "DELETE",
+   "path": "/api/themes/nope",
+   "status": 200,
+   "answer": {
+    "ok": true
+   },
+   "frames": []
+  },
+  {
+   "label": "list at the end",
+   "method": "GET",
+   "path": "/api/themes",
+   "status": 200,
+   "answer": {
+    "active": null,
+    "themes": [
+     {
+      "id": "forest-2",
+      "name": "Imported",
+      "hasCss": true,
+      "assets": []
+     },
+     {
+      "id": "forest-copy-2",
+      "name": "Forest Copy",
+      "hasCss": true,
+      "assets": []
+     },
+     {
+      "id": "history-2",
+      "name": "History",
+      "hasCss": true,
+      "assets": []
+     },
+     {
+      "id": "ocean",
+      "name": "Ocean",
+      "hasCss": false,
+      "assets": []
+     },
+     {
+      "id": "ok-css",
+      "name": "Ok",
+      "hasCss": true,
+      "assets": []
+     },
+     {
+      "id": "u-ni-code-look",
+      "name": "Ünïcode Look!",
+      "hasCss": false,
+      "assets": []
+     }
+    ]
+   },
+   "frames": []
+  },
+  {
+   "label": "history at the end",
+   "method": "GET",
+   "path": "/api/themes/history",
+   "status": 200,
+   "answer": {
+    "items": [
+     {
+      "index": 1,
+      "at": "2026-12-24T06:51:02.398Z",
+      "kind": "undid",
+      "count": 1
+     },
+     {
+      "index": 2,
+      "at": "2026-12-24T06:51:02.388Z",
+      "kind": "made",
+      "name": "Ok"
+     },
+     {
+      "index": 3,
+      "at": "2026-12-24T06:51:02.355Z",
+      "kind": "undid",
+      "count": 1
+     },
+     {
+      "index": 4,
+      "at": "2026-12-24T06:51:02.344Z",
+      "kind": "undid",
+      "count": 5
+     },
+     {
+      "index": 5,
+      "at": "2026-12-24T06:51:02.330Z",
+      "kind": "default"
+     },
+     {
+      "index": 6,
+      "at": "2026-12-24T06:51:02.322Z",
+      "kind": "skin",
+      "name": "dusk"
+     },
+     {
+      "index": 7,
+      "at": "2026-12-24T06:51:02.310Z",
+      "kind": "wore",
+      "name": "Forest"
+     },
+     {
+      "index": 8,
+      "at": "2026-12-24T06:51:02.299Z",
+      "kind": "edited",
+      "name": "Ocean"
+     },
+     {
+      "index": 9,
+      "at": "2026-12-24T06:51:02.291Z",
+      "kind": "made",
+      "name": "Forest"
+     },
+     {
+      "index": 10,
+      "at": "2026-12-24T06:51:02.284Z",
+      "kind": "wore",
+      "name": "Ocean"
+     },
+     {
+      "index": 11,
+      "at": "2026-12-24T06:51:02.277Z",
+      "kind": "made",
+      "name": "Ocean"
+     }
+    ]
+   },
+   "frames": []
+  }
+ ],
+ "signedOut": [
+  {
+   "label": "signed out: active",
+   "method": "GET",
+   "path": "/api/themes/active",
+   "status": 403,
+   "answer": {
+    "error": "Themes belong to a signed-in person."
+   },
+   "frames": []
+  },
+  {
+   "label": "signed out: save",
+   "method": "PUT",
+   "path": "/api/themes/x",
+   "sent": "{\"theme\":{\"name\":\"X\"}}",
+   "status": 403,
+   "answer": {
+    "error": "Themes belong to a signed-in person."
+   },
+   "frames": []
+  }
+ ],
+ "stored": {
+  "active.json": {
+   "id": null
+  },
+  "forest-2": {
+   "name": "Imported",
+   "skin": "meadow",
+   "light": {
+    "canvas": "#f4f8f1",
+    "colors": {
+     "accent": "#2f6b3a"
+    }
+   },
+   "dark": {
+    "canvas": "#0f1a12"
+   },
+   "css": "[data-look=\"chat\"] { border-radius: 12px; background: url(\"/api/theme-assets/forest-2/leaf.png\") }"
+  },
+  "forest-copy-2": {
+   "name": "Forest Copy",
+   "skin": "meadow",
+   "light": {
+    "canvas": "#f4f8f1",
+    "colors": {
+     "accent": "#2f6b3a"
+    }
+   },
+   "dark": {
+    "canvas": "#0f1a12"
+   },
+   "css": "[data-look=\"chat\"] { border-radius: 12px; background: url(\"/api/theme-assets/forest-copy-2/leaf.png\") }"
+  },
+  "history-2": {
+   "name": "History",
+   "skin": "meadow",
+   "light": {
+    "canvas": "#f4f8f1",
+    "colors": {
+     "accent": "#2f6b3a"
+    }
+   },
+   "dark": {
+    "canvas": "#0f1a12"
+   },
+   "css": "[data-look=\"chat\"] { border-radius: 12px; background: url(\"/api/theme-assets/history-2/leaf.png\") }"
+  },
+  "history.json": {
+   "entries": [
+    {
+     "seq": 1,
+     "at": "2026-12-24T06:51:02.277Z",
+     "change": {
+      "kind": "made",
+      "name": "Ocean"
+     },
+     "before": {
+      "id": null
+     },
+     "after": {
+      "id": null
+     },
+     "themes": {
+      "ocean": {
+       "file": null,
+       "assets": []
+      }
+     }
+    },
+    {
+     "seq": 2,
+     "at": "2026-12-24T06:51:02.284Z",
+     "change": {
+      "kind": "wore",
+      "name": "Ocean"
+     },
+     "before": {
+      "id": null
+     },
+     "after": {
+      "id": "ocean"
+     }
+    },
+    {
+     "seq": 3,
+     "at": "2026-12-24T06:51:02.291Z",
+     "change": {
+      "kind": "made",
+      "name": "Forest"
+     },
+     "before": {
+      "id": "ocean"
+     },
+     "after": {
+      "id": "ocean"
+     },
+     "themes": {
+      "forest": {
+       "file": null,
+       "assets": []
+      }
+     }
+    },
+    {
+     "seq": 4,
+     "at": "2026-12-24T06:51:02.299Z",
+     "change": {
+      "kind": "edited",
+      "name": "Ocean"
+     },
+     "before": {
+      "id": "ocean"
+     },
+     "after": {
+      "id": "ocean"
+     },
+     "themes": {
+      "ocean": {
+       "file": {
+        "name": "Ocean",
+        "canvas": "#0a2540",
+        "accent": "#00D4FF",
+        "colors": {
+         "ink": "#ffffff",
+         "bubble-user": "color-mix(in srgb, #00d4ff 40%, #0a2540)"
+        },
+        "font": "\"Inter Variable\", serif"
+       },
+       "assets": []
+      }
+     }
+    },
+    {
+     "seq": 5,
+     "at": "2026-12-24T06:51:02.310Z",
+     "change": {
+      "kind": "wore",
+      "name": "Forest"
+     },
+     "before": {
+      "id": "ocean"
+     },
+     "after": {
+      "id": "forest",
+      "skin": "lagoon"
+     }
+    },
+    {
+     "seq": 6,
+     "at": "2026-12-24T06:51:02.322Z",
+     "change": {
+      "kind": "skin",
+      "name": "dusk"
+     },
+     "before": {
+      "id": "forest",
+      "skin": "lagoon"
+     },
+     "after": {
+      "id": null,
+      "skin": "dusk"
+     }
+    },
+    {
+     "seq": 7,
+     "at": "2026-12-24T06:51:02.330Z",
+     "change": {
+      "kind": "default"
+     },
+     "before": {
+      "id": null,
+      "skin": "dusk"
+     },
+     "after": {
+      "id": null,
+      "skin": "system"
+     }
+    },
+    {
+     "seq": 8,
+     "at": "2026-12-24T06:51:02.344Z",
+     "change": {
+      "kind": "undid",
+      "count": 5
+     },
+     "before": {
+      "id": null,
+      "skin": "system"
+     },
+     "after": {
+      "id": "ocean",
+      "skin": "system"
+     },
+     "themes": {
+      "ocean": {
+       "file": {
+        "name": "Ocean",
+        "canvas": "#0a2540",
+        "accent": "#ff8800",
+        "colors": {
+         "ink": "#ffffff",
+         "bubble-user": "color-mix(in srgb, #00d4ff 40%, #0a2540)"
+        },
+        "font": "\"Inter Variable\", serif"
+       },
+       "assets": []
+      }
+     }
+    },
+    {
+     "seq": 9,
+     "at": "2026-12-24T06:51:02.355Z",
+     "change": {
+      "kind": "undid",
+      "count": 1
+     },
+     "before": {
+      "id": "ocean",
+      "skin": "system"
+     },
+     "after": {
+      "id": null,
+      "skin": "system"
+     },
+     "themes": {
+      "ocean": {
+       "file": {
+        "name": "Ocean",
+        "canvas": "#0a2540",
+        "accent": "#00D4FF",
+        "colors": {
+         "ink": "#ffffff",
+         "bubble-user": "color-mix(in srgb, #00d4ff 40%, #0a2540)"
+        },
+        "font": "\"Inter Variable\", serif"
+       },
+       "assets": []
+      }
+     }
+    },
+    {
+     "seq": 10,
+     "at": "2026-12-24T06:51:02.388Z",
+     "change": {
+      "kind": "made",
+      "name": "Ok"
+     },
+     "before": {
+      "id": null,
+      "skin": "system"
+     },
+     "after": {
+      "id": null,
+      "skin": "system"
+     },
+     "themes": {
+      "ok-css": {
+       "file": null,
+       "assets": []
+      }
+     }
+    },
+    {
+     "change": {
+      "kind": "undid",
+      "count": 1
+     },
+     "before": {
+      "id": null,
+      "skin": "system"
+     },
+     "after": {
+      "id": null,
+      "skin": "system"
+     },
+     "seq": 11,
+     "at": "2026-12-24T06:51:02.398Z"
+    }
+   ]
+  },
+  "ocean": {
+   "name": "Ocean",
+   "canvas": "#0a2540",
+   "accent": "#ff8800",
+   "colors": {
+    "ink": "#ffffff",
+    "bubble-user": "color-mix(in srgb, #00d4ff 40%, #0a2540)"
+   },
+   "font": "\"Inter Variable\", serif"
+  },
+  "ok-css": {
+   "name": "Ok",
+   "css": "/* url(https://x) @import */ a { background: url(data:image/png;base64,AAAA) } b { content: \"\\\\ @import\" }"
+  },
+  "u-ni-code-look": {
+   "name": "Ünïcode Look!"
+  }
+ }
+}

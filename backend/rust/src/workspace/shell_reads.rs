@@ -20,7 +20,7 @@ struct Shell {
 }
 
 pub(super) fn router(desktop: Arc<Desktop>, directory: PathBuf) -> Router {
-    let reads: [(&str, Body); 13] = [
+    let reads: [(&str, Body); 12] = [
         (
             "/api/routines",
             |_| json!({ "routines": [], "runs": [], "runLimits": { "runMinutes": 180, "goalMinutes": 720 } }),
@@ -35,10 +35,6 @@ pub(super) fn router(desktop: Arc<Desktop>, directory: PathBuf) -> Router {
                 "file": shell.directory.join("brand.json"),
             })
         }),
-        (
-            "/api/themes/active",
-            |_| json!({ "id": null, "theme": null }),
-        ),
         (
             "/api/app-triggers",
             |_| json!({ "triggers": [], "attempts": [], "service": { "available": false, "reason": "unavailable" } }),
