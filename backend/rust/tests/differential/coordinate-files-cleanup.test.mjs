@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
-import { BRIEF, HOLD, ASK, play, quiet, request, workThread } from "./coordinate-edge-rig.mjs";
+import { BRIEF, HOLD, ASK, play, prompted, quiet, request, workThread } from "./coordinate-edge-rig.mjs";
 import { resultsLast, send } from "./coordinate-many-rig.mjs";
 import { disk, treeOf, write } from "./coordinate-files-rig.mjs";
 
@@ -74,7 +74,7 @@ for (const format of [2, 3]) {
         const thread = await s.projectThread("walk");
         await write(s.place.project);
         await s.sendTo("walk", thread, ASK);
-        await s.until(async () => Boolean(await workThread(s)) && s.rows().some((row) => row.status === "running" && row.id !== s.rows()[0].id));
+        await prompted(s, "Brief from @walk");
         assert.equal((await s.stop("cloud", await workThread(s))).status, 200);
       },
     };
