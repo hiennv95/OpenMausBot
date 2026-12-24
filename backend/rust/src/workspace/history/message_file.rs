@@ -73,6 +73,43 @@ fn megabytes(bytes: u64, ceil: bool) -> String {
     format!("{} MB", tenths / 10.0)
 }
 
+/// The words of a file over `limit` bytes, for the callers outside the route (`bot_files`).
+pub(in crate::workspace) fn too_large_words(bytes: u64, limit: u64, path: &Path) -> String {
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    format!(
+        "This file is {}, over the {} limit for opening files from chat. The file itself is still saved as {name}.",
+        megabytes(bytes, true),
+        megabytes(limit, false)
+    )
+}
+
+/// `referencedPath(href)` of pinned Node: the local path a link names, or the status and words that refuse it.
+pub(in crate::workspace) fn requested_path(
+    href: &str,
+    allow_unc: bool,
+) -> Result<String, (u16, String)> {
+    reference::path(href, false, allow_unc)
+        .map_err(|failure| (failure.status.as_u16(), failure.message))
+}
+
+/// The name a person's own line gives a stored file it attaches, when its standalone tag names exactly `requested`.
+pub(in crate::workspace) fn user_tag_name(text: &str, requested: &str) -> Option<String> {
+    reference::attachment_name(text, requested)
+}
+
+pub(in crate::workspace) fn mime_of(path: &Path) -> &'static str {
+    names::mime_for(path)
+}
+
+pub(in crate::workspace) fn in_secret_folder_path(path: &Path) -> bool {
+    in_secret_folder(path)
+}
+
+pub(in crate::workspace) const SECRET_WORDS: &str = SECRET_REFUSAL;
+
 fn too_large(bytes: u64, path: &Path) -> Failure {
     let name = path
         .file_name()

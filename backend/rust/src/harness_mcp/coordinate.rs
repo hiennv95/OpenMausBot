@@ -162,7 +162,7 @@ pub fn bridge_body(arguments: &Json) -> Result<Value, String> {
 }
 
 /// What a call asks for, as the route reads it.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Call {
     pub group_id: Option<String>,
     pub bot_ids: Vec<String>,
@@ -177,6 +177,8 @@ pub struct Call {
     pub done_when: Option<String>,
     pub answers: Option<String>,
     pub files: Vec<String>,
+    /// The stored copies of `files`, once they are staged: each as the ledger keeps it.
+    pub passed: Vec<Value>,
 }
 
 enum Fault {
@@ -329,6 +331,7 @@ pub fn route_call(body: &Value) -> Result<Call, String> {
         done_when,
         answers,
         files,
+        passed: Vec::new(),
     })
 }
 

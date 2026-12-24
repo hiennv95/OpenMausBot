@@ -46,6 +46,7 @@ pub fn call(
             | "skills_list"
             | "skill_manage"
             | "run_workflow"
+            | "attach_file"
     ) {
         return None;
     }
@@ -77,6 +78,7 @@ pub fn call(
             "skills_list" => skills_list(&arguments, env).await,
             "skill_manage" => skill_manage(&arguments, env).await,
             "run_workflow" => run_workflow(&arguments, env).await,
+            "attach_file" => attach_file(&arguments, env).await,
             "list_rooms" => list_rooms(env).await.map(|text| (text, false)),
             _ => list_bots(env).await.map(|text| (text, false)),
         };
@@ -2191,6 +2193,46 @@ async fn run_workflow(
     let (path, body) = run_workflow_request(&arguments);
     let (status, answer) = api_raw(env, "POST", path, Some(body.to_string())).await?;
     Ok(run_workflow_reply(status, &answer.unwrap_or(json!({}))))
+}
+
+/// `attach_file` of pinned Node's `agents-call.ts`.
+async fn attach_file(
+    arguments: &Json,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Result<(String, bool), String> {
+    let mut body = serde_json::Map::new();
+    if let Some(path) = json_value(arguments.get("path")) {
+        body.insert("path".to_owned(), path);
+    }
+    if let Some(Json::String(name)) = arguments.get("name") {
+        body.insert("name".to_owned(), json!(name));
+    }
+    let (status, answer) = api_raw(
+        env,
+        "POST",
+        "/api/internal/attach-file",
+        Some(Value::Object(body).to_string()),
+    )
+    .await?;
+    let answer = answer.unwrap_or(json!({}));
+    if !(200..300).contains(&status) {
+        let words = match answer.get("error") {
+            None | Some(Value::Null) => "Could not attach that file.".to_owned(),
+            Some(Value::String(text)) => text.clone(),
+            Some(other) => other.to_string(),
+        };
+        return Ok((words, true));
+    }
+    let name = match answer.get("name") {
+        None | Some(Value::Null) => "the file".to_owned(),
+        Some(Value::String(text)) => text.clone(),
+        Some(other) => other.to_string(),
+    };
+    let bytes = answer.get("bytes").and_then(Value::as_u64).unwrap_or(0);
+    Ok((
+        format!("Attached {name} ({bytes} bytes). It now appears in the chat with a preview."),
+        false,
+    ))
 }
 
 #[cfg(test)]

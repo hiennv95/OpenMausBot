@@ -31,6 +31,7 @@ pub struct Harness {
     tool_results: ToolResults,
     history: Option<Arc<dyn HistorySource>>,
     handoffs: Option<Arc<dyn HandoffSource>>,
+    attach: Option<Arc<dyn super::AttachSource>>,
     memory: Option<Arc<dyn MemorySource>>,
     skills: Option<Arc<dyn SkillToolSource>>,
     burgers: Option<Arc<dyn BurgerSource>>,
@@ -110,6 +111,7 @@ impl Harness {
             tool_results: ToolResults::default(),
             history: None,
             handoffs: None,
+            attach: None,
             memory: None,
             skills: None,
             burgers: None,
@@ -153,6 +155,12 @@ impl Harness {
     /// Where a bot's hand-off to a teammate is recorded and run; without it `coordinate-bots` answers not ported.
     pub fn with_handoffs(mut self, handoffs: impl HandoffSource + 'static) -> Self {
         self.handoffs = Some(Arc::new(handoffs));
+        self
+    }
+
+    /// Where a bot's `attach_file` is stored and shown; without it `attach-file` answers not ported.
+    pub fn with_attach(mut self, attach: impl super::AttachSource + 'static) -> Self {
+        self.attach = Some(Arc::new(attach));
         self
     }
 
@@ -315,6 +323,9 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
         }
         (&Method::POST, "/api/internal/coordinate-bots") => {
             coordinate_bots(&harness, &capability, body).await
+        }
+        (&Method::POST, "/api/internal/attach-file") => {
+            attach_file(&harness, &capability, body).await
         }
         (&Method::GET, "/api/internal/assignment-status") => {
             assignment_status(&harness, &capability, &query).await
@@ -898,7 +909,31 @@ async fn coordinate_bots(harness: &Harness, capability: &Capability, body: Body)
         Err(words) => return error(StatusCode::BAD_REQUEST, &words),
     };
     let calling = Calling::of(capability);
+    let mut call = call;
+    let staged = if call.files.is_empty() {
+        None
+    } else {
+        match handoffs.stage_files(&calling, &call).await {
+            Ok(staged) => {
+                call.passed = staged.files.clone();
+                Some(staged)
+            }
+            Err((status, answer)) => {
+                return (
+                    StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+                    [(header::CONTENT_TYPE, "application/json")],
+                    answer.to_string(),
+                )
+                    .into_response();
+            }
+        }
+    };
     let Some(roster) = harness.roster.as_ref().and_then(|source| source.roster()) else {
+        if let Some(staged) = staged {
+            handoffs
+                .settle_files(&calling, staged, (503, serde_json::json!({})))
+                .await;
+        }
         return error(
             StatusCode::SERVICE_UNAVAILABLE,
             "The team could not be read, so nothing was sent",
@@ -906,8 +941,16 @@ async fn coordinate_bots(harness: &Harness, capability: &Capability, body: Body)
     };
     let (status, answer) = match super::handoff::admit(handoffs.as_ref(), &roster, &calling, &call)
     {
-        Ok(targets) => handoffs.coordinate(calling, call, targets).await,
+        Ok(targets) => handoffs.coordinate(calling.clone(), call, targets).await,
         Err(refused) => refused,
+    };
+    let (status, answer) = match staged {
+        Some(staged) => {
+            handoffs
+                .settle_files(&calling, staged, (status, answer))
+                .await
+        }
+        None => (status, answer),
     };
     (
         StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
@@ -1088,4 +1131,41 @@ fn decode(text: &str) -> String {
 
 fn hex(byte: u8) -> Option<u8> {
     (byte as char).to_digit(16).map(|digit| digit as u8)
+}
+
+/// `POST /api/internal/attach-file`: a file the bot made, copied into the store and shown in its conversation.
+async fn attach_file(harness: &Harness, capability: &Capability, body: Body) -> Response {
+    let body = match read_body(body).await {
+        Ok(body) => body,
+        Err((status, message)) => return error(status, message),
+    };
+    if !harness.capabilities.is_active(capability) {
+        return error(StatusCode::UNAUTHORIZED, TURN_ENDED_REFUSAL);
+    }
+    if let Some(refusal) = body_identity_refusal(&body, capability) {
+        return error(StatusCode::FORBIDDEN, refusal);
+    }
+    let Some(attach) = harness.attach.clone() else {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: POST /api/internal/attach-file",
+        );
+    };
+    let path = match body.get("path") {
+        Some(Json::String(text)) => text.clone(),
+        _ => String::new(),
+    };
+    let name = match body.get("name") {
+        Some(Json::String(text)) => Some(text.clone()),
+        _ => None,
+    };
+    let calling = Calling::of(capability);
+    let active = || harness.capabilities.is_active(capability);
+    let (status, answer) = attach.attach(calling, path, name, &active).await;
+    (
+        StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+        [(header::CONTENT_TYPE, "application/json")],
+        answer.to_string(),
+    )
+        .into_response()
 }

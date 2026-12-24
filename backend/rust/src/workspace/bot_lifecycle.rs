@@ -109,6 +109,12 @@ async fn remove(
                 let _ = std::fs::remove_file(directory.join(file));
             }
         }
+        state
+            .writes
+            .app
+            .workspace
+            .coordinator
+            .forget_files(&directory, &bot);
         #[cfg(all(unix, feature = "data"))]
         if let Some(close) = state.writes.app.workspace.before_bot_files_removed.get() {
             close(&bot);

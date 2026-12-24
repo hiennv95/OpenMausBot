@@ -4,6 +4,7 @@
 use super::evidence::evidence;
 use super::{Coordinator, Turns, ended, held, text, thread_of};
 use crate::desktop::FixturePeer;
+use crate::workspace::bot_files::ledger::{Node, Place};
 use crate::workspace::claude_dispatch::{Began, SendOrigin, publish_row};
 use crate::workspace::history::{Reads, records};
 use crate::workspace::turn_target::TurnTarget;
@@ -35,6 +36,12 @@ pub(super) struct Root {
     pub(super) node: String,
     /// The hand-offs this turn has sent.
     pub(super) sent: HashSet<String>,
+    /// When the turn began, in milliseconds.
+    pub(super) started: u64,
+    /// A hand-off's own turn, or an asker's turn resumed with results: its files are named by their bytes.
+    pub(super) coordinated: bool,
+    /// What the turn attached to its chat.
+    pub(super) attached: u32,
 }
 
 fn refused(error: impl Into<String>) -> (u16, Value) {
@@ -147,7 +154,7 @@ impl Coordinator {
                     ..Filter::default()
                 })?;
                 if let Some(row) = live.iter().find(|row| text(row, "status") == "running") {
-                    return Ok(text(row, "id").to_owned());
+                    return Ok((text(row, "id").to_owned(), true));
                 }
                 let bot = bot_of(&reads, &began.bot);
                 let level = bot
@@ -177,10 +184,10 @@ impl Coordinator {
                     },
                     goal_run_id: None,
                 })?;
-                Ok(began.generation.clone())
+                Ok((began.generation.clone(), false))
             });
             match node {
-                Ok(node) => {
+                Ok((node, coordinated)) => {
                     held(&this.roots).insert(
                         began.thread.clone(),
                         Root {
@@ -188,6 +195,9 @@ impl Coordinator {
                             turn: began.turn.clone(),
                             node,
                             sent: HashSet::new(),
+                            started: crate::workspace::now_ms().unwrap_or(0),
+                            coordinated,
+                            attached: 0,
                         },
                     );
                 }
@@ -251,8 +261,8 @@ impl Coordinator {
         if !call.resume {
             return not_ported("as a notice");
         }
-        if call.answers.is_some() || !call.files.is_empty() {
-            return not_ported("with answers or files");
+        if call.answers.is_some() {
+            return not_ported("with answers");
         }
         let Some(sender) = bot_of(reads, &calling.bot_id) else {
             return refused("The addressed agent no longer exists");
@@ -497,12 +507,24 @@ impl Coordinator {
         if let Some(root) = held(&self.roots).get_mut(&calling.thread_id) {
             root.sent.insert(id.clone());
         }
+        if !call.passed.is_empty() {
+            self.files.sent(
+                &Place {
+                    dir: lease.directory(),
+                    now,
+                },
+                &id,
+                (&calling.bot_id, name_of(sender)),
+                &call.passed,
+            );
+        }
         let sent = self.hand_lines(
             reads,
             turns,
             lease,
             (sender, &recipient),
             (&calling.thread_id, &thread, &title, call, turn),
+            &id,
         );
         if let Some(sent) = sent {
             self.track(lease, &id, (&calling.thread_id, &sent), (target, &thread));
@@ -597,6 +619,7 @@ impl Coordinator {
         lease: &WorkspaceLease,
         (sender, recipient): (&Value, &Value),
         (from_thread, thread, title, call, turn): (&str, &str, &str, &Call, &str),
+        assignment: &str,
     ) -> Option<String> {
         let write = |bot: &Value, in_thread: &str, body: Value| -> Option<String> {
             let target = TurnTarget {
@@ -693,6 +716,10 @@ impl Coordinator {
         if let Some(done) = &call.done_when {
             row["doneWhen"] = json!(redact_credentials(done, &[]));
         }
+        let chips = self.files.sent_with(lease.directory(), assignment);
+        if !chips.is_empty() {
+            row["attachments"] = json!(chips);
+        }
         write(sender, from_thread, row)
     }
 }
@@ -748,17 +775,47 @@ impl Coordinator {
                 .ok()
             })
             .unwrap_or_default();
-        let words = if live.is_empty() {
-            envelope
-        } else {
-            format!("{envelope}\n\n{live}")
-        };
-        let request = json!({
+        let mut request = json!({
             "kind": "text",
             "roomRequest": {"id": turn.id, "phase": "request"},
             "from": sender_of(&sender),
             "text": format!("@{} {}", name_of(&bot), text(&row, "brief")),
         });
+        let chips = self.files.sent_with(lease.directory(), &turn.id);
+        if !chips.is_empty() {
+            request["attachments"] = json!(chips);
+        }
+        let node = Node::of(&row);
+        let told = self
+            .files
+            .awaits(lease.directory(), &node, false, false, &[])
+            .then(|| {
+                let place = Place {
+                    dir: lease.directory(),
+                    now: crate::workspace::now_ms().unwrap_or(0),
+                };
+                self.files.for_turn(
+                    &place,
+                    &node,
+                    false,
+                    false,
+                    &[],
+                    works_in_own_folder(reads, &bot_id, &thread),
+                )
+            });
+        let files = told
+            .as_ref()
+            .map(|told| told.text.clone())
+            .filter(|words| !words.is_empty());
+        let words = match (files, live.is_empty()) {
+            (None, true) => envelope,
+            (None, false) => format!("{envelope}\n\n{live}"),
+            (Some(files), true) => format!("{envelope}\n\n{files}"),
+            (Some(files), false) => format!("{envelope}\n\n{files}\n\n{live}"),
+        };
+        if let Some(told) = told {
+            held(&self.told).insert(turn.id.clone(), told);
+        }
         let failure = match Self::refusal(reads, &lease, &bot_id) {
             Some(words) => {
                 self.request_line(reads, turns, &lease, (&bot_id, &thread), &request);
@@ -885,13 +942,25 @@ impl Coordinator {
                 .to_owned(),
             thread: in_thread.to_owned(),
         };
-        let body = json!({
+        let mut body = json!({
             "kind": "activity",
             "roomRequest": {"id": text(child, "id"), "phase": "result"},
             "from": sender_of(&bot),
             "tool": tool,
             "threadRef": {"botId": bot["id"], "threadId": thread, "title": title},
         });
+        let withheld = reads
+            .app
+            .workspace
+            .records
+            .withheld(child, parent)
+            .is_some();
+        let chips = self
+            .files
+            .returned_with(lease.directory(), &Node::of(child), withheld);
+        if !chips.is_empty() {
+            body["attachments"] = json!(chips);
+        }
         match turns
             .writes
             .writable
@@ -1325,4 +1394,32 @@ fn bot_of_thread(reads: &Reads, thread: &str) -> Option<String> {
             .then(|| bot["id"].as_str().map(str::to_owned))
             .flatten()
     })
+}
+
+/// `turnsRunInOwnFolder` of pinned Node: whether a conversation's turns run in its own folder, `task-workspaces/<bot>/<thread>`.
+fn works_in_own_folder(reads: &Reads, bot_id: &str, thread: &str) -> bool {
+    let state = reads.app.workspace.state.lock().expect("workspace lock");
+    let bot = state.snapshot["bots"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|bot| bot["id"] == bot_id);
+    let task = bot
+        .and_then(|bot| bot["tasks"].as_array())
+        .and_then(|tasks| tasks.iter().find(|task| task["threadId"] == thread));
+    match task.and_then(|task| task.get("cwd")) {
+        None => bot.is_none_or(|bot| bot["cwd"].as_str().is_none_or(str::is_empty)),
+        Some(pinned) => {
+            let parts: Vec<&str> = pinned
+                .as_str()
+                .unwrap_or("")
+                .split(['/', '\\'])
+                .filter(|part| !part.is_empty())
+                .collect();
+            parts.len() >= 3
+                && parts[parts.len() - 3] == "task-workspaces"
+                && parts[parts.len() - 2] == bot_id
+                && parts[parts.len() - 1] == thread
+        }
+    }
 }

@@ -61,6 +61,8 @@ mod admin_routes;
 mod attachments;
 #[cfg(unix)]
 pub(super) mod backup_routes;
+#[cfg(unix)]
+pub(crate) mod bot_files;
 mod bot_lifecycle;
 #[cfg(unix)]
 mod diagnostics;
