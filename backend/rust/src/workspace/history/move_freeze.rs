@@ -183,6 +183,10 @@ pub(crate) fn refuses(method: &Method, path: &str) -> bool {
     {
         return false;
     }
+    // Pinned Node puts the usage caps route ahead of the route table that holds the freeze.
+    if method == Method::PUT && path == "/api/usage/caps" {
+        return false;
+    }
     !STILL_CHANGES.iter().any(|prefix| path.starts_with(prefix))
 }
 
