@@ -107,3 +107,14 @@
 - Same differential group: 901 tests, 894 pass, 2 fail (`paired` and its parent), 2 todo, the rest skipped.
 - Giving each test worker its own ports had left a worker too few for a file that starts a server per test: two runs failed 58 and 61 tests on "no free port block". The default range in `server/testing/ports.ts` is now 12,000 ports wide.
 - Fuzz, 60 seconds each: `cloud_send_bodies` 381,891 inputs and `coordinate_input` 416,964, no crash.
+
+## Merged with a room's rows and time limit, on top of the hand-off (macOS, Rust 1.100.1, 2026-12-24)
+
+- Rust without Node 704 pass, 0 fail; all features with pinned Node 806 pass, 0 fail; Clippy (three sets) and oxlint clean.
+- Differential group: 973 tests, 964 pass, 4 fail, 2 todo, the rest skipped. The fails are `paired` and its parent, and "a bot that
+  arrives changes for phones and the app with the same frames" (`bot-move-rest`, format 2) and its parent: Node's stream
+  held one `notify` frame before the bot's, Rust's none. The file then passed 6 of 6 alone (50 tests each). Where that frame
+  comes from is not known; the comparison is unchanged.
+- `move-chats-adopt`, whose kill -9 test had failed once under load, passed 12 of 12 (14 tests each); that cause is not known either.
+- Fuzz, 60 seconds each: `cloud_send_bodies` 417,662 inputs and `coordinate_input` 437,036, no crash.
+- Not compared: a send into a room while its turn runs (unit tests only; the default build cannot start a room's turn).
