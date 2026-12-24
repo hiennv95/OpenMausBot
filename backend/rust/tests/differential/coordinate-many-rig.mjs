@@ -23,7 +23,10 @@ const STATE = /^(- [^\n]+? — )(?:available|working right now)( \[id: )/gmu;
 const live = (prompt) => prompt.replace(STATE, "$1<state>$2").replace(/((?:- [^\n]+\n)+)(?=\[\/LIVE TEAMMATES\])/u, (lines) => `${lines.trimEnd().split("\n").sort().join("\n")}\n`);
 
 /** Prompts as each engine received them, in a fixed order, with what the two engines word differently marked. */
-export const prompts = (seen, side) => seen.prompts.map((prompt) => live(turnWords(maskPrompt(prompt, side)))).sort();
+export const prompts = (seen, side, { rosterGone = false } = {}) => seen.prompts.map((prompt) => {
+  const words = turnWords(maskPrompt(prompt, side));
+  return (rosterGone ? words.replace(/\n\[LIVE TEAMMATES\][\s\S]*?\[\/LIVE TEAMMATES\]/u, "<roster>") : live(words));
+}).sort();
 
 /** Masked: where a teammate's result row stands in the conversation of the bot that asked. Pinned Node writes it as soon as the
  * teammate's row ends, which may be while the asker's own turn still runs; Rust writes it after that turn. Every result row is
@@ -35,7 +38,7 @@ export function resultsLast(rows) {
   return at < 0 ? [...rest, ...results] : [...rest.slice(0, at), ...results, ...rest.slice(at)];
 }
 
-export function equal(node, rust, { inboxAsSet = false } = {}) {
+export function equal(node, rust, { inboxAsSet = false, rosterGone = false } = {}) {
   const [left, right] = [node.seen, rust.seen];
   assert.ok(left.runtime.assignments.length >= 2 && Object.keys(left.messages).length >= 2 && left.prompts.length >= 1, "the scene left something to compare");
   const inbox = (side) => (inboxAsSet ? side.runtime.inbox.map((line) => line.replace(/"id":"<id\d+>"/u, '"id":"<item>"')).sort() : side.runtime.inbox);
@@ -45,7 +48,7 @@ export function equal(node, rust, { inboxAsSet = false } = {}) {
   const ordered = (side) => Object.fromEntries(Object.entries(side.messages).map(([thread, rows]) => [thread, resultsLast(rows)]));
   assert.deepEqual(ordered(right), ordered(left), "the conversations");
   assert.deepEqual(right.tasks, left.tasks, "the tasks");
-  assert.deepEqual(prompts(right, "rust"), prompts(left, "node"), "the prompts");
+  assert.deepEqual(prompts(right, "rust", { rosterGone }), prompts(left, "node", { rosterGone }), "the prompts");
 }
 
 /** Plays `spec` on both servers (one after the other) and compares. */

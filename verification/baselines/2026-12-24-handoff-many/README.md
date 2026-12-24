@@ -44,3 +44,23 @@ call naming several teammates: the two "one call to two teammates" tests fail, 6
   line of the output equals Node's (`[`, the pretty-printed content list); Node's longer preview rules are not ported.
 - A turn the coordinator starts (a teammate's turn, a wake) no longer clears or sets "unread" on its conversation, as Node's
   internal turns do not; a result that comes back to a person's request marks that conversation unread when it is reported.
+
+## Slice 2: the request limit (64) and the turn limit
+
+`backend/rust/tests/differential/coordinate-limits.test.mjs`. The asker's turn makes 65 `coordinate_bots` calls, one teammate each;
+the teammates hold their answers until all 65 calls were made (work that comes back renews the limit, and pinned Node starts a
+teammate while the asker's turn still runs). The 65th call is refused in the same words on both sides, writes no row, and the
+record shows the same `budget requests: 64 since last progress` event; the 64 before it run, and the asker is woken once.
+
+Rust already refused this correctly: the test passed on the first run, so there is no red log; `s2-defect.log` is the run against a Rust
+build whose request limit was set to 65 (both formats fail; reverted), `s2-green.log` the run on the final source (2 of 2).
+
+Masked, as in slice 1: the inbox as a set; the result rows' place; the LIVE TEAMMATES block of every prompt is replaced by `<roster>`
+(sixty-five lines whose state words differ for the reason given in slice 1).
+
+**The turn limits are not compared side by side at the server's own limits, and that is recorded here.** The limit of 96 turns
+without progress needs 96 running teammates, which is 24 calls (a call names at most 4 teammates). Pinned Node starts each teammate while
+the asker's turn still runs and renews the count when that turn ends or any teammate completes, so how many start before the limit
+bites depends on timing: a probe of 100 held teammates started 99 and ended 1 (waiting/1, running/99, failed/1). Rust starts teammates after
+the asker's turn, so it cannot reproduce that count. The limits of turns (96, 300 in all for an outside request) and of wakes keep
+being compared at small limits in `runtime-coordinator.test.mjs` and `runtime-wake.test.mjs`.
