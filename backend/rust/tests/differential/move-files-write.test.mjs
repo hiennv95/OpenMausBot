@@ -73,6 +73,11 @@ for (const format of [2, 3]) {
       assert.equal((await ask(q(0), Buffer.concat([first, Buffer.from("x")]), "a part past the limit after landing")).status, 413);
     });
 
+    await t.test("a part refused before its bytes are read still hears why", async () => {
+      const bytes = randomBytes(PART + 1000);
+      for (let n = 0; n < 40; n += 1) assert.deepEqual(await ask(query(bytes, `${base}/unheard/${n}.bin`, { offset: "5" }), bytes.subarray(0, PART), `try ${n}`), { status: 409, body: { received: 0 } });
+    });
+
     await t.test("a part beyond 8 MiB is refused and a file that arrives different is dropped", async () => {
       const bytes = randomBytes(PART + 5);
       assert.deepEqual(await ask(query(bytes, `${base}/long`), bytes, "too big"), { status: 413, body: { error: "the part runs past the file's size", received: 0 } });
