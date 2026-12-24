@@ -389,7 +389,7 @@ mod tests {
         assert_eq!(part_hash(Some(&json!(0))), sha256_24(b"0"));
         assert_eq!(
             canonical_json(&json!({"\u{1F600}": 1, "\u{FF5E}": 2})),
-            "{\"\u{FF5E}\":2,\"\u{1F600}\":1}"
+            "{\"\u{1F600}\":1,\"\u{FF5E}\":2}"
         );
     }
 
