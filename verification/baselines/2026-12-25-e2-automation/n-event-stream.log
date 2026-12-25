@@ -1,0 +1,24 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 292
+Progress: resolved 613, reused 613, downloaded 0, added 554
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.7s using pnpm v10.33.0
+✔ reconnecting with Last-Event-ID or since resumes exactly as pinned Node does (10144.337667ms)
+✔ a cursor 500 frames behind is resumed or refused exactly as pinned Node does (12338.298ms)
+✔ a cursor 8 million characters behind is resumed or refused exactly as pinned Node does (10801.692416ms)
+✔ forty clients may listen at once and each hears the next change, as on pinned Node (2612.248583ms)
+✔ a client that stops reading for a while and then catches up on small frames misses nothing and keeps its connection (12759.866958ms)
+✔ a client that stops reading for a while and then catches up on large frames misses nothing and keeps its connection (4334.683833ms)
+✔ a client that falls far behind is cut loose and starts over when it reconnects, while others keep up (23355.508625ms)
+✔ a large snapshot reads, pages and resumes exactly as pinned Node does, also by a client that reads it slowly (6025.281917ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 82868.089

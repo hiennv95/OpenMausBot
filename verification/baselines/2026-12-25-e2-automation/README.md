@@ -12,7 +12,10 @@ Pinned Node: `7e949472` (`verification/upstream.lock`).
 | `e141228db` | Routine schedules, input checks, `routines.json`, ledger and owner records, `examples/routine_schedule.rs`, `tests/differential/routine-schedule.test.mjs` |
 | `d6d86923e` | `/api/routines` router, the fixed answer taken out of `shell_reads.rs`, `tests/differential/routines-crud.test.mjs` |
 | `29c08d058` | `/api/routines` routed in `workspace.rs` (route lines only) |
-| next commits | webhooks (`src/webhooks*`, `src/workspace/webhooks.rs`, `tests/differential/webhooks.test.mjs`), `GET /api/routines/wake`, clippy fixes, the new write routes in `tests/fixtures/write-routes.txt`, this report and the registry rows; then `/api/webhooks` routed in `workspace.rs` on its own; then the merge of the base branch. Their ids are in the merge record below. |
+| `deeb0fd39` | Webhooks (`src/webhooks*`, `src/workspace/webhooks.rs`, `tests/differential/webhooks.test.mjs`), `GET /api/routines/wake`, clippy fixes, the new write routes in `tests/fixtures/write-routes.txt`, this report and the registry rows |
+| `c446cb411` | `/api/webhooks` routed in `workspace.rs` (route lines only) |
+| `55c36e238` | Merge of `codex/rust-backend-replay-baseline` at `7e0798b6d` (paired-phone pictures and files, skill folders from phones) |
+| `afc29fb40` | Merge of `codex/rust-backend-replay-baseline` at `2485bd15e` (event stream as pinned Node writes it, Hermes account models at start) |
 
 ## Checks on the working tree before the commits
 
@@ -79,4 +82,31 @@ and prints its start line to stderr.
 
 ## Merge record
 
-Filled in after the merge of the base branch.
+`55c36e238` merges `7e0798b6d` without conflicts. The merged code was checked again (macOS arm64, `CARGO_BUILD_JOBS=4`):
+
+| Check | Result |
+| --- | --- |
+| `cargo fmt --check` | pass |
+| clippy with no feature, `data`, `contract-fixture`, all features, `-D warnings` | all exit 0 |
+| `./test-without-node.sh` | exit 0, 837 passed, 0 failed (`m-twn-default.log`) |
+| `./test-without-node.sh --features data` | exit 0, 872 passed, 0 failed (`m-twn-data.log`) |
+| `cargo build --release --examples`, release and contract-fixture release builds, then `sentinel`, `routine-schedule`, `routines-crud`, `webhooks`, `move-freeze` and the shell-reads test of `conversation-writes` against pinned Node | 4, 2, 3, 3, 24 and 1 pass, 0 fail (`m-*.log`) |
+
+### Second merge
+
+`afc29fb40` merges `2485bd15e` without conflicts; the routine and webhook route lines in `workspace.rs` stay as they
+were. Checked again on the merged code (macOS arm64, `CARGO_BUILD_JOBS=4`):
+
+| Check | Result |
+| --- | --- |
+| `cargo fmt --check` | pass |
+| clippy with no feature, `data`, `contract-fixture`, all features, `-D warnings` | all exit 0 |
+| `./test-without-node.sh` | exit 0, 838 passed, 0 failed (`n-twn-default.log`) |
+| `./test-without-node.sh --features data` | exit 0, 873 passed, 0 failed (`n-twn-data.log`) |
+| `cargo build --release --examples`, release and contract-fixture release builds, then against pinned Node: `sentinel`, `routine-schedule`, `routines-crud`, `webhooks`, `move-freeze`, the shell-reads test of `conversation-writes` | 4, 2, 3, 3, 24 and 1 pass, 0 fail (`n-*.log`) |
+| `event-stream` and `snapshot-resume` from the merged part, with `OMB_RUST_SSE_BIN` set to the release build | 8 and 3 pass, 0 fail, none skipped (`n-event-stream.log`, `n-snapshot-resume.log`) |
+
+The first run of `event-stream` and `snapshot-resume` left `OMB_RUST_SSE_BIN` unset: `event-stream` failed on that
+check alone and `snapshot-resume` skipped two tests; the runs above set it.
+
+The commit after the merges adds only these records and their logs.

@@ -1,0 +1,25 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 348
+Progress: resolved 613, reused 613, downloaded 0, added 603
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.6s using pnpm v10.33.0
+openmausbot webhook receiver on http://127.0.0.1:56923
+openmausbot webhook receiver on http://127.0.0.1:57042
+workspace lease release failed: workspace lease owner changed
+▶ webhook management and the receiver's checks match pinned Node, in answers and in webhooks.json
+  ✔ both read the saved webhooks at start, give the same address back, and keep editing alike (1805.262708ms)
+✔ webhook management and the receiver's checks match pinned Node, in answers and in webhooks.json (4423.350333ms)
+openmausbot webhook receiver on http://127.0.0.1:57161
+workspace lease release failed: workspace lease owner changed
+✔ a delivery that would start a run is refused with 501 by Rust and recorded nowhere (2256.375208ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7067.758667
