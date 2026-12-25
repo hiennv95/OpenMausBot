@@ -20,6 +20,7 @@ use tokio::sync::Mutex as Lease;
 use super::webhooks::{answer, bearer};
 
 static RATE: LazyLock<Mutex<Rate>> = LazyLock::new(Mutex::default);
+static BASE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 static PENDING: LazyLock<Mutex<HashMap<String, Attempt>>> = LazyLock::new(Mutex::default);
 
 const UNREADABLE: &str = "The Bot API could not be read";
@@ -325,25 +326,70 @@ fn reply_text(lines: &[Value]) -> String {
     omb_backend::template_privacy::redact_credentials(&joined, &[])
 }
 
-/// Whether the attachment's path is a regular file straight inside the attachments folder, as `openMessageFile` would open it.
+const DOWNLOAD_LIMIT: u64 = 500 * 1024 * 1024;
+
+/// The attachment's file when it is a regular file straight inside the attachments folder, as `openMessageFile` would open it.
 fn stored_file(
     lease: &WorkspaceLease,
     lines: &[Value],
     message: Option<&String>,
     index: Option<usize>,
-) -> bool {
-    let path = lines
+) -> Option<(File, u64, String)> {
+    let line = lines
         .iter()
-        .find(|line| message.is_some_and(|id| line["id"] == id.as_str()))
-        .and_then(|line| line["attachments"].get(index?)?["path"].as_str());
-    let Some(path) = path.map(std::path::Path::new) else {
-        return false;
+        .find(|line| message.is_some_and(|id| line["id"] == id.as_str()))?;
+    let attachment = line["attachments"].get(index?)?;
+    let path = std::path::Path::new(attachment["path"].as_str()?);
+    let folder = std::fs::canonicalize(lease.directory().join("attachments")).ok()?;
+    if std::fs::canonicalize(path.parent()?).ok()? != folder
+        || !std::fs::symlink_metadata(path).ok()?.is_file()
+    {
+        return None;
+    }
+    let file = File::open(path).ok()?;
+    let length = file.metadata().ok()?.len();
+    if length > DOWNLOAD_LIMIT {
+        return None;
+    }
+    let typed = super::history::message_file::mime_of(path);
+    let mime = attachment["mime"].as_str().unwrap_or_default();
+    let content_type = if typed.starts_with(&format!("{mime};")) {
+        typed.to_owned()
+    } else {
+        mime.to_owned()
     };
-    let folder = std::fs::canonicalize(lease.directory().join("attachments"));
-    let beside = path.parent().map(std::fs::canonicalize);
-    folder.is_ok()
-        && beside.is_some_and(|beside| beside.ok() == folder.ok())
-        && std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_file())
+    Some((file, length, content_type))
+}
+
+fn file_response(file: File, length: u64, content_type: &str) -> Response {
+    use tokio::io::AsyncReadExt;
+    let body = Body::from_stream(futures_util::stream::try_unfold(
+        tokio::fs::File::from_std(file),
+        |mut file| async move {
+            let mut chunk = vec![0; 64 * 1024];
+            let read = file.read(&mut chunk).await?;
+            chunk.truncate(read);
+            Ok::<_, std::io::Error>((read > 0).then(|| (axum::body::Bytes::from(chunk), file)))
+        },
+    ));
+    let mut response = Response::new(body);
+    let headers = response.headers_mut();
+    if let Ok(value) = axum::http::HeaderValue::from_str(content_type) {
+        headers.insert(axum::http::header::CONTENT_TYPE, value);
+    }
+    headers.insert(
+        axum::http::header::CONTENT_LENGTH,
+        axum::http::HeaderValue::from(length),
+    );
+    headers.insert(
+        axum::http::header::CACHE_CONTROL,
+        axum::http::HeaderValue::from_static("no-store"),
+    );
+    headers.insert(
+        "x-content-type-options",
+        axum::http::HeaderValue::from_static("nosniff"),
+    );
+    response
 }
 
 fn read_thread(lease: &WorkspaceLease, checked: &Checked, uri: &Uri) -> Response {
@@ -378,11 +424,13 @@ fn read_thread(lease: &WorkspaceLease, checked: &Checked, uri: &Uri) -> Response
             Some(&grant["message"]) == named("message_id").map(|id| json!(id)).as_ref()
                 && index.is_some_and(|index| grant["index"] == index)
         });
-        if !granted || pending_card(after) || !stored_file(lease, after, named("message_id"), index)
-        {
-            return error(404, NO_ATTACHMENT);
-        }
-        return not_supported();
+        let stored = (granted && !pending_card(after))
+            .then(|| stored_file(lease, after, named("message_id"), index))
+            .flatten();
+        return match stored {
+            Some((file, length, content_type)) => file_response(file, length, &content_type),
+            None => error(404, NO_ATTACHMENT),
+        };
     }
     if pending_card(after) {
         return answer(
@@ -550,4 +598,30 @@ pub(super) async fn serve(
     })
     .await
     .unwrap_or_else(|_| error(503, UNREADABLE))
+}
+
+pub(super) fn set_base(url: &str) {
+    let _ = BASE.set(url.to_owned());
+}
+
+/// `botApiEndpoint(webhookIngressStatus().baseUrl, bot)`.
+pub(super) fn endpoint(bot: &str) -> String {
+    let base = BASE.get().map_or("", String::as_str).trim_end_matches('/');
+    format!("{base}/hooks/api/bots/{bot}/messages")
+}
+
+/// Whether the bot's engine runs a guest turn without its shell. Only the Claude and Codex drivers are judged; a chat-runtime
+/// driver is not, so it reads as unable.
+pub(super) fn confines(directory: &File, instance: &str) -> bool {
+    let config = super::provider_settings::read_config(directory).unwrap_or_default();
+    let driver = omb_backend::engine::provider_fleet::provider_fleet(&config)
+        .ok()
+        .and_then(|fleet| {
+            fleet
+                .instances
+                .into_iter()
+                .find(|entry| entry.id == instance)
+                .map(|entry| entry.driver)
+        });
+    matches!(driver.as_deref(), Some("claudeAgent" | "codex"))
 }

@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -44,6 +45,11 @@ async function servers(t, root, { frozen = false, files = {} } = {}) {
     undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (_config, copy) => {
       nodeDir = copy;
       copyVerificationWorkspace(root, copy);
+      mkdirSync(join(copy, "attachments"), { recursive: true });
+      copyFileSync(join(root, "attachments", "stored.txt"), join(copy, "attachments", "stored.txt"));
+      const db = new DatabaseSync(join(copy, "messages.db"));
+      db.prepare("UPDATE messages SET json = replace(json, ?, ?)").run(root, copy);
+      db.close();
       if (frozen) copyFileSync(join(root, "moved.json"), join(copy, "moved.json"));
       for (const name of Object.keys(files)) copyFileSync(join(root, name), join(copy, name));
     });
@@ -144,7 +150,7 @@ const sorted = (value) => Array.isArray(value) ? value.map(sorted)
 const view = (bot) => async (_side, server) => {
   const answer = await ask(server, both_owner.value, "GET", `/api/bots/${bot}/bot-api`);
   const body = JSON.parse(answer.text);
-  delete body.canTakeCalls; delete body.mayActAsOwner;
+  delete body.mayActAsOwner;
   return { status: answer.status, text: JSON.stringify(sorted(body)) };
 };
 
@@ -240,14 +246,13 @@ test("the Bot API door answers, limits and records as pinned Node does", { skip:
     get(bot, owner), get(bot, `?thread=${threads.replies}&thread=x`), get(bot, `?thread=x&thread=${threads.replies}`),
     get(bot, `?thread=${threads.replies}&message_id=nope&attachment_index=0`), get(bot, `?thread=${threads.replies}&message_id=${message}`),
     get(bot, `?thread=${threads.replies}&attachment_index=0`), get(bot, `?thread=${threads.replies}&message_id=${message}&attachment_index=0`),
-    get(bot, `?thread=${threads.replies}&message_id=${message}&attachment_index=1`), get(bot, `?thread=${threads.replies}&message_id=${message}&attachment_index=2`),
+    get(bot, `?thread=${threads.replies}&message_id=${message}&attachment_index=1`), get(bot, `?thread=${threads.replies}&message_id=${message}&attachment_index=3`), get(bot, `?thread=${threads.replies}&message_id=${message}&attachment_index=2`),
     get(bot, `?thread=${threads.replies}&message_id=${message}&attachment_index=002`), get(bot, `?thread=${threads.replies}&message_id=${message}&attachment_index=-1`),
     get(bot, `?thread=${threads.replies}&message_id=${message}&attachment_index=9999`), get(bot, `?thread=${threads.asked}&message_id=${message}&attachment_index=0`),
     via(`/hooks/api/bots/${bot}/messages?thread=${threads.replies}`, { method: "GET", headers: { "x-openmaus-secret": "x" } }),
   ]);
   const stored = await get(bot, `?thread=${threads.replies}&message_id=${message}&attachment_index=3`)("rust", both.rust);
-  assert.equal(stored.status, 501, stored.text);
-  differences.push(`a stored attachment: Rust ${stored.status}`);
+  assert.equal(stored.status, 200, stored.text);
 
   await enable(both, bot, true);
   await compare(both, "threads and the rate limit", [
