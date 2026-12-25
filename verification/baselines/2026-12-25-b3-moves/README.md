@@ -1,0 +1,33 @@
+# Moves: webhook lines, automations off, app events and waits
+
+Trạng thái: **đã viết, chưa so với Node**. No comparison has been run.
+
+## What is written
+
+- `/arrived` and `/home` say the webhook lines in the bot's chat and keep `moved-from.json` as Node does.
+- `POST /api/cloud-send/automations-off`, and `DELETE /api/move/freeze` with `{automations: "off"}`.
+- A move switches a bot's app events off and on in `app-triggers.json` and cancels its waits in `waits.json`.
+- A routine or webhook label is cut in UTF-16 units.
+
+## Refused, nothing written
+
+- `/arrived` where a connector in `config.json` has `runsOn`: the lines about what stayed behind are not written.
+- A webhook line where the language is not English, the store has event routes, or the name holds a credential.
+- An app event the service holds a copy of (`remote.triggerId`), one with a queued run, or a store with an events side
+  file; a wait store with an events side file or a record read differently.
+- A cut inside a surrogate pair.
+
+## Differences
+
+- A person's own line language is not read: only `config.language`.
+
+## Run so far
+
+`cargo check --all-features --all-targets`; unit tests `cloud_send::arrived`, `cloud_send::automations`, `move_off`,
+`move_hold`, `calendar`.
+
+## For the final run
+
+`backend/rust/tests/differential/`: `move-arrived`, `move-automations-off` (new), `bot-move-states`, `bot-move-rest`,
+`bot-link`, `move-freeze`, `move-frozen` (`.test.mjs`). `move-freeze` may still expect 501 for
+`{automations: "off"}`.

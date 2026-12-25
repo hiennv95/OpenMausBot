@@ -2,6 +2,7 @@ use super::super::projection::truthy;
 use super::cloud_send::automations::{self, Switched};
 use super::move_body::{Place, personal_team};
 use super::move_mcp::{self, Mounted};
+use super::move_off;
 use crate::workspace::{Workspace, folder, own_home};
 use omb_backend::registry;
 use omb_backend::workspace_lease::WorkspaceLease;
@@ -76,18 +77,8 @@ pub(super) fn holding(held: Option<&Value>, now: u64) -> bool {
     held.is_some() && !lapsed(held, now)
 }
 
-/// A kept key only an app-event manager can switch back on.
-fn needs_manager(key: &Value) -> bool {
-    key.as_str()
-        .is_some_and(|key| key.starts_with("app-event:"))
-}
-
 fn held_keys(held: &Value) -> &[Value] {
     held["held"].as_array().map_or(&[], Vec::as_slice)
-}
-
-fn ready(held: &Value) -> bool {
-    !held_keys(held).iter().any(needs_manager)
 }
 
 /// Why this bot takes no turn here, or none.
@@ -255,21 +246,87 @@ impl Moves<'_> {
         Ok(false)
     }
 
-    fn on_file(&self, id: &str, enabled_only: bool) -> Step<bool> {
-        let files: Vec<&str> = [&APP_EVENTS[..], &WAITS].concat();
-        self.names(id, &files, enabled_only)
+    /// This bot's app events by key and whether each is on. It stops the move, before anything is written, where one
+    /// that is on cannot be switched off here.
+    fn events_of(&self, id: &str) -> Step<Vec<(String, bool)>> {
+        const CANNOT: Stop =
+            Stop::Cannot("This bot's app events cannot be switched off by this server.");
+        if !self.names(id, &APP_EVENTS, true)? {
+            return Ok(Vec::new());
+        }
+        let rows = move_off::app_events(self.lease)?.ok_or(CANNOT)?;
+        let mut keys = Vec::new();
+        for row in rows.iter().filter(|row| row["botId"] == id) {
+            let on = row["enabled"] == true;
+            if on && !move_off::app_event_switches(self.lease, row, false)? {
+                return Err(CANNOT);
+            }
+            keys.push((format!("app-event:{}", text(row, "id")), on));
+        }
+        Ok(keys)
     }
 
-    /// Switches one routine or webhook of a kept key; a key of another kind is not this server's to switch.
+    /// Whether this bot has waits to cancel. It stops the move, before anything is written, where they cannot be here.
+    fn waits_of(&self, id: &str) -> Step<bool> {
+        const CANNOT: Stop = Stop::Cannot("This bot's waits cannot be cancelled by this server.");
+        if !self.names(id, &WAITS, false)? {
+            return Ok(false);
+        }
+        let rows = move_off::waits(self.lease)?.ok_or(CANNOT)?;
+        let mine: Vec<&Value> = rows.iter().filter(|row| row["botId"] == id).collect();
+        if !move_off::waits_cancel(self.workspace, &mine) {
+            return Err(CANNOT);
+        }
+        Ok(!mine.is_empty())
+    }
+
+    fn cancel_waits(&self, id: &str) -> Step<()> {
+        if !move_off::cancel_waits(self.workspace, self.lease, &|wait| wait["botId"] == id)? {
+            return Err(Stop::Cannot(
+                "This bot's waits cannot be cancelled by this server.",
+            ));
+        }
+        Ok(())
+    }
+
+    /// Whether every app event the hold switched off can be switched on again here, so none is dropped unswitched.
+    fn ready(&self, held: Option<&Value>) -> Step<bool> {
+        let Some(held) = held else { return Ok(false) };
+        let kept: Vec<&str> = held_keys(held)
+            .iter()
+            .filter_map(|key| key.as_str()?.strip_prefix("app-event:"))
+            .collect();
+        if kept.is_empty() {
+            return Ok(true);
+        }
+        let Some(rows) = move_off::app_events(self.lease)? else {
+            return Ok(false);
+        };
+        for row in rows.iter().filter(|row| kept.contains(&text(row, "id"))) {
+            if !move_off::app_event_switches(self.lease, row, true)? {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
+    /// Switches one kept key; a key of another kind is not this server's to switch.
     fn switch(&self, key: &str, on: bool) -> Step<()> {
+        const CANNOT: Stop =
+            Stop::Cannot("This bot's routines or webhooks could not be switched here.");
+        if let Some(id) = key.strip_prefix("app-event:") {
+            return if move_off::switch_app_event(self.lease, id, on)? {
+                Ok(())
+            } else {
+                Err(CANNOT)
+            };
+        }
         if !(key.starts_with("routine:") || key.starts_with("webhook:")) {
             return Ok(());
         }
         match automations::switch(self.lease, key, on)? {
             Switched::Done => Ok(()),
-            Switched::Cannot => Err(Stop::Cannot(
-                "This bot's routines or webhooks could not be switched here.",
-            )),
+            Switched::Cannot => Err(CANNOT),
         }
     }
 
@@ -359,7 +416,7 @@ impl Moves<'_> {
                 here: false,
             });
         }
-        if lapsed(held_of(&bot), self.now) && held_of(&bot).is_some_and(ready) {
+        if lapsed(held_of(&bot), self.now) && self.ready(held_of(&bot))? {
             self.release(id)?.ok();
             bot = self.bot(id)?.unwrap_or(bot);
         }
@@ -385,11 +442,8 @@ impl Moves<'_> {
         } else if self.busy(id) {
             return Ok(Held::Busy(name));
         }
-        if self.on_file(id, true)? {
-            return Err(Stop::Cannot(
-                "This bot has app events or waits that only the app's server can switch off for a move.",
-            ));
-        }
+        let events = self.events_of(id)?;
+        let waiting = self.waits_of(id)?;
         // A store this server cannot load only stops a bot it names.
         let stores = if self.names(id, &[&ROUTINES[..], &WEBHOOKS].concat(), true)? {
             let read = automations::read(&self.lease.open_root()?)?;
@@ -405,7 +459,8 @@ impl Moves<'_> {
             .map_or(Value::from(self.now), |held| held["at"].clone());
         let mut next = json!({"team": place_json(team), "state": "moving", "at": at, "held": off});
         self.set(&bot, Some(next.clone()), &[])?;
-        for (key, on) in stores.iter().flat_map(|held| automations::of_bot(held, id)) {
+        let keys = stores.iter().flat_map(|held| automations::of_bot(held, id));
+        for (key, on) in keys.chain(events) {
             if !on {
                 continue;
             }
@@ -415,6 +470,9 @@ impl Moves<'_> {
             next["held"] = Value::Array(off.clone());
             self.set(&bot, Some(next.clone()), &[])?;
             self.switch(&key, false)?;
+        }
+        if waiting {
+            self.cancel_waits(id)?;
         }
         Ok(Held::Moved(next))
     }
@@ -472,9 +530,9 @@ impl Moves<'_> {
                 &[("hidden", Some(json!(true)))],
             )?;
         } else {
-            if !ready(held) {
+            if !self.ready(Some(held))? {
                 return Err(Stop::Cannot(
-                    "This bot's app events were switched off for the move, and only the app's server can switch them back on.",
+                    "This bot's app events were switched off for the move, and this server cannot switch them back on.",
                 ));
             }
             for key in held_keys(held) {
@@ -505,11 +563,7 @@ impl Moves<'_> {
             ));
         }
         if held["state"] != "moved" {
-            if self.names(id, &WAITS, false)? {
-                return Err(Stop::Cannot(
-                    "This bot has waits that only the app's server can cancel for a move.",
-                ));
-            }
+            let waiting = self.waits_of(id)?;
             if personal_team(&team.id) {
                 self.leave_rooms(id)?;
             } else if self.names(id, &ROUTINES, false)?
@@ -521,6 +575,9 @@ impl Moves<'_> {
                 return Err(Stop::Cannot(
                     "This bot's routines could not be removed here.",
                 ));
+            }
+            if waiting {
+                self.cancel_waits(id)?;
             }
             let mut next = without(&held, &["lapseAt"]);
             next.insert("state".into(), json!("moved"));
@@ -743,7 +800,7 @@ impl Moves<'_> {
     pub(super) fn sweep(&self) -> Step<()> {
         for bot in self.roster()? {
             let held = held_of(&bot);
-            if lapsed(held, self.now) && held.is_some_and(ready) {
+            if lapsed(held, self.now) && self.ready(held)? {
                 self.release(text(&bot, "id"))?.ok();
             }
         }
@@ -796,15 +853,6 @@ mod tests {
             bot_turn_refusal(&lease, "b").unwrap().as_deref(),
             Some("This bot lives on Desk now.")
         );
-    }
-
-    #[test]
-    fn a_hold_that_waits_for_a_manager_is_not_ready_to_release() {
-        assert!(!ready(&json!({"held": ["app-event:c"]})));
-        for key in ["routine:a", "webhook:b", "wait:x"] {
-            assert!(ready(&json!({"held": [key]})));
-        }
-        assert!(ready(&json!({})));
     }
 
     #[test]

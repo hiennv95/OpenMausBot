@@ -160,6 +160,8 @@ pub(super) async fn serve(
         "/scope" if post => scope_route(&reads, body).await,
         "/home" if post => home_route(&reads, body).await,
         "/scope" | "/home" | "/files" => not_allowed(),
+        "/automations-off" if caller.home && post => automations_off(&reads, &caller, body).await,
+        "/automations-off" if caller.home => not_allowed(),
         "/kind" if get => kind_get(&reads, &uri).await,
         "/kind" if method == Method::DELETE => kind_delete(&reads, &uri).await,
         "/kind" if method == Method::PUT => kind_put(&reads, &caller, body).await,
@@ -679,7 +681,7 @@ async fn files_route(
 const FREEZE_POST_SHAPE: &str = "send { cloud, place? }: the home's address, and its name when it is a server of the person's own";
 const FREEZE_DELETE_SHAPE: &str =
     "send {}, or { automations: \"off\" } to lift it with every automation off";
-const AUTOMATIONS_UNSERVED: &str = "This server keeps no routines, calls, webhooks, app events or waits to switch off, so it does not lift a freeze with every automation off yet. Nothing was changed.";
+const AUTOMATIONS_UNSERVED: &str = "An automation here cannot be switched off by this server, so the freeze is not lifted. Nothing was changed.";
 
 fn freeze_input(body: &Value) -> Option<(Option<String>, Option<String>)> {
     let object = body.as_object()?;
@@ -752,7 +754,16 @@ async fn freeze_route(
                 .thaw()
                 .map(|()| answer(StatusCode::OK, json!({"frozen": false}))),
             Some(Some(Value::String(word))) if word == "off" => {
-                Ok(say(StatusCode::NOT_IMPLEMENTED, AUTOMATIONS_UNSERVED))
+                let lease = match reads.app.workspace.writes.get() {
+                    Some(writes) => writes.writable.lease.blocking_lock(),
+                    None => reads.lease.blocking_lock(),
+                };
+                match super::move_off::switch_off(&reads.app.workspace, &lease, None)? {
+                    None => Ok(say(StatusCode::NOT_IMPLEMENTED, AUTOMATIONS_UNSERVED)),
+                    Some(_) => freeze
+                        .thaw()
+                        .map(|()| answer(StatusCode::OK, json!({"frozen": false}))),
+                }
             }
             _ => Ok(say(StatusCode::BAD_REQUEST, FREEZE_DELETE_SHAPE)),
         },
@@ -1105,6 +1116,56 @@ async fn arrived_route(reads: &Reads, caller: &Caller, body: Body) -> Response {
     .map_err(io::Error::other)
     .and_then(|done| done);
     told_answer(done)
+}
+
+/// `POST /api/cloud-send/automations-off`: what a computer brought stops here as its bots go home to it.
+async fn automations_off(reads: &Reads, caller: &Caller, body: Body) -> Response {
+    const MAX_BODY: usize = 256 * 1024;
+    const MAX_KEYS: usize = 2_000;
+    if !caller.owner {
+        return say(
+            StatusCode::FORBIDDEN,
+            "Only My Cloud's owner can stop its automations.",
+        );
+    }
+    let sent = match read_body(body, MAX_BODY).await {
+        Ok(sent) => sent,
+        Err(refusal) => return *refusal,
+    };
+    let key = |value: &Value| {
+        let text = value.as_str()?;
+        let (kind, id) = text.split_once(':')?;
+        (matches!(kind, "routine" | "call" | "webhook" | "app-event")
+            && (1..=128).contains(&id.len())
+            && id
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-')))
+        .then(|| text.to_owned())
+    };
+    let keys = sent["keys"]
+        .as_array()
+        .filter(|keys| keys.len() <= MAX_KEYS && sent["v"].as_f64() == Some(1.0))
+        .and_then(|keys| {
+            keys.iter()
+                .map(key)
+                .collect::<Option<std::collections::HashSet<_>>>()
+        });
+    let Some(keys) = keys else {
+        return say(StatusCode::BAD_REQUEST, "send { v: 1, keys }");
+    };
+    let lease = told_lease(reads).await;
+    let workspace = reads.app.workspace.clone();
+    let done = tokio::task::spawn_blocking(move || {
+        super::move_off::switch_off(&workspace, &lease, Some(&keys))
+    })
+    .await
+    .map_err(io::Error::other)
+    .and_then(|done| done);
+    match done {
+        Ok(Some(off)) => answer(StatusCode::OK, json!({"v": 1, "off": off})),
+        Ok(None) => unserved(),
+        Err(cause) => io_failed("automations", &cause),
+    }
 }
 
 async fn home_route(reads: &Reads, body: Body) -> Response {

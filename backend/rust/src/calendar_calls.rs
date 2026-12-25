@@ -461,6 +461,19 @@ impl Calls {
         Ok(Some(Value::Object(call)))
     }
 
+    /// `calls.switchOff`: true where the call had a next time, which it has no longer.
+    pub fn switch_off(&mut self, id: &str, now: f64) -> bool {
+        let Some(call) = self.calls.iter_mut().find(|call| {
+            call.get("id").is_some_and(|one| one == id)
+                && call.get("nextRunAt").is_some_and(|next| !next.is_null())
+        }) else {
+            return false;
+        };
+        call.insert("nextRunAt".into(), Value::Null);
+        call.insert("updatedAt".into(), js_json_number(now));
+        true
+    }
+
     pub fn remove(&mut self, id: &str) -> bool {
         let before = self.calls.len();
         self.calls.retain(|call| call["id"] != id);
