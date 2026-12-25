@@ -2,7 +2,8 @@
 
 Mốc Node: v0.1.213 (7e949472), `server/drivers`. Mã Rust: `backend/rust/src/chat_api/`.
 
-**Trạng thái: đã viết, chưa so với Node.** Chưa nối vào hội thoại; bot không dùng được driver này.
+**Trạng thái: đã viết, chưa so với Node.** Đã nối vào hội thoại qua `claude_dispatch`, chỉ khi
+`OMB_CLAUDE_DISPATCH=1` và chỉ ở mức Ask; không bật cho người dùng.
 
 ## Kiểm kê
 
@@ -42,24 +43,58 @@ Giao thức chung: `POST {url}/chat/completions`, luồng SSE; header `authoriza
 - Không tự duyệt "luôn cho phép trong phiên"; thẻ có `allowSession: false`.
 - Không kiểm tham số tool theo schema trước khi gọi (máy chủ MCP tự kiểm).
 - Không cắt ngắn lịch sử rồi gửi lại khi quá lớn; không học giới hạn số tool; không đọc tool viết dạng chữ;
-  không xếp hàng cho máy chủ cục bộ; không theo dõi máy chủ còn sống; không có steer, tệp bàn giao, máy chủ MCP
-  vào muộn, lưu kết quả lớn ra tệp.
+  không xếp hàng cho máy chủ cục bộ; không theo dõi máy chủ còn sống; không có tệp bàn giao, máy chủ MCP vào muộn,
+  lưu kết quả lớn ra tệp.
 - Ảnh chụp màn hình từ tool luôn bị bỏ, kèm ghi chú như model không xem được ảnh.
 - Tool chỉ đọc chạy lần lượt; Node chạy song song và phát `item.started` trước cả nhóm.
 - Câu lỗi giữ nguyên lời nhà cung cấp (Node viết lại một số lỗi qua `plainFailure`, OpenRouter).
 - Không lấy danh mục model từ `/models`; model mặc định và cửa sổ ngữ cảnh lấy từ bảng tĩnh.
 - Không có log native.
+- Máy chủ tool không nhận biến môi trường mà khóa của instance được đọc từ đó (tên `apiKeyEnv`, hoặc biến nào đang
+  giữ đúng khóa), trừ khi `env` của chính máy chủ đặt lại. Node vẫn truyền. Biến `apiKeyEnv` của instance khác vẫn
+  được truyền như Node.
+- Không đổi cache npm sang thư mục ghi được khi cache thừa hưởng không ghi được (`mcp-environment.ts`).
+
+## Trong hội thoại
+
+Gửi, phát lại lịch sử (dạng tin nhắn, không gộp vào lời người dùng), thẻ do người trả lời, Stop, steer (nhận giữa
+hai vòng như Node), sửa tin/tua lại (theo nhánh đang mở), lỗi, usage, hàng activity, model của hội thoại và của
+bot, `start_automated`. Bot bị tạm dừng hoặc đã chuyển đi bị chặn ở cùng chỗ với engine khác.
+
+- Một `Driver` cho mỗi instance suốt đời tiến trình. Đổi địa chỉ, khóa, cài đặt hoặc biến môi trường của instance
+  thì dựng lại, lịch sử đã gửi bị bỏ. Xóa bot thì bỏ lịch sử các hội thoại của bot. Rust chưa có route xóa một hội
+  thoại; khi có, route đó phải gọi `engine_link::forget`.
+- Thiếu khóa hoặc bị từ chối trước yêu cầu: hàng `error: …` có `unsent`, không có `setup` (Node chỉ đặt `setup`
+  cho từ chối đăng nhập và thiếu CLI).
+- Engine không có session: lượt ghi `lastInstanceId` (và tiêu cờ `rewound`), để engine khác không nối lại một
+  session thiếu phần này. Không lưu resume cursor.
+- Khóa và giá trị bí mật của tool server bị che trước khi sự kiện rời driver, kể cả tên và id tool do model đặt.
+
+### Còn thiếu trong hội thoại
+
+- System prompt là prompt của engine có thư mục làm việc: Node bỏ phần vị trí tệp, lệnh chạy lâu và công cụ tệp
+  cho ghi nhớ với các engine này. Hai nửa stable/volatile được gửi thành một `system` (Node chuyển phần volatile
+  thành ghi chú trong lượt).
+- Lịch sử cắt theo giới hạn chung của Rust (40 tin, `rebuildBytes` mặc định 24 000 byte); Node tính theo cửa sổ
+  ngữ cảnh của model.
+- Ảnh đính kèm không được gửi dạng ảnh.
+- Chỉ mount `agents` và `data`; chưa có phone, máy chủ MCP riêng, ứng dụng đã kết nối.
+- Không nén ngữ cảnh; `/compact` trả 501. Cửa bot API vẫn chỉ nhận Claude và Codex.
+- `variant` trong lựa chọn model do Node ghi được chuyển tiếp; route chọn model của Rust vẫn từ chối `variant`.
 
 ## Tệp kiểm cho lượt chạy cuối
 
-- `cargo test --all-features --lib chat_api::`
+Đã chạy trên máy này (không gọi Node, không có dịch vụ thật):
+
+- `cargo check --offline --all-features --all-targets`
+- unit test `chat_api::`, `registry::`, `engine::` (lib) và `workspace::claude_dispatch`, `workspace::history`
+  (bin), bỏ các tên trong `tests/needs-node.txt`.
+
+Chưa chạy:
+
 - `cargo build --release --example chat_api_driver`, rồi
-  `node verification/with-upstream.mjs node --test backend/rust/tests/differential/chat-api-driver.test.mjs` (chưa chạy).
-- Fuzz `chat_api_stream` (mới `cargo check`, chưa chạy).
-
-## Bước nối còn lại
-
-`claude_dispatch` cần: dựng `Host` và `Config` từ bản ghi instance; đổi lượt đã chuẩn bị thành JSON của `Turn`
-(kèm `transcript`, `botId`, `integrations`); giữ một `Driver` cho mỗi instance suốt đời tiến trình (lịch sử phát
-lại nằm trong đó); chuyển sự kiện của `Sink` như với `codex`/`acp`; nối `respond` và `interrupt` qua `Handle`.
-Bật theo cờ opt-in, mặc định tắt.
+  `node verification/with-upstream.mjs node --test backend/rust/tests/differential/chat-api-driver.test.mjs`.
+- Một hội thoại thật qua `claude_dispatch` với máy chủ giả: gửi, thẻ, Stop, steer, sửa tin, routine, thiếu khóa,
+  xóa bot; so hàng tin nhắn với Node.
+- Fuzz `chat_api_stream` (mới `cargo check`).
+- clippy, e2e.
