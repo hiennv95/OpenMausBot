@@ -125,12 +125,8 @@ pub fn room_targets(
 }
 
 /// What a route Rust does not serve needs, said in its 501, so a caller knows which call is missing.
-pub fn missing(method: &axum::http::Method, path: &str) -> Option<&'static str> {
-    if method != axum::http::Method::POST && path == "/api/internal/threads" {
-        return None;
-    }
+pub fn missing(path: &str) -> Option<&'static str> {
     Some(match path.strip_prefix("/api/internal/")? {
-        "threads" => "starting a bot's turn (startTurn) for the new thread",
         "models" => "the live engine registry: each instance's models, availability and sign-in",
         "engine-limits" => "the engines' account limit probes",
         "shared-computers" => "the computer-lending service",

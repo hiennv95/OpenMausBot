@@ -8,9 +8,10 @@ use crate::workspace::harness_roster::WorkspaceRoster;
 use crate::workspace::line_language;
 use crate::workspace::turn_target::TurnTarget;
 use crate::workspace::writable::{bot_own, cloud_merge};
+use omb_backend::harness_mcp::coordinate::Call;
 use omb_backend::harness_mcp::{
     Calling, Roster, RosterSource, THREADS_PAGE, ThreadCall, chief_manages, folded_title,
-    is_project_emoji, reachable_ids, supported,
+    handoff_problem, is_project_emoji, reachable_ids, supported,
 };
 use omb_backend::js_data::trim;
 use omb_backend::registry::{BotThreadMetadata, Part, ThreadArchive, ThreadTimestamp, read_part};
@@ -26,6 +27,7 @@ pub(super) type Reply = (u16, Value);
 
 const FOLDER_NAME_MAX: usize = 80;
 const RESULTS: &str = " · Results";
+const OWN_THREAD: &str = "not ported to the Rust backend: opening a thread on yourself (the turn it starts belongs to no person's message)";
 const NOT_YOURS: &str = "this conversation is not one of your own threads";
 
 pub(super) fn refused(status: u16, error: impl Into<String>) -> Reply {
@@ -249,6 +251,9 @@ impl Coordinator {
         let (Some(reads), Some(turns)) = (self.reads(), held(&self.turns).clone()) else {
             return refused(503, "The workspace is closing");
         };
+        if call == ThreadCall::Open {
+            return self.open_thread(&reads, calling, &body).await;
+        }
         let lease = reads.lease.clone().lock_owned().await;
         tokio::task::spawn_blocking(move || {
             let work = Work {
@@ -266,11 +271,139 @@ impl Coordinator {
     }
 }
 
+/// What `start_thread` asks for, checked as far as the teammate it names.
+struct Opening {
+    title: String,
+    message: String,
+    target: Option<String>,
+    folder: String,
+}
+
+/// The route's own reading of the body, or its 400.
+fn opening(body: &Value) -> Result<Opening, Reply> {
+    let said = |key: &str| {
+        body.get(key)
+            .filter(|value| !value.is_null())
+            .map(|value| trim(&omb_backend::routines::js_to_string(value)).to_owned())
+            .unwrap_or_default()
+    };
+    let (title, message) = (said("title"), said("message"));
+    if title.is_empty() || message.is_empty() {
+        return Err(refused(400, "title and message are required"));
+    }
+    if title.encode_utf16().count() > FOLDER_NAME_MAX {
+        return Err(refused(400, "title must be at most 80 characters"));
+    }
+    if title.contains(|c: char| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}')) {
+        return Err(refused(400, "title must fit on one line"));
+    }
+    let text = |key: &str| body[key].as_str().map(trim).unwrap_or("").to_owned();
+    Ok(Opening {
+        title,
+        message,
+        target: Some(text("toBotId")).filter(|id| !id.is_empty()),
+        folder: text("folder"),
+    })
+}
+
+/// The id of the folder `wanted` names on `bot`, by id or name.
+fn folder_of(bot: &Value, wanted: &str) -> Result<Option<String>, Reply> {
+    if wanted.is_empty() {
+        return Ok(None);
+    }
+    let folders: Vec<&Value> = array(bot, "projects").collect();
+    let name = |folder: &Value| folder["name"].as_str().unwrap_or("").to_owned();
+    let found = folders.iter().find(|folder| {
+        folder["id"] == wanted || trim(&name(folder)).to_lowercase() == wanted.to_lowercase()
+    });
+    if let Some(id) = found.and_then(|folder| folder["id"].as_str()) {
+        return Ok(Some(id.to_owned()));
+    }
+    let names: Vec<String> = folders.iter().map(|folder| name(folder)).collect();
+    Err(refused(
+        400,
+        format!(
+            "@{} has no folder named \"{wanted}\"{}",
+            name_of(bot),
+            if names.is_empty() {
+                " — it has no folders; leave folder out".to_owned()
+            } else {
+                format!(" — the folders are: {}", names.join(", "))
+            }
+        ),
+    ))
+}
+
+impl Coordinator {
+    /// `start_thread` on a teammate: a hand-off in a new thread with the title given.
+    async fn open_thread(self: &Arc<Self>, reads: &Reads, calling: Calling, body: &Value) -> Reply {
+        let opening = match opening(body) {
+            Ok(opening) => opening,
+            Err(refusal) => return refusal,
+        };
+        let id = opening.target.as_deref().unwrap_or(&calling.bot_id);
+        let Some(target) = bot_of(reads, id) else {
+            return refused(404, "no such bot");
+        };
+        let project = match folder_of(&target, &opening.folder) {
+            Ok(project) => project,
+            Err(refusal) => return refusal,
+        };
+        let own = id == calling.bot_id;
+        if body.get("modelSelection").is_some() && !own {
+            return refused(400, "model_selection is only for threads on yourself");
+        }
+        if body["helper"] == true && (body["reportBack"] != true || !own || project.is_some()) {
+            return refused(
+                400,
+                "helper works only with report_back true, on yourself, outside folders. Add report_back and leave folder out, or leave helper out.",
+            );
+        }
+        if own {
+            return refused(501, OWN_THREAD);
+        }
+        let source = WorkspaceRoster {
+            workspace: Arc::downgrade(&reads.app.workspace),
+            directory: reads.lease.lock().await.directory().to_owned(),
+        };
+        let Some(roster) = source.roster() else {
+            return refused(500, "The bots could not be read");
+        };
+        if let Err(why) = supported(&roster) {
+            return refused(501, format!("not ported to the Rust backend: {}", why.0));
+        }
+        if let Some(problem) = handoff_problem(&roster, &calling.bot_id, id, false) {
+            return refused(403, problem);
+        }
+        let call = Call {
+            group_id: None,
+            bot_ids: vec![id.to_owned()],
+            message: opening.message,
+            reason: None,
+            rework: false,
+            thread: "new".to_owned(),
+            title: Some(opening.title),
+            resume: true,
+            consult: false,
+            in_my_folder: None,
+            done_when: None,
+            answers: None,
+            files: Vec::new(),
+            passed: Vec::new(),
+            project,
+            one_shot: false,
+        };
+        let targets = call.bot_ids.clone();
+        self.coordinate(calling, call, targets).await
+    }
+}
+
 impl Work<'_> {
     fn answer(&self, call: &ThreadCall, body: &Value) -> io::Result<Reply> {
         let stored = Stored::read(self.lease)?;
         match call {
             ThreadCall::List { page } => self.list(&stored, *page),
+            ThreadCall::Open => Ok(refused(500, "The call could not be finished")),
             ThreadCall::Title => self.rename(&stored, body),
             ThreadCall::Main => self.main(&stored, body),
             ThreadCall::Folders => Ok(self.folders(&stored)),
@@ -804,6 +937,34 @@ fn number(at: f64) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_new_thread_needs_a_one_line_title_and_a_message() {
+        let read = |body: Value| opening(&body).map(|opening| opening.title);
+        assert_eq!(read(json!({"title": " A ", "message": "m"})).unwrap(), "A");
+        for (body, why) in [
+            (json!({"title": "A"}), "title and message are required"),
+            (
+                json!({"title": "x".repeat(81), "message": "m"}),
+                "title must be at most 80 characters",
+            ),
+            (
+                json!({"title": "a\nb", "message": "m"}),
+                "title must fit on one line",
+            ),
+        ] {
+            assert_eq!(read(body).unwrap_err(), refused(400, why));
+        }
+    }
+
+    #[test]
+    fn a_folder_is_found_by_id_or_name_on_the_teammate() {
+        let bot = json!({"name": "Bo", "projects": [{"id": "p", "name": " Ops "}]});
+        assert_eq!(folder_of(&bot, "p").unwrap().as_deref(), Some("p"));
+        assert_eq!(folder_of(&bot, "ops").unwrap().as_deref(), Some("p"));
+        assert_eq!(folder_of(&bot, "").unwrap(), None);
+        assert_eq!(folder_of(&bot, "x").unwrap_err().0, 400);
+    }
 
     fn roster(bots: Vec<Value>) -> Roster {
         Roster {

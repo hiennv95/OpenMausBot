@@ -28,6 +28,7 @@ use std::sync::Arc;
 
 const QUOTE: usize = 400;
 const RESULT_CHARS: usize = 2_000;
+pub(super) const THREADS_OPENED_PER_TURN: u32 = 5;
 
 /// A turn that is running here: its generation, its turn and the record row its hand-offs hang from.
 pub(super) struct Root {
@@ -42,6 +43,8 @@ pub(super) struct Root {
     pub(super) coordinated: bool,
     /// What the turn attached to its chat.
     pub(super) attached: u32,
+    /// The threads this turn opened on teammates.
+    pub(super) opened: u32,
     /// What the turn did with rooms.
     pub(super) rooms: super::rooms::Counts,
 }
@@ -200,6 +203,7 @@ impl Coordinator {
                             started: crate::workspace::now_ms().unwrap_or(0),
                             coordinated,
                             attached: 0,
+                            opened: 0,
                             rooms: Default::default(),
                         },
                     );
@@ -284,11 +288,16 @@ impl Coordinator {
                 _ => return not_ported("from a turn this server did not begin"),
             }
         };
-        if call.thread != "standing"
-            && !(targets.len() == 1
-                && self.answers_asker(reads, lease, turns, call, (&parent, &targets[0])))
-        {
-            return not_ported("with a thread other than the standing one");
+        let opened = held(&self.roots)
+            .get(&calling.thread_id)
+            .map_or(0, |root| root.opened);
+        if call.thread == "new" && opened >= THREADS_OPENED_PER_TURN {
+            return (
+                429,
+                json!({"error": format!(
+                    "You have already opened {THREADS_OPENED_PER_TURN} threads this turn, which is the limit. Do not retry — finish your turn and tell the person which threads you still wanted to open, so they can open them or ask you again."
+                )}),
+            );
         }
         let fan_out = (targets.len() > 1).then(|| uuid::Uuid::new_v4().to_string());
         let mut receipts = Vec::new();
@@ -397,11 +406,25 @@ impl Coordinator {
             }
             None => None,
         };
-        // A notice back into the thread that handed this work on runs there, whoever opened it.
-        let existing = if call.thread == "standing" {
-            existing
+        let existing = match call.thread.as_str() {
+            "standing" => existing,
+            "new" => None,
+            named => {
+                self.named_thread(
+                    reads,
+                    lease,
+                    turns,
+                    call,
+                    (parent, target),
+                    (calling, &recipient),
+                )?;
+                Some(named.to_owned())
+            }
+        };
+        let fresh_title = if call.thread == "new" {
+            opened_title(call, name_of(sender))
         } else {
-            Some(call.thread.clone())
+            run::thread_title(name_of(sender))
         };
         let now = crate::workspace::now_ms().unwrap_or(0);
         let fresh = existing.is_none().then(|| uuid::Uuid::new_v4().to_string());
@@ -429,7 +452,7 @@ impl Coordinator {
                     text: call.message.clone(),
                     mode: mode_of(call).to_owned(),
                     reply: Some(if call.resume { "resume" } else { "none" }.to_owned()),
-                    standing: true,
+                    standing: call.thread != "new",
                     done_when: call.done_when.clone(),
                     own_level: "ask".to_owned(),
                     rework: call.rework,
@@ -449,27 +472,16 @@ impl Coordinator {
                 lease,
                 target,
                 task_create::NewTask {
-                    title: run::thread_title(name_of(sender)),
+                    title: fresh_title.clone(),
                     select: false,
                     approval: None,
                     send_id: None,
                     cwd: folder.map(Value::String),
-                    project: None,
+                    project: call.project.as_deref().map(|id| json!(id)),
                     quiet: false,
                     start: None,
                     device: None,
-                    opened_by: Some(if call.consult || !call.resume {
-                        json!({
-                            "botId": calling.bot_id, "name": name_of(sender),
-                            "threadId": calling.thread_id, "at": now, "kind": "work",
-                        })
-                    } else {
-                        json!({
-                            "botId": calling.bot_id, "name": name_of(sender),
-                            "threadId": calling.thread_id, "at": now, "forOwner": true,
-                            "kind": "work",
-                        })
-                    }),
+                    opened_by: Some(opened_by(calling, name_of(sender), call, now)),
                     thread_id: Some(planned),
                 },
             );
@@ -501,7 +513,7 @@ impl Coordinator {
             .flatten()
             .find(|task| task["threadId"] == thread.as_str())
             .and_then(|task| task["title"].as_str())
-            .map_or_else(|| run::thread_title(name_of(sender)), str::to_owned);
+            .map_or(fresh_title, str::to_owned);
         let finished = match text(&node, "status") {
             "completed" => Some(
                 "it already finished and its result stands; send it with rework=true to run it again",
@@ -526,6 +538,9 @@ impl Coordinator {
         held(&self.children).insert(id.clone());
         if let Some(root) = held(&self.roots).get_mut(&calling.thread_id) {
             root.sent.insert(id.clone());
+            if call.thread == "new" {
+                root.opened += 1;
+            }
         }
         if !call.passed.is_empty() {
             self.files.sent(
@@ -560,6 +575,39 @@ impl Coordinator {
         }))
     }
 
+    /// Pinned Node's `workThreadFor` for a thread named by its id: one this bot opened on the teammate, or, for a one-way
+    /// notice, the one that handed it the work.
+    fn named_thread(
+        &self,
+        reads: &Reads,
+        lease: &WorkspaceLease,
+        turns: &Turns,
+        call: &Call,
+        (parent, target): (&str, &str),
+        (calling, recipient): (&Calling, &Value),
+    ) -> Result<(), String> {
+        let named = call.thread.as_str();
+        let task = recipient["tasks"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|task| task["threadId"] == named);
+        if task.is_some_and(|task| opened_by_caller(task, &calling.bot_id))
+            || self.answers_asker(reads, lease, turns, call, (parent, target))
+        {
+            return Ok(());
+        }
+        if self.handed_from(reads, lease, turns, (parent, target), named) {
+            return Err(format!(
+                "\"{named}\" handed you work: answer it there with reply \"none\", a one-way notice; it cannot be given new work"
+            ));
+        }
+        Err(format!(
+            "\"{named}\" is not a thread you opened on {}: use a threadId one of your coordinate_bots receipts gave, or one list_threads shows on them",
+            name_of(recipient)
+        ))
+    }
+
     /// Pinned Node's `answersTo`: the one other thread a send may name here. Work handed to this turn as a notice is
     /// answered, by a notice, in the thread that sent it.
     fn answers_asker(
@@ -570,9 +618,20 @@ impl Coordinator {
         call: &Call,
         (node, target): (&str, &str),
     ) -> bool {
-        if call.resume || call.consult || call.thread == "new" {
-            return false;
-        }
+        !call.resume
+            && !call.consult
+            && self.handed_from(reads, lease, turns, (node, target), &call.thread)
+    }
+
+    /// Whether the work of row `node` came one way from `thread`, a conversation of `target` that is still open.
+    fn handed_from(
+        &self,
+        reads: &Reads,
+        lease: &WorkspaceLease,
+        turns: &Turns,
+        (node, target): (&str, &str),
+        thread: &str,
+    ) -> bool {
         let row = self.with_runtime(reads, lease, &turns.dispatch, |runtime| {
             runtime.store().get(node)
         });
@@ -582,11 +641,13 @@ impl Coordinator {
         row.get("reply").is_some_and(|reply| reply == "none")
             && row["assignee"]["destination"]["groupId"].is_null()
             && row["requester"]["botId"] == target
-            && row["requester"]["threadId"] == call.thread.as_str()
+            && row["requester"]["threadId"] == thread
             && bot_of(reads, target).is_some_and(|bot| {
-                bot["tasks"].as_array().into_iter().flatten().any(|task| {
-                    task["threadId"] == call.thread.as_str() && !task["archivedAt"].is_number()
-                })
+                bot["tasks"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|task| task["threadId"] == thread && !task["archivedAt"].is_number())
             })
     }
 
@@ -1380,6 +1441,47 @@ impl Coordinator {
         }
         self.change_task(reads, turns, lease, (bot, thread), fields, true);
     }
+}
+
+/// The title of a thread opened with `thread: "new"`: the one given, or the start of the message.
+fn opened_title(call: &Call, sender: &str) -> String {
+    if let Some(title) = call.title.as_deref().filter(|title| !title.is_empty()) {
+        return title.to_owned();
+    }
+    let folded: Vec<u16> = omb_backend::harness_mcp::folded_title(&call.message)
+        .encode_utf16()
+        .take(60)
+        .collect();
+    let start = String::from_utf16_lossy(&folded);
+    let start = start.trim_end_matches('\u{fffd}');
+    if start.is_empty() {
+        format!("From {sender}")
+    } else {
+        start.to_owned()
+    }
+}
+
+/// `openedBy` of the thread a hand-off opens: a standing one says `kind`, one of its own may go when its work ends.
+fn opened_by(calling: &Calling, sender: &str, call: &Call, now: u64) -> Value {
+    let mut opened = json!({
+        "botId": calling.bot_id, "name": sender, "threadId": calling.thread_id, "at": now,
+    });
+    if call.resume && !call.consult {
+        opened["forOwner"] = json!(true);
+    }
+    if call.thread != "new" {
+        opened["kind"] = json!("work");
+    } else if call.one_shot {
+        opened["oneShot"] = json!(true);
+    }
+    opened
+}
+
+/// A thread of the teammate's that `bot` opened there, still open or archived only because its work ended.
+fn opened_by_caller(task: &Value, bot: &str) -> bool {
+    (!task["archivedAt"].is_number() || archived_on_result(task))
+        && task["openedBy"]["botId"] == bot
+        && task["openedBy"]["roomLane"].is_null()
 }
 
 fn mode_of(call: &Call) -> &'static str {

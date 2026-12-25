@@ -379,7 +379,7 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
             {
                 return error(StatusCode::FORBIDDEN, refusal);
             }
-            let needs = super::reading::missing(&method, &path)
+            let needs = super::reading::missing(&path)
                 .map(|what| format!(" (needs {what})"))
                 .unwrap_or_default();
             error(

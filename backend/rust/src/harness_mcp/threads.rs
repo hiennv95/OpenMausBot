@@ -14,13 +14,19 @@ pub const PAGE: usize = 100;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ThreadCall {
-    List { page: u64 },
+    List {
+        page: u64,
+    },
+    /// `start_thread`.
+    Open,
     Title,
     Main,
     Folders,
     NewFolder,
     MoveToFolder,
-    Close { thread: String },
+    Close {
+        thread: String,
+    },
     CreateRoom,
     ManageRoom,
     PostToRoom,
@@ -40,6 +46,7 @@ impl ThreadCall {
             return None;
         }
         match rest {
+            "threads" => Some(Self::Open),
             "thread-title" => Some(Self::Title),
             "main-thread" => Some(Self::Main),
             "folders" => Some(Self::NewFolder),
@@ -148,7 +155,7 @@ mod tests {
             (Method::POST, "/api/internal/threads//close"),
             (Method::POST, "/api/internal/threads/a/b/close"),
             (Method::POST, "/api/internal/threads/%2e/close"),
-            (Method::POST, "/api/internal/threads"),
+            (Method::PUT, "/api/internal/threads"),
             (Method::GET, "/api/internal/thread-title"),
             (Method::DELETE, "/api/internal/folders"),
         ] {

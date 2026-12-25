@@ -179,6 +179,10 @@ pub struct Call {
     pub files: Vec<String>,
     /// The stored copies of `files`, once they are staged: each as the ledger keeps it.
     pub passed: Vec<Value>,
+    /// The recipient's folder that a new thread is filed in (`start_thread`).
+    pub project: Option<String>,
+    /// A new thread that goes to the archive when its work ends.
+    pub one_shot: bool,
 }
 
 enum Fault {
@@ -317,13 +321,16 @@ pub fn route_call(body: &Value) -> Result<Call, String> {
     if !faults.is_empty() {
         return Err(too_long(&faults).unwrap_or_else(|| GENERAL.to_owned()));
     }
+    let thread = thread.unwrap_or_default();
     Ok(Call {
+        one_shot: thread == "new",
+        project: None,
         group_id,
         bot_ids,
         message: message.unwrap_or_default(),
         reason,
         rework: rework.unwrap_or(false),
-        thread: thread.unwrap_or_default(),
+        thread,
         title,
         resume,
         consult: consult.unwrap_or(false),

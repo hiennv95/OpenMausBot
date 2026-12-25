@@ -1,4 +1,4 @@
-//! The agents tools over a bot's own threads: `list_threads`, `close_thread`, `rename_thread`, `set_main_thread`,
+//! The agents tools over a bot's own threads: `start_thread`, `list_threads`, `close_thread`, `rename_thread`, `set_main_thread`,
 //! `chat_folders` and `list_room_targets`, in pinned Node's words (`drivers/agents-list-threads-tool.ts` and its
 //! siblings, `drivers/agents-call.ts`).
 
@@ -10,7 +10,8 @@ use crate::js_data::trim;
 
 pub(super) type Env<'a> = &'a dyn Fn(&str) -> Option<String>;
 
-pub(super) const TOOLS: [&str; 6] = [
+pub(super) const TOOLS: [&str; 7] = [
+    "start_thread",
     "list_threads",
     "close_thread",
     "rename_thread",
@@ -21,6 +22,7 @@ pub(super) const TOOLS: [&str; 6] = [
 
 pub(super) async fn call(name: &str, arguments: &Json, env: Env<'_>) -> Result<Answer, String> {
     match name {
+        "start_thread" => start(arguments, env).await,
         "list_threads" => list(arguments, env).await,
         "close_thread" => close(arguments, env).await,
         "rename_thread" => rename(arguments, env).await,
@@ -160,6 +162,76 @@ fn list_text(answer: &Value) -> String {
             .collect::<Vec<_>>()
             .join("\n")
     )
+}
+
+/// `start_thread`'s `model_selection`, as the route takes it; an effort only where one is given.
+fn model_choice(value: &Json) -> Option<Value> {
+    let text = |key: &str| {
+        value
+            .get(key)
+            .and_then(Json::as_str)
+            .map(trim)
+            .filter(|text| !text.is_empty())
+    };
+    let mut choice = json!({"instanceId": text("instanceId")?, "model": text("model")?});
+    if value.get("effort").is_some() {
+        choice["effort"] = json!(text("effort")?);
+    }
+    Some(choice)
+}
+
+/// What the model reads of a thread opened on a teammate; one on itself is refused by the route.
+fn opened_text(answer: &Value, title: &str) -> String {
+    let receipt = &answer["receipts"][0];
+    let id = receipt["requestId"]
+        .as_str()
+        .filter(|id| !trim(id).is_empty())
+        .unwrap_or("unknown");
+    let name = receipt["botName"].as_str().unwrap_or("that bot");
+    let thread = receipt["threadId"].as_str().unwrap_or("");
+    format!(
+        "Opened thread #{title} on @{name} [thread id: {thread}]. It starts when this turn ends, like any handoff. Its result will be delivered to this conversation automatically (assignment id: {id}). Acknowledge it, mention it to the person as #{title}, and finish your turn; do not check or wait for it in this turn."
+    )
+}
+
+async fn start(arguments: &Json, env: Env<'_>) -> Result<Answer, String> {
+    let (title, message) = (said(arguments, "title"), said(arguments, "message"));
+    if title.is_empty() || message.is_empty() {
+        return refused(
+            "start_thread needs title (one short line) and message (the complete first message).",
+        );
+    }
+    let mut body = from(env);
+    body.insert("title".into(), json!(title));
+    body.insert("message".into(), json!(message));
+    for (key, field) in [("bot_id", "toBotId"), ("folder", "folder")] {
+        let text = arguments.get(key).and_then(Json::as_str).map(trim);
+        if let Some(text) = text.filter(|text| !text.is_empty()) {
+            body.insert(field.into(), json!(text));
+        }
+    }
+    if let Some(choice) = arguments.get("model_selection") {
+        let Some(choice) = model_choice(choice) else {
+            return refused(
+                "start_thread model_selection needs instanceId and model, as list_models gives them, and effort only from that engine's efforts.",
+            );
+        };
+        body.insert("modelSelection".into(), choice);
+    }
+    let yes = |key: &str| matches!(arguments.get(key), Some(Json::Bool(true)));
+    if yes("report_back") {
+        body.insert("reportBack".into(), json!(true));
+    }
+    if yes("helper") {
+        if !yes("report_back") {
+            return refused(
+                "start_thread helper needs report_back true: a helper's result comes back here. Add report_back, or leave helper out.",
+            );
+        }
+        body.insert("helper".into(), json!(true));
+    }
+    let answer = post(env, "/api/internal/threads", body).await?;
+    Ok((opened_text(&answer, &title), false))
 }
 
 async fn list(arguments: &Json, env: Env<'_>) -> Result<Answer, String> {
