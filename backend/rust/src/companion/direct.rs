@@ -98,6 +98,7 @@ impl Registry {
             return Ok(false);
         }
         self.detach_device(id);
+        crate::phone_push::phone_gone(format!("companion:{id}"));
         Ok(true)
     }
 }

@@ -78,6 +78,10 @@ pub struct HostKey {
 
 impl HostKey {
     pub fn load_standalone(directory: &Path) -> io::Result<Self> {
+        Self::load(&directory.join("e2e-key.json"))
+    }
+
+    pub fn load(path: &Path) -> io::Result<Self> {
         const MAX_KEY_FILE_BYTES: u64 = 4096;
 
         #[derive(Deserialize)]
@@ -93,7 +97,7 @@ impl HostKey {
             .custom_flags(
                 (rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::NONBLOCK).bits() as i32,
             )
-            .open(directory.join("e2e-key.json"))?;
+            .open(path)?;
         if !file.metadata()?.is_file() {
             return Err(invalid());
         }

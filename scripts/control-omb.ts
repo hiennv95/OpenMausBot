@@ -218,6 +218,14 @@ export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, data
     childEnv.OMB_OPENAI_LIVE_URL = liveUrl;
     if (parentEnv.OMB_OPENAI_LIVE_KEY) childEnv.OMB_OPENAI_LIVE_KEY = parentEnv.OMB_OPENAI_LIVE_KEY;
   }
+  // A loopback push relay only: the synthetic installation
+  // credential crosses only with it, so no push reaches the real control plane.
+  const controlPlaneUrl = parentEnv.OMB_CONTROL_PLANE_URL?.trim() ?? "";
+  if (/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(controlPlaneUrl)) {
+    childEnv.OMB_CONTROL_PLANE_URL = controlPlaneUrl;
+    if (parentEnv.OMB_PUSH_CREDENTIAL) childEnv.OMB_PUSH_CREDENTIAL = parentEnv.OMB_PUSH_CREDENTIAL;
+    if (parentEnv.OMB_PHONE_PUSH) childEnv.OMB_PHONE_PUSH = parentEnv.OMB_PHONE_PUSH;
+  }
   // A loopback stand-in for Postiz Cloud only (server/testing/fake-postiz.ts): no test signs in to the real one.
   const postizUrl = parentEnv.OMB_POSTIZ_CLOUD_URL?.trim() ?? "";
   if (/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(postizUrl)) childEnv.OMB_POSTIZ_CLOUD_URL = postizUrl;
