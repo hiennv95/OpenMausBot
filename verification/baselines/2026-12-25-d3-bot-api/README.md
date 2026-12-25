@@ -39,11 +39,11 @@ that can confine (`canStart`), then `createTask`/`patchTask`/`appendMessage(via:
 ## 2. Authority of the internal routes
 
 `tests/differential/internal-authority.test.mjs` (1 test, passes). It reads every `/api/internal/*` path the pinned
-`server/index.ts` names (78 paths, GET and POST each) and calls each as: the bot's agents token, no token, a forged token,
+`server/index.ts` names (39 paths, GET and POST each: 78 pairs per caller) and calls each as: the bot's agents token, no token, a forged token,
 the hooks-kind token, and both tokens after the turn ended; plus `?self`, `?fromBotId`, `?fromThreadId` of another bot or
 conversation on four routes, and a body naming another bot or conversation on three.
 
-Result: 428 answers equal Node; **39 + 1** are 501 where Node's route would answer (the route is not ported); no gate answer
+Result: 428 rows equal Node; 39 agent-token rows and 1 hooks-token row are 501 where Node's route would answer (the route is not ported); no gate answer
 (401, 403 at the gate) differs, and no caller Node lets through is refused at Rust's gate.
 
 One change in `harness_mcp/routes.rs`: a POST to a route Rust does not serve now applies the body-identity rule (and the
@@ -59,4 +59,4 @@ Not ported and so 501, reading tools first: `GET threads`, `GET room-targets`, `
 - Internal reading and writing tools above (each needs its own Node-side fixtures).
 - Hooks, MCP and ACP contract tests beyond the gate; the MCP data difference was not explained with fixtures.
 - Tool scope and token life beyond "the turn ended" and the 30-day orphan.
-- `task-writes` (needs the contract-fixture binary), desktop-readiness, hosted-independence, the full suites: not run.
+- clippy `--all-features` and `--no-default-features`; `task-writes` (needs the contract-fixture binary), desktop-readiness, hosted-independence, the full suites: not run.
