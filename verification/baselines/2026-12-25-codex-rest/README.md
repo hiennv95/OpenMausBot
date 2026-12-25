@@ -44,27 +44,54 @@ of the message, and Node picks the docs skill from those words), and a stopped t
   Stop". Not run.
 - Not covered: Node's quiet end also for an error whose words classify as "stopped" without a Stop press.
 
-## Slice 4: model change: not done
-Node has `PATCH /api/bots/:id/model` and the `modelSelection`, `updateBotDefault`, `resetApprovalToAsk` fields of
-`PATCH /api/bots/:id/tasks/:thread`. Rust answers 400 "unsupported thread setting" for the latter
-(`writable/thread_metadata.rs`, not my file) and has no route for the former. A faithful port needs the engine catalog check
-(`checkedModelSelection`), the approval-level rules, `switchTaskModel` and the hand-over context; it was not started.
+## Slice 4: model of one conversation
+- Rust: `writable/model_pick.rs` serves `modelSelection` (with `requireAvailableModel`) on
+  `PATCH /api/bots/:id/tasks/:thread` as Node's `switchTaskModel` without a default change: the thread keeps its own pick or
+  follows the bot, `newThreadModel` follows it, 409 while the thread works or an approval change waits. Claude and Codex alike.
+- Answers 501 with nothing written: a paired phone, any other setting in the same body (`updateBotDefault`,
+  `resetApprovalToAsk`, title...), a bot or thread not at Ask, a model `variant`.
+- Not ported: `PATCH /api/bots/:id/model` (it rewrites the approval fields of every thread), the notice Node adds on a Cloud.
+- Hand-over between Claude and Codex relies on the existing replay rules; nothing was added for it.
+- Tests: "model changed for one conversation", "model changed and changed back to the bot's", six "model change ..." refusals,
+  "Claude, then Codex, then Claude again in one conversation" (compares rows, events, fake Codex calls, Claude prompts).
+  The seeded Claude cursor with a null task folder stays as the chat README says: not compared.
 
-## Slice 5: not done (warm reuse, compaction, live step tail, delta merging).
+## Slice 5: deltas merged; the rest not done
+- Rust joins a reply's deltas of one stream arriving within 50 ms, as Node's event bus does (Codex turns only).
+- Not ported: warm reuse of the app-server (Node's `codex-warm.ts`: launch contract, per-turn token rotation, idle close),
+  compaction (`codex-compact.ts`), the live step tail (`harness/live-steps.ts`, which also masks output before showing it).
+  Each turn still starts its own app-server, which grants nothing Node does not.
 
 ## Slice 6: Stop before the app-server answers
 Measured on both servers (fake with a 60 s start delay, Stop after `initialize` reached the fake): the conversation settles
 5 ms after the press on Node and 40 ms on Rust (debug binary of the chat branch); shutting the server down took 34 ms and 11 ms.
 The 20 s in the earlier README did not reproduce; the rows were already equal. No change made.
 
-## Slice 7: not done (plan model list, per-instance freshness).
+## Slice 7: not done (plan model list, per-instance freshness)
+The Rust driver refuses a ChatGPT plan instance (`authMode`) whole: the plan's sign-in controller is not ported, so there is
+no token to ask the list with. Codex's own model cache is one file for all native instances (`workspace/provider_startup.rs`,
+`engine/provider_view.rs`); keeping it per instance is a change to those shared files.
 
 ## Files touched outside the new code
-`workspace/claude_dispatch.rs` (mod lines, `picture_refusal`, `unsent` on the failed event, notice row published, failure row
-optional), `claude_dispatch/prepare.rs` (Check accessors, picture extraction for Codex), `workspace/history.rs`
-(`fail_running_bot_turn` returns an optional failure row and a notice row; `failure_tool` visible to the workspace),
-`workspace/fixture_turn.rs` (the 413 check in `send`).
+- `workspace/claude_dispatch.rs`: mod lines, `picture_refusal`, `unsent` and the stop reason on the failed or stopped event,
+  notice row published, failure row optional.
+- `claude_dispatch/prepare.rs`: Check accessors, picture extraction for Codex.
+- `workspace/history.rs`: `fail_running_bot_turn` returns an optional failure row and a notice row; `failure_tool` visible to
+  the workspace.
+- `workspace/fixture_turn.rs`: the 413 check in `send`.
+- `workspace/writable.rs` (mod line), `writable/thread_metadata.rs` (hand a `modelSelection` body to `model_pick`),
+  `workspace/projection/startup.rs` (`reproject_bot` visibility), `bot_profile.rs` and `bot_profile/arrive.rs` (visibility of
+  `offered` and the effort list), `registry.rs`, `registry/write.rs`, `registry/write/bots.rs` (exports),
+  `registry/write/bots/fields.rs` (`pick_bot_thread_model` and its test).
 
-## What ran
-`cargo check --all-features --all-targets` clean; unit tests of `codex_notice`, `codex_images`, `workspace::history`
-(`--all-features`): 67 passed, 1 ignored. Clippy, release build of the final code and test-without-node: not run.
+## What ran (code of the last commit, unless said)
+- `cargo fmt --check` and `cargo check --all-features --all-targets`: clean.
+- Unit tests, `--all-features`: `codex_notice`, `codex_images`, `workspace::history` 67 passed, 1 ignored (before slice 4);
+  `registry::write::bots` 30 passed, 1 ignored (through `with-upstream`); `merge_tests` 1 passed.
+- Not run: Clippy for the final code, release build, test-without-node, every differential after the run named above.
+
+## For the final run
+- `tests/differential/codex-chat.test.mjs`, `codex-chat-lifetime.test.mjs`, `codex-chat-tools.test.mjs`, `codex-driver.test.mjs`
+- `tests/differential/task-writes.test.mjs`, `conversation-writes.test.mjs` (thread PATCH and failure rows)
+- the handoff-run files (`fail_running_bot_turn` changed)
+- `cargo test --all-features` through `with-upstream`, clippy for all three feature sets, test-without-node
