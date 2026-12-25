@@ -1,11 +1,12 @@
 // Plays the same chat through pinned Node and the Rust server, each with a Codex bot over the repository's fake app-server,
 // and compares what the person sees (HTTP answers, rows in messages.db, runtime events) and what the fake received.
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
-import { realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { DatabaseSync, settledMessages, startCodexPlace } from "./codex-chat-rig.mjs";
+import { DatabaseSync, request, settledMessages, startCodexPlace, waitFor } from "./codex-chat-rig.mjs";
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 // Times are real clocks (durationMs is the wall time a tool call took, delayMs a retry's jittered backoff); ids are random. Both are replaced by what they stand for, in order of first appearance.
@@ -98,7 +99,7 @@ const equalToNode = (title, steps, options, todo) => {
     test(`Codex ${title} on a format ${format} directory matches Node`, { timeout: 240_000, ...(todo ? { todo } : {}) }, async () => {
       const { node, rust } = await both(format, steps, options);
       assert.equal(node.answers[0].status, 202, JSON.stringify(node.answers));
-      if (options.masked) {
+      if (options?.masked) {
         const rows = JSON.stringify(node.rows);
         assert.match(rows, /«redacted/u, "Node masked the credential");
         assert.ok(!rows.includes(options.masked), "no credential is left in the rows");
@@ -158,4 +159,104 @@ for (const format of [2, 3]) {
       }
     });
   }
+}
+
+// Controls: a person answers (or stops) a turn the fake app-server holds open on a request.
+const openCard = async (place) => {
+  let card;
+  await waitFor(async () => {
+    card = (await place.messages()).find((row) => row.card?.requestId && !row.card.answered)?.card;
+    return Boolean(card);
+  }, 30_000);
+  return card;
+};
+const answerCard = (place, card, body) => request(place.url, `/api/bots/${place.bot()}/respond`, {
+  method: "POST", headers: place.json, body: JSON.stringify({ threadId: place.thread(), requestId: card.requestId, ...body }),
+});
+const REQUESTS = {
+  "command approval": { MODE: "approval", REQUEST: { method: "item/commandExecution/requestApproval", params: { command: "rm -rf scratch", cwd: "/tmp" } } },
+  "app approval": { MODE: "approval" },
+  "question": { MODE: "question" },
+  "form": { MODE: "mcp-form" },
+};
+const open = ({ MODE, REQUEST }) => ({ FAKE_CODEX_MODE: MODE, ...(REQUEST ? { FAKE_CODEX_APPROVAL_REQUEST: JSON.stringify(REQUEST) } : {}) });
+const ANSWERS = {
+  "command approval": [["allowed", { behavior: "allow" }], ["denied", { behavior: "deny" }], ["denied in words", { behavior: "deny", message: "No, not that." }]],
+  "app approval": [["allowed", { behavior: "allow" }], ["denied", { behavior: "deny" }]],
+  "question": [["answered", { behavior: "answer", message: "Atlas" }]],
+  "form": [["answered", { behavior: "answer", message: "Atlas" }], ["denied", { behavior: "deny" }]],
+};
+for (const [kind, request_] of Object.entries(REQUESTS)) {
+  for (const [name, body] of ANSWERS[kind]) {
+    equalToNode(`${kind} ${name}`, async ({ place, send, answers }) => {
+      await send("Say hello");
+      const card = await openCard(place);
+      answers.push(await answerCard(place, card, body));
+    }, { fake: open(request_), rests: ["idle", "waiting-on-you"] });
+  }
+  equalToNode(`${kind} left open while Stop is pressed`, async ({ place, send, feed, answers }) => {
+    await send("Say hello");
+    await openCard(place);
+    const { event } = await feed.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.started" && frame.event.threadId === place.thread());
+    answers.push(await request(place.url, `/api/bots/${place.bot()}/interrupt`, { method: "POST", headers: place.json, body: JSON.stringify({ threadId: place.thread(), turnId: event.turnId }) }));
+  }, { fake: open(request_), rests: ["idle", "waiting-on-you"] });
+}
+
+const held = open(REQUESTS["command approval"]);
+equalToNode("steering a running turn", async ({ place, send, answers }) => {
+  await send("Say hello");
+  const card = await openCard(place);
+  await send("Also say it twice.");
+  answers.push(await answerCard(place, card, { behavior: "allow" }));
+}, { fake: held });
+equalToNode("queued follow-up", async ({ place, send, answers }) => {
+  await send("Say hello");
+  const card = await openCard(place);
+  await send("Then say goodbye.", { followUp: "queue" });
+  answers.push(await answerCard(place, card, { behavior: "allow" }));
+  answers.push(await answerCard(place, await openCard(place), { behavior: "allow" }));
+}, { fake: held });
+equalToNode("edit and resend", async ({ place, send, answers }) => {
+  await send("Say hello");
+  answers.push(await answerCard(place, await openCard(place), { behavior: "allow" }));
+  await settledMessages(place);
+  const edit = await request(place.url, `/api/bots/${place.bot()}/messages/${answers[0].body.message.id}/edit`, {
+    method: "POST", headers: place.json, body: JSON.stringify({ threadId: place.thread(), text: "Say hi instead.", sendId: randomUUID() }),
+  });
+  answers.push(edit);
+  answers.push(await answerCard(place, await openCard(place), { behavior: "allow" }));
+}, { fake: held });
+
+for (const [name, body] of [["allowed", { behavior: "allow" }], ["denied", { behavior: "deny" }]]) {
+  equalToNode(`MCP tool elicitation ${name}`, async ({ place, send, answers }) => {
+    await send("Say hello");
+    answers.push(await answerCard(place, await openCard(place), body));
+  }, { fake: open({ MODE: "mcp-elicitation" }), rests: ["idle", "waiting-on-you"] });
+}
+
+const neverOpened = () => join(tmpdir(), `omb-codex-gate-${randomUUID()}`);
+const interrupt = (place, body = {}) => request(place.url, `/api/bots/${place.bot()}/interrupt`, { method: "POST", headers: place.json, body: JSON.stringify({ threadId: place.thread(), ...body }) });
+const busy = (place) => waitFor(async () => (await place.bots()).find((bot) => bot.id === place.bot())?.tasks.find((one) => one.threadId === place.thread())?.busy, 30_000);
+equalToNode("Stop while the reply is streaming", async ({ place, send, feed, answers }) => {
+  await send("Say hello");
+  const { event } = await feed.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.started" && frame.event.threadId === place.thread());
+  await feed.until((frame) => frame.kind === "runtime" && frame.event.type === "item.started" && frame.event.itemType === "tool");
+  answers.push(await interrupt(place, { turnId: event.turnId }));
+}, { fake: { FAKE_CODEX_COMMAND_GATE: neverOpened() } });
+equalToNode("Stop before the app-server has answered", async ({ place, send, answers }) => {
+  await send("Say hello");
+  await waitFor(async () => (await place.calls()).some((call) => call.method === "initialize" && call.params?.clientInfo?.version === "0.1.213"), 30_000);
+  answers.push(await interrupt(place));
+}, { fake: { FAKE_CODEX_STARTUP_DELAY_MS: "60000" } });
+
+for (const [name, body] of [["allowed and remembered", { behavior: "allow", rememberCommand: true }], ["denied with the remember box ticked", { behavior: "deny", rememberCommand: true }]]) {
+  equalToNode(`command approval ${name}`, async ({ place, send, answers }) => {
+    await send("Say hello");
+    const card = await openCard(place);
+    answers.push(await answerCard(place, card, body));
+    if (body.behavior === "deny") answers.push(await answerCard(place, card, { behavior: "deny" }));
+    await settledMessages(place);
+    const saved = (() => { try { return readFileSync(join(place.dir, "command-allowlist.json"), "utf8"); } catch { return null; } })();
+    answers.push({ status: null, body: { saved: saved && JSON.parse(saved) } });
+  }, { fake: held });
 }

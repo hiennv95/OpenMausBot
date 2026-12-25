@@ -52,6 +52,34 @@ impl Steering {
         input: &mut tokio::process::ChildStdin,
         deadline: Instant,
     ) -> SteerWrite {
+        let id = uuid::Uuid::new_v4();
+        let bytes = std::sync::atomic::AtomicUsize::new(0);
+        let delivered = self
+            .deliver(request, async |prompt| match user_frame(&prompt, id) {
+                Ok(frame) => {
+                    bytes.store(frame.len(), std::sync::atomic::Ordering::Relaxed);
+                    write_frame(input, &frame, deadline).await
+                }
+                Err(_) => Delivery::Refused,
+            })
+            .await;
+        match delivered {
+            None => SteerWrite::NoFrame,
+            Some(Delivery::Sent) => SteerWrite::Sent {
+                id,
+                bytes: bytes.load(std::sync::atomic::Ordering::Relaxed),
+            },
+            Some(Delivery::Refused | Delivery::Indeterminate) => SteerWrite::CloseInput,
+        }
+    }
+
+    /// Claims the request's text, hands the prompt to `send`, and answers the caller with what became of it; none
+    /// when the claim was refused.
+    pub(in crate::workspace) async fn deliver(
+        &self,
+        request: SteerRequest,
+        send: impl AsyncFnOnce(String) -> Delivery,
+    ) -> Option<Delivery> {
         let SteerRequest {
             source,
             peer,
@@ -98,19 +126,15 @@ impl Steering {
             Ok(Ok(batch)) => batch,
             Ok(Err(refusal)) => {
                 let _ = response.send(*refusal);
-                return SteerWrite::NoFrame;
+                return None;
             }
             Err(_) => {
                 let _ = response.send(dispatch_unavailable());
-                return SteerWrite::NoFrame;
+                return None;
             }
         };
 
-        let id = uuid::Uuid::new_v4();
-        let (delivered, bytes) = match user_frame(&batch.prompt(), id) {
-            Ok(frame) => (write_frame(input, &frame, deadline).await, frame.len()),
-            Err(_) => (Delivery::Refused, 0),
-        };
+        let delivered = send(batch.prompt()).await;
         let persisted = tokio::task::spawn_blocking(move || {
             let held = turn.conversations.writable.lease.blocking_lock();
             let sent = delivered != Delivery::Refused;
@@ -160,10 +184,7 @@ impl Steering {
         })
         .await;
         let _ = response.send(persisted.unwrap_or_else(|_| dispatch_unavailable()));
-        match delivered {
-            Delivery::Sent => SteerWrite::Sent { id, bytes },
-            Delivery::Refused | Delivery::Indeterminate => SteerWrite::CloseInput,
-        }
+        Some(delivered)
     }
 }
 

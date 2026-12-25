@@ -1,17 +1,25 @@
 //! A conversation's turn on a Codex instance: its prompt and cursor, and the driver's events written as the rows and
 //! frames a Claude turn leaves.
-use super::{Began, BeganHook, RunningTurn, reply};
+use super::{
+    Began, BeganHook, RunningTurn,
+    asks::{Asks, Vote},
+    control::ActiveTurns,
+    reply,
+    steer::{SteerRequest, Steering},
+};
 use crate::workspace::{
-    claude_turn::{ClaudeResultFailure, EngineEnd},
+    audit,
+    claude_turn::{ClaudeResultFailure, Delivery, EngineEnd},
     history::{Completion, TurnUsage},
 };
 use omb_backend::{
-    codex::{self, Driver},
+    codex::{self, Decision, Driver, Respond, SteerOutcome},
     engine::{
         claude_invocation::{
             AGENTS_TOKEN_PLACEHOLDER, BotRecord, DATA_TOKEN_PLACEHOLDER, Entries, Host,
             PHONE_TOKEN_PLACEHOLDER, StdioMount, ThreadRecord, model_selection, resume_cursor,
         },
+        probe_process::RunnerGroup,
         prompt::{PromptWorkspace, TurnInput, build_for_claude, recovery_text},
     },
     harness_mcp::Kind,
@@ -22,12 +30,13 @@ use omb_backend::{
 };
 use serde_json::{Value, json};
 use std::{
+    collections::HashMap,
     io,
     path::PathBuf,
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, oneshot, watch};
 
 pub(super) struct Inputs<'a> {
     pub lease: &'a WorkspaceLease,
@@ -365,6 +374,23 @@ fn supersede(gate: &Arc<Mutex<Gate>>) {
     held.shown.clear();
 }
 
+/// The cards of the requests the driver opened, and the way a person's answer reaches it.
+struct Cards {
+    asks: Arc<Asks>,
+    rows: Mutex<HashMap<String, Value>>,
+    /// Requests a person's answer is in flight for, with the words they gave.
+    answering: Mutex<HashMap<String, Option<String>>>,
+    answers: mpsc::UnboundedSender<Answer>,
+    over: watch::Receiver<bool>,
+}
+
+struct Answer {
+    request: String,
+    decision: Decision,
+    message: Option<String>,
+    reply: oneshot::Sender<Respond>,
+}
+
 struct Seen {
     gate: Arc<Mutex<Gate>>,
     usage: Option<TurnUsage>,
@@ -379,6 +405,11 @@ pub(super) async fn run(
         &crate::workspace::HarnessLink,
         &Arc<std::sync::Mutex<Vec<BeganHook>>>,
         String,
+    ),
+    (turns, audit, steering): (
+        Arc<ActiveTurns>,
+        Arc<audit::Audit>,
+        mpsc::Receiver<SteerRequest>,
     ),
     stop: &mut (impl std::future::Future<Output = ()> + Unpin),
 ) -> Finished {
@@ -451,7 +482,15 @@ pub(super) async fn run(
     let sink: codex::Sink = Arc::new(move |event| {
         let _ = tx.send(event);
     });
-    let handle = match driver.send_turn(codex_turn, sink).await {
+    let sent = tokio::select! {
+        biased;
+        () = &mut *stop => {
+            drop(ended);
+            return Finished { end: Ok(EngineEnd::Stopped(None)), ran: false, link: None };
+        }
+        sent = driver.send_turn(codex_turn, sink) => sent,
+    };
+    let handle = match sent {
         Ok(handle) => handle,
         Err(cause) => {
             drop(ended);
@@ -462,6 +501,24 @@ pub(super) async fn run(
             };
         }
     };
+    let (over_tx, over) = watch::channel(false);
+    let (answers, mut answered) = mpsc::unbounded_channel::<Answer>();
+    let cards = Arc::new(Cards {
+        asks: Arc::new(Asks {
+            turn: turn.clone(),
+            turns,
+            audit,
+            provider: prepared.instance_id.clone(),
+            held: held.clone(),
+            cwd: prepared.turn["cwd"].as_str().map(str::to_owned),
+            turn_allowed: Mutex::default(),
+        }),
+        rows: Mutex::default(),
+        answering: Mutex::default(),
+        answers,
+        over,
+    });
+    let mut steering = Steering::new(turn.clone(), steering);
     let mut seen = Seen {
         gate: Arc::default(),
         usage: None,
@@ -471,6 +528,7 @@ pub(super) async fn run(
     let mut ran = false;
     let mut link = None;
     let mut interrupt = None;
+    let mut recorded = false;
     let mut failure: Option<io::Error> = None;
     loop {
         let event = tokio::select! {
@@ -479,16 +537,55 @@ pub(super) async fn run(
                 interrupt = Some(tokio::spawn(handle.interrupt()));
                 continue;
             }
+            Some(answer) = answered.recv() => {
+                let reply = handle.respond(&answer.request, answer.decision, answer.message.as_deref());
+                tokio::spawn(async move {
+                    let _ = answer.reply.send(reply.await);
+                });
+                continue;
+            }
+            Some(request) = steering.next(), if interrupt.is_none() => {
+                steering
+                    .deliver(request, async |prompt| match handle.steer(&prompt).await {
+                        SteerOutcome::Steered => Delivery::Sent,
+                        SteerOutcome::Refused => Delivery::Refused,
+                        SteerOutcome::Indeterminate => Delivery::Indeterminate,
+                    })
+                    .await;
+                continue;
+            }
             event = events.recv() => event,
         };
         let Some(event) = event else { break };
         ran = true;
+        if !recorded
+            && let Some(group) = handle.pid().and_then(|pid| RunnerGroup::leader(pid as i32))
+        {
+            let owner = turn.clone();
+            let saved = tokio::task::spawn_blocking(move || {
+                let held = owner.conversations.writable.lease.blocking_lock();
+                owner.conversations.writable.messages.record_runner(
+                    &held,
+                    &owner.target.thread,
+                    &group,
+                )
+            })
+            .await
+            .map_err(io::Error::other)
+            .and_then(|saved| saved);
+            recorded = true;
+            if let Err(cause) = saved {
+                failure = Some(cause);
+                break;
+            }
+        }
         let kind = event["type"].as_str().unwrap_or_default().to_owned();
         let outcome = observe(
             turn,
             &prepared.instance_id,
             prepared.rewound,
             &mut (&mut reply_stream, &mut seen, &mut link),
+            &cards,
             event,
             &held,
         )
@@ -508,6 +605,7 @@ pub(super) async fn run(
         let _ = interrupt.await;
     }
     handle.join().await;
+    let _ = over_tx.send(true);
     drop(ended);
     let stopped = interrupt_requested(&seen);
     let end = match (failure, seen.completed.take()) {
@@ -523,7 +621,9 @@ pub(super) async fn run(
             if done["ok"] == true {
                 Ok(EngineEnd::Completed(completion))
             } else if stopped {
-                Ok(EngineEnd::Stopped(completion.cost))
+                let cost = completion.cost;
+                *turn.interrupted.lock().expect("interrupted") = Some(completion);
+                Ok(EngineEnd::Stopped(cost))
             } else {
                 Err(io::Error::other(ClaudeResultFailure {
                     completion,
@@ -556,6 +656,7 @@ async fn observe(
     provider: &str,
     rewound: bool,
     (stream, seen, link): &mut (&mut reply::Stream, &mut Seen, &mut Option<ThreadLink>),
+    cards: &Arc<Cards>,
     event: Value,
     held: &[String],
 ) -> io::Result<()> {
@@ -585,6 +686,17 @@ async fn observe(
     }
     match kind {
         "turn.progress" => offer(turn, provider, &seen.gate, event),
+        "request.opened" => request_opened(cards, event).await?,
+        "request.resolved" => {
+            let id = event["requestId"].as_str().unwrap_or_default().to_owned();
+            let row = cards.rows.lock().expect("cards").get(&id).cloned();
+            turn.runtime(provider, &turn.created_at, event.clone());
+            if let Some(row) = row {
+                let person = cards.answering.lock().expect("cards").remove(&id);
+                let row = cards.asks.codex_resolved(row, &event, person).await?;
+                cards.rows.lock().expect("cards").insert(id, row);
+            }
+        }
         "turn.retrying" => {
             let name = format!(
                 "retrying — attempt {}/{RETRY_MAX_ATTEMPTS} in {}s — {}",
@@ -713,6 +825,87 @@ fn bot_authored(mut tool: Value, held: &[String]) -> Value {
         }
     }
     tool
+}
+
+async fn request_opened(cards: &Arc<Cards>, event: Value) -> io::Result<()> {
+    let id = event["requestId"].as_str().unwrap_or_default().to_owned();
+    let Some(ask) = cards.asks.codex_open(&event).await? else {
+        if !cards.rows.lock().expect("cards").contains_key(&id) {
+            let (reply, _) = oneshot::channel();
+            let _ = cards.answers.send(Answer {
+                request: id,
+                decision: Decision::Deny,
+                message: None,
+                reply,
+            });
+        }
+        return Ok(());
+    };
+    cards
+        .rows
+        .lock()
+        .expect("cards")
+        .insert(id.clone(), ask.row);
+    let cards = cards.clone();
+    tokio::spawn(async move {
+        let mut over = cards.over.clone();
+        let vote = tokio::select! {
+            vote = ask.votes => vote.ok(),
+            _ = over.wait_for(|over| *over) => None,
+        };
+        if let Some(vote) = vote {
+            person_answered(&cards, id, vote).await;
+        }
+    });
+    Ok(())
+}
+
+async fn person_answered(cards: &Cards, id: String, vote: Vote) {
+    let decision = if vote.words {
+        Decision::Answer
+    } else if vote.allow {
+        Decision::Allow
+    } else {
+        Decision::Deny
+    };
+    let words = vote.words.then(|| vote.message.clone());
+    cards
+        .answering
+        .lock()
+        .expect("cards")
+        .insert(id.clone(), words.clone().flatten());
+    let (reply, outcome) = oneshot::channel();
+    let sent = cards
+        .answers
+        .send(Answer {
+            request: id.clone(),
+            decision,
+            message: vote.message.clone(),
+            reply,
+        })
+        .is_ok();
+    let outcome = if sent {
+        outcome.await.unwrap_or(Respond::Unavailable)
+    } else {
+        Respond::Unavailable
+    };
+    let delivered = outcome != Respond::Unavailable;
+    let mut saved = true;
+    if delivered {
+        let row = cards.rows.lock().expect("cards").get(&id).cloned();
+        if let (Some(row), true) = (row, vote.allow && vote.remember) {
+            saved = cards.asks.codex_remember(&row).await.is_ok();
+        }
+    } else {
+        cards.answering.lock().expect("cards").remove(&id);
+        let row = cards.rows.lock().expect("cards").get(&id).cloned();
+        if let Some(row) = row
+            && let Ok(row) = cards.asks.codex_unavailable(row).await
+        {
+            cards.rows.lock().expect("cards").insert(id, row);
+        }
+    }
+    let _ = vote.delivered.send(delivered && saved);
 }
 
 const RETRY_MAX_ATTEMPTS: u64 = 3;

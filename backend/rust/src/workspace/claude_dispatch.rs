@@ -545,6 +545,7 @@ impl Dispatch {
             cut: AtomicBool::new(false),
             driver: OnceLock::new(),
             reason: Mutex::default(),
+            interrupted: Mutex::default(),
         });
         active.bind(turn.clone());
         if !earlier.is_empty() {
@@ -883,6 +884,7 @@ async fn stop(
                     cut: AtomicBool::new(false),
                     driver: OnceLock::new(),
                     reason: Mutex::default(),
+                    interrupted: Mutex::default(),
                 };
                 let mut state = conversations
                     .app
@@ -972,6 +974,7 @@ fn recover_stop(
         cut: AtomicBool::new(false),
         driver: OnceLock::new(),
         reason: Mutex::default(),
+        interrupted: Mutex::default(),
     };
     recovered.publish_settlement(held, &saved, None);
     Ok(true)
@@ -1227,6 +1230,8 @@ struct RunningTurn {
     /// What the engine itself said a failed turn failed on.
     /// The latest engine error of the turn; a turn that then completes has none.
     reason: Mutex<Option<(String, Value)>>,
+    /// What a Codex turn reported as it ended on a stop.
+    interrupted: Mutex<Option<super::history::Completion>>,
 }
 
 impl RunningTurn {
@@ -1339,9 +1344,14 @@ impl RunningTurn {
             prepare::Prepared::Claude(prepared) => *prepared,
             prepare::Prepared::Codex(prepared) => {
                 let instance = prepared.instance_id.clone();
-                let finished =
-                    codex_turn::run(&self, *prepared, (&harness, &began_hooks, brief), &mut stop)
-                        .await;
+                let finished = codex_turn::run(
+                    &self,
+                    *prepared,
+                    (&harness, &began_hooks, brief),
+                    (turns, audit, steering),
+                    &mut stop,
+                )
+                .await;
                 let provider = finished.ran.then_some(instance);
                 return self
                     .settle(active, provider.as_deref(), finished.end, finished.link)
@@ -1703,6 +1713,10 @@ impl RunningTurn {
             Ok(EngineEnd::Stopped(cost)) => (
                 Some(if self.cut.load(Ordering::Relaxed) {
                     LiveOutcome::Cut
+                } else if let Some(completion) =
+                    self.interrupted.lock().expect("interrupted").take()
+                {
+                    LiveOutcome::Interrupted(completion)
                 } else {
                     LiveOutcome::Stopped
                 }),
@@ -1733,7 +1747,9 @@ impl RunningTurn {
         let bot_id = &self.target.bot_id;
         let thread = &self.target.thread;
         let completion = match &outcome {
-            Some(LiveOutcome::Answered(completion)) => Some(completion),
+            Some(LiveOutcome::Answered(completion) | LiveOutcome::Interrupted(completion)) => {
+                Some(completion)
+            }
             _ => failed_result.as_ref().map(|result| &result.completion),
         };
         if let Some(completion) = completion {

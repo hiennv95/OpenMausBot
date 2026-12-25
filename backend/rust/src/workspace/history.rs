@@ -228,10 +228,16 @@ impl MessageWriter {
                 &target.thread,
                 turn,
                 user_id,
-                matches!(outcome, LiveOutcome::Stopped | LiveOutcome::Cut),
+                matches!(
+                    outcome,
+                    LiveOutcome::Stopped | LiveOutcome::Interrupted(_) | LiveOutcome::Cut
+                ),
             )?;
             let saved = settle_turn(tx, &target.thread, &target.bot_id, turn, user, outcome, &[])?;
-            if matches!(outcome, LiveOutcome::Stopped | LiveOutcome::Cut) {
+            if matches!(
+                outcome,
+                LiveOutcome::Stopped | LiveOutcome::Interrupted(_) | LiveOutcome::Cut
+            ) {
                 stop::clear_matched(tx, target, turn, user_id)?;
             }
             Ok(saved)
@@ -1450,7 +1456,7 @@ fn pending_turn(
     }
     let owned = |row: &Value| row["turnId"] == turn && row["requestMessageId"] == user_id;
     if !owned(&row) {
-        let leads_back = row["kind"] == "activity"
+        let leads_back = (row["kind"] == "activity" || row["kind"] == "options")
             && before_interjections(tx, thread, row.clone())?
                 .is_some_and(|before| before["id"] == user_id || owned(&before));
         if !leads_back {
@@ -1590,6 +1596,8 @@ fn mark_cancelled(user: &mut Value) {
 pub(super) enum LiveOutcome {
     Answered(Completion),
     Stopped,
+    /// A stop that the engine answered with what it had spent and previewed.
+    Interrupted(Completion),
     /// Another turn's stop ended this one, and it says nothing of it in its conversation.
     Cut,
 }
@@ -1782,7 +1790,11 @@ pub(super) fn settle_turn(
     } else {
         let owned = |row: &Value| row["turnId"] == turn && row["requestMessageId"] == user_id;
         let row = message_row(tx, thread, &leaf)?;
-        if !passed_over(&row) && row["kind"] != "activity" && !owned(&row) {
+        if !passed_over(&row)
+            && row["kind"] != "activity"
+            && row["kind"] != "options"
+            && !owned(&row)
+        {
             return Err(io::Error::other("lost live reply ownership"));
         }
         // A steer may be the newest row when no reply follows it, as long as it leads back here.
@@ -1812,7 +1824,7 @@ pub(super) fn settle_turn(
             mark_cancelled(&mut user);
             None
         }
-        LiveOutcome::Stopped => {
+        LiveOutcome::Stopped | LiveOutcome::Interrupted(_) => {
             mark_cancelled(&mut user);
             let stopped = json!({
                 "id": uuid::Uuid::new_v4().to_string(), "at": at, "parentId": leaf, "role": "bot",
@@ -1838,7 +1850,9 @@ pub(super) fn settle_turn(
             succeeded: answered,
             error: None,
             completion: match outcome {
-                LiveOutcome::Answered(completion) => Some(completion),
+                LiveOutcome::Answered(completion) | LiveOutcome::Interrupted(completion) => {
+                    Some(completion)
+                }
                 LiveOutcome::Stopped | LiveOutcome::Cut => None,
             },
         },
@@ -2035,7 +2049,7 @@ fn append_plain_turn_digest(
         }
         digest["digest"]["hookCoverage"] = json!("preview");
     }
-    if terminal.is_some() {
+    if terminal.is_some() || (error.is_none() && !previews.is_empty()) {
         digest["requestMessageId"] = user["id"].clone();
     }
     if let Some(error) = error {
