@@ -399,7 +399,7 @@ impl StoredBots {
         .ok_or_else(|| unsupported("fields that changed nothing"))
     }
 
-    fn reproject_bot(
+    pub(in crate::workspace) fn reproject_bot(
         &self,
         id: &str,
         change: impl FnOnce(&mut Record) -> io::Result<bool>,

@@ -61,7 +61,8 @@ async function capture(kind, format, steps, options = {}) {
     const { walk } = normalizer(place);
     const answers = [];
     const send = async (text, extra) => answers.push(await place.send(text, extra));
-    await steps({ place, feed, send, answers });
+    const pick = async (body) => answers.push(await place.pickModel(body));
+    await steps({ place, feed, send, pick, answers });
     await settledMessages(place, "chat", options.rests);
     const bots = await place.bots();
     const task = bots.find((bot) => bot.id === place.bot())?.tasks.find((one) => one.threadId === place.thread());
@@ -74,6 +75,7 @@ async function capture(kind, format, steps, options = {}) {
       events: feed.frames.filter((frame) => frame.kind === "runtime" && frame.event.threadId === place.thread()).map(({ event }) => event),
       task: { usage: task.usage, modelSelection: task.modelSelection, resumeCursors: task.resumeCursors, cwd: task.cwd, busy: task.busy, activity: task.activity },
       calls: turnCalls(await place.calls()),
+      ...(options.claude ? { prompts: await place.prompts() } : {}),
       ...(options.fake?.FAKE_CODEX_MCP_START ? { mounts: JSON.parse(readFileSync(join(place.root, "dump.json"), "utf8")).mcpStartup } : {}),
     });
   } finally {
@@ -129,6 +131,35 @@ equalToNode("signed-out twice in one stretch", async ({ place, send }) => {
 }, SIGNED_OUT);
 equalToNode("signed-out with a second bot on the same engine", async ({ send }) => { await send("Say hello"); },
   { ...SIGNED_OUT, names: ["chat", "other", "third", "fourth", "fifth"] });
+const OTHER = { instanceId: "codex", model: "gpt-fake-other" };
+equalToNode("model changed for one conversation", async ({ send, pick }) => {
+  await pick({ modelSelection: OTHER });
+  await send("Say hello");
+}, { status: 200 });
+equalToNode("model changed and changed back to the bot's", async ({ pick }) => {
+  await pick({ modelSelection: OTHER });
+  await pick({ modelSelection: { instanceId: "codex", model: "gpt-fake-default" } });
+}, { status: 200 });
+for (const [title, body] of [
+  ["without a model", { modelSelection: { instanceId: "codex" } }],
+  ["without an instance", { modelSelection: { model: "gpt-fake-other" } }],
+  ["that is no object", { modelSelection: "gpt-fake-other" }],
+  ["with an unknown effort", { modelSelection: { ...OTHER, effort: "enormous" } }],
+  ["to a model the engine does not offer", { modelSelection: OTHER, requireAvailableModel: true }],
+  ["with a flag that is no boolean", { modelSelection: OTHER, requireAvailableModel: "yes" }],
+]) {
+  equalToNode(`model change ${title}`, async ({ pick }) => { await pick(body); }, { status: 400 });
+}
+equalToNode("Claude, then Codex, then Claude again in one conversation", async ({ place, send, pick }) => {
+  await send("Remember the word heron");
+  await settledMessages(place);
+  await pick({ modelSelection: { instanceId: "codex", model: "gpt-fake-default" } });
+  await send("Which word?");
+  await settledMessages(place);
+  await pick({ modelSelection: { instanceId: "claude", model: "claude-sonnet-5" } });
+  await send("Say it once more");
+}, { claude: true });
+
 // Built at run time so no credential-shaped text sits in this file.
 const secret = randomBytes(9).toString("hex");
 const credential = () => `${["API", "KEY"].join("_")}=${secret}`;

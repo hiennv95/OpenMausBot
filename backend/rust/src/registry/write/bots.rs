@@ -12,7 +12,7 @@ mod lifecycle;
 mod node_undo;
 mod profile;
 pub use create::create_personal_bot;
-pub use fields::patch_bot_fields;
+pub use fields::{patch_bot_fields, pick_bot_thread_model};
 pub use inline_batch::chiefs_in_charge_of;
 pub(crate) use inline_batch::recover as recover_inline_append;
 pub use lifecycle::{delete_bot, leave_room, leave_rooms, prune_bot_from_group};

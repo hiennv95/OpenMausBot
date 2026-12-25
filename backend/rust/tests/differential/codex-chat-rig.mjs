@@ -35,19 +35,32 @@ async function fakeCodex(root, fake) {
   return cli;
 }
 
+/** The repository's fake Claude CLI, keeping every prompt it is given. */
+async function fakeClaude(root) {
+  const cli = join(root, "claude-fake");
+  const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
+  await writeFile(cli, [
+    "#!/bin/sh",
+    "export FAKE_CLAUDE_VERSION=2.1.284 FAKE_CLAUDE_TOOL_CALLS='[]'",
+    `export FAKE_CLAUDE_PROMPTS=${quote(join(root, "prompts.jsonl"))}`,
+    `exec ${executable} "$@"`, "",
+  ].join("\n"), { mode: 0o700 });
+  return { driver: "claudeAgent", config: { cli, tools: [] } };
+}
+
 /** A Node or Rust place with one Codex bot `chat` (and the starter). `level` is the bot's approval level. */
 /** A zone with one name for Node's ICU and for Rust's tz database, so a limit's reset time reads alike on both. */
 const ZONE = "Europe/Berlin";
 
-export async function startCodexPlace(kind, format, { fake = {}, level = "ask", names = ["chat"], patches = {}, config = {}, prepare, env = {} } = {}) {
+export async function startCodexPlace(kind, format, { fake = {}, level = "ask", names = ["chat"], patches = {}, config = {}, prepare, env = {}, claude = false } = {}) {
   const root = await mkdtemp(join(tmpdir(), "openmausbot-codex-chat-"));
   const owner = randomBytes(32).toString("base64url");
-  const selection = { instanceId: "codex", model: MODEL };
+  const selection = claude ? { instanceId: "claude", model: "claude-sonnet-5" } : { instanceId: "codex", model: MODEL };
   const seeded = await seedFixture(root, format, names, Object.fromEntries(names.map((name) => [name, { modelSelection: selection, approvalMode: level, autoApprove: false, ...patches[name] }])));
   await writeFile(join(root, "environment-id"), randomUUID());
   await mkdir(join(root, "home", ".codex"), { recursive: true });
   const cli = await fakeCodex(root, fake);
-  const instances = { codex: { driver: "codex", config: { cli } } };
+  const instances = { codex: { driver: "codex", config: { cli } }, ...(claude ? { claude: await fakeClaude(root) } : {}) };
   await prepare?.(root, seeded);
   const place = { kind, root, owner, format, seeded, bot: (name = "chat") => seeded.bots[name], thread: (name = "chat") => seeded.threads[name] };
   if (kind === "node") {
@@ -94,6 +107,9 @@ export async function startCodexPlace(kind, format, { fake = {}, level = "ask", 
     return place.feed;
   };
   place.send = (text, extra = {}, name = "chat") => request(place.url, `/api/bots/${place.bot(name)}/messages`, { method: "POST", headers: place.json, body: JSON.stringify({ threadId: place.thread(name), text, sendId: randomUUID(), ...extra }) });
+  /** The write route for one conversation's model. */
+  place.pickModel = (body, name = "chat") => request(place.url, `/api/bots/${place.bot(name)}/tasks/${place.thread(name)}`, { method: "PATCH", headers: place.json, body: JSON.stringify(body) });
+  place.prompts = async () => (await readFile(join(root, "prompts.jsonl"), "utf8").catch(() => "")).split("\n").filter(Boolean).map((line) => JSON.parse(line));
   place.messages = async (name = "chat") => (await request(place.url, `/api/threads/${place.thread(name)}/messages?limit=80`, { headers: place.desk })).body.messages;
   place.bots = async () => (await request(place.url, "/api/bots?messages=0", { headers: place.desk })).body.bots;
   place.calls = async () => (await readFile(join(root, "calls.jsonl"), "utf8").catch(() => "")).split("\n").filter(Boolean).map((line) => JSON.parse(line));

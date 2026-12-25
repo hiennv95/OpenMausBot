@@ -64,6 +64,9 @@ fn persist(
     body: &Map<String, Value>,
     peer: FixturePeer,
 ) -> Response {
+    if body.contains_key("modelSelection") {
+        return super::model_pick::pick(writes, lease, id, thread, body, peer);
+    }
     let workspace = &writes.app.workspace;
     let mut state = workspace.state.lock().expect("workspace lock");
     let Some(bot) = state.snapshot["bots"]
