@@ -506,3 +506,53 @@ pub(in crate::workspace) fn adopt(
     }
     Ok(())
 }
+
+/// The fields of a moved bot's own record set or taken away: saved in one step, then open apps are told of the bot.
+pub(in crate::workspace) fn bot_fields(
+    workspace: &Workspace,
+    writes: &CloudWrites,
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    patch: &[(&'static str, Option<serde_json::Value>)],
+) -> io::Result<()> {
+    let mut state = workspace.state.lock().expect("workspace lock");
+    let shown = state.snapshot["bots"]
+        .as_array_mut()
+        .expect("projected bots")
+        .iter_mut()
+        .find(|shown| shown["id"] == bot)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such bot"))?;
+    match writes.writable.stored() {
+        Some(mut stored) => {
+            let next = stored.with_fields(bot, patch)?;
+            omb_backend::registry::patch_bot_fields(lease, bot, thread, patch)?;
+            stored.commit(next, false, shown);
+        }
+        None => {
+            omb_backend::registry::patch_bot_fields(lease, bot, thread, patch)?;
+            let fields = shown.as_object_mut().expect("a projected bot");
+            for (key, value) in patch.iter().filter(|(key, _)| *key != "assignedSkills") {
+                match value {
+                    Some(value) => {
+                        fields.insert((*key).to_owned(), value.clone());
+                    }
+                    None => {
+                        fields.shift_remove(*key);
+                    }
+                }
+            }
+        }
+    }
+    let published = settings(shown);
+    let (bots, groups) = (
+        state.snapshot["bots"].clone(),
+        state.snapshot["groups"].clone(),
+    );
+    writes.refresh_roster(
+        bots.as_array().expect("bots"),
+        groups.as_array().expect("groups"),
+    );
+    workspace.publish(&mut state, published);
+    Ok(())
+}
