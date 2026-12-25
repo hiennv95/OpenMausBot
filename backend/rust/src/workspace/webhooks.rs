@@ -160,7 +160,7 @@ fn start_receiver(state: &Hooks) {
     }
 }
 
-fn answer(status: StatusCode, body: Value) -> Response {
+pub(super) fn answer(status: StatusCode, body: Value) -> Response {
     (
         status,
         [
@@ -519,7 +519,7 @@ fn decode_component(text: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
-fn bearer(headers: &HeaderMap) -> String {
+pub(super) fn bearer(headers: &HeaderMap) -> String {
     let authorization = header_value(headers, "authorization").unwrap_or_default();
     let found = authorization
         .get(..6)
@@ -568,6 +568,9 @@ async fn receive(
             StatusCode::OK,
             json!({ "app": "openmausbot-webhooks", "ready": true }),
         );
+    }
+    if super::bot_api_door::wanted(&path) {
+        return super::bot_api_door::serve(&state.lease, &method, &uri, &headers, body).await;
     }
     let Some(rest) = path.strip_prefix("/hooks/wh_") else {
         return answer(

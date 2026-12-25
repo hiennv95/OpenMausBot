@@ -57,9 +57,9 @@ const UNREADABLE: &str =
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Credential {
+pub(super) struct Credential {
     bot_id: String,
-    key_hash: String,
+    pub(super) key_hash: String,
     created_at: f64,
     key_created_at: f64,
     call_count: u64,
@@ -74,6 +74,24 @@ struct Credential {
 }
 
 impl Credential {
+    pub(super) fn marked_owner(&self) -> bool {
+        self.extra.get("actsAsOwner") == Some(&Value::Bool(true))
+    }
+
+    pub(super) fn has_platform(&self) -> bool {
+        self.extra
+            .get("platform")
+            .is_some_and(|platform| !platform.is_null())
+    }
+
+    /// An embedded platform installation owns this bot's API (`manager.platform(botId)?.tenant`).
+    pub(super) fn tenant(&self) -> bool {
+        self.extra
+            .get("platform")
+            .and_then(|platform| platform.get("tenant"))
+            .is_some_and(|tenant| tenant.as_str().is_some_and(|tenant| !tenant.is_empty()))
+    }
+
     fn valid(&self) -> bool {
         !self.bot_id.is_empty()
             && self.key_hash.len() == 64
@@ -93,14 +111,14 @@ impl Credential {
     }
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Attempt {
-    id: String,
-    bot_id: String,
-    received_at: f64,
-    outcome: Outcome,
-    status_code: u16,
+pub(super) struct Attempt {
+    pub(super) id: String,
+    pub(super) bot_id: String,
+    pub(super) received_at: f64,
+    pub(super) outcome: Outcome,
+    pub(super) status_code: u16,
     #[serde(
         default,
         deserialize_with = "present",
@@ -124,7 +142,7 @@ struct Attempt {
         deserialize_with = "present",
         skip_serializing_if = "Option::is_none"
     )]
-    repeats: Option<u64>,
+    pub(super) repeats: Option<u64>,
     #[serde(
         default,
         deserialize_with = "present",
@@ -133,14 +151,36 @@ struct Attempt {
     as_owner: Option<bool>,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
-enum Outcome {
+pub(super) enum Outcome {
     Accepted,
     Rejected,
 }
 
 impl Attempt {
+    /// A call the door turned away: `BotApiManager.record` and `recordRefused` build exactly this row.
+    pub(super) fn new(
+        bot: &str,
+        at: f64,
+        status: u16,
+        reason: Option<String>,
+        preview: Option<String>,
+    ) -> Self {
+        Self {
+            id: uuid::Uuid::new_v4().to_string(),
+            bot_id: bot.to_owned(),
+            received_at: at,
+            outcome: Outcome::Rejected,
+            status_code: status,
+            thread_id: None,
+            preview,
+            reason,
+            repeats: None,
+            as_owner: None,
+        }
+    }
+
     fn valid(&self) -> bool {
         !self.id.is_empty()
             && !self.bot_id.is_empty()
@@ -160,7 +200,7 @@ fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
 }
 
 #[derive(Deserialize, Serialize)]
-struct Credentials {
+pub(super) struct Credentials {
     version: u8,
     bots: Vec<Credential>,
     #[serde(default)]
@@ -170,7 +210,43 @@ struct Credentials {
 }
 
 impl Credentials {
-    fn load(directory: &File) -> io::Result<(Self, Vec<Attempt>)> {
+    pub(super) fn empty() -> (Self, Vec<Attempt>) {
+        (
+            Self {
+                version: 1,
+                bots: Vec::new(),
+                attempts: Vec::new(),
+                extra: Map::new(),
+            },
+            Vec::new(),
+        )
+    }
+
+    pub(super) fn record(&self, bot: &str) -> Option<&Credential> {
+        self.bots.iter().find(|row| row.bot_id == bot)
+    }
+
+    /// `keep`: the row joins its bot's, and a bot's oldest row goes past `MAX_ATTEMPTS`; a row already kept is replaced.
+    pub(super) fn put(&mut self, attempts: &mut Vec<Attempt>, row: Attempt) {
+        let raw = serde_json::value::to_raw_value(&row).expect("attempt");
+        if let Some(at) = attempts.iter().position(|kept| kept.id == row.id) {
+            attempts[at] = row;
+            self.attempts[at] = raw;
+            return;
+        }
+        let bot = row.bot_id.clone();
+        attempts.push(row);
+        self.attempts.push(raw);
+        let own: Vec<usize> = (0..attempts.len())
+            .filter(|at| attempts[*at].bot_id == bot)
+            .collect();
+        if own.len() > omb_backend::bot_api_door::MAX_ATTEMPTS {
+            attempts.remove(own[0]);
+            self.attempts.remove(own[0]);
+        }
+    }
+
+    pub(super) fn load(directory: &File) -> io::Result<(Self, Vec<Attempt>)> {
         let file: Self = match openat(
             directory,
             FILE,
@@ -211,7 +287,7 @@ impl Credentials {
         Ok((file, attempts))
     }
 
-    fn save(&self, directory: &File) -> io::Result<()> {
+    pub(super) fn save(&self, directory: &File) -> io::Result<()> {
         let bytes = serde_json::to_vec(self)?;
         if bytes.len() > FILE_LIMIT {
             return Err(io::ErrorKind::FileTooLarge.into());
@@ -396,7 +472,7 @@ fn apply(
     host: &str,
     change: Change,
 ) -> Response {
-    let Ok((mut file, attempts)) = Credentials::load(directory) else {
+    let Ok((mut file, mut attempts)) = Credentials::load(directory) else {
         return error(StatusCode::SERVICE_UNAVAILABLE, UNREADABLE);
     };
     let index = file.bots.iter().position(|row| row.bot_id == bot);
@@ -426,8 +502,12 @@ fn apply(
         _ => None,
     };
     if let Some(action) = action {
+        super::bot_api_door::flush(&mut file, &mut attempts);
         if file.save(directory).is_err() {
             return save_failed();
+        }
+        if !matches!(action, BotApiAction::OwnerRevoked) {
+            super::bot_api_door::forget_rate(bot);
         }
         let removed_owner =
             was_owner && matches!(action, BotApiAction::Disabled | BotApiAction::KeyRotated);
@@ -439,9 +519,13 @@ fn apply(
             eprintln!("Could not append Bot API settings activity");
         }
     }
+    super::bot_api_door::overlay(&mut attempts);
     let record = file.bots.iter().find(|row| row.bot_id == bot);
     let mut body = json!({
-        "enabled": record.is_some(), "actsAsOwner": false, "included": true,
+        "enabled": record.is_some(),
+        "actsAsOwner": record.is_some_and(|row| row.marked_owner())
+            && super::bot_api_door::owner_available(directory),
+        "included": true, "tenantBound": record.is_some_and(|row| row.tenant() && !row.marked_owner()),
         "canTakeCalls": false, "canManage": true, "mayActAsOwner": false,
         "url": format!("http://{host}/hooks/api/bots/{bot}/messages"),
         "callCount": record.map_or(0, |row| row.call_count), "calls": [],

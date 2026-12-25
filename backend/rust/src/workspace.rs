@@ -4,6 +4,7 @@ mod admin_activity;
 mod audit;
 #[cfg(unix)]
 mod bot_api;
+mod bot_api_door;
 #[cfg(unix)]
 mod bot_profile;
 #[cfg(unix)]

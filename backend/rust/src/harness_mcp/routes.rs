@@ -351,10 +351,19 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
         (&Method::POST, "/api/internal/hook") => {
             hook_event(&harness, &capability, authorization, body).await
         }
-        (method, path) => error(
-            StatusCode::NOT_IMPLEMENTED,
-            &format!("not ported to the Rust backend: {method} {path}"),
-        ),
+        (method, path) => {
+            if method == Method::POST
+                && let Ok(body) = read_body(body).await
+                && harness.capabilities.is_active(&capability)
+                && let Some(refusal) = body_identity_refusal(&body, &capability)
+            {
+                return error(StatusCode::FORBIDDEN, refusal);
+            }
+            error(
+                StatusCode::NOT_IMPLEMENTED,
+                &format!("not ported to the Rust backend: {method} {path}"),
+            )
+        }
     }
 }
 
