@@ -212,6 +212,16 @@ fn html_block_start(line: &str) -> Option<bool> {
     (raw || tag).then_some(raw)
 }
 
+/// A link or image on this line that a later line may close or continue: no `)` after a `](`, a title, or a `[` never closed.
+fn link_open(line: &str) -> bool {
+    line.matches('[').count() > line.matches(']').count()
+        || line.match_indices("](").any(|(at, _)| {
+            line[at + 2..]
+                .split_once(')')
+                .is_none_or(|(dest, _)| dest.contains(['"', '\'', '(', '<', '`']))
+        })
+}
+
 /// The display name of an exact standalone `<attached-…/>` line of a message that grants `requested`.
 /// Without Node's Markdown parser this grants only what that parser would also grant and may refuse more:
 /// a tag inside a fence, an indented block, a quote, a list or any HTML block is never granted, nor one that code, HTML or
@@ -283,7 +293,7 @@ pub(super) fn attachment_name(text: &str, requested: &str) -> Option<String> {
         if in_html {
             continue;
         }
-        open_inline |= line.contains(['`', '<']) || line.contains("](");
+        open_inline |= line.contains(['`', '<']) || link_open(line);
         match html_block_start(line) {
             Some(true) => return None,
             Some(false) if !previous_text => in_html = true,
@@ -334,6 +344,11 @@ mod tests {
             Some("b.txt")
         );
         assert_eq!(grants(&format!("hi {TAG}"), "a/b.txt"), None);
+        assert_eq!(
+            grants(&format!("![p](a/b.txt) [l](c)\n{TAG}"), "a/b.txt").as_deref(),
+            Some("b.txt")
+        );
+        assert_eq!(grants(&format!("[a\n{TAG}\n](b)"), "a/b.txt"), None);
         assert_eq!(grants(&format!("```\n{TAG}\n```"), "a/b.txt"), None);
         assert_eq!(grants(&format!("> {TAG}"), "a/b.txt"), None);
         assert_eq!(grants(&format!("    {TAG}"), "a/b.txt"), None);
