@@ -215,6 +215,12 @@ impl SkillsSource for WorkspaceSkills {
     fn env(&self, key: &str) -> Option<String> {
         std::env::var(key).ok()
     }
+
+    fn paired_device(&self, headers: &axum::http::HeaderMap) -> bool {
+        headers
+            .get("x-openmausbot-companion")
+            .is_some_and(|value| value == "1")
+    }
 }
 
 enum Class {
@@ -302,7 +308,17 @@ fn query_value(request: &Request, key: &str) -> Option<String> {
         .map(|(_, value)| value.into_owned())
 }
 
-async fn serve(State(front): State<Arc<Front>>, request: Request) -> Response {
+async fn serve(State(front): State<Arc<Front>>, mut request: Request) -> Response {
+    if request
+        .extensions()
+        .get::<omb_backend::companion::direct::origin::CompanionRead>()
+        .is_some()
+    {
+        request.headers_mut().insert(
+            "x-openmausbot-companion",
+            header::HeaderValue::from_static("1"),
+        );
+    }
     let (method, path) = (request.method().clone(), request.uri().path().to_owned());
     if path == "/api/skills" {
         return if method == Method::GET {
