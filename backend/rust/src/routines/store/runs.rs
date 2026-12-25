@@ -7,7 +7,8 @@ use serde_json::{Map, Value, json};
 const RETRY_WINDOW_MS: f64 = 7.0 * 24.0 * 60.0 * 60_000.0;
 const MAX_RECEIPTS: usize = 20_000;
 const LIVE: [&str; 3] = ["queued", "running", "waiting"];
-const KNOWN: [&str; 31] = [
+const KNOWN: [&str; 32] = [
+    "sameConversation",
     "id",
     "routineId",
     "routineName",
@@ -184,6 +185,157 @@ impl Routines {
         self.runs.push(Value::Object(run));
         self.receipts = receipts;
         Ok(id)
+    }
+
+    /// `runNow`: a queued run of a routine, started by a person.
+    pub fn enqueue_manual(
+        &mut self,
+        routine: &str,
+        id: String,
+        results: Option<&str>,
+        now: f64,
+    ) -> Option<Value> {
+        self.enqueue_routine(routine, id, results, (now, now, true))
+    }
+
+    /// Whether a run of this routine is one this backend starts: a bot's, on this computer, with nothing more than a prompt.
+    pub fn runs_here(routine: &super::JsObject) -> bool {
+        let truthy = |key| super::super::object::truthy(routine.get(key));
+        routine.get("target").and_then(Value::as_str) == Some("bot")
+            && routine
+                .get("runOn")
+                .and_then(Value::as_str)
+                .is_none_or(|on| on == "maus")
+            && ![
+                "continuity",
+                "access",
+                "deliver",
+                "computer",
+                "useLentComputer",
+                "script",
+                "groupId",
+            ]
+            .iter()
+            .any(|key| truthy(key))
+            && routine
+                .get("attachments")
+                .and_then(Value::as_array)
+                .is_none_or(Vec::is_empty)
+    }
+
+    /// The routines that are due: on, with an occurrence that has come, of a kind this backend runs.
+    pub fn due(&self, now: f64) -> Vec<(String, f64)> {
+        self.routines
+            .iter()
+            .filter(|routine| {
+                routine.get("enabled") == Some(&Value::Bool(true)) && Self::runs_here(routine)
+            })
+            .filter(|routine| {
+                matches!(
+                    routine
+                        .get("schedule")
+                        .and_then(|schedule| schedule["type"].as_str()),
+                    Some("once" | "daily")
+                )
+            })
+            .filter_map(|routine| {
+                let at = routine.get("nextRunAt")?.as_f64().filter(|at| *at <= now)?;
+                Some((routine.get("id")?.as_str()?.to_owned(), at))
+            })
+            .collect()
+    }
+
+    /// The occurrence at `at` is used up: a routine that runs once turns itself off, any other waits for `next`.
+    pub fn used_up(&mut self, routine: &str, next: Option<f64>, now: f64) {
+        let Some(found) = self
+            .routines
+            .iter_mut()
+            .find(|candidate| candidate.get("id") == Some(&Value::from(routine)))
+        else {
+            return;
+        };
+        if found
+            .get("schedule")
+            .is_some_and(|schedule| schedule["type"] == "once")
+        {
+            found.set("enabled", Some(false.into()));
+            found.set("nextRunAt", Some(Value::Null));
+        } else {
+            found.set(
+                "nextRunAt",
+                Some(next.map_or(Value::Null, super::js_json_number)),
+            );
+        }
+        let updated = found
+            .get("updatedAt")
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0);
+        found.set(
+            "updatedAt",
+            Some(super::js_json_number(now.max(updated + 1.0))),
+        );
+    }
+
+    pub fn enqueue_routine(
+        &mut self,
+        routine: &str,
+        id: String,
+        results: Option<&str>,
+        (scheduled_for, now, manual): (f64, f64, bool),
+    ) -> Option<Value> {
+        let routine = self.find(routine)?.clone();
+        let mut run = Map::new();
+        let mut put = |key: &str, value: Option<Value>| {
+            if let Some(value) = value {
+                run.insert(key.into(), value);
+            }
+        };
+        put("id", Some(id.into()));
+        put("routineId", routine.get("id").cloned());
+        put("routineName", routine.get("name").cloned());
+        put("prompt", routine.get("prompt").cloned());
+        put("durationMinutes", routine.get("durationMinutes").cloned());
+        put("timeoutMinutes", routine.get("timeoutMinutes").cloned());
+        put("attachments", Some(json!([])));
+        put("target", routine.get("target").cloned());
+        put("botId", routine.get("botId").cloned());
+        put(
+            "runOn",
+            Some(
+                routine
+                    .get("runOn")
+                    .cloned()
+                    .unwrap_or_else(|| "maus".into()),
+            ),
+        );
+        put("pushLine", routine.get("pushLine").cloned());
+        put(
+            "sameConversation",
+            super::super::object::truthy(routine.get("sameConversation")).then(|| true.into()),
+        );
+        put("scheduledFor", Some(super::js_json_number(scheduled_for)));
+        put("status", Some("queued".into()));
+        put("manual", Some(manual.into()));
+        put(
+            "triggerSource",
+            Some(if manual { "manual" } else { "schedule" }.into()),
+        );
+        put("resultsThreadId", results.map(Value::from));
+        put("createdAt", Some(super::js_json_number(now)));
+        let run = Value::Object(run);
+        self.runs.push(run.clone());
+        Some(run)
+    }
+
+    /// `rememberReport`: where the routine last reported.
+    pub fn remember_report(&mut self, routine: &str, thread: &str) {
+        if let Some(found) = self
+            .routines
+            .iter_mut()
+            .find(|candidate| candidate.get("id") == Some(&Value::from(routine)))
+        {
+            found.set("lastReportedThreadId", Some(thread.into()));
+        }
     }
 
     pub fn run(&self, id: &str) -> Option<&Value> {

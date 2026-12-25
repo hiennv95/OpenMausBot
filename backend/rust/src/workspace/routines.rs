@@ -31,6 +31,7 @@ struct RoutineRoutes {
     desktop: Arc<Desktop>,
     lease: Arc<Mutex<WorkspaceLease>>,
     held: Arc<Mutex<Option<Result<Routines, Refused>>>>,
+    automation: Arc<super::automation::Automation>,
 }
 
 pub(super) fn router(
@@ -45,6 +46,7 @@ pub(super) fn router(
             desktop,
             lease,
             held: automation.routines.clone(),
+            automation: automation.clone(),
         })
 }
 
@@ -485,6 +487,15 @@ async fn serve(
             answer(StatusCode::NOT_FOUND, json!({ "error": "no such routine" }))
         }
         (&Method::GET, Target::Wake) => answer(StatusCode::OK, routines.wake_hold(now)),
+        (&Method::POST, Target::Run(id)) if routes.automation.enabled() => {
+            match routes.automation.run_now(routines, &lease, &id, now) {
+                Ok(run) => {
+                    routes.automation.kick();
+                    answer(StatusCode::CREATED, json!({ "run": run }))
+                }
+                Err(refusal) => refused(refusal),
+            }
+        }
         (&Method::POST, Target::Run(_) | Target::Event(_)) => refused(Refused::Unsupported(
             "a scheduler, which this backend does not run",
         )),

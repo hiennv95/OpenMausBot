@@ -78,7 +78,19 @@ impl Automation {
             writes,
             dispatch: dispatch.clone(),
         });
+        let mut stopping = turns.writes.app.stopping.clone();
         if held(&self.turns).replace(turns).is_none() {
+            let timer = self.clone();
+            tokio::spawn(async move {
+                let mut tick = tokio::time::interval(std::time::Duration::from_secs(1));
+                loop {
+                    tokio::select! {
+                        _ = stopping.changed() => break,
+                        _ = tick.tick() => timer.clone().pump().await,
+                    }
+                }
+                held(&timer.turns).take();
+            });
             let this = self.clone();
             dispatch.on_ended(Arc::new(move |ended| {
                 let this = this.clone();
@@ -130,6 +142,140 @@ impl Automation {
         Ok(run)
     }
 
+    /// A run that continues a conversation becomes the one that conversation belongs to.
+    fn retarget(
+        &self,
+        turns: &Turns,
+        lease: &WorkspaceLease,
+        (bot, thread): (&str, &str),
+        run: &str,
+    ) {
+        let mut fields = serde_json::Map::new();
+        fields.insert("routineRunId".into(), json!(run));
+        if let Err(cause) = omb_backend::registry::patch_bot_thread(lease, bot, thread, &fields) {
+            eprintln!("automation: a task was not saved: {cause}");
+            return;
+        }
+        if let Some(mut stored) = turns.writes.writable.stored() {
+            stored.set_task_fields(bot, thread, &fields);
+        }
+        let workspace = &turns.writes.app.workspace;
+        let mut state = workspace.state.lock().expect("workspace lock");
+        let Some(task) = state.snapshot["bots"]
+            .as_array_mut()
+            .into_iter()
+            .flatten()
+            .find(|one| one["id"] == bot)
+            .and_then(|bot| bot["tasks"].as_array_mut())
+            .and_then(|tasks| tasks.iter_mut().find(|task| task["threadId"] == thread))
+        else {
+            return;
+        };
+        task["routineRunId"] = json!(run);
+        let whole = state.snapshot["bots"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|one| one["id"] == bot)
+            .map(super::writable::settings);
+        if let Some(whole) = whole {
+            super::writable::publish_task_change(workspace, &mut state, &whole, thread);
+        }
+    }
+
+    /// `runNow`: a queued run of a routine this backend can run, reporting where the routine last did, else in the bot's
+    /// main chat.
+    pub(super) fn run_now(
+        &self,
+        routines: &mut Routines,
+        lease: &WorkspaceLease,
+        id: &str,
+        now: f64,
+    ) -> Result<Value, Refused> {
+        self.queue(routines, lease, id, (now, now, true))
+    }
+
+    fn queue(
+        &self,
+        routines: &mut Routines,
+        lease: &WorkspaceLease,
+        id: &str,
+        (scheduled_for, now, manual): (f64, f64, bool),
+    ) -> Result<Value, Refused> {
+        let turns = held(&self.turns).clone().ok_or(Refused::Unsupported(
+            "a routine run, which needs OMB_CLAUDE_DISPATCH=1",
+        ))?;
+        let routine = routines
+            .find(id)
+            .ok_or_else(|| Refused::Status(404, "no such routine".into()))?
+            .clone();
+        if !Routines::runs_here(&routine) {
+            return Err(Refused::Unsupported(
+                "a routine run with continuity, files, access, delivery or a computer",
+            ));
+        }
+        let wanted = routine.get("botId").cloned().unwrap_or_default();
+        let bot = turns
+            .writes
+            .app
+            .workspace
+            .state
+            .lock()
+            .expect("workspace lock")
+            .snapshot["bots"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|bot| bot["id"] == wanted)
+            .cloned();
+        let results = bot
+            .as_ref()
+            .filter(|bot| bot["hidden"] != true)
+            .and_then(|bot| {
+                let open = |thread: &&str| {
+                    bot["tasks"].as_array().is_some_and(|tasks| {
+                        tasks.iter().any(|task| {
+                            task["threadId"] == *thread
+                                && !task["archivedAt"].is_number()
+                                && task.get("routineRunId").is_none()
+                        })
+                    })
+                };
+                let named = |key| routine.get(key).and_then(Value::as_str);
+                named("resultsThreadId")
+                    .filter(open)
+                    .or_else(|| named("lastReportedThreadId").filter(open))
+                    .or_else(|| bot["threadId"].as_str())
+                    .map(str::to_owned)
+            });
+        let before = routines.fingerprint();
+        let run = routines
+            .enqueue_routine(
+                id,
+                uuid::Uuid::new_v4().to_string(),
+                results.as_deref(),
+                (scheduled_for, now, manual),
+            )
+            .ok_or_else(|| Refused::Status(404, "no such routine".into()))?;
+        if !manual {
+            let schedule = routines
+                .find(id)
+                .and_then(|routine| routine.get("schedule"))
+                .cloned();
+            let next = schedule.and_then(|schedule| {
+                omb_backend::routines::schedule::next_occurrence(
+                    &schedule,
+                    scheduled_for,
+                    &jiff::tz::TimeZone::system(),
+                )
+            });
+            routines.used_up(id, next, now);
+        }
+        super::routines::save(lease, routines, &before, now)
+            .map_err(|_| Refused::Status(500, "routines.json could not be saved".into()))?;
+        Ok(run)
+    }
+
     async fn pump(self: Arc<Self>) {
         let Some(turns) = held(&self.turns).clone() else {
             return;
@@ -142,6 +288,13 @@ impl Automation {
                 return;
             };
             if self.recover(routines, &lease, now) {
+                continue;
+            }
+            if let Some((routine, at)) = routines.due(now).into_iter().next() {
+                if let Err(refusal) = self.queue(routines, &lease, &routine, (at, now, false)) {
+                    eprintln!("automation: a due routine was not queued: {refusal:?}");
+                    return;
+                }
                 continue;
             }
             let Some(run) = next(routines) else { return };
@@ -231,27 +384,59 @@ impl Automation {
             return;
         }
         let name = text(&run, "routineName").to_owned();
-        let (lease, results) = self
-            .results_thread(turns, routines, lease, &run, &found)
-            .await;
+        let (lease, results) = match run["resultsThreadId"].as_str() {
+            Some(thread) => (lease, Some(thread.to_owned())),
+            None => {
+                self.results_thread(turns, routines, lease, &run, &found)
+                    .await
+            }
+        };
         let Some(results) = results else {
             fail(routines, &lease, NOT_RUN);
             return;
         };
         let started = now_ms();
-        let (lease, thread) = self
-            .task(
-                turns,
-                lease,
-                &bot,
-                run_title(&name, started),
-                Some(id.clone()),
-            )
-            .await;
+        let joined = (run["sameConversation"] == true)
+            .then(|| {
+                routines
+                    .runs
+                    .iter()
+                    .rev()
+                    .filter(|other| {
+                        other["id"] != id.as_str()
+                            && other["routineId"] == run["routineId"]
+                            && other["botId"] == run["botId"]
+                    })
+                    .filter_map(|other| other["threadId"].as_str())
+                    .find(|thread| {
+                        found["tasks"].as_array().is_some_and(|tasks| {
+                            tasks.iter().any(|task| task["threadId"] == *thread)
+                        })
+                    })
+                    .map(str::to_owned)
+            })
+            .flatten();
+        let joined_thread = joined.is_some();
+        let (lease, thread) = match joined {
+            Some(thread) => (lease, Some(thread)),
+            None => {
+                self.task(
+                    turns,
+                    lease,
+                    &bot,
+                    run_title(&name, started),
+                    Some(id.clone()),
+                )
+                .await
+            }
+        };
         let Some(thread) = thread else {
             fail(routines, &lease, NOT_RUN);
             return;
         };
+        if joined_thread {
+            self.retarget(turns, &lease, (&bot, &thread), &id);
+        }
         let before = routines.fingerprint();
         routines.start_run(&id, &results, &thread, started);
         if super::routines::save(&lease, routines, &before, now).is_err() {
@@ -266,7 +451,7 @@ impl Automation {
                 thread: thread.clone(),
             },
             TurnText {
-                text: text(&run, "prompt").to_owned(),
+                text: prompt_of(&run),
                 context: None,
                 line: None,
                 reply: None,
@@ -368,7 +553,7 @@ impl Automation {
     }
 
     async fn ended(self: Arc<Self>, ended: Ended) {
-        let Some(id) = held(&self.running).remove(&ended.thread) else {
+        let Some(id) = held(&self.running).get(&ended.thread).cloned() else {
             return;
         };
         let Some(turns) = held(&self.turns).clone() else {
@@ -382,6 +567,7 @@ impl Automation {
             if let Ok(Ok(routines)) = super::routines::ensure(&mut store, &lease, now) {
                 self.settle(&turns, routines, &mut hooks, &lease, &id, &ended, now);
             }
+            held(&self.running).remove(&ended.thread);
         }
         self.pump().await;
     }
@@ -402,10 +588,8 @@ impl Automation {
         };
         let reply = redact(ended.text.trim());
         let output: String = reply.chars().take(OUTPUT_MAX).collect();
-        let started = run["startedAt"].as_f64().unwrap_or(now);
         let mut fields = json!({
             "status": if ended.ok { "completed" } else if ended.stopped { "cancelled" } else { "failed" },
-            "workedMs": now - started,
         });
         if !output.is_empty() {
             fields["output"] = json!(output);
@@ -442,7 +626,7 @@ impl Automation {
                 "kind": "text", "text": line,
                 "automation": {
                     "routineId": run["routineId"], "runId": id, "name": run["routineName"],
-                    "trigger": "webhook", "executionThreadId": run["threadId"],
+                    "trigger": run["triggerSource"], "executionThreadId": run["threadId"],
                     "scheduledFor": run["scheduledFor"],
                 },
             });
@@ -479,6 +663,11 @@ impl Automation {
         };
         let before = routines.fingerprint();
         routines.patch_run(id, fields);
+        if let Some(thread) = &posted
+            && run["triggerSource"] != "webhook"
+        {
+            routines.remember_report(text(&run, "routineId"), thread);
+        }
         let _ = super::routines::save(lease, routines, &before, now);
         if let (Some(thread), Some(Ok(hooks))) = (posted, hooks.as_mut())
             && let Some(webhook) = run["webhookId"].as_str()
@@ -488,6 +677,28 @@ impl Automation {
             let _ = super::webhooks::save(&root, hooks);
         }
     }
+}
+
+/// What the engine reads: a webhook run's text is whole already; a routine's gets the header that says to do it now.
+fn prompt_of(run: &Value) -> String {
+    let prompt = text(run, "prompt");
+    if run["triggerSource"] == "webhook" {
+        return prompt.to_owned();
+    }
+    let words: Vec<&str> = text(run, "routineName")
+        .split(|c: char| c == '[' || c == ']' || c.is_whitespace())
+        .filter(|word| !word.is_empty())
+        .collect();
+    let label = Value::from(words.join(" ")).to_string();
+    let kind = if run["triggerSource"] == "schedule" {
+        "Scheduled routine"
+    } else {
+        "Routine"
+    };
+    format!(
+        "[{kind} {label} — do this now:]\nTrigger id: {}\n{prompt}",
+        text(run, "routineId")
+    )
 }
 
 fn next(routines: &Routines) -> Option<Value> {
