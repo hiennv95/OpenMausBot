@@ -1,3 +1,5 @@
+mod codex_lists;
+
 use super::provider_settings::{has_native_codex, read_config};
 use omb_backend::engine::provider_fleet::{ProviderFleet, ProviderInstance, provider_fleet};
 use omb_backend::engine::{
@@ -260,7 +262,8 @@ async fn refresh_native(
     refresh_logins(&lease, stopping.clone(), &logins).await;
     logins.refresh.send_replace(Refresh::Idle(1));
     refresh_claude(&lease, &stopping, workspace_events.as_deref(), Cli::Found).await;
-    refresh(lease.clone(), stopping.clone(), workspace_events).await;
+    refresh(lease.clone(), stopping.clone(), workspace_events.clone()).await;
+    codex_lists::refresh(&lease, stopping.clone(), workspace_events.as_deref()).await;
     loop {
         let next = tokio::select! {
             biased;
@@ -454,7 +457,7 @@ async fn refresh_instance(startup: &Startup<'_>, entry: ProviderInstance) -> boo
         saved
     };
     if entry.driver == "codex" {
-        // Pinned Node refreshes a ChatGPT plan's models from the account, which this backend does not read yet.
+        // A ChatGPT plan's models are read from the account, apart from this.
         if !save_refresh(
             lease,
             stopping,

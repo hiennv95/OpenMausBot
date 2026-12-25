@@ -33,6 +33,21 @@ pub const ANSWER_MAX: usize = 4 * 1024 * 1024;
 const CONNECT: Duration = Duration::from_secs(10);
 const IDENTITY_WITHIN: Duration = Duration::from_secs(10);
 
+/// The body of a successful GET, for a caller that sends its own credential. Redirects are not followed.
+pub async fn get(
+    origin: &str,
+    request: hyper::http::request::Builder,
+    limit: usize,
+    within: Duration,
+) -> Option<axum::body::Bytes> {
+    let reply = call(origin, request, Vec::new(), limit, within)
+        .await
+        .ok()?;
+    (200..300)
+        .contains(&reply.status)
+        .then(|| reply.body.ok())?
+}
+
 /// What a place said it reads, or 1.
 pub fn level_of(header: Option<&str>) -> u8 {
     match header.and_then(|value| value.trim().parse::<f64>().ok()) {

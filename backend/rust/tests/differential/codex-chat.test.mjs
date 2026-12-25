@@ -449,3 +449,17 @@ equalToNode("model picked as the default with the permissions reset to Ask", asy
 // The fake starts every mount the turn names over stdio, as codex-cli does, and lists its tools: a real MCP handshake with
 // each of the OpenMausBot mounts. No tool is called through them here.
 equalToNode("OpenMausBot mounts started by the engine", async ({ send }) => { await send("Say hello"); }, { fake: { FAKE_CODEX_MCP_START: "1" } });
+
+// A plan with a usable token would have pinned Node call the real service, so only the signed-out plan is compared.
+test("A signed-out ChatGPT plan offers the same models as on Node", { timeout: 120_000 }, async () => {
+  const offered = async (kind) => {
+    const place = await startCodexPlace(kind, 3, { config: { instances: { chatgpt: { driver: "codex", config: { authMode: "chatgpt-plan" } } } } });
+    try {
+      const { body } = await request(place.url, "/api/instances", { headers: place.desk });
+      return body.instances.find((row) => row.instanceId === "chatgpt").models;
+    } finally {
+      await place.close();
+    }
+  };
+  assert.deepEqual(await offered("rust"), await offered("node"));
+});

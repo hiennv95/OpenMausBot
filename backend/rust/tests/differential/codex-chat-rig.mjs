@@ -60,7 +60,7 @@ export async function startCodexPlace(kind, format, { fake = {}, level = "ask", 
   await writeFile(join(root, "environment-id"), randomUUID());
   await mkdir(join(root, "home", ".codex"), { recursive: true });
   const cli = await fakeCodex(root, fake);
-  const instances = { codex: { driver: "codex", config: { cli } }, ...(claude ? { claude: await fakeClaude(root) } : {}) };
+  const instances = { codex: { driver: "codex", config: { cli } }, ...(claude ? { claude: await fakeClaude(root) } : {}), ...config.instances };
   await prepare?.(root, seeded);
   const place = { kind, root, owner, format, seeded, bot: (name = "chat") => seeded.bots[name], thread: (name = "chat") => seeded.threads[name] };
   if (kind === "node") {
