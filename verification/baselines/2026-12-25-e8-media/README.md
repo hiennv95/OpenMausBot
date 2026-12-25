@@ -35,3 +35,15 @@ Image, video, speech and live-call routes and tools (`/api/tts/*`, `/api/images/
 `/api/media/models`, `image-tools`, `video-tools`, `speech-tools`, call route), the outside-service requests and
 the fake loopback service for them, and the whole `meetings` group (`/api/internal/meetings/*`, the manager, the
 `meetings/` store). No ffmpeg, whisper or other program was started.
+
+## Inventory for the rest of E8 (nothing ported)
+- Meetings run only when a Boat (cloud computer) account is configured; Node's `OMB_BOAT_API` sets its address, so a
+  fake loopback Boat is possible. The manager drives a meet bot script on that computer, writes `meetings/`, and its
+  five routes (`/api/internal/meetings/{join,status,chat,leave,notes}`) are called by the agents tool process on a live
+  turn with an internal capability. Rust's agents tool bridge answers these tools as not ported and reports
+  `OMB_MEETINGS` off, which matches Node on a server with no Boat account.
+- `/api/media/models`, `/api/images/*`, `/api/videos/*` ask OpenRouter, ModelGo and key-check endpoints at fixed
+  addresses; only keys connected make requests (none connected: an empty list, no network). `OMB_ELEVENLABS_API`,
+  `OMB_DEEPSEEK_SPEECH_API`, `OMB_GEMINI_TTS_API`, `OMB_XAI_TTS_API`, `OMB_FISH_AUDIO_API` move the speech hosts.
+- `image_target` has a fuzz target (`fuzz/fuzz_targets/image_target.rs`), not run: no nightly toolchain or
+  cargo-fuzz on this machine. A proptest with the same invariants runs in `cargo test`.
