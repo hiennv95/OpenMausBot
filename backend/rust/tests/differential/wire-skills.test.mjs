@@ -210,21 +210,38 @@ test("skills_list and skill_manage: the same answers, cards and person's answer 
     await step("cards", messages());
     const cards = (await messages()).messages.filter((message) => message.card?.skillRequest);
     out.switches = cards.filter((message) => ["enable", "disable", "delete"].includes(message.card.skillRequest.action)).length;
-    out.created = [];
     for (const message of cards) {
       const answer = (behavior, reviewedSha256) => call(rigged.server, "POST", `/api/bots/${bot}/respond`, { requestId: message.card.requestId, behavior, reviewedSha256 }).then(({ status, body }) => ({ status, body }));
       const switched = ["enable", "disable", "delete"].includes(message.card.skillRequest.action);
       const sha = message.card.skillRequest.sha256;
       const answers = [await answer("allow", sha), await answer("deny"), await answer("allow", "0".repeat(64))];
       if (switched) await step(`answer ${message.card.skillRequest.action}`, answers);
-      else out.created.push(answers);
+      else await step(`answer ${message.card.skillRequest.action} receipt`, answers);
     }
     await step("after answer", messages());
     await step("page", call(rigged.server, "GET", `/api/bots/${bot}/skills`).then(({ status, body }) => ({ status, body })));
+    const undo = (body) => call(rigged.server, "POST", `/api/threads/${thread}/undo`, body).then(({ status, body }) => ({ status, body }));
+    const receipts = async () => (await messages()).messages.filter((message) => message.card?.skillRequest?.stagedId);
+    await step("undo without a request", undo(undefined));
+    await step("undo of nothing", undo({ requestId: "nothing" }));
+    await step("update", rigged.tools("skill_manage", { action: "update", skill_name: "weekly-report", skill_md: SKILL_MD.replace("template", "new template"), gist: "newer" }));
+    await step("patch", rigged.tools("skill_manage", { action: "patch", skill_name: "weekly-report", old_string: "new template", new_string: "patched template" }));
+    await step("patch of nothing", rigged.tools("skill_manage", { action: "patch", skill_name: "weekly-report", old_string: "absent text", new_string: "x" }));
+    const written = await receipts();
+    await step("receipts", { count: written.length, actions: written.map((message) => message.card.skillRequest.action) });
+    const [newest, older] = [written.at(-1), written.at(-2)];
+    await step("undo of an older change", undo({ requestId: older.card.requestId }));
+    await step("undo of the newest", undo({ requestId: newest.card.requestId }));
+    await step("undo again", undo({ requestId: newest.card.requestId }));
+    for (const message of written.slice(0, -2)) await step(`undo ${message.card.skillRequest.action}`, undo({ requestId: message.card.requestId }));
+    await step("after undo", Promise.all([messages(), call(rigged.server, "GET", `/api/bots/${bot}/skills`).then(({ status, body }) => ({ status, body }))]));
     return out;
   });
   assert.ok(node.switches >= 3, "three switch cards were answered");
-  for (const answers of rust.created) for (const answer of answers) assert.equal(answer.status, 501);
+  const said = (label) => node.steps.find(([name]) => name === label)[1];
+  assert.equal(said("undo of the newest").status, 200);
+  assert.equal(said("undo of an older change").status, 409);
+  assert.equal(said("undo again").body.alreadyUndone, true);
   for (const [index, [label, value]] of node.steps.entries()) assert.deepEqual(rust.steps[index], [label, value], label);
 });
 

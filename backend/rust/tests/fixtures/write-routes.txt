@@ -93,6 +93,7 @@
 /api/threads/{id}/messages/{message_id}/file
 /api/threads/{id}/respond
 /api/threads/{thread}/share-skill
+/api/threads/{thread}/undo
 /api/time-zone
 /api/usage/caps
 /api/workspace-backup/{*rest}

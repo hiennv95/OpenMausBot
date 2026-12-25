@@ -7,7 +7,7 @@ use omb_backend::harness_mcp::SkillToolSource;
 use omb_backend::registry::{self, Part};
 use omb_backend::skills::bot::{BotSkills, SkillsSource};
 use omb_backend::skills::library::RenameBot;
-use omb_backend::skills::manage::{SkillCards, SkillManage, SwitchAnswer};
+use omb_backend::skills::manage::{BatchAnswer, SkillCards, SkillManage, SwitchAnswer};
 use omb_backend::skills::share::ShareBot;
 use serde_json::{Value, json};
 
@@ -16,7 +16,7 @@ use crate::workspace::{Workspace, history::Anchor};
 
 const ROOM: &str = "skill authoring in a room";
 const TOOLS_OFF: &str = "skill authoring for a bot with tools switched off";
-/// Pinned Node resumes only a create or update card, so a settled switch card is reported as not yet continued.
+/// What pinned Node answers when no parked turn took a settled card's continuation.
 const SETTLEMENT_PENDING: &str =
     "The skill request settled, but its continuation could not be sent yet.";
 const LANGUAGE: &str = "skill lines in a language other than English";
@@ -58,10 +58,7 @@ pub(crate) struct WorkspaceCards {
 
 impl WorkspaceCards {
     fn roster(&self) -> Vec<Value> {
-        registry::read_part(&self.skills.directory, Part::Bots)
-            .ok()
-            .and_then(|bots| bots.as_array().cloned())
-            .unwrap_or_default()
+        self.skills.roster()
     }
 
     pub(super) fn in_room(&self, thread: &str) -> bool {
@@ -341,14 +338,63 @@ impl SkillToolSource for SharedSkillTools {
     }
 }
 
+/// `answeringCardAs`: a card the person's answer closed carries who answered it.
+fn stamp_answerer(
+    writes: &crate::workspace::writable::CloudWrites,
+    cards: &WorkspaceCards,
+    thread: &str,
+    request_id: &str,
+) {
+    let Ok(Some(row)) = writes.history.card_message(thread, request_id) else {
+        return;
+    };
+    let mut card = row["card"].clone();
+    if card.get("answeredBy").is_some()
+        || card["answered"] == "unavailable"
+        || !(truthy(card.get("answered")) || truthy(card.get("dismissed")))
+    {
+        return;
+    }
+    card["answeredBy"] = json!({ "kind": "loopback" });
+    cards.patch_card(thread, row["id"].as_str().unwrap_or_default(), card);
+}
+
+/// `resumeSettledBatch`: whether the turn that asked needs no continuation, because the card still waits on items or
+/// was continued. A turn is never parked on a skill card here, so nothing else continues it.
+fn continued(
+    writes: &crate::workspace::writable::CloudWrites,
+    thread: &str,
+    request_id: &str,
+) -> bool {
+    let Ok(Some(row)) = writes.history.card_message(thread, request_id) else {
+        return false;
+    };
+    let card = &row["card"];
+    card["skillBatch"]["items"].as_array().is_some_and(|items| {
+        items
+            .iter()
+            .any(|item| item["status"] == "pending" && item["decision"].is_null())
+    }) || truthy(card["skillBatch"].get("resumed"))
+        || truthy(card["skillRequest"].get("resumed"))
+        || truthy(card["skillRequest"].get("postTurnReview"))
+}
+
+/// What the person said about a skill card besides allow or deny.
+#[derive(Default)]
+pub(in crate::workspace) struct SkillAnswer {
+    pub behavior: String,
+    pub reviewed_sha256: Option<String>,
+    pub decisions: Option<serde_json::Map<String, Value>>,
+    pub reviewed_sha256_by_stage: Option<serde_json::Map<String, Value>>,
+}
+
 /// The person's answer on a skill card, ahead of any turn's question: `None` when the card is not a skill card.
 pub(in crate::workspace) fn resolve_skill_card(
     workspace: &Arc<Workspace>,
     directory: &std::path::Path,
     thread: &str,
     request_id: &str,
-    behavior: &str,
-    reviewed_sha256: Option<String>,
+    answer: SkillAnswer,
 ) -> Option<Response> {
     use axum::response::IntoResponse;
     let writes = workspace.writes.get()?;
@@ -366,67 +412,97 @@ pub(in crate::workspace) fn resolve_skill_card(
                 .into_response(),
         )
     };
+    let batch = !card["skillBatch"].is_null();
     let request = &card["skillRequest"];
     let switch =
         ["enable", "disable", "delete"].contains(&request["action"].as_str().unwrap_or_default());
-    if !card["skillBatch"].is_null()
-        || !switch
-        || truthy(request.get("teammates"))
-        || truthy(request.get("allBots"))
-    {
+    if !batch && (truthy(request.get("teammates")) || truthy(request.get("allBots"))) {
         return unported("answering this skill card");
     }
     let source = WorkspaceSkills {
         workspace: Arc::downgrade(workspace),
         directory: directory.to_owned(),
     };
-    let bot_id = request["botId"].as_str().unwrap_or_default().to_owned();
-    let bot_name = source.bot(&bot_id).map(|bot| bot.name);
-    let thread_owner = source.raw_bot(&bot_id).is_some_and(|bot| {
+    let owner = |bot: &Value| {
         bot["threadId"] == thread
             || bot["tasks"]
                 .as_array()
                 .is_some_and(|tasks| tasks.iter().any(|task| task["threadId"] == thread))
-    });
-    let sender = row["from"]["botId"].as_str().map(str::to_owned);
-    // Node asks whose card it is by who sent it, else by whose main conversation it is; a card of another sender is refused.
-    if sender.as_deref().is_some_and(|sender| sender != bot_id) || !thread_owner {
-        return Some(
-            (
-                axum::http::StatusCode::FORBIDDEN,
-                axum::Json(json!({ "error": "this skill request belongs to a different bot" })),
-            )
-                .into_response(),
-        );
-    }
+    };
     let skills = BotSkills::new(directory.to_owned(), source.clone());
     let cards = WorkspaceCards {
         workspace: Arc::downgrade(workspace),
-        skills: source,
+        skills: source.clone(),
     };
-    let (status, mut body) = SkillManage {
+    let manage = SkillManage {
         skills: &skills,
         cards: &cards,
-    }
-    .resolve_switch(
-        &SwitchAnswer {
+    };
+    let reply = if batch {
+        let bot_id = source
+            .roster()
+            .into_iter()
+            .find(owner)
+            .and_then(|bot| bot["id"].as_str().map(str::to_owned))
+            .unwrap_or_default();
+        let bot_name = source.bot(&bot_id).map(|bot| bot.name);
+        manage.resolve_batch(
+            &BatchAnswer {
+                bot_id: &bot_id,
+                bot_name,
+                thread_id: thread,
+                request_id,
+                behavior: &answer.behavior,
+                decisions: answer.decisions,
+                reviewed_sha256_by_stage: answer.reviewed_sha256_by_stage,
+            },
+            row["id"].as_str().unwrap_or_default(),
+            card,
+        )
+    } else {
+        let bot_id = request["botId"].as_str().unwrap_or_default().to_owned();
+        let bot_name = source.bot(&bot_id).map(|bot| bot.name);
+        let thread_owner = source.raw_bot(&bot_id).is_some_and(|bot| owner(&bot));
+        let sender = row["from"]["botId"].as_str().map(str::to_owned);
+        // Node asks whose card it is by who sent it, else by whose main conversation it is; a card of another sender is refused.
+        if sender.as_deref().is_some_and(|sender| sender != bot_id) || !thread_owner {
+            return Some(
+                (
+                    axum::http::StatusCode::FORBIDDEN,
+                    axum::Json(json!({ "error": "this skill request belongs to a different bot" })),
+                )
+                    .into_response(),
+            );
+        }
+        let switched = SwitchAnswer {
             bot_id: &bot_id,
             bot_name,
             thread_id: thread,
             request_id,
-            behavior,
-            reviewed_sha256,
-        },
-        row["id"].as_str().unwrap_or_default(),
-        card,
-    );
+            behavior: &answer.behavior,
+            reviewed_sha256: answer.reviewed_sha256,
+        };
+        let id = row["id"].as_str().unwrap_or_default();
+        if switch {
+            manage.resolve_switch(&switched, id, card)
+        } else {
+            manage.resolve_write(&switched, id, card)
+        }
+    };
+    let (status, mut body) = reply;
+    if status == 200 && !truthy(card.get("answered")) && !truthy(card.get("dismissed")) {
+        stamp_answerer(writes, &cards, thread, request_id);
+    }
     if status == 200 {
         let mut ok = serde_json::Map::new();
         ok.insert("ok".into(), Value::Bool(true));
         if let Value::Object(rest) = body {
             let settled = truthy(rest.get("outcome"));
             ok.extend(rest);
-            if settled {
+            if settled
+                && !continued(writes, thread, request_id)
+                && !ok.contains_key("settlementPending")
+            {
                 ok.insert("settlementPending".into(), Value::Bool(true));
                 ok.insert("message".into(), SETTLEMENT_PENDING.into());
             }
@@ -440,6 +516,84 @@ pub(in crate::workspace) fn resolve_skill_card(
             axum::Json(body),
         )
             .into_response(),
+    )
+}
+
+/// `POST /api/threads/{id}/undo`: Undo of a change that applied on its own. Cards of other kinds are not ported.
+pub(in crate::workspace) fn undo_applied_change(
+    workspace: &Arc<Workspace>,
+    directory: &std::path::Path,
+    thread: &str,
+    request_id: &str,
+) -> (u16, Value) {
+    let Some(writes) = workspace.writes.get() else {
+        return (503, json!({ "error": "the workspace is not writable" }));
+    };
+    let Ok(Some(row)) = writes.history.card_message(thread, request_id) else {
+        return (
+            404,
+            json!({ "error": "this change is no longer in the conversation" }),
+        );
+    };
+    let card = &row["card"];
+    let source = WorkspaceSkills {
+        workspace: Arc::downgrade(workspace),
+        directory: directory.to_owned(),
+    };
+    let bot_id = row["from"]["botId"]
+        .as_str()
+        .map(str::to_owned)
+        .or_else(|| {
+            source
+                .roster()
+                .into_iter()
+                .find(|bot| bot["threadId"] == thread)
+                .and_then(|bot| bot["id"].as_str().map(str::to_owned))
+        });
+    let Some(bot_id) = bot_id else {
+        return (400, json!({ "error": "this change has no valid owner" }));
+    };
+    if [
+        "routineRequest",
+        "webhookRequest",
+        "appTriggerRequest",
+        "waitRequest",
+        "profileRequest",
+        "modelRequest",
+        "teamMemoryRequest",
+        "teamSetupRequest",
+        "appSettingRequest",
+    ]
+    .iter()
+    .any(|key| !card[*key].is_null())
+    {
+        return (
+            501,
+            json!({ "error": "undoing this card is not ported to the Rust backend, so this call was not answered" }),
+        );
+    }
+    if card["skillRequest"].is_null() {
+        return (
+            409,
+            json!({ "error": "Only a change that applied on its own can be undone here." }),
+        );
+    }
+    let skills = BotSkills::new(directory.to_owned(), source.clone());
+    let cards = WorkspaceCards {
+        workspace: Arc::downgrade(workspace),
+        skills: source.clone(),
+    };
+    let bot_name = source.bot(&bot_id).map(|bot| bot.name);
+    SkillManage {
+        skills: &skills,
+        cards: &cards,
+    }
+    .undo_applied(
+        &bot_id,
+        bot_name,
+        thread,
+        row["id"].as_str().unwrap_or_default(),
+        card,
     )
 }
 

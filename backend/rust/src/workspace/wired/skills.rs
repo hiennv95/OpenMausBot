@@ -83,6 +83,13 @@ impl WorkspaceSkills {
             .unwrap_or(Value::Null)
     }
 
+    pub(super) fn roster(&self) -> Vec<Value> {
+        registry::read_part(&self.directory, Part::Bots)
+            .ok()
+            .and_then(|bots| bots.as_array().cloned())
+            .unwrap_or_default()
+    }
+
     pub(super) fn raw_bot(&self, id: &str) -> Option<Value> {
         let bots = registry::read_part(&self.directory, Part::Bots).ok()?;
         bots.as_array()?.iter().find(|bot| bot["id"] == id).cloned()
@@ -453,6 +460,14 @@ fn classify(method: &Method, path: &str) -> (Option<String>, Class) {
 
 /// Pinned Node's `requiredScope` and `companion/src/routes.ts` for the skill routes.
 fn rule(method: &Method, path: &str) -> (Scope, bool) {
+    if method == Method::POST
+        && path
+            .strip_prefix("/api/threads/")
+            .and_then(|rest| rest.strip_suffix("/undo"))
+            .is_some_and(id_segment)
+    {
+        return (Scope::Client, false);
+    }
     let rest = path.strip_prefix("/api/bots/");
     let companion = rest
         .and_then(|rest| rest.split_once('/'))
@@ -640,6 +655,59 @@ fn skills_share_router(skills: &WorkspaceSkills) -> Router {
     ))
 }
 
+async fn undo(
+    State(skills): State<WorkspaceSkills>,
+    axum::extract::Path(thread): axum::extract::Path<String>,
+    request: Request,
+) -> Response {
+    let body = match axum::body::to_bytes(request.into_body(), 64 * 1024).await {
+        Err(_) => {
+            return reply(
+                StatusCode::PAYLOAD_TOO_LARGE,
+                &json!({ "error": "body too large" }),
+            );
+        }
+        Ok(bytes) if bytes.is_empty() => json!({}),
+        Ok(bytes) => match omb_backend::json_input::from_slice::<Value>(&bytes) {
+            Ok(body) => body,
+            Err(_) => {
+                return reply(
+                    StatusCode::BAD_REQUEST,
+                    &json!({ "error": "invalid JSON body" }),
+                );
+            }
+        },
+    };
+    let Some(request_id) = body["requestId"].as_str().filter(|id| !id.is_empty()) else {
+        return reply(
+            StatusCode::BAD_REQUEST,
+            &json!({ "error": "requestId is required" }),
+        );
+    };
+    let request_id = request_id.to_owned();
+    let Some(workspace) = skills.workspace.upgrade() else {
+        return reply(
+            StatusCode::SERVICE_UNAVAILABLE,
+            &json!({ "error": "the workspace is not available" }),
+        );
+    };
+    let directory = skills.directory.clone();
+    let Ok((status, body)) = tokio::task::spawn_blocking(move || {
+        super::skill_tools::undo_applied_change(&workspace, &directory, &thread, &request_id)
+    })
+    .await
+    else {
+        return reply(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            &json!({ "error": "the undo stopped unexpectedly" }),
+        );
+    };
+    reply(
+        StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+        &body,
+    )
+}
+
 /// The Skills page's routes behind the workspace's gate.
 pub(crate) fn skills_router(desktop: Arc<Desktop>, skills: WorkspaceSkills) -> Router {
     let inner = BotSkills::new(skills.directory.clone(), skills.clone()).router();
@@ -660,6 +728,11 @@ pub(crate) fn skills_router(desktop: Arc<Desktop>, skills: WorkspaceSkills) -> R
         .route("/api/bots/{id}/skills-library/{name}", any(serve))
         .with_state(front)
         .merge(share)
+        .merge(
+            Router::new()
+                .route("/api/threads/{thread}/undo", axum::routing::post(undo))
+                .with_state(skills.clone()),
+        )
         .layer(axum::middleware::from_fn_with_state(
             Gate { desktop, rule },
             gate,
