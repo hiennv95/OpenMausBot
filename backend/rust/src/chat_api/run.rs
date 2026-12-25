@@ -20,7 +20,8 @@ use super::reply::{ChatStream, Reading, ResponsesStream, responses_request, whol
 use super::text::{slice_utf16, utf16_len};
 use super::tools::{Mount, Session, window_of};
 use super::{Config, Handle, Host, Sink, Turn};
-use crate::codex::{Decision, Respond};
+use crate::codex::{Decision, Respond, SteerOutcome};
+use crate::engine::claude_invocation::Entries;
 use serde_json::{Map, Value, json};
 use std::{
     collections::{HashMap, HashSet},
@@ -49,6 +50,9 @@ const REFUSED: &str = "Permission denied or expired; the tool was not executed. 
 const UNANSWERED: &str = "The person did not answer this question. Do not guess an answer; ask again later or proceed without it.";
 const MALFORMED_QUESTION: &str = "The ask_user arguments are malformed: pass a JSON object with a questions array of one to six questions, each with a question string and at most twelve options carrying a label. Ask again with valid arguments.";
 const INTERRUPTED_TOOL: &str = "Tool interrupted; an operation already dispatched may have taken effect. Verify its state before retrying.";
+
+const UNREAD: &str =
+    "This turn ended before the model read a message sent while it ran. Send that message again.";
 
 static EVENTS: AtomicU64 = AtomicU64::new(1);
 
@@ -92,6 +96,15 @@ impl Shared {
         }
     }
 
+    pub fn forget(&self, threads: &[String]) {
+        locked(&self.replay).forget(threads);
+    }
+
+    #[cfg(test)]
+    pub fn kept_threads(&self) -> usize {
+        locked(&self.replay).len()
+    }
+
     pub fn active_threads(&self) -> HashSet<String> {
         locked(&self.active).clone()
     }
@@ -110,6 +123,7 @@ impl Drop for Running {
 
 pub(super) enum Control {
     Interrupt(oneshot::Sender<()>),
+    Steer(String, oneshot::Sender<SteerOutcome>),
     Respond {
         request_id: String,
         decision: Decision,
@@ -130,6 +144,8 @@ struct Controls {
     open: bool,
     stopped: bool,
     acknowledge: Vec<oneshot::Sender<()>>,
+    /// Said into the running turn, read before the next request and never in the middle of a tool batch.
+    asides: Vec<String>,
 }
 
 impl Controls {
@@ -141,6 +157,14 @@ impl Controls {
             }
             Some(Control::Respond { tx, .. }) => {
                 let _ = tx.send(Respond::Unavailable);
+            }
+            Some(Control::Steer(text, tx)) => {
+                let _ = tx.send(if self.stopped {
+                    SteerOutcome::Refused
+                } else {
+                    self.asides.push(text);
+                    SteerOutcome::Steered
+                });
             }
             None => self.open = false,
         }
@@ -234,6 +258,24 @@ impl Emitter {
     }
 }
 
+/// What a tool server inherits. Security: also without the variable this instance's key was read from, under whatever
+/// name, which is stricter than Node; a server's own `env` goes on top.
+pub(super) fn tool_env(host: &Host, config: &Config, key: &str) -> Entries<String> {
+    let mut env = host.env.clone();
+    crate::engine::claude_invocation::strip_credentials(&mut env);
+    let named = config.0.get("apiKeyEnv").and_then(Value::as_str);
+    let holding: Vec<String> = env
+        .iter()
+        .filter(|(name, value)| named == Some(name) || (!key.is_empty() && value.trim() == key))
+        .map(|(name, _)| name.to_owned())
+        .collect();
+    for name in holding {
+        env.remove(&name);
+    }
+    env.set("PATH", host.augmented_path.clone());
+    env
+}
+
 /// What was settled before the turn started.
 struct Prepared {
     provider: Provider,
@@ -325,6 +367,7 @@ pub(super) fn send_turn(shared: &Arc<Shared>, turn: Turn, sink: Sink) -> Result<
             open: true,
             stopped: false,
             acknowledge: Vec::new(),
+            asides: Vec::new(),
         };
         Runner::new(&shared, turn, prepared, emitter)
             .run(&mut controls)
@@ -386,6 +429,8 @@ struct Runner<'a> {
     /// The reply being built across output-limit continuations.
     answer: String,
     repeats: Option<RepeatGuard>,
+    /// Said into the turn and put in a request the model has not answered yet.
+    unread: bool,
 }
 
 /// One request's text, and whether any of it reached the person.
@@ -444,6 +489,7 @@ impl<'a> Runner<'a> {
             replies: Vec::new(),
             answer: String::new(),
             repeats,
+            unread: false,
         }
     }
 
@@ -513,6 +559,10 @@ impl<'a> Runner<'a> {
                 self.replies.clone(),
             );
         }
+        if !ok && (self.unread || !controls.asides.is_empty()) {
+            self.emitter
+                .emit(json!({"type": "runtime.notice", "message": UNREAD}));
+        }
         if let Some(failure) = failure {
             let mut event = json!({"type": "runtime.error",
                 "message": slice_utf16(&self.secrets.safe(&failure), 2_000), "terminal": true});
@@ -539,9 +589,7 @@ impl<'a> Runner<'a> {
         if !self.provider.tools {
             return Ok(());
         }
-        let mut env = self.shared.host.env.clone();
-        crate::engine::claude_invocation::strip_credentials(&mut env);
-        env.set("PATH", self.shared.host.augmented_path.clone());
+        let env = tool_env(&self.shared.host, &self.shared.config, &self.provider.key);
         let mount = Mount {
             env: &env,
             computer_use: self.provider.computer_use,
@@ -584,7 +632,14 @@ impl<'a> Runner<'a> {
             if controls.stopped {
                 return Err(interrupted());
             }
+            let said = std::mem::take(&mut controls.asides);
+            if !said.is_empty() {
+                self.unread = true;
+                self.messages
+                    .push(json!({"role": "user", "content": said.join("\n\n")}));
+            }
             let (completion, mut streamed) = self.request(controls, round, &carried).await?;
+            self.unread = false;
             let local_tools = self.provider.local && !self.definitions.is_empty();
             let cut = completion.tool_calls.is_empty()
                 && completion.finish.as_deref() == Some("length")
@@ -726,6 +781,9 @@ impl<'a> Runner<'a> {
                     continue;
                 }
                 self.push_reply(&completion, json!(reply), &[]);
+                if !controls.asides.is_empty() {
+                    continue;
+                }
                 return Ok(());
             }
             if self.definitions.is_empty() {
@@ -1136,8 +1194,8 @@ impl<'a> Runner<'a> {
     }
 
     fn started(&self, id: &str, title: &str, input: Option<&str>) {
-        let mut event =
-            json!({"type": "item.started", "itemType": "tool", "itemId": id, "title": title});
+        let mut event = json!({"type": "item.started", "itemType": "tool",
+            "itemId": self.secrets.safe(id), "title": self.secrets.safe(title)});
         if let Some(input) = input.filter(|input| !input.is_empty()) {
             event["input"] = json!(input);
         }
@@ -1238,8 +1296,8 @@ impl<'a> Runner<'a> {
             .and_then(|repeats| repeats.note(name, &call.arguments, ok, &text));
         let text = self.secrets.safe(&text);
         let output = self.preview(&json!({"ok": ok, "result": text}));
-        let mut event =
-            json!({"type": "item.completed", "itemType": "tool", "itemId": call.id, "ok": ok});
+        let mut event = json!({"type": "item.completed", "itemType": "tool",
+                "itemId": self.secrets.safe(&call.id), "ok": ok});
         if let Some(output) = output {
             event["output"] = json!(output);
         }

@@ -378,3 +378,114 @@ async fn a_redirect_is_not_followed_and_errors_name_no_key() {
     }
     assert!(other.requests.lock().unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn a_key_the_provider_says_back_leaves_in_no_event() {
+    let key = fake_key();
+    let delta = json!({"tool_calls": [{"index": 0, "id": format!("id-{key}"), "type": "function",
+        "function": {"name": format!("tool-{key}"), "arguments": format!("{{\"a\":\"{key}\"}}")}}]});
+    let fake = fake(vec![
+        streamed(delta, "tool_calls"),
+        streamed(json!({"content": format!("your key is {key}")}), "stop"),
+    ])
+    .await;
+    let driver = compatible(&fake.url, &key);
+    let (_handle, mut events) = start(&driver, turn(Value::Null)).await;
+    loop {
+        let event = events.recv().await.expect("the turn's events");
+        assert!(!event.to_string().contains(&key), "{}", event["type"]);
+        if event["type"] == "turn.completed" {
+            break;
+        }
+    }
+}
+
+#[test]
+fn a_tool_server_does_not_inherit_the_key_variable() {
+    let key = fake_key();
+    let other = fake_key();
+    let host = host(&[
+        ("MY_OWN_NAME", other.as_str()),
+        ("ALIAS", key.as_str()),
+        ("KEPT", "value"),
+    ]);
+    let config = Config::parse(r#"{"apiKeyEnv": "MY_OWN_NAME"}"#).unwrap();
+    let env = super::run::tool_env(&host, &config, &key);
+    assert!(env.get("MY_OWN_NAME").is_none());
+    assert!(env.get("ALIAS").is_none());
+    assert_eq!(env.get("KEPT").map(String::as_str), Some("value"));
+}
+
+fn kept(drivers: &Drivers, url: &str, key: &str) -> Arc<Driver> {
+    let config = json!({"url": url, "key": key, "model": "fake-model"});
+    drivers.driver(
+        host(&[]),
+        Engine::OpenAiCompat,
+        Config::parse(&config.to_string()).unwrap(),
+    )
+}
+
+async fn answered(driver: &Driver, turn: Value) {
+    let turn = Turn::parse(&turn.to_string()).unwrap();
+    let (handle, mut events) = start(driver, turn).await;
+    until(&mut events, "turn.completed").await;
+    handle.join().await;
+}
+
+#[tokio::test]
+async fn a_changed_address_or_key_gets_nothing_kept_for_the_old_one() {
+    let reply = || streamed(json!({"content": "first reply"}), "stop");
+    let (first, second) = (fake(vec![reply()]).await, fake(vec![reply()]).await);
+    let (old, new) = (fake_key(), fake_key());
+    let drivers = Drivers::default();
+    let driver = kept(&drivers, &first.url, &old);
+    assert!(Arc::ptr_eq(&driver, &kept(&drivers, &first.url, &old)));
+    assert!(!Arc::ptr_eq(&driver, &kept(&drivers, &first.url, &new)));
+    let driver = kept(&drivers, &first.url, &old);
+    let ask = json!({"threadId": "thread", "text": "kept words", "approvalMode": "ask"});
+    answered(&driver, ask).await;
+    let driver = kept(&drivers, &second.url, &new);
+    assert_eq!(driver.shared.kept_threads(), 0);
+    let ask = json!({"threadId": "thread", "text": "next", "approvalMode": "ask"});
+    answered(&driver, ask).await;
+    let requests = second.requests.lock().unwrap();
+    assert!(!requests[0].contains("kept words") && !requests[0].contains(&old));
+    assert!(requests[0].contains(&format!("authorization: Bearer {new}")));
+}
+
+#[tokio::test]
+async fn a_deleted_conversation_is_forgotten() {
+    let fake = fake(vec![streamed(json!({"content": "reply"}), "stop")]).await;
+    let drivers = Drivers::default();
+    let driver = kept(&drivers, &fake.url, &fake_key());
+    let ask = json!({"threadId": "thread", "botId": "bot", "text": "go", "approvalMode": "ask"});
+    answered(&driver, ask).await;
+    drivers.forget(&["thre".to_owned()]);
+    assert_eq!(driver.shared.kept_threads(), 1);
+    drivers.forget(&["thread".to_owned()]);
+    assert_eq!(driver.shared.kept_threads(), 0);
+}
+
+#[tokio::test]
+async fn words_said_into_a_turn_reach_its_next_request() {
+    let dir = tempfile::tempdir().unwrap();
+    let mark = dir.path().join("ran");
+    let fake = fake(vec![
+        call("files_write"),
+        streamed(json!({"content": "ok"}), "stop"),
+    ])
+    .await;
+    let driver = compatible(&fake.url, &fake_key());
+    let integrations = json!({"custom": {"files": server(&mark)}});
+    let (handle, mut events) = start(&driver, turn(integrations)).await;
+    let card = until(&mut events, "request.opened").await;
+    assert_eq!(handle.steer("and this too").await, SteerOutcome::Steered);
+    let id = card["requestId"].as_str().unwrap();
+    handle.respond(id, Decision::Deny, None).await;
+    until(&mut events, "turn.completed").await;
+    assert_eq!(handle.steer("too late").await, SteerOutcome::Refused);
+    handle.join().await;
+    let requests = fake.requests.lock().unwrap();
+    assert!(!requests[0].contains("and this too"));
+    assert!(requests[1].contains("and this too"));
+}

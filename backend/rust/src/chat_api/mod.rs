@@ -3,6 +3,7 @@
 //! is not OpenMausBot's own agents server.
 mod announce;
 mod ask;
+mod drivers;
 #[path = "../codex/errors.rs"]
 #[allow(dead_code)]
 mod errors;
@@ -25,9 +26,10 @@ mod tests;
 mod text;
 mod tools;
 
+pub use self::drivers::Drivers;
 pub use self::provider::Engine;
 pub use self::tools::Servers;
-pub use crate::codex::{Decision, Respond, Stdio};
+pub use crate::codex::{Decision, Respond, Stdio, SteerOutcome};
 use crate::engine::claude_invocation::Entries;
 use replay::Said;
 use serde_json::{Map, Value};
@@ -284,6 +286,21 @@ impl Handle {
                 return Respond::Unavailable;
             }
             rx.await.unwrap_or(Respond::Unavailable)
+        }
+    }
+
+    /// Words for the running turn, which reads them before its next request.
+    pub fn steer(&self, text: &str) -> impl Future<Output = SteerOutcome> + use<> {
+        let (tx, rx) = oneshot::channel();
+        let sent = self
+            .control
+            .send(run::Control::Steer(text.to_owned(), tx))
+            .is_ok();
+        async move {
+            if !sent {
+                return SteerOutcome::Refused;
+            }
+            rx.await.unwrap_or(SteerOutcome::Refused)
         }
     }
 

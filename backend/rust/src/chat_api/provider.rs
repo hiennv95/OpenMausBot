@@ -46,6 +46,20 @@ impl Engine {
             .map_or("", |(_, name)| name)
     }
 
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::OpenAiCompat => "OpenAI-compatible",
+            Self::Grok => "xAI",
+            Self::Groq => "Groq",
+            Self::Cerebras => "Cerebras",
+            Self::Mistral => "Mistral",
+            Self::MiniMax => "MiniMax",
+            Self::Meta => "Meta",
+            Self::ModelGo => "ModelGo",
+            Self::Greenference => "Greenference",
+        }
+    }
+
     pub fn all() -> impl Iterator<Item = Self> {
         ENGINES.iter().map(|(engine, _)| *engine)
     }

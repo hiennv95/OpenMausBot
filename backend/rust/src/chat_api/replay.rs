@@ -47,6 +47,18 @@ fn fingerprint(text: &str) -> [u8; 32] {
 }
 
 impl Replay {
+    pub fn forget(&mut self, threads: &[String]) {
+        self.threads.retain(|(name, _)| {
+            let thread = name.split('\u{0}').next().unwrap_or_default();
+            !threads.iter().any(|gone| gone == thread)
+        });
+    }
+
+    #[cfg(test)]
+    pub fn len(&self) -> usize {
+        self.threads.len()
+    }
+
     /// The transcript as it was really sent, and the id to keep this turn under.
     pub fn replay(
         &mut self,
