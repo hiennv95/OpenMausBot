@@ -1,4 +1,5 @@
-//! Changes to a room's own record, as pinned Node's `routes/room-holds.ts` makes them: the room, not its conversation.
+//! Changes to a room's own record, as pinned Node's `routes/room-holds.ts` and `routes/groups.ts` make them: the room, not
+//! its conversation.
 
 use axum::Router;
 use axum::body::{Body, to_bytes};
@@ -11,6 +12,8 @@ use serde_json::{Value, json};
 
 use super::collab_gate::{Gate, Scope, gate};
 use super::writable::{ConversationWrites, Gate as Lease, settings};
+
+mod records;
 
 const MAX_BODY: usize = 1_000_000;
 
@@ -30,19 +33,35 @@ fn refuse(status: StatusCode, message: &str) -> Response {
     answer(status, json!({ "error": message }))
 }
 
-/// Pinned Node's `requiredScope` and `companion/src/routes.ts`: an admin's, which a paired phone's device may also make.
+/// Pinned Node's `requiredScope` and which of these `companion/src/routes.ts` lets a paired phone make. A session without
+/// the admin scope may rename a room in Node; here `PATCH` needs the admin scope whole.
 fn rule(method: &Method, path: &str) -> (Scope, bool) {
-    let writes = if path.ends_with("/setup") {
-        Method::PATCH
-    } else {
-        Method::POST
-    };
-    (Scope::Admin, *method == writes)
+    match path.strip_prefix("/api/groups").unwrap_or(path) {
+        "" => (Scope::Client, *method == Method::POST),
+        "/default" | "/cross-department" if *method == Method::POST => (Scope::Client, false),
+        "/order" if *method == Method::PUT => (Scope::Admin, false),
+        rest => {
+            let by_phone = if rest.ends_with("/holds") {
+                Method::POST
+            } else {
+                Method::PATCH
+            };
+            (Scope::Admin, *method == by_phone)
+        }
+    }
 }
 
 pub(super) fn router(writes: ConversationWrites) -> Router {
     let desktop = writes.app.desktop.clone();
     Router::new()
+        .route("/api/groups", any(records::rooms))
+        .route("/api/groups/default", any(records::default_room))
+        .route(
+            "/api/groups/cross-department",
+            any(records::cross_department),
+        )
+        .route("/api/groups/order", any(records::order))
+        .route("/api/groups/{id}", any(records::one))
         .route("/api/groups/{id}/holds", any(hold))
         .route("/api/groups/{id}/setup", any(setup))
         .with_state(writes)
@@ -230,9 +249,10 @@ fn checked_responder(value: &Value, members: &[&str]) -> Option<Value> {
     }
 }
 
+/// `patchGroup` on one record: a null takes the field off.
 fn set(room: &mut Value, patch: &[(&str, Value)]) {
     for (key, value) in patch {
-        if value.is_null() && *key == "cwd" {
+        if value.is_null() {
             room.as_object_mut().expect("room").shift_remove(*key);
         } else {
             room[*key] = value.clone();

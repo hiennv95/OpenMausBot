@@ -24,7 +24,8 @@ pub use write::{
 };
 #[cfg(unix)]
 pub use write::{
-    delete_bot, leave_room, leave_rooms, patch_bot_fields, patch_room, prune_bot_from_group,
+    delete_bot, delete_room, leave_room, leave_rooms, patch_bot_fields, patch_room,
+    patch_room_task, prune_bot_from_group, reorder_rooms,
 };
 
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior};

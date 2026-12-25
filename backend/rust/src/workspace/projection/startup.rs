@@ -1524,6 +1524,18 @@ fn chief_level(bot: &Record) -> io::Result<bool> {
     }
 }
 
+/// `chiefAbsentFrom` for a room whose members or department changed, among the bots as the folder holds them.
+pub(in crate::workspace) fn room_chief_absent(room: &Value, bots: &[Value]) -> io::Result<Value> {
+    let record = |value: &Value| {
+        value
+            .as_object()
+            .cloned()
+            .ok_or_else(|| unsupported("a roster entry that is not a record"))
+    };
+    let bots: Vec<Record> = bots.iter().map(record).collect::<io::Result<_>>()?;
+    chief_absent(&record(room)?, &bots)
+}
+
 fn chief_absent(group: &Record, bots: &[Record]) -> io::Result<Value> {
     if truthy(group.get("dm")) {
         return Ok(Value::Null);

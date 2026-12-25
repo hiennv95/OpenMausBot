@@ -17,11 +17,11 @@ use omb_backend::skills::share_routes::ShareRoutes;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
-use super::departments;
 use super::gate::{Gate, Rule, Scope, gate};
 use super::skill_tools::WorkspaceCards;
 use crate::desktop::Desktop;
 use crate::workspace::Workspace;
+use crate::workspace::department_file as departments;
 
 const ENGINE: &str = "an engine instance that config.json does not define";
 const OTHER_COMPUTER: &str = "a bot that runs on another computer";

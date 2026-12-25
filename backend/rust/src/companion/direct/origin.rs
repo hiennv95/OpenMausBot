@@ -1056,6 +1056,12 @@ fn authorize_locked(
             {
                 Route::Compat
             }
+            Method::PATCH
+                if collection_item(path, "/api/groups")
+                    || resource_route(path, "/api/groups/", "/setup") =>
+            {
+                Route::Compat
+            }
             Method::PATCH | Method::DELETE
                 if collection_item(path, "/api/routines")
                     || collection_item(path, "/api/calendar-calls")
@@ -1096,7 +1102,9 @@ fn authorize_locked(
                         | "/api/routines"
                         | "/api/calendar-calls"
                         | "/api/webhooks"
+                        | "/api/groups"
                 ) || inbox_line_route(path)
+                    || resource_route(path, "/api/groups/", "/holds")
                     || resource_route(path, "/api/notifications/", "/read")
                     || resource_route(path, "/api/webhooks/", "/rotate")
                     || routine_run_route(path)
@@ -1562,10 +1570,10 @@ mod tests {
             ("POST", "/api/bots/b1/browser/action", Gap("E6")),
             ("POST", "/api/bots/b1/local-computer/screenshot", Gap("E6")),
             ("POST", "/api/bots/b1/local-computer/join", Gap("E6")),
-            ("POST", "/api/groups", Gap("E3")),
-            ("PATCH", "/api/groups/g1", Gap("E3")),
-            ("PATCH", "/api/groups/g1/setup", Gap("E3")),
-            ("POST", "/api/groups/g1/holds", Gap("E3")),
+            ("POST", "/api/groups", Open),
+            ("PATCH", "/api/groups/g1", Open),
+            ("PATCH", "/api/groups/g1/setup", Open),
+            ("POST", "/api/groups/g1/holds", Open),
             ("POST", "/api/groups/g1/messages", Open),
             ("POST", "/api/groups/g1/interrupt", Open),
             ("DELETE", "/api/groups/g1/queue/q1", Open),

@@ -146,54 +146,122 @@ pub(super) fn edit_groups(
     let groups: Vec<Value> =
         serde_json::from_str(&fs::read_to_string(directory.join("groups.json"))?)?;
     for (index, mut group) in groups.into_iter().enumerate() {
-        if !edit(&mut group) {
-            continue;
+        if edit(&mut group) {
+            replace_groups(directory, &mut db, |records, generation| {
+                group["threadsIn"]["generation"] = json!(generation);
+                records[index] = group.to_string();
+                Ok(())
+            })?;
         }
-        let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
-        let revision = checked_generation(directory, &tx)?;
-        checked_roster(directory, &tx, FILE, "bot", revision.1)?;
-        checked_roster(directory, &tx, "groups.json", "group", revision.1)?;
-        let previous = fs::read_to_string(directory.join("groups.json"))?;
-        let records: Vec<&RawValue> = serde_json::from_str(&previous)?;
-        group["threadsIn"]["generation"] = json!(revision.1 + 1);
-        let replacement = group.to_string();
-        let records: Vec<_> = records
-            .iter()
-            .enumerate()
-            .map(|(at, record)| {
-                if at == index {
-                    replacement.as_str()
-                } else {
-                    record.get()
-                }
-            })
-            .collect();
-        let hash = roster_hash(&records);
-        let staged = stage_roster_records(directory, &records)?;
-        let mut history = history_for(&tx, Roster::Groups)?;
-        history.retain(|entry| entry.hash != hash);
-        history.push(HashEntry {
-            hash: hash.clone(),
-            state: HashState::Pending,
-        });
-        write_history(&tx, Roster::Groups, &history)?;
-        let undo = json!({"files": [{"file": "groups", "pendingHash": hash, "previousText": previous}], "rows": [], "tombstones": []});
-        sql(tx.execute(
-            "INSERT INTO registry_meta(key,value) VALUES ('undo', ?1)",
-            [undo.to_string()],
-        ))?;
-        set_generation(&tx, revision.1 + 1)?;
-        let marker = Generation::new(revision.0, revision.1 + 1).stage(directory)?;
-        sql(tx.commit())?;
-        if let Err(error) = publish(marker, directory, GENERATION) {
-            return abandon(directory, &mut db, error);
-        }
-        if let Err(error) = staged.persist(directory.join("groups.json")) {
-            return abandon(directory, &mut db, error.error);
-        }
-        recover_append(directory, &mut db)?;
     }
     Ok(())
+}
+
+/// One save of a flipped folder's rooms, journaled as Node journals its own; `change` is given the generation it makes.
+fn replace_groups(
+    directory: &Path,
+    db: &mut Connection,
+    change: impl FnOnce(&mut Vec<String>, u64) -> io::Result<()>,
+) -> io::Result<()> {
+    let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
+    let revision = checked_generation(directory, &tx)?;
+    checked_roster(directory, &tx, FILE, "bot", revision.1)?;
+    checked_roster(directory, &tx, "groups.json", "group", revision.1)?;
+    let previous = fs::read_to_string(directory.join("groups.json"))?;
+    let kept: Vec<&RawValue> = serde_json::from_str(&previous)?;
+    let mut records: Vec<String> = kept.iter().map(|record| record.get().to_owned()).collect();
+    change(&mut records, revision.1 + 1)?;
+    let records: Vec<&str> = records.iter().map(String::as_str).collect();
+    let hash = roster_hash(&records);
+    let staged = stage_roster_records(directory, &records)?;
+    let mut history = history_for(&tx, Roster::Groups)?;
+    history.retain(|entry| entry.hash != hash);
+    history.push(HashEntry {
+        hash: hash.clone(),
+        state: HashState::Pending,
+    });
+    write_history(&tx, Roster::Groups, &history)?;
+    let undo = json!({"files": [{"file": "groups", "pendingHash": hash, "previousText": previous}], "rows": [], "tombstones": []});
+    sql(tx.execute(
+        "INSERT INTO registry_meta(key,value) VALUES ('undo', ?1)",
+        [undo.to_string()],
+    ))?;
+    set_generation(&tx, revision.1 + 1)?;
+    let marker = Generation::new(revision.0, revision.1 + 1).stage(directory)?;
+    sql(tx.commit())?;
+    if let Err(error) = publish(marker, directory, GENERATION) {
+        return abandon(directory, db, error);
+    }
+    if let Err(error) = staged.persist(directory.join("groups.json")) {
+        return abandon(directory, db, error.error);
+    }
+    recover_append(directory, db)
+}
+
+/// The rooms in the order of `ids`, which names each of them once (Node's `reorderGroups`).
+pub fn reorder_rooms(lease: &WorkspaceLease, ids: &[String]) -> io::Result<()> {
+    lease.ensure_current()?;
+    let directory = lease.directory();
+    let order = |records: &mut Vec<String>| -> io::Result<()> {
+        let mut placed = Vec::with_capacity(records.len());
+        for record in records.drain(..) {
+            let id = serde_json::from_str::<Value>(&record)?["id"].clone();
+            let at = ids
+                .iter()
+                .position(|known| id == known.as_str())
+                .ok_or_else(|| invalid("the new order leaves out a room"))?;
+            placed.push((at, record));
+        }
+        if placed.len() != ids.len() {
+            return Err(invalid("the new order names a room that is not here"));
+        }
+        placed.sort_by_key(|(at, _)| *at);
+        records.extend(placed.into_iter().map(|(_, record)| record));
+        Ok(())
+    };
+    if inline::is_inline(directory)? {
+        return write_inline_groups(lease, |records| order(records));
+    }
+    let mut db = open_settled_registry(directory)?;
+    replace_groups(directory, &mut db, |records, _| order(records))
+}
+
+/// Takes a room out of the registry with its conversations' rows (Node's `registry.deleteOwner`).
+pub fn delete_room(lease: &WorkspaceLease, room: &str) -> io::Result<()> {
+    lease.ensure_current()?;
+    if inline::is_inline(lease.directory())? {
+        return write_inline_groups(lease, |records| {
+            let before = records.len();
+            let mut kept = Vec::with_capacity(before);
+            for record in records.drain(..) {
+                if serde_json::from_str::<Value>(&record)?["id"] != room {
+                    kept.push(record);
+                }
+            }
+            *records = kept;
+            if records.len() == before {
+                return Err(io::Error::new(io::ErrorKind::NotFound, "no such room"));
+            }
+            Ok(())
+        });
+    }
+    delete_owner(lease, Roster::Groups, room, |_| {})
+}
+
+fn write_inline_groups(
+    lease: &WorkspaceLease,
+    change: impl FnOnce(&mut Vec<String>) -> io::Result<()>,
+) -> io::Result<()> {
+    let directory = lease.directory();
+    let previous = fs::read_to_string(directory.join("groups.json"))?;
+    let kept: Vec<&RawValue> = serde_json::from_str(&previous)?;
+    let mut records: Vec<String> = kept.iter().map(|record| record.get().to_owned()).collect();
+    change(&mut records)?;
+    let mut staged = NamedTempFile::new_in(directory)?;
+    write!(staged, "[{}]", records.join(","))?;
+    staged.as_file().sync_all()?;
+    lease.ensure_current()?;
+    publish(staged, directory, "groups.json")
 }
 
 pub(super) fn delete(
@@ -208,23 +276,40 @@ pub(super) fn delete(
         records.retain(|record| record["id"] != bot);
         return inline::write(lease, &records);
     }
+    delete_owner(lease, Roster::Bots, bot, checkpoint)
+}
+
+fn delete_owner(
+    lease: &WorkspaceLease,
+    kind: Roster,
+    owner: &str,
+    checkpoint: impl Fn(Phase),
+) -> io::Result<()> {
+    let directory = lease.directory();
     let mut db = open_settled_registry(directory)?;
     sql(db.pragma_update(None, "synchronous", "FULL"))?;
     sql(db.pragma_update(None, "fullfsync", true))?;
     recover_append(directory, &mut db)?;
     let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
     let (database, generation) = checked_generation(directory, &tx)?;
-    let roster = checked_roster(directory, &tx, FILE, "bot", generation)?;
-    checked_roster(directory, &tx, "groups.json", "group", generation)?;
-    if !roster.iter().any(|record| record["id"] == bot) {
-        return Err(io::Error::new(io::ErrorKind::NotFound, "no such bot"));
+    let bots = checked_roster(directory, &tx, FILE, "bot", generation)?;
+    let groups = checked_roster(directory, &tx, "groups.json", "group", generation)?;
+    let (roster, owner_kind, file) = match kind {
+        Roster::Bots => (bots, "bot", "bots"),
+        Roster::Groups => (groups, "group", "groups"),
+    };
+    if !roster.iter().any(|record| record["id"] == owner) {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            format!("no such {owner_kind}"),
+        ));
     }
-    let previous = read_roster(directory, Roster::Bots)?.ok_or_else(|| invalid("missing bots"))?;
+    let previous = read_roster(directory, kind)?.ok_or_else(|| invalid("missing roster"))?;
     let records: Vec<&RawValue> = serde_json::from_str(&previous)?;
     let retained: Vec<_> = records
         .iter()
         .filter(|record| {
-            serde_json::from_str::<Value>(record.get()).expect("checked roster")["id"] != bot
+            serde_json::from_str::<Value>(record.get()).expect("checked roster")["id"] != owner
         })
         .map(|record| record.get())
         .collect();
@@ -232,34 +317,34 @@ pub(super) fn delete(
     let staged = stage_roster_records(directory, &retained)?;
     let rows = {
         let mut query = sql(tx.prepare(
-            "SELECT thread_id, seq, record FROM threads WHERE owner_kind = 'bot' AND owner_id = ?1",
+            "SELECT thread_id, seq, record FROM threads WHERE owner_kind = ?1 AND owner_id = ?2",
         ))?;
-        sql(query.query_map([bot], |row| Ok(json!({
+        sql(query.query_map([owner_kind, owner], |row| Ok(json!({
             "id": row.get::<_, String>(0)?,
-            "prev": {"kind": "bot", "owner": bot, "seq": row.get::<_, i64>(1)?, "record": row.get::<_, String>(2)?}
+            "prev": {"kind": owner_kind, "owner": owner, "seq": row.get::<_, i64>(1)?, "record": row.get::<_, String>(2)?}
         }))))?.collect::<Result<Vec<_>, _>>().map_err(io::Error::other)?
     };
     let prior_at: Option<i64> = sql(tx
         .query_row(
-            "SELECT at FROM tombstones WHERE kind = 'bot' AND id = ?1",
-            [bot],
+            "SELECT at FROM tombstones WHERE kind = ?1 AND id = ?2",
+            [owner_kind, owner],
             |row| row.get(0),
         )
         .optional())?;
     sql(tx.execute(
-        "DELETE FROM threads WHERE owner_kind = 'bot' AND owner_id = ?1",
-        [bot],
+        "DELETE FROM threads WHERE owner_kind = ?1 AND owner_id = ?2",
+        [owner_kind, owner],
     ))?;
-    sql(tx.execute("INSERT INTO tombstones(kind, id, at) VALUES ('bot', ?1, ?2) ON CONFLICT(kind, id) DO UPDATE SET at = excluded.at", (bot, timestamp()?)))?;
-    let mut history = history_for(&tx, Roster::Bots)?;
+    sql(tx.execute("INSERT INTO tombstones(kind, id, at) VALUES (?1, ?2, ?3) ON CONFLICT(kind, id) DO UPDATE SET at = excluded.at", (owner_kind, owner, timestamp()?)))?;
+    let mut history = history_for(&tx, kind)?;
     history.retain(|entry| entry.hash != hash);
     history.push(HashEntry {
         hash: hash.clone(),
         state: HashState::Pending,
     });
-    write_history(&tx, Roster::Bots, &history)?;
-    let undo = json!({"files": [{"file": "bots", "pendingHash": hash, "previousText": previous}], "rows": rows,
-        "tombstones": [{"kind": "bot", "id": bot, "prevAt": prior_at}]});
+    write_history(&tx, kind, &history)?;
+    let undo = json!({"files": [{"file": file, "pendingHash": hash, "previousText": previous}], "rows": rows,
+        "tombstones": [{"kind": owner_kind, "id": owner, "prevAt": prior_at}]});
     sql(tx.execute(
         "INSERT INTO registry_meta(key, value) VALUES ('undo', ?1)",
         [undo.to_string()],
@@ -271,7 +356,7 @@ pub(super) fn delete(
     if let Err(error) = publish(marker, directory, GENERATION) {
         return abandon(directory, &mut db, error);
     }
-    if let Err(error) = staged.persist(directory.join(FILE)) {
+    if let Err(error) = staged.persist(directory.join(kind.file())) {
         return abandon(directory, &mut db, error.error);
     }
     checkpoint(Phase::RosterPublished);
@@ -281,6 +366,56 @@ pub(super) fn delete(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn inline_rooms(ids: &[&str]) -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("data-format.json"), r#"{"format":2}"#).unwrap();
+        let rooms: Vec<Value> = ids
+            .iter()
+            .map(|id| json!({"id": id, "memberIds": ["a"], "kept": {"as": "written"}}))
+            .collect();
+        fs::write(dir.path().join("groups.json"), json!(rooms).to_string()).unwrap();
+        dir
+    }
+
+    fn saved_ids(dir: &tempfile::TempDir) -> Vec<String> {
+        let saved: Value =
+            serde_json::from_slice(&fs::read(dir.path().join("groups.json")).unwrap()).unwrap();
+        saved
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|room| {
+                assert_eq!(room["kept"], json!({"as": "written"}));
+                room["id"].as_str().unwrap().to_owned()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_deleted_room_alone_leaves_the_file() {
+        let dir = inline_rooms(&["x", "y", "z"]);
+        let lease = WorkspaceLease::acquire(dir.path()).unwrap();
+        delete_room(&lease, "y").unwrap();
+        assert_eq!(saved_ids(&dir), ["x", "z"]);
+        assert_eq!(
+            delete_room(&lease, "y").unwrap_err().kind(),
+            io::ErrorKind::NotFound
+        );
+        assert_eq!(saved_ids(&dir), ["x", "z"]);
+    }
+
+    #[test]
+    fn a_new_order_must_name_every_room_once() {
+        let dir = inline_rooms(&["x", "y", "z"]);
+        let lease = WorkspaceLease::acquire(dir.path()).unwrap();
+        let ids = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect::<Vec<_>>();
+        reorder_rooms(&lease, &ids(&["z", "x", "y"])).unwrap();
+        assert_eq!(saved_ids(&dir), ["z", "x", "y"]);
+        assert!(reorder_rooms(&lease, &ids(&["x", "y"])).is_err());
+        assert!(reorder_rooms(&lease, &ids(&["x", "y", "z", "gone"])).is_err());
+        assert_eq!(saved_ids(&dir), ["z", "x", "y"]);
+    }
 
     #[test]
     fn deleting_a_bot_leaves_it_in_no_room_of_an_inline_workspace() {

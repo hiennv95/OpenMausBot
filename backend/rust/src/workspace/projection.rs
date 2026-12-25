@@ -23,7 +23,9 @@ mod startup;
 
 #[cfg(unix)]
 pub(super) use js::{js_trim, truthy};
-pub(super) use startup::{StoredBots, loaded_bots, same_model, wire_bot, wired_new_task};
+pub(super) use startup::{
+    StoredBots, loaded_bots, room_chief_absent, same_model, wire_bot, wired_new_task,
+};
 
 const BOT_FIELDS: &[&str] = &[
     "id",
@@ -264,6 +266,11 @@ pub(super) fn project_empty_bot(bot: Value) -> io::Result<Value> {
 struct KeptMain {
     id: String,
     under: Option<String>,
+}
+
+/// Whether pinned Node would write over `section-contexts.json` as it stands; an absent one counts.
+pub(super) fn departments_readable(directory: &std::path::Path) -> io::Result<bool> {
+    departments::Departments::read(directory).map(|read| read.writable())
 }
 
 pub(super) fn is_open(task: &Value) -> bool {

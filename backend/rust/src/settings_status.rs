@@ -551,3 +551,11 @@ pub fn owner_settings_fields(
     ]);
     Ok(fields)
 }
+
+/// `deciderReady(cfg, "roomRouting")`: a small model picks who answers a plain message in a room.
+pub fn decides_rooms(config: &Value, env: impl Fn(&str) -> Option<String>) -> bool {
+    let (decider, _) = helpers::status(config, &env);
+    decider["configured"] == true
+        && decider["enabled"] == true
+        && decider["jobs"]["roomRouting"] == true
+}
