@@ -6,6 +6,7 @@ use libfuzzer_sys::fuzz_target;
 #[derive(Debug)]
 enum PreviewError {
     Invalid,
+    Refused(std::borrow::Cow<'static, str>),
     TooLarge,
 }
 

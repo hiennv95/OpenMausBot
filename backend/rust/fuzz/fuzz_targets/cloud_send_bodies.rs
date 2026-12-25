@@ -22,7 +22,7 @@ fuzz_target!(|data: &[u8]| {
             let tasks: Vec<_> = asked.iter().map(|one| serde_json::json!({"threadId": one.thread})).collect();
             let bots = [serde_json::json!({"id": "b", "threadId": "main", "modelSelection": {"instanceId": "claude", "model": "m"}, "projects": [{"id": "p"}], "tasks": tasks})];
             let roster = Roster { bots: &bots, rooms: &[] };
-            for one in adoptions(&roster, &asked, None).unwrap_or_default() {
+            for one in adoptions(&roster, &asked, None, &serde_json::Value::Null).unwrap_or_default() {
                 assert!(one.approval.as_deref().is_none_or(|mode| ["ask", "edits", "auto", "full"].contains(&mode)));
                 assert!(one.snooze.as_ref().is_none_or(|at| at.as_f64().is_some_and(|at| at >= 0.0)));
             }

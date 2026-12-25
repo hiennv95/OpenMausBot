@@ -7,8 +7,7 @@ Sau khi gộp `codex/rust-backend-replay-baseline` (26/12/2026, macOS arm64, Rus
 quyền, đường dẫn, dữ liệu, khóa) qua hết. Không chạy các test trong `tests/needs-node.txt`; test
 `an_engine_process_never_sees_the_sign_in_key` cần Node để dựng dữ liệu nên được thêm vào danh sách đó và **chưa chạy**.
 
-`cargo check` trong `backend/rust/fuzz`: ba target mới biên dịch được. `manifest_frontmatter` và `cloud_send_bodies` hỏng từ trước
-trên codex, và `fuzz/Cargo.lock` thiếu `markdown`; chưa sửa. Chưa chạy fuzz.
+`cargo check` trong `backend/rust/fuzz` qua cho mọi target, kể cả ba target mới. Chưa chạy fuzz.
 
 Test `limit_takeover` về một lần từ chối đã sửa thời điểm: Node bỏ một lượt giữ đúng lúc nó hết hạn, còn bài cũ gọi đúng lúc đó
 rồi vẫn chờ thấy nó.
