@@ -28,7 +28,7 @@ pub use bots::{
     select_room_task, set_bot_main_thread,
 };
 pub use bots::{
-    delete_bot, leave_room, leave_rooms, patch_bot_fields, pick_bot_thread_model,
+    delete_bot, leave_room, leave_rooms, patch_bot_fields, patch_room, pick_bot_thread_model,
     prune_bot_from_group, set_fields,
 };
 pub use departments::{department_names, register_department};

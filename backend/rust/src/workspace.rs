@@ -80,6 +80,8 @@ mod bot_lifecycle;
 #[cfg(unix)]
 mod calendar_calls;
 #[cfg(unix)]
+mod collab_gate;
+#[cfg(unix)]
 mod connectors;
 #[cfg(unix)]
 mod diagnostics;
@@ -112,6 +114,8 @@ mod postiz;
 #[cfg(unix)]
 mod published_pages;
 #[cfg(unix)]
+mod room_writes;
+#[cfg(unix)]
 mod routines;
 #[cfg(unix)]
 mod secret_cards;
@@ -119,6 +123,8 @@ mod secret_cards;
 mod shell_reads;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod task_writes;
+#[cfg(unix)]
+mod team_only;
 #[cfg(unix)]
 mod themes;
 #[cfg(unix)]
@@ -1547,7 +1553,8 @@ pub(super) async fn owned_reads(
             lease.clone(),
             directory.to_path_buf(),
         ))
-        .merge(x_connector::router(desktop.clone(), lease.clone()));
+        .merge(x_connector::router(desktop.clone(), lease.clone()))
+        .merge(team_only::router(desktop.clone()));
     let mut present = false;
     for name in [
         "data-format.json",
@@ -1709,6 +1716,7 @@ pub(super) async fn owned_reads(
                 Some(conversations.clone()),
             ))
             .merge(bot_profile::router(conversations.clone()))
+            .merge(room_writes::router(conversations.clone()))
             .merge(writable::task_create::router(conversations.clone()))
             .merge(writable::task_fork::router(conversations.clone()))
             .merge(writable::reactions::router(conversations.clone()));
