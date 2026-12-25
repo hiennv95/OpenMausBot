@@ -236,6 +236,31 @@ pub fn credentials_may_be_held(root: &File) -> io::Result<bool> {
     Ok(config.keys().any(|key| named.contains(key.as_str())))
 }
 
+/// The fingerprints Node answers for the credentials of the settings, `None` where a vault, a variable or a setting this server does
+/// not read as Node does may hold one.
+pub fn credential_fingerprints(
+    root: &File,
+    nonce: &str,
+) -> io::Result<Option<serde_json::Map<String, Value>>> {
+    let elsewhere = CREDENTIAL_VARIABLES
+        .iter()
+        .any(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
+        || VAULT_FILES
+            .iter()
+            .any(|name| statat(root, *name, AtFlags::SYMLINK_NOFOLLOW).is_ok());
+    if elsewhere {
+        return Ok(None);
+    }
+    let Some(read) = super::moves::read_file(root, "config.json")? else {
+        return Ok(Some(serde_json::Map::new()));
+    };
+    let Some(config) = read.and_then(|bytes| crate::json_input::from_slice::<Value>(&bytes).ok())
+    else {
+        return Ok(None);
+    };
+    Ok(super::connections::fingerprints(nonce, &config))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

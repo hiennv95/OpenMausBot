@@ -251,8 +251,26 @@ fn unused(bot: &Value, skills: usize, greeting_only: bool, in_room: bool, automa
         && !automated
 }
 
+/// A bot's own skill as a move compares it.
+pub struct SkillRow {
+    pub name: String,
+    pub sha256: String,
+    pub enabled: bool,
+}
+
+/// A library skill whose text reads back intact.
+pub struct LibraryRow {
+    pub name: String,
+    pub sha256: String,
+    pub state: String,
+}
+
 /// What a summary reads of this server beyond the bots themselves.
 pub struct Sources<'a> {
+    /// A bot's own skills, by name.
+    pub skills: &'a dyn Fn(&str) -> Vec<SkillRow>,
+    /// The library, in the order Node lists it.
+    pub library: &'a [LibraryRow],
     pub app_version: String,
     pub bots: &'a [Value],
     /// The bot's conversation holds only the greeting a new bot starts with, still under this name.
@@ -276,6 +294,31 @@ pub struct Options {
     pub keep: Option<String>,
 }
 
+/// The order JavaScript lists an object's keys in: those that are array indexes first, by number, then the rest as they came.
+pub fn js_key_order<T>(rows: &mut [T], name: impl Fn(&T) -> &str) {
+    let index = |text: &str| {
+        text.parse::<u32>()
+            .ok()
+            .filter(|number| *number != u32::MAX && number.to_string() == text)
+    };
+    rows.sort_by_key(|row| index(name(row)).map_or((1, 0), |number| (0, number)));
+}
+
+fn short_hash(sha256: &str) -> String {
+    let short: String = sha256.chars().take(24).collect();
+    if short.is_empty() {
+        EMPTY.to_owned()
+    } else {
+        short
+    }
+}
+
+fn library_item(skill: &LibraryRow) -> Value {
+    let label: String = skill.name.chars().take(200).collect();
+    json!({"key": format!("library-skill:{}", skill.name), "kind": "library-skill", "label": label, "id": skill.name,
+        "parts": {"text": short_hash(&skill.sha256), "state": skill.state}})
+}
+
 fn text(value: Option<&Value>) -> String {
     value.and_then(Value::as_str).unwrap_or_default().to_owned()
 }
@@ -297,13 +340,14 @@ pub fn summary(sources: &Sources<'_>, options: &Options) -> Value {
         }
         let back = bot["movedTo"]["back"] == true;
         let name = text(bot.get("name"));
+        let own = (sources.skills)(&id);
         if options.bot.is_none()
             && !back
             && !sources.brought.contains(&id)
             && options.keep.as_deref() != Some(id.as_str())
             && unused(
                 bot,
-                0,
+                own.len(),
                 (sources.greeting_only)(&text(bot.get("threadId")), &name),
                 (sources.in_room)(&id),
                 false,
@@ -329,6 +373,32 @@ pub fn summary(sources: &Sources<'_>, options: &Options) -> Value {
             item["returning"] = json!(true);
         }
         items.push(item);
+        for skill in &own {
+            let mut item = json!({"key": format!("skill:{id}:{}", skill.name), "kind": "skill", "label": skill.name, "id": skill.name, "bot": id,
+                "parts": {"text": short_hash(&skill.sha256), "on": if skill.enabled { "on" } else { "off" }}});
+            if back {
+                item["returning"] = json!(true);
+            }
+            items.push(item);
+        }
+    }
+    if let (Some(only), true) = (&options.bot, options.move_) {
+        let uses: HashSet<&str> = sources
+            .bots
+            .iter()
+            .find(|bot| bot["id"] == only.as_str())
+            .and_then(|bot| bot["assignedSkills"].as_array())
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect();
+        items.extend(
+            sources
+                .library
+                .iter()
+                .filter(|skill| uses.contains(skill.name.as_str()))
+                .map(library_item),
+        );
     }
     if options.bot.is_none() {
         let profile = sources.profile.unwrap_or(&Value::Null);
@@ -338,6 +408,9 @@ pub fn summary(sources: &Sources<'_>, options: &Options) -> Value {
             json!({"key": "setting:language", "kind": "setting", "label": "language",
             "parts": {"value": part_hash(sources.language)}}),
         );
+        if options.move_ {
+            items.extend(sources.library.iter().map(library_item));
+        }
     }
     json!({"v": 1, "appVersion": sources.app_version, "items": items})
 }

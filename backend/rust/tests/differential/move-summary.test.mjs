@@ -78,7 +78,7 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
     });
 
     await t.test("what Rust does not keep is refused whole where a file of it holds something", async () => {
-      await put(found, join("skill-state", ids.two, "skills.json"), "{}");
+      await put(found, join("workspaces", ids.two, "skills", "x"), "");
       const [, skills] = await fetchBoth(found, "owner", "GET", ROOT);
       assert.equal(skills.status, 501);
     });

@@ -40,7 +40,7 @@ export async function rig(t, format, config, options = {}) {
     return frames.map((stream, i) => {
       const all = stream.frames.slice(seen[i]);
       seen[i] = stream.frames.length;
-      return timeless(all.filter((frame) => !(frame.kind === "bot" && frame.bot?.title === title)).map(({ seq: _seq, ...frame }) => frame));
+      return timeless(all.filter((frame) => frame.kind !== "ping" && !(frame.kind === "bot" && frame.bot?.title === title)).map(({ seq: _seq, ...frame }) => frame));
     });
   };
   const send = async (caller, method, path, raw, label) => {

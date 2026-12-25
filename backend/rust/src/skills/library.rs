@@ -1033,7 +1033,7 @@ impl Library {
             .cloned()
             .unwrap_or_default();
         if parsed.description != text(&entry, "description") {
-            history.push(json!({ "description": entry["description"], "until": now }));
+            history.push(json!({ "description": entry["description"], "until": now as u64 }));
         }
         history.retain(|change| {
             now - change["until"].as_f64().unwrap_or(0.0) < DESCRIPTION_HISTORY_MS

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { SERVERS, callers, fetchBoth, view } from "./cloud-send-callers.mjs";
@@ -94,9 +94,7 @@ for (const format of [2, 3]) for (const [server, shape] of Object.entries(SERVER
       const [lone] = [ids.beta];
       const root = found.sides[1].dir;
       const node = found.sides[0].dir;
-      for (const dir of [root, node]) await mkdir(join(dir, "skill-state", lone), { recursive: true });
-      await writeFile(join(root, "skill-state", lone, "skills.json"), "{}");
-      await writeFile(join(node, "skill-state", lone, "skills.json"), "{}");
+      for (const dir of [root, node]) await mkdir(join(dir, "workspaces", lone, "skills", "x"), { recursive: true });
       const [, ours] = await fetchBoth(found, "owner", "GET", choose("beta"));
       assert.equal(ours.status, 501);
       const [, other] = await fetchBoth(found, "owner", "GET", choose("lead"));

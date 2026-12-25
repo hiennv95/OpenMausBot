@@ -8,7 +8,7 @@ use super::{
 use axum::http::{StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use omb_backend::cloud_send::chats::{self, Roster};
-use omb_backend::cloud_send::manifest::{self, EMPTY, Options, Sources};
+use omb_backend::cloud_send::manifest::{self, EMPTY, LibraryRow, Options, SkillRow, Sources};
 use omb_backend::cloud_send::{copied, files, memory, moves, stores};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
@@ -42,6 +42,50 @@ fn picture_hash(folder: &Path, url: &str) -> String {
     }
     kept.insert(url.to_owned(), hash.clone());
     hash
+}
+
+type Skills = (HashMap<String, Vec<SkillRow>>, Vec<LibraryRow>);
+
+/// Each candidate's own skills and the library, or `None` where Node would read what this server does not: a bot's skills kept
+/// only in its workspace, or marked for every bot.
+fn skill_rows(dir: &Path, root: &File, candidates: &[&str]) -> Option<Skills> {
+    let own = omb_backend::skills::own::OwnSkills::new(dir.to_path_buf());
+    let mut rows = HashMap::new();
+    for bot in candidates {
+        if stores::legacy_skills_held(root, bot) {
+            return None;
+        }
+        let manifest = own.manifest_if_readable(bot)?;
+        if manifest
+            .values()
+            .any(|entry| entry.get("allBots").is_some())
+        {
+            return None;
+        }
+        let listed: Vec<SkillRow> = own
+            .list(bot)
+            .iter()
+            .map(|skill| SkillRow {
+                name: skill["name"].as_str().unwrap_or_default().to_owned(),
+                sha256: skill["sha256"].as_str().unwrap_or_default().to_owned(),
+                enabled: skill["enabled"] == true,
+            })
+            .collect();
+        rows.insert((*bot).to_owned(), listed);
+    }
+    let library = omb_backend::skills::library::Library::new(dir.to_path_buf());
+    let held = library.index();
+    let mut listed: Vec<LibraryRow> = held
+        .iter()
+        .filter(|(name, _)| library.read_file(name).is_some())
+        .map(|(name, entry)| LibraryRow {
+            name: name.clone(),
+            sha256: entry["sha256"].as_str().unwrap_or_default().to_owned(),
+            state: entry["reviewState"].as_str().unwrap_or_default().to_owned(),
+        })
+        .collect();
+    omb_backend::cloud_send::manifest::js_key_order(&mut listed, |row| &row.name);
+    Some((rows, listed))
 }
 
 /// The settings a summary reads, as `config.json` holds them. `None` where the file is not one this server reads as Node does.
@@ -183,7 +227,10 @@ pub(super) fn gather(
         .filter(|id| asked.bot.as_deref().is_none_or(|only| only == *id))
         .collect();
     let only = asked.bot.is_some();
-    let held = stores::skills_held(&root, &candidates)
+    let Some((own_skills, library)) = skill_rows(dir, &root, &candidates) else {
+        return Err(Box::new(unserved()));
+    };
+    let held = stores::imported_held(&root)
         || (asked.move_ && !only && settings.claude_user_skills)
         || (!only && stores::vault_held(&root))
         || asked.move_ && stores::automations_held(&root).map_err(|cause| failed(&cause))?;
@@ -234,7 +281,20 @@ pub(super) fn gather(
         .map(|version| omb_backend::js_data::trim(&version).to_owned())
         .filter(|version| !version.is_empty())
         .unwrap_or_else(|| crate::workspace::first_bot::WRITTEN_BY.to_owned());
+    let own = |bot: &str| {
+        own_skills.get(bot).map_or_else(Vec::new, |rows| {
+            rows.iter()
+                .map(|row| SkillRow {
+                    name: row.name.clone(),
+                    sha256: row.sha256.clone(),
+                    enabled: row.enabled,
+                })
+                .collect()
+        })
+    };
     let sources = Sources {
+        skills: &own,
+        library: &library,
         app_version: version,
         bots,
         greeting_only: &greeting,

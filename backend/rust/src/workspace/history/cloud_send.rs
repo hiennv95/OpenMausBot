@@ -22,6 +22,7 @@ mod attachment;
 mod changes;
 mod config_save;
 mod kind_bot;
+mod kind_library;
 mod manifest;
 mod memory_route;
 mod summary;
@@ -1043,7 +1044,21 @@ async fn kind_get(reads: &Reads, uri: &Uri) -> Response {
                 )
             }
         },
-        kinds::Kind::ImportedSkill | kinds::Kind::LibrarySkill => unserved(),
+        kinds::Kind::LibrarySkill => match directory(reads).await {
+            Err(cause) => io_failed("skills", &cause),
+            Ok(dir) => {
+                let library = omb_backend::skills::library::Library::new(dir.clone());
+                let held = library.index().get(&key.id).cloned();
+                match held.zip(library.read_file(&key.id)) {
+                    None => kind_not_here(),
+                    Some((entry, text)) => answer(
+                        StatusCode::OK,
+                        json!({"v": 1, "dataDir": dir.to_string_lossy(), "record": {"entry": entry, "text": text}}),
+                    ),
+                }
+            }
+        },
+        kinds::Kind::ImportedSkill => unserved(),
         kind => match names_in_stores(reads, kind, &key.id).await {
             Ok(true) => unserved(),
             Ok(false) => kind_not_here(),
@@ -1096,6 +1111,9 @@ async fn kind_put(reads: &Reads, caller: &Caller, body: Body) -> Response {
             "send { v: 1, key, dataDir, record }",
         ),
         Some(key) if key.kind == kinds::Kind::Bot => kind_bot::put(reads, key.id, &sent).await,
+        Some(key) if key.kind == kinds::Kind::LibrarySkill => {
+            kind_library::put(reads, key.id, &sent).await
+        }
         Some(_) => unserved(),
     }
 }
@@ -1111,16 +1129,20 @@ async fn verify_route(reads: &Reads, body: Body) -> Response {
             "send { nonce }: at least 32 random bytes, base64url",
         );
     }
+    let nonce = sent["nonce"].as_str().unwrap_or_default().to_owned();
     let held = async {
         let root = data_root(reads).await?;
-        tokio::task::spawn_blocking(move || kinds::credentials_may_be_held(&root))
+        tokio::task::spawn_blocking(move || kinds::credential_fingerprints(&root, &nonce))
             .await
             .map_err(io::Error::other)?
     }
     .await;
     match held {
-        Ok(false) => answer(StatusCode::OK, json!({"v": 1, "vault": 1, "secrets": {}})),
-        Ok(true) => unserved(),
+        Ok(Some(secrets)) => answer(
+            StatusCode::OK,
+            json!({"v": 1, "vault": 1, "secrets": secrets}),
+        ),
+        Ok(None) => unserved(),
         Err(cause) => io_failed("credentials", &cause),
     }
 }
