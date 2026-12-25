@@ -1,3 +1,4 @@
+mod burgers;
 mod card_answer;
 #[cfg(feature = "data")]
 mod data;
@@ -5,6 +6,7 @@ mod gate;
 mod memory;
 mod skill_tools;
 mod skills;
+pub(crate) use burgers::{SharedBurgers, WorkspaceBurgers, burgers_router};
 #[cfg(feature = "data")]
 pub(crate) use data::{data_router, export_roots, post_shown};
 pub(crate) use memory::{MemoryIndexing, SharedMemory, WorkspaceMemory, memory_router};

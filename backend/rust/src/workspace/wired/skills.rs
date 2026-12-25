@@ -106,6 +106,19 @@ impl WorkspaceSkills {
         })
     }
 
+    /// The driver and the instance of the engine that a turn of the bot in this conversation runs on.
+    pub(super) fn engine_in(&self, id: &str, thread: &str) -> Option<(String, String)> {
+        let bot = self.raw_bot(id)?;
+        let task = bot["tasks"]
+            .as_array()
+            .and_then(|tasks| tasks.iter().find(|task| task["threadId"] == thread));
+        let instance = task
+            .and_then(|task| task["modelSelection"]["instanceId"].as_str())
+            .or_else(|| bot["modelSelection"]["instanceId"].as_str())?;
+        let engine = self.engine_of(&self.config(), instance)?;
+        Some((engine.driver_kind, instance.to_owned()))
+    }
+
     /// What this server cannot answer as pinned Node does for the bot, whichever route asks.
     pub(super) fn unported_for(&self, id: &str, thread: Option<&str>) -> Option<&'static str> {
         let bot = self.raw_bot(id)?;

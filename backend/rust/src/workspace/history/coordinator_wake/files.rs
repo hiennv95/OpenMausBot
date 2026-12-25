@@ -43,6 +43,14 @@ impl Coordinator {
         Some((root.started, root.coordinated))
     }
 
+    /// The turn that a call of this generation came from, while it runs.
+    pub(in crate::workspace) fn turn_id(&self, thread: &str, generation: &str) -> Option<String> {
+        held(&self.roots)
+            .get(thread)
+            .filter(|root| root.generation == generation)
+            .map(|root| root.turn.clone())
+    }
+
     fn still_live(&self, calling: &Calling, active: &dyn Fn() -> bool, reads: &Reads) -> bool {
         let here = held(&self.roots)
             .get(&calling.thread_id)

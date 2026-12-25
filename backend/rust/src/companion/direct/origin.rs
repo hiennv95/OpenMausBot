@@ -738,6 +738,8 @@ pub fn bot_tools_route(method: &Method, path: &str) -> bool {
     match *method {
         Method::GET => {
             path == "/api/profile/learned"
+                || path == "/api/skill-burgers"
+                || burger_route(path)
                 || [
                     "/memory",
                     "/memory/capacity",
@@ -760,9 +762,23 @@ pub fn bot_tools_route(method: &Method, path: &str) -> bool {
                     .strip_suffix("/revert")
                     .is_some_and(|path| item_route(path, "/api/bots/", "/memory/journal/"))
         }
+        Method::DELETE if burger_route(path) => true,
         Method::PATCH | Method::DELETE => item_route(path, "/api/bots/", "/skills/"),
         _ => false,
     }
+}
+
+/// `/api/skill-burgers/<name>`: lowercase letters and digits with single hyphens between them.
+fn burger_route(path: &str) -> bool {
+    path.strip_prefix("/api/skill-burgers/")
+        .is_some_and(|name| {
+            name.split('-').all(|word| {
+                !word.is_empty()
+                    && word
+                        .bytes()
+                        .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
+            })
+        })
 }
 
 fn resource_route(path: &str, prefix: &str, action: &str) -> bool {
@@ -1557,9 +1573,9 @@ mod tests {
             ("POST", "/api/bots/b1/bot-api", Open),
             ("POST", "/api/bots/b1/bot-api/new-key", Open),
             ("PUT", "/api/bots/b1/skills-library", Open),
-            ("GET", "/api/skill-burgers", Gap("E4")),
-            ("GET", "/api/skill-burgers/daily-brief", Gap("E4")),
-            ("DELETE", "/api/skill-burgers/daily-brief", Gap("E4")),
+            ("GET", "/api/skill-burgers", Open),
+            ("GET", "/api/skill-burgers/daily-brief", Open),
+            ("DELETE", "/api/skill-burgers/daily-brief", Open),
             ("GET", "/api/bots/b1/quick-actions", Gap("B3")),
             ("GET", "/api/bots/b1/data", Gap("E9")),
             ("POST", "/api/bots/b1/data/page", Gap("E9")),

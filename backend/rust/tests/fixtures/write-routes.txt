@@ -132,6 +132,13 @@
 /api/share/import
 /api/share/{id}
 /api/share/{id}/save
+/api/skill-burger-draft
+/api/skill-burger-summary
+/api/skill-burgers
+/api/skill-burgers/{name}
+/api/skill-burgers/{name}/fix
+/api/skill-burgers/{name}/paths
+/api/skill-burgers/{name}/runs
 /api/skills
 /api/skills-library
 /api/skills-library/{name}

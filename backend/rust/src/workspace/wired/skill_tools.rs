@@ -56,19 +56,24 @@ impl WorkspaceCards {
     }
 
     fn publish(&self, workspace: &Workspace, thread: &str, kind: &str, row: &Value) {
-        let mut state = workspace.state.lock().expect("workspace lock");
-        if let Some(bot) = state.snapshot["bots"]
-            .as_array_mut()
-            .and_then(|bots| bots.iter_mut().find(|bot| bot["threadId"] == thread))
-        {
-            crate::workspace::projection::append_snapshot(bot, row);
-        }
-        workspace.publish_frame(
-            &mut state,
-            kind,
-            json!({ "threadId": thread, "message": row }),
-        );
+        publish_row(workspace, thread, kind, row);
     }
+}
+
+/// Announces a stored row of `thread`, and keeps the bot's last lines in the snapshot up to date with it.
+pub(super) fn publish_row(workspace: &Workspace, thread: &str, kind: &str, row: &Value) {
+    let mut state = workspace.state.lock().expect("workspace lock");
+    if let Some(bot) = state.snapshot["bots"]
+        .as_array_mut()
+        .and_then(|bots| bots.iter_mut().find(|bot| bot["threadId"] == thread))
+    {
+        crate::workspace::projection::append_snapshot(bot, row);
+    }
+    workspace.publish_frame(
+        &mut state,
+        kind,
+        json!({ "threadId": thread, "message": row }),
+    );
 }
 
 impl SkillCards for WorkspaceCards {

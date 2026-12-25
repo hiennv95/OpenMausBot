@@ -574,6 +574,14 @@ async fn skill_stage(harness: &Arc<Harness>, capability: &Capability, body: Body
     }
 }
 
+struct StopOnDrop(crate::skill_burger::runner::Stop);
+
+impl Drop for StopOnDrop {
+    fn drop(&mut self) {
+        self.0.stop();
+    }
+}
+
 /// `POST /api/internal/skill-burgers/run`, `/resume`, `/edit` and `/undo`: run_workflow and workflow_edit from the bot's turn.
 async fn burger_run(
     harness: &Arc<Harness>,
@@ -592,9 +600,11 @@ async fn burger_run(
         Err((status, message)) => return error(status, message),
     };
     let (capability, path) = (capability.clone(), path.to_owned());
+    let stop = crate::skill_burger::runner::Stop::default();
+    // A turn that is stopped closes its tools' connections, which drops this handler: the run ends with it.
+    let _ends_with_the_call = StopOnDrop(stop.clone());
     let answered = tokio::task::spawn_blocking(move || {
         let turn = source.turn(&capability);
-        let stop = crate::skill_burger::runner::Stop::default();
         let runs = source.runs();
         match path.as_str() {
             crate::skill_burger::runs::RESUME_PATH => runs.resume(turn.as_ref(), &body, stop),

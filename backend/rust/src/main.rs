@@ -222,6 +222,9 @@ async fn serve() -> io::Result<()> {
                 directory: directory.clone(),
             };
             #[cfg(all(unix, feature = "companion-direct"))]
+            let burgers =
+                std::sync::Arc::new(workspace::wired::WorkspaceBurgers::new(skills.clone()));
+            #[cfg(all(unix, feature = "companion-direct"))]
             {
                 wired_routes = wired_routes
                     .merge(workspace::wired::memory_router(
@@ -232,6 +235,10 @@ async fn serve() -> io::Result<()> {
                     .merge(workspace::wired::skills_router(
                         owner.clone(),
                         skills.clone(),
+                    ))
+                    .merge(workspace::wired::burgers_router(
+                        owner.clone(),
+                        burgers.clone(),
                     ));
             }
             #[cfg(all(unix, feature = "companion-direct"))]
@@ -271,7 +278,8 @@ async fn serve() -> io::Result<()> {
                 .with_memory(workspace::wired::SharedMemory(memory))
                 .with_skills(workspace::wired::SharedSkillTools(std::sync::Arc::new(
                     workspace::wired::SkillTools::new(skills),
-                )));
+                )))
+                .with_burgers(workspace::wired::SharedBurgers(burgers));
             harness
         }
         _ => harness,
