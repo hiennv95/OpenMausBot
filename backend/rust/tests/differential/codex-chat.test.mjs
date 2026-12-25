@@ -74,6 +74,7 @@ async function capture(kind, format, steps, options = {}) {
       events: feed.frames.filter((frame) => frame.kind === "runtime" && frame.event.threadId === place.thread()).map(({ event }) => event),
       task: { usage: task.usage, modelSelection: task.modelSelection, resumeCursors: task.resumeCursors, cwd: task.cwd, busy: task.busy, activity: task.activity },
       calls: turnCalls(await place.calls()),
+      ...(options.fake?.FAKE_CODEX_MCP_START ? { mounts: JSON.parse(readFileSync(join(place.root, "dump.json"), "utf8")).mcpStartup } : {}),
     });
   } finally {
     await place.close();
@@ -260,3 +261,21 @@ for (const [name, body] of [["allowed and remembered", { behavior: "allow", reme
     answers.push({ status: null, body: { saved: saved && JSON.parse(saved) } });
   }, { fake: held });
 }
+
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII=", "base64");
+equalToNode("image attachment", async ({ place, send }) => {
+  const stored = await fetch(`${place.url}/api/attachments`, { method: "POST", headers: { ...place.desk, "content-type": "image/png" }, body: PNG });
+  const { path } = await stored.json();
+  assert.equal(stored.status, 201);
+  await send(`What is in this?\n\n<attached-image path="${path}" />`);
+}, {}, "Not ported: the Rust dispatch turns no attached image into native input for any engine (registered gap blockedBy images); the tag stays in the text");
+
+const CLAUDE_CURSOR = { claude: "claude-session-from-before" };
+equalToNode("first Codex send in a conversation that ran on Claude", async ({ send }) => {
+  await send("Say hello");
+}, { patches: { chat: { resumeCursors: CLAUDE_CURSOR } } },
+"Seeding a cursor through the store makes pinned Node run the thread in the data folder with a null task folder; the Rust dispatch gives it its task folder, as it does for Claude. The cursor itself is kept alongside Codex's in both");
+
+// The fake starts every mount the turn names over stdio, as codex-cli does, and lists its tools: a real MCP handshake with
+// each of the OpenMausBot mounts. No tool is called through them here.
+equalToNode("OpenMausBot mounts started by the engine", async ({ send }) => { await send("Say hello"); }, { fake: { FAKE_CODEX_MCP_START: "1" } });
