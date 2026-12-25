@@ -1486,6 +1486,7 @@ pub(super) struct SessionRead {
     authority: ReadAuthority,
     viewer: SessionViewer,
     changes: watch::Receiver<u64>,
+    via_cookie: bool,
 }
 
 impl SessionRead {
@@ -1522,6 +1523,11 @@ impl SessionRead {
 
     pub(super) fn id(&self) -> &str {
         &self.id
+    }
+
+    #[cfg(feature = "companion-direct")]
+    pub(super) fn via_cookie(&self) -> bool {
+        self.via_cookie
     }
 
     pub(super) fn phone_id(&self) -> Option<&str> {
@@ -1672,7 +1678,8 @@ impl StandaloneAuth {
             .iter()
             .position(|entry| same_digest(&entry.digest, &digest))
             .ok_or_else(expired)?;
-        let grant = store.tickets.remove(index).ok_or_else(expired)?.grant;
+        let mut grant = store.tickets.remove(index).ok_or_else(expired)?.grant;
+        grant.via_cookie = false;
         store
             .sessions
             .iter()
@@ -1791,6 +1798,7 @@ impl StandaloneAuth {
             authority: ReadAuthority::of(record),
             viewer,
             changes: store.revisions.subscribe(),
+            via_cookie: via == "cookie",
         }))
     }
 
@@ -1952,6 +1960,12 @@ fn same_origin(headers: &HeaderMap) -> bool {
         return false;
     };
     origin == own
+}
+
+/// An Origin header that names this server: the page a browser opened it from.
+#[cfg(feature = "companion-direct")]
+pub(super) fn from_own_page(headers: &HeaderMap) -> bool {
+    headers.contains_key(header::ORIGIN) && same_origin(headers)
 }
 
 fn proves_same_origin(headers: &HeaderMap) -> bool {

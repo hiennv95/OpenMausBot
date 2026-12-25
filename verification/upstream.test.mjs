@@ -181,3 +181,47 @@ test("every registered upstream provider has a source and an explicit dispositio
     assert.ok(evidence.trim());
   }
 });
+
+const rustSource = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+function rustProduct(path) {
+  const lines = rustSource(path).split("\n");
+  const end = lines.findIndex((line, index) => line === "#[cfg(test)]" && /^mod \w+ \{/.test(lines[index + 1] ?? ""));
+  return (end < 0 ? lines : lines.slice(0, end)).join("\n");
+}
+
+test("the Rust routes, commands and modules the inventory names are still in the Rust product code", () => {
+  const rows = features.filter(({ rust }) => rust);
+  assert.ok(rows.length > 30);
+  for (const { id, rust } of rows) {
+    for (const { path, file } of rust.routes ?? []) {
+      assert.match(file, /^backend\/rust\/src\/.+\.rs$/, id);
+      assert.ok(rustProduct(file).includes(`"${path}"`), `${id}: ${file} no longer names the route ${path}`);
+    }
+    const main = rustProduct("backend/rust/src/main.rs");
+    for (const command of rust.commands ?? []) {
+      assert.ok(main.includes(`OsStr::new("${command}")`) || main.includes(`Some("${command}")`), `${id}: omb-backend no longer dispatches ${command}`);
+    }
+    for (const path of rust.modules ?? []) {
+      const [, parent, name] = /^(backend\/rust\/src(?:\/.+)?)\/(\w+)\.rs$/.exec(path) ?? [];
+      assert.ok(name, `${id}: ${path} is not a Rust module path`);
+      assert.ok(statSync(new URL(`../${path}`, import.meta.url)).isFile(), `${id}: missing module ${path}`);
+      const declarers = parent === "backend/rust/src" ? ["backend/rust/src/lib.rs", "backend/rust/src/main.rs"] : [`${parent}.rs`, `${parent}/mod.rs`];
+      const declared = declarers.some((file) => {
+        try { return new RegExp(`^\\s*(?:pub(?:\\([\\w:]+\\))? )?mod ${name};`, "m").test(rustProduct(file)); } catch { return false; }
+      });
+      assert.ok(declared, `${id}: ${path} is no longer declared as a module`);
+    }
+  }
+});
+
+test("every vendor-run host in pinned product code is named by one inventory row", () => {
+  const vendor = /(?:^|\.)(?:openmausbot\.com|mausbot\.com|fly\.dev|workers\.dev|posthog\.com|dodopayments\.com|composio\.dev|githubusercontent\.com)$/;
+  const output = git("grep", "-h", "-o", "-E", "https?://[A-Za-z0-9.-]+", revision, "--", "server", "electron", "companion/src", "shared", "packages", "src",
+    ":!*.test.ts", ":!*.test.tsx", ":!*.test.mjs", ":!*.node-test.mjs", ":!**/testing/**", ":!**/fixtures/**", ":!enterprise", ":!**/*.md");
+  const expected = new Set(output.trim().split("\n").map((url) => url.replace(/^https?:\/\//, "").toLowerCase()).filter((host) => vendor.test(host)));
+  assert.ok(expected.size > 10);
+  const classified = features.flatMap(({ contracts }) => contracts?.networkHosts ?? []);
+  assert.equal(new Set(classified).size, classified.length, "each host belongs to one row");
+  assert.deepEqual(classified.sort(), [...expected].sort());
+});

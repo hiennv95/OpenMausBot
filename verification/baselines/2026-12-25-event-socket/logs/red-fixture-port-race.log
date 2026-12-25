@@ -1,0 +1,5 @@
+✔ pinned fixture start reads another program's server when that program takes its probed port (16.196292ms)
+✖ the verification launcher starts again when its fixture lost the port to another program (3.252667ms)
+✖ failing tests:
+✖ the verification launcher starts again when its fixture lost the port to another program (3.252667ms)
+  Error: verification fixture did not seed exactly one starter bot; see <tmp>

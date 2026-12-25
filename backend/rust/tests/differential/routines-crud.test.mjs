@@ -56,8 +56,12 @@ async function servers(t, root) {
 
 async function ask(server, owner, method, path, body, raw) {
   const headers = { "sec-fetch-site": "same-origin", origin: server.url, [ownerHeader]: owner };
-  if (body !== undefined || raw !== undefined) headers["content-type"] = "application/json";
-  const response = await fetch(server.url + path, { method, headers, body: raw ?? (body === undefined ? undefined : JSON.stringify(body)), signal: AbortSignal.timeout(10_000) });
+  const init = { method, headers, signal: AbortSignal.timeout(10_000) };
+  if (body !== undefined || raw !== undefined) {
+    headers["content-type"] = "application/json";
+    init.body = raw ?? JSON.stringify(body);
+  }
+  const response = await fetch(server.url + path, init);
   return { status: response.status, text: await response.text() };
 }
 

@@ -1,0 +1,23 @@
+# mutant: inventory-drop-module (remove server/routes/routines.ts from the routines row)
+# test: verification/upstream.test.mjs from the old version
+# git diff --stat:
+#    verification/upstream-features.json | 1 -
+#    1 file changed, 1 deletion(-)
+
+✔ the upstream reference is a full commit present in Git (10.47875ms)
+✔ the upstream reference is v0.1.213 and has the expected tree (8.17375ms)
+✔ feature records cite sources and tests from the pinned upstream tree (14.841959ms)
+✖ every pinned server route, Companion and phone protocol module is represented in the inventory (9.672417ms)
+✔ every pinned request handler outside server/routes is represented in the inventory (28.8485ms)
+✔ the inventory covers the pinned desktop bridge, CLI declarations and MCP stdio tools (42.862833ms)
+✔ the inventory names every pinned config.json field and feature switch (16.805333ms)
+✔ the inventory names every data-directory entry the pinned code joins by literal name (74.693834ms)
+✔ the inventory names every OMB_ environment variable in pinned product code (338.116833ms)
+﹣ pinned MCP stdio advertises all inventoried tools (0.090666ms) # run through verification/with-upstream.mjs
+✔ every registered upstream provider has a source and an explicit disposition (19.648084ms)
+ℹ tests 11
+ℹ pass 9
+ℹ fail 1
+✖ failing tests:
+✖ every pinned server route, Companion and phone protocol module is represented in the inventory (9.672417ms)
+  AssertionError [ERR_ASSERTION]: server/routes

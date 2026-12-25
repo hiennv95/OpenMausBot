@@ -1,0 +1,21 @@
+# mutant: rust-delete-module-file (delete backend/rust/src/workspace/routines.rs)
+# test: verification/upstream.test.mjs from the old version
+# git diff --stat:
+#    backend/rust/src/workspace/routines.rs | 461 ---------------------------------
+#    1 file changed, 461 deletions(-)
+#   deleted: backend/rust/src/workspace/routines.rs
+
+✔ the upstream reference is a full commit present in Git (10.532083ms)
+✔ the upstream reference is v0.1.213 and has the expected tree (8.261625ms)
+✔ feature records cite sources and tests from the pinned upstream tree (15.076041ms)
+✔ every pinned server route, Companion and phone protocol module is represented in the inventory (26.570417ms)
+✔ every pinned request handler outside server/routes is represented in the inventory (28.406667ms)
+✔ the inventory covers the pinned desktop bridge, CLI declarations and MCP stdio tools (43.743625ms)
+✔ the inventory names every pinned config.json field and feature switch (17.180625ms)
+✔ the inventory names every data-directory entry the pinned code joins by literal name (74.186958ms)
+✔ the inventory names every OMB_ environment variable in pinned product code (339.43225ms)
+﹣ pinned MCP stdio advertises all inventoried tools (0.088208ms) # run through verification/with-upstream.mjs
+✔ every registered upstream provider has a source and an explicit disposition (20.080166ms)
+ℹ tests 11
+ℹ pass 10
+ℹ fail 0

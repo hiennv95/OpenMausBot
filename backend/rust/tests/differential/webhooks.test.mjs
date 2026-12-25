@@ -59,13 +59,19 @@ async function servers(t, root) {
 
 async function ask(server, owner, method, path, body, raw) {
   const headers = { "sec-fetch-site": "same-origin", origin: server.url, [ownerHeader]: owner };
-  if (body !== undefined || raw !== undefined) headers["content-type"] = "application/json";
-  const response = await fetch(server.url + path, { method, headers, body: raw ?? (body === undefined ? undefined : JSON.stringify(body)), signal: AbortSignal.timeout(10_000) });
+  const init = { method, headers, signal: AbortSignal.timeout(10_000) };
+  if (body !== undefined || raw !== undefined) {
+    headers["content-type"] = "application/json";
+    init.body = raw ?? JSON.stringify(body);
+  }
+  const response = await fetch(server.url + path, init);
   return { status: response.status, text: await response.text() };
 }
 
 async function deliver(server, path, { method = "POST", headers = {}, body } = {}) {
-  const response = await fetch(server.hooks + path, { method, headers, body, signal: AbortSignal.timeout(10_000) });
+  const init = { method, headers, signal: AbortSignal.timeout(10_000) };
+  if (body !== undefined) init.body = body;
+  const response = await fetch(server.hooks + path, init);
   return { status: response.status, text: await response.text(), type: response.headers.get("content-type") };
 }
 
@@ -171,7 +177,7 @@ test("webhook management and the receiver's checks match pinned Node, in answers
     via(hook("deploys"), (side) => ({ headers: { "content-type": "application/json", authorization: `Bearer ${madeOf(side, "rotated").credential.secret}` }, body: "{broken" })),
     via(hook("deploys"), (side) => ({ headers: { "content-type": "text/plain", authorization: `Bearer ${madeOf(side, "rotated").credential.secret}` }, body: "x".repeat(256 * 1024 + 1) })),
     via(hook("deploys"), (side) => ({ headers: { "content-type": "application/x-www-form-urlencoded", authorization: `Bearer ${madeOf(side, "rotated").credential.secret}` }, body: "ref=refs%2Fheads%2Fdev&ref=x" })),
-    via(hook("deploys", "/github"), (side) => ({ headers: { "content-type": "application/json", "x-github-event": "push", "x-github-delivery": "g1", "x-hub-signature-256": `sha256=${"0".repeat(64)}` }, body: "{}" })),
+    via(hook("deploys", "/github"), () => ({ headers: { "content-type": "application/json", "x-github-event": "push", "x-github-delivery": "g1", "x-hub-signature-256": `sha256=${"0".repeat(64)}` }, body: "{}" })),
     api("GET", "/api/webhooks"),
   ]);
   await compare(both, "github signature on a pending webhook", [
