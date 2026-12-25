@@ -9,6 +9,8 @@ mod permission;
 mod preview;
 mod run;
 mod spec;
+#[cfg(test)]
+mod tests;
 #[path = "codex/text.rs"]
 mod text;
 
@@ -17,6 +19,7 @@ mod engines {
     pub(super) mod command_code;
     pub(super) mod copilot;
     pub(super) mod custom;
+    pub(super) mod devin;
     pub(super) mod droid;
     pub(super) mod gemini;
     pub(super) mod grok;
@@ -24,6 +27,9 @@ mod engines {
     pub(super) mod kimi;
     pub(super) mod kiro;
     pub(super) mod minimax;
+    pub(super) mod mistral;
+    pub(super) mod omp;
+    pub(super) mod opencode;
     pub(super) mod qoder;
     pub(super) mod qwen;
 }
@@ -61,11 +67,12 @@ const TURN_FIELDS: [&str; 17] = [
     "recoveryText",
 ];
 
-const ENGINES: [&Spec; 13] = [
+const ENGINES: [&Spec; 17] = [
     &engines::cline::SPEC,
     &engines::command_code::SPEC,
     &engines::copilot::SPEC,
     &engines::custom::SPEC,
+    &engines::devin::SPEC,
     &engines::droid::SPEC,
     &engines::gemini::SPEC,
     &engines::grok::SPEC,
@@ -73,6 +80,9 @@ const ENGINES: [&Spec; 13] = [
     &engines::kimi::SPEC,
     &engines::kiro::SPEC,
     &engines::minimax::SPEC,
+    &engines::mistral::SPEC,
+    &engines::omp::SPEC,
+    &engines::opencode::SPEC,
     &engines::qoder::SPEC,
     &engines::qwen::SPEC,
 ];
