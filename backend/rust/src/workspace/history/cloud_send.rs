@@ -21,7 +21,7 @@ use std::path::PathBuf;
 mod attachment;
 pub(super) mod automations;
 mod changes;
-mod config_save;
+pub(in crate::workspace) mod config_save;
 mod kind_bot;
 mod kind_library;
 mod manifest;

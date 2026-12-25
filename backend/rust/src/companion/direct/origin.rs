@@ -731,6 +731,40 @@ pub fn secrets_route(method: &Method, path: &str) -> bool {
     }
 }
 
+/// Pinned Companion's `ALLOWED` entries for a bot's memory, its skills and its Bot API, and for what bots learned into About
+/// me. Tidying a bot's memory, opening its folder and a key that acts as the owner stay on the computer.
+pub fn bot_tools_route(method: &Method, path: &str) -> bool {
+    let bot = |tail: &str| resource_route(path, "/api/bots/", tail);
+    match *method {
+        Method::GET => {
+            path == "/api/profile/learned"
+                || [
+                    "/memory",
+                    "/memory/capacity",
+                    "/memory/file",
+                    "/memory/journal",
+                    "/memory/upkeep",
+                    "/skills",
+                    "/bot-api",
+                ]
+                .iter()
+                .any(|tail| bot(tail))
+        }
+        Method::PUT => bot("/memory/file") || bot("/skills-library"),
+        Method::POST => {
+            ["/skills", "/skill-template", "/bot-api", "/bot-api/new-key"]
+                .iter()
+                .any(|tail| bot(tail))
+                || resource_route(path, "/api/profile/learned/", "/remove")
+                || path
+                    .strip_suffix("/revert")
+                    .is_some_and(|path| item_route(path, "/api/bots/", "/memory/journal/"))
+        }
+        Method::PATCH | Method::DELETE => item_route(path, "/api/bots/", "/skills/"),
+        _ => false,
+    }
+}
+
 fn resource_route(path: &str, prefix: &str, action: &str) -> bool {
     path.strip_prefix(prefix)
         .and_then(|rest| rest.strip_suffix(action))
@@ -1118,7 +1152,7 @@ fn authorize_locked(
             {
                 Route::Compat
             }
-            _ if secrets_route(method, path) => Route::Compat,
+            _ if secrets_route(method, path) || bot_tools_route(method, path) => Route::Compat,
             Method::POST if path == "/api/attachments" || path == "/api/files" => Route::Upload,
             Method::DELETE if attachment_delete(path) => Route::Upload,
             Method::GET if attachment_download(path) => Route::Read,
@@ -1459,13 +1493,13 @@ mod tests {
             ("POST", "/api/side-question", Gap("B4")),
             ("DELETE", "/api/side-question/q1", Gap("B4")),
             ("GET", "/api/bots/b1/overview", Gap("B3")),
-            ("GET", "/api/bots/b1/memory/capacity", Gap("E4")),
-            ("GET", "/api/bots/b1/memory/upkeep", Gap("E4")),
-            ("GET", "/api/bots/b1/memory", Gap("E4")),
-            ("GET", "/api/bots/b1/memory/file", Gap("E4")),
-            ("PUT", "/api/bots/b1/memory/file", Gap("E4")),
-            ("GET", "/api/bots/b1/memory/journal", Gap("E4")),
-            ("POST", "/api/bots/b1/memory/journal/j1/revert", Gap("E4")),
+            ("GET", "/api/bots/b1/memory/capacity", Open),
+            ("GET", "/api/bots/b1/memory/upkeep", Open),
+            ("GET", "/api/bots/b1/memory", Open),
+            ("GET", "/api/bots/b1/memory/file", Open),
+            ("PUT", "/api/bots/b1/memory/file", Open),
+            ("GET", "/api/bots/b1/memory/journal", Open),
+            ("POST", "/api/bots/b1/memory/journal/j1/revert", Open),
             ("GET", "/api/bots/b1/command-allowlist", Open),
             ("POST", "/api/bots/b1/command-allowlist", Open),
             ("DELETE", "/api/bots/b1/command-allowlist/c1", Open),
@@ -1485,11 +1519,11 @@ mod tests {
                 "/api/mcp/servers/github/sign-in/0123abcd-0123-4567-89ab-0123456789ab",
                 Gap("D3"),
             ),
-            ("GET", "/api/bots/b1/skills", Gap("E4")),
-            ("POST", "/api/bots/b1/skills", Gap("E4")),
-            ("PATCH", "/api/bots/b1/skills/s1", Gap("E4")),
-            ("DELETE", "/api/bots/b1/skills/s1", Gap("E4")),
-            ("POST", "/api/bots/b1/skill-template", Gap("E4")),
+            ("GET", "/api/bots/b1/skills", Open),
+            ("POST", "/api/bots/b1/skills", Open),
+            ("PATCH", "/api/bots/b1/skills/s1", Open),
+            ("DELETE", "/api/bots/b1/skills/s1", Open),
+            ("POST", "/api/bots/b1/skill-template", Open),
             ("GET", "/api/bots/b1/history", Gap("B3")),
             ("POST", "/api/bots/b1/history/rollback", Gap("B3")),
             ("GET", "/api/bots/b1/slack-management", Gap("E7")),
@@ -1519,10 +1553,10 @@ mod tests {
             ("GET", "/api/org-library", Gap("E5")),
             ("POST", "/api/org-library/add", Gap("E5")),
             ("GET", "/api/bots/b1/system-prompt", Gap("B3")),
-            ("GET", "/api/bots/b1/bot-api", Gap("D3")),
-            ("POST", "/api/bots/b1/bot-api", Gap("D3")),
-            ("POST", "/api/bots/b1/bot-api/new-key", Gap("D3")),
-            ("PUT", "/api/bots/b1/skills-library", Gap("E4")),
+            ("GET", "/api/bots/b1/bot-api", Open),
+            ("POST", "/api/bots/b1/bot-api", Open),
+            ("POST", "/api/bots/b1/bot-api/new-key", Open),
+            ("PUT", "/api/bots/b1/skills-library", Open),
             ("GET", "/api/skill-burgers", Gap("E4")),
             ("GET", "/api/skill-burgers/daily-brief", Gap("E4")),
             ("DELETE", "/api/skill-burgers/daily-brief", Gap("E4")),
@@ -1557,8 +1591,8 @@ mod tests {
                 "/api/logins/0123abcd-0123-4567-89ab-0123456789ab",
                 Open,
             ),
-            ("GET", "/api/profile/learned", Gap("E4")),
-            ("POST", "/api/profile/learned/l1/remove", Gap("E4")),
+            ("GET", "/api/profile/learned", Open),
+            ("POST", "/api/profile/learned/l1/remove", Open),
             ("GET", "/api/browser-sites", Gap("E6")),
             ("POST", "/api/browser-sites/sign-out", Gap("E6")),
             ("PATCH", "/api/bots/b1/profile", Gap("B3")),

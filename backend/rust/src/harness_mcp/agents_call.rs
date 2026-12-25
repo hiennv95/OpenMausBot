@@ -936,6 +936,26 @@ fn forget_text(passage: &str, answer: &Value) -> String {
     )
 }
 
+/// `preferText`.
+fn prefer_text(answer: &Value) -> String {
+    let whose = answer
+        .get("person")
+        .and_then(Value::as_str)
+        .filter(|person| !person.is_empty())
+        .map_or_else(|| "the person's".to_owned(), |person| format!("{person}'s"));
+    match answer.get("preference").and_then(Value::as_str) {
+        Some("full") => format!(
+            "Nothing was saved: {whose} About me is full. Tell them plainly that it is full, and that they can shorten it in Settings."
+        ),
+        Some("saved") => format!(
+            "Saved in {whose} About me, which every bot reads in their work. Don't pass it on to other bots or save it in your own notes too."
+        ),
+        _ => format!(
+            "Already in {whose} About me, or they removed it before: nothing to save or pass on."
+        ),
+    }
+}
+
 /// `memory_update`: one fact saved, changed, struck through or forgotten.
 async fn memory_update(
     arguments: &Json,
@@ -1017,6 +1037,9 @@ async fn memory_update(
             .and_then(Value::as_str)
             .unwrap_or_default();
         return Ok((forget_text(passage, &answer), false));
+    }
+    if action == "prefer" {
+        return Ok((prefer_text(&answer), false));
     }
     Ok((memory_saved_text(&answer), false))
 }

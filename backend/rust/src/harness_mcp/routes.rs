@@ -16,6 +16,8 @@ use super::roster::{self, RosterSource};
 use super::session::{self, HistorySource};
 use super::threads::{ThreadCall, ThreadSource};
 use super::tool_results::{MAX_UNITS, ToolResults};
+use crate::memory::learned::{self, AboutMe, Teller};
+use crate::memory::store::{Failure, StoreError};
 
 pub const MAX_BODY_BYTES: usize = 1_000_000;
 pub const TURN_ENDED_REFUSAL: &str = "This bot turn has already ended (it finished or was stopped), so this call was refused. \
@@ -58,13 +60,33 @@ pub trait MemorySource: Send + Sync {
     fn source_label(&self, bot_id: &str, thread_id: &str) -> String;
     /// `threadScoped`: a 1:1 conversation other than the bot's main one keeps its saves in its own notes.
     fn thread_scoped(&self, bot_id: &str, thread_id: &str) -> bool;
-    /// The person's own words began this work, so a forget reaches their About me, which this backend does not hold.
-    fn owners_own_ask(&self, bot_id: &str, thread_id: &str) -> bool;
+    /// Whether the person's own words began this work, so that a forget reaches their About me; `None` where it cannot be told.
+    fn owners_own_ask(&self, bot_id: &str, thread_id: &str) -> Option<bool>;
+    /// The conversation is an automation's run, or it cannot be told that it is not.
+    fn automated(&self, _bot_id: &str, _thread_id: &str) -> bool {
+        true
+    }
+    fn bot_name(&self, _bot_id: &str) -> Option<String> {
+        None
+    }
+    /// Runs `work` over the server's one About me while nothing else can change the settings file, then tells the apps
+    /// where it was saved.
+    fn with_about_me(&self, _work: AboutMeWork<'_>) -> Result<(), Failure> {
+        Err(StoreError::new(
+            "unsupported",
+            501,
+            "not ported to the Rust backend: changing the person's About me".into(),
+        )
+        .into())
+    }
     /// What this conversation's memory rules depend on that the backend cannot decide yet; the call is then refused whole.
     fn unported(&self, _bot_id: &str, _thread_id: &str) -> Option<&'static str> {
         None
     }
 }
+
+/// One change of About me.
+pub type AboutMeWork<'a> = &'a mut dyn FnMut(&mut dyn AboutMe) -> Result<(), Failure>;
 
 /// What `skills_list` and `skill_manage` need beyond the bot's skills.
 pub trait SkillToolSource: Send + Sync {
@@ -814,20 +836,38 @@ async fn memory_update(harness: &Harness, capability: &Capability, body: Body) -
     let (bot, thread) = (capability.bot_id.clone(), capability.thread_id.clone());
     let body: serde_json::Value = serde_json::to_value(&body).unwrap_or_default();
     let action = body.get("action").and_then(serde_json::Value::as_str);
-    if action == Some("prefer") {
-        return error(
-            StatusCode::NOT_IMPLEMENTED,
-            "not ported to the Rust backend: saving a preference in the person's About me",
-        );
-    }
-    if action == Some("forget") && memory.owners_own_ask(&bot, &thread) {
-        return error(
-            StatusCode::NOT_IMPLEMENTED,
-            "not ported to the Rust backend: forgetting from the person's About me",
-        );
-    }
-    let answered = tokio::task::spawn_blocking(move || {
+    let preferring = action == Some("prefer");
+    let forgetting = action == Some("forget");
+    let answered = tokio::task::spawn_blocking(move || -> MemoryAnswer {
+        let now = jiff::Timestamp::now();
         let today = local_now().strftime("%Y-%m-%d").to_string();
+        if preferring {
+            let teller_name = memory.bot_name(&bot).unwrap_or_default();
+            let teller = Teller {
+                bot_id: &bot,
+                bot_name: &teller_name,
+                today: &today,
+                now_ms: now.as_millisecond(),
+            };
+            return prefer(memory.as_ref(), &thread, &teller, &body);
+        }
+        let mut about_me = Vec::new();
+        if forgetting && let Some(passage) = body.get("oldText").and_then(serde_json::Value::as_str)
+        {
+            match memory.owners_own_ask(&bot, &thread) {
+                Some(true) => memory.with_about_me(&mut |held| {
+                    about_me = learned::forget(memory.files().data_dir(), held, passage)?
+                        .unwrap_or_default();
+                    Ok(())
+                })?,
+                Some(false) => {}
+                None => {
+                    return Err(unsupported(
+                        "forgetting where it cannot be told who asked for it",
+                    ));
+                }
+            }
+        }
         let source = memory.source_label(&bot, &thread);
         let scoped = memory
             .thread_scoped(&bot, &thread)
@@ -836,12 +876,60 @@ async fn memory_update(harness: &Harness, capability: &Capability, body: Body) -
             today: &today,
             source: &source,
         };
-        memory
+        let mut answer = memory
             .files()
-            .scoped_memory_update(&bot, &body, &stamp, scoped)
+            .scoped_memory_update(&bot, &body, &stamp, scoped)?;
+        if !about_me.is_empty() {
+            answer["aboutMe"] = serde_json::json!(about_me);
+        }
+        Ok(answer)
     })
     .await;
     memory_answer(answered)
+}
+
+fn unsupported(what: &str) -> Failure {
+    StoreError::new(
+        "unsupported",
+        501,
+        format!("not ported to the Rust backend: {what}"),
+    )
+    .into()
+}
+
+/// `prefer` of memory-forget.ts: one line of About me, for work that the person began in the bot's own conversation.
+fn prefer(
+    memory: &dyn MemorySource,
+    thread: &str,
+    teller: &Teller<'_>,
+    body: &serde_json::Value,
+) -> MemoryAnswer {
+    let refused =
+        |error: String| Ok(serde_json::json!({ "ok": false, "code": "invalid", "error": error }));
+    let Some(text) = learned::preference(body.get("text").and_then(serde_json::Value::as_str))
+    else {
+        return refused(format!(
+            "prefer needs text: the person's preference as one short line, at most {} characters.",
+            learned::PREFERENCE_CHARS
+        ));
+    };
+    if memory.automated(teller.bot_id, thread) {
+        return refused(
+            "Only work one person began with their own words can save their preference: ask them to say it in their own chat with you.".into(),
+        );
+    }
+    if memory.owners_own_ask(teller.bot_id, thread) != Some(true) {
+        return Err(unsupported(
+            "saving a preference from work that was handed on, or that another person asked for",
+        ));
+    }
+    let mut saved = false;
+    memory.with_about_me(&mut |held| {
+        saved = learned::save_preference(memory.files(), held, teller, &text)?;
+        Ok(())
+    })?;
+    let preference = if saved { "saved" } else { "known" };
+    Ok(serde_json::json!({ "ok": true, "preference": preference }))
 }
 
 /// `POST /api/internal/memory/log`.

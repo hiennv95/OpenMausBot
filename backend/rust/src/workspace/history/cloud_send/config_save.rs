@@ -16,7 +16,7 @@ const BACKUPS_KEPT: usize = 10;
 const ASIDE_COPIES: usize = 5;
 
 /// Why a save was refused: the answer is a 503 with this text, and the file was not touched.
-pub(super) struct Refused(pub String);
+pub(in crate::workspace) struct Refused(pub String);
 
 enum Stored {
     Missing,
@@ -53,7 +53,7 @@ fn stored(path: &Path) -> Stored {
 }
 
 /// What Node's loaded settings say About me is: nothing where the file is missing or is not one it can use.
-pub(super) fn about_me_in(dir: &Path) -> String {
+pub(in crate::workspace) fn about_me_in(dir: &Path) -> String {
     match stored(&dir.join("config.json")) {
         Stored::Whole(record, _) => record
             .get("profile")
@@ -67,7 +67,7 @@ pub(super) fn about_me_in(dir: &Path) -> String {
 
 /// Whether this server reads the settings as Node does: a file that is not a record is read by neither as settings, and one
 /// whose shape Node's loader would change (or a save would rewrite, as the browser profiles) is not served.
-pub(super) fn read_alike(dir: &Path, root: &std::fs::File) -> io::Result<bool> {
+pub(in crate::workspace) fn read_alike(dir: &Path, root: &std::fs::File) -> io::Result<bool> {
     match stored(&dir.join("config.json")) {
         Stored::Whole(record, _) => Ok(!record.contains_key("browserProfiles")
             && super::manifest::settings_of(root)?.is_some()),
@@ -178,7 +178,10 @@ fn write_backup(dir: &Path, text: &str) -> bool {
 }
 
 /// `saveConfig({ profile: { ...profile, aboutMe } })`.
-pub(super) fn save_about_me(dir: &Path, about_me: &str) -> io::Result<Result<(), Refused>> {
+pub(in crate::workspace) fn save_about_me(
+    dir: &Path,
+    about_me: &str,
+) -> io::Result<Result<(), Refused>> {
     let path = dir.join("config.json");
     let named = path.display();
     let refuse = |why: String, kept: String| {

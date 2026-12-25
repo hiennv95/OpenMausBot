@@ -54,8 +54,8 @@ pub fn data_tools() -> Vec<serde_json::Value> {
 }
 pub use roster::{Roster, RosterSource, TalkRoom, Talks, Unsupported, live_block};
 pub use routes::{
-    BurgerSource, Harness, MAX_BODY_BYTES, MemorySource, OUTSIDE_STAYS_HERE, SkillToolSource,
-    TURN_ENDED_REFUSAL, router,
+    AboutMeWork, BurgerSource, Harness, MAX_BODY_BYTES, MemorySource, OUTSIDE_STAYS_HERE,
+    SkillToolSource, TURN_ENDED_REFUSAL, router,
 };
 pub use session::{
     HistorySource, Hit, Message, Range, Refusal, Room, RoomList, Scope, fts_query, peer_author,

@@ -1,5 +1,5 @@
 use super::{
-    FixtureRouter,
+    CompanionRead, FixtureRouter,
     admin_activity::{self, BotApiAction},
     audit::Audit,
     folder,
@@ -392,7 +392,12 @@ async fn handle(
     action: Option<String>,
     request: Request,
 ) -> Response {
-    if let Err(refusal) = writes.app.desktop.authorize_write(request.headers()) {
+    // A paired phone is let through by its own list, which leaves out a key that acts as the owner.
+    let phone = request.extensions().get::<CompanionRead>().is_some();
+    if phone && action.as_deref() == Some("acts-as-owner") {
+        return error(StatusCode::NOT_FOUND, "no such Bot API action");
+    }
+    if !phone && let Err(refusal) = writes.app.desktop.authorize_write(request.headers()) {
         return refusal_response(refusal);
     }
     let change = match (request.method(), action.as_deref()) {
