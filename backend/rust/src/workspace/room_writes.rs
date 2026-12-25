@@ -52,18 +52,21 @@ pub(super) fn router(writes: ConversationWrites) -> Router {
         ))
 }
 
-async fn body_json(body: Body) -> Result<Value, Response> {
+async fn body_json(body: Body) -> Result<Value, Box<Response>> {
     let bytes = to_bytes(body, MAX_BODY + 1)
         .await
-        .map_err(|_| refuse(StatusCode::PAYLOAD_TOO_LARGE, "body too large"))?;
+        .map_err(|_| Box::new(refuse(StatusCode::PAYLOAD_TOO_LARGE, "body too large")))?;
     if bytes.len() > MAX_BODY {
-        return Err(refuse(StatusCode::PAYLOAD_TOO_LARGE, "body too large"));
+        return Err(Box::new(refuse(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "body too large",
+        )));
     }
     if bytes.is_empty() {
         return Ok(json!({}));
     }
     omb_backend::json_input::from_str::<Value>(&String::from_utf8_lossy(&bytes))
-        .map_err(|_| refuse(StatusCode::BAD_REQUEST, "invalid JSON body"))
+        .map_err(|_| Box::new(refuse(StatusCode::BAD_REQUEST, "invalid JSON body")))
 }
 
 fn word(text: &str) -> bool {
@@ -126,7 +129,7 @@ async fn hold(
     }
     let body = match body_json(body).await {
         Ok(body) => body,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let Some((bot, held)) = hold_body(&body) else {
         return refuse(
@@ -220,7 +223,9 @@ fn checked_responder(value: &Value, members: &[&str]) -> Option<Value> {
             id if member(id) => Some(json!({ "kind": "auto", "fallbackBotId": id })),
             _ => None,
         },
-        "member" if member(&value["botId"]) => Some(json!({ "kind": "member", "botId": value["botId"] })),
+        "member" if member(&value["botId"]) => {
+            Some(json!({ "kind": "member", "botId": value["botId"] }))
+        }
         _ => None,
     }
 }
@@ -289,7 +294,12 @@ async fn setup(
             .expect("projected groups")
             .iter()
             .find(|room| room["id"] == id)
-            .map(|room| (room["dm"] == true, room["threadId"].as_str().map(str::to_owned)))
+            .map(|room| {
+                (
+                    room["dm"] == true,
+                    room["threadId"].as_str().map(str::to_owned),
+                )
+            })
     };
     let Some((dm, thread)) = exists else {
         return refuse(StatusCode::NOT_FOUND, "no such room");
@@ -302,7 +312,7 @@ async fn setup(
     }
     let body = match body_json(body).await {
         Ok(body) => body,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     if body.is_null() {
         return refuse(
@@ -336,11 +346,17 @@ async fn setup(
                     return refuse(StatusCode::NOT_FOUND, "no such room");
                 };
                 let thread = thread.unwrap_or_default();
-                let talked = match writes.history.page(&thread, 1, super::history::Anchor::Latest) {
+                let talked = match writes
+                    .history
+                    .page(&thread, 1, super::history::Anchor::Latest)
+                {
                     Ok(Some(page)) => !page.messages.is_empty(),
                     Ok(None) => false,
                     Err(_) => {
-                        return refuse(StatusCode::INTERNAL_SERVER_ERROR, "could not read the room");
+                        return refuse(
+                            StatusCode::INTERNAL_SERVER_ERROR,
+                            "could not read the room",
+                        );
                     }
                 };
                 let set_up = |key: &str| !room[key].is_null();

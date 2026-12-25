@@ -4,9 +4,10 @@
 use std::sync::Arc;
 
 use axum::extract::{Request, State};
-use axum::http::{HeaderValue, Method};
+use axum::http::Method;
 use axum::middleware::Next;
 use axum::response::Response;
+#[cfg(feature = "companion-direct")]
 use omb_backend::companion::direct::origin::CompanionRead;
 
 use crate::desktop::{Desktop, FixturePeer, Refusal};
@@ -26,7 +27,11 @@ pub(super) struct Gate {
     pub(super) rule: Rule,
 }
 
-pub(super) async fn gate(State(gate): State<Gate>, mut request: Request, next: Next) -> Response {
+pub(super) async fn gate(
+    State(gate): State<Gate>,
+    #[cfg_attr(not(feature = "companion-direct"), allow(unused_mut))] mut request: Request,
+    next: Next,
+) -> Response {
     let (needed, companion_may) = (gate.rule)(request.method(), request.uri().path());
     let write = !matches!(
         *request.method(),
@@ -47,11 +52,13 @@ pub(super) async fn gate(State(gate): State<Gate>, mut request: Request, next: N
         &plain
     };
     let refuse = |refusal| crate::protocol::refusal_response(refusal);
+    #[cfg(feature = "companion-direct")]
     if request.extensions().get::<CompanionRead>().is_some() {
         return if companion_may {
-            request
-                .headers_mut()
-                .insert("x-openmausbot-companion", HeaderValue::from_static("1"));
+            request.headers_mut().insert(
+                "x-openmausbot-companion",
+                axum::http::HeaderValue::from_static("1"),
+            );
             next.run(request).await
         } else {
             refuse(Refusal::InvalidCompanion)
