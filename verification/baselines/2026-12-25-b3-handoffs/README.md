@@ -34,3 +34,7 @@ cloud_send::automations`.
 `bot-link-sync` (`.test.mjs`).
 
 No comparison sends result files between two places.
+
+- Desktop: `openmausbot:link-commands` goes from `electron/rust-server-child.mjs` to the Rust server as the line Node is
+  sent; every other bridge still throws. Checked with `node --test electron/rust-server-child.node-test.mjs` (stand-in
+  child, not the real server). What the server does with it: `handoff-run-edges.test.mjs`, not run.
