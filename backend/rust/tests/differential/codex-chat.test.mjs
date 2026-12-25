@@ -237,7 +237,6 @@ for (const [name, body] of [["allowed", { behavior: "allow" }], ["denied", { beh
 
 const neverOpened = () => join(tmpdir(), `omb-codex-gate-${randomUUID()}`);
 const interrupt = (place, body = {}) => request(place.url, `/api/bots/${place.bot()}/interrupt`, { method: "POST", headers: place.json, body: JSON.stringify({ threadId: place.thread(), ...body }) });
-const busy = (place) => waitFor(async () => (await place.bots()).find((bot) => bot.id === place.bot())?.tasks.find((one) => one.threadId === place.thread())?.busy, 30_000);
 equalToNode("Stop while the reply is streaming", async ({ place, send, feed, answers }) => {
   await send("Say hello");
   const { event } = await feed.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.started" && frame.event.threadId === place.thread());
