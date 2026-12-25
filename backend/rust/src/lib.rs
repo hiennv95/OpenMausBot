@@ -28,6 +28,8 @@ pub mod login_site;
 pub mod markdown_links;
 #[cfg(unix)]
 pub mod mcp_oauth;
+#[cfg(unix)]
+pub mod media_http;
 pub mod memory;
 #[cfg(unix)]
 pub mod pages;
@@ -50,6 +52,8 @@ pub mod settings_credentials;
 pub mod settings_status;
 pub mod skill_burger;
 pub mod skills;
+#[cfg(unix)]
+pub mod speech;
 pub mod template_privacy;
 pub mod themes;
 #[cfg(unix)]
