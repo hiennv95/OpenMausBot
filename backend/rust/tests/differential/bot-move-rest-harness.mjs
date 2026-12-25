@@ -21,9 +21,9 @@ export const CLOUD = { id: "my-cloud", name: "My Cloud" };
 export const LAPTOP = { id: "computer-laptop", name: "Laptop" };
 export const ACME = { id: "team-acme", name: "Acme" };
 const run = promisify(execFile);
-const FILE_TREES = ["workspaces", "task-workspaces", "tmp", "move-back-kept", "attachments", "memory-journal", "skill-state", "bots"];
+const FILE_TREES = ["skills-library", "workspaces", "task-workspaces", "tmp", "move-back-kept", "attachments", "memory-journal", "skill-state", "bots"];
 const copyTrees = (from, to) => Promise.all(FILE_TREES.map((name) => cp(join(from, name), join(to, name), { recursive: true, verbatimSymlinks: true }).catch((error) => { if (error.code !== "ENOENT") throw error; })));
-const AUTOMATION_FILES = ["bot-arrivals.json", "routines.json", "routines-events.json", "webhooks.json", "webhooks-events.json", "app-triggers.json", "app-triggers-events.json", "waits.json", "waits-events.json", "moved.json", "cloud-copied.json", "moved-from.json"];
+const AUTOMATION_FILES = ["bot-arrivals.json", "routines.json", "routines-events.json", "webhooks.json", "webhooks-events.json", "app-triggers.json", "app-triggers-events.json", "waits.json", "waits-events.json", "moved.json", "cloud-copied.json", "moved-from.json", "section-contexts.json"];
 
 const TIME_KEYS = new Set(["at", "lapseAt", "hold"]);
 export const timeless = (value) => {

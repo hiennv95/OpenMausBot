@@ -53,10 +53,13 @@ async fn answer(State(source): State<Arc<dyn ShareRoutes>>, request: Request) ->
     static BOT: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"\A/api/bots/([\w-]+)/skills/([a-z0-9-]+)/share\z").expect("skill share path")
     });
-    if request.method() != Method::POST {
-        return StatusCode::NOT_FOUND.into_response();
-    }
     let path = request.uri().path().to_owned();
+    if request.method() != Method::POST {
+        return reply(
+            404,
+            &json!({ "error": format!("no route: {} {path}", request.method()) }),
+        );
+    }
     let headers = request.headers().clone();
     if let Some(found) = THREAD.captures(&path) {
         let thread = found[1].to_owned();
@@ -66,7 +69,10 @@ async fn answer(State(source): State<Arc<dyn ShareRoutes>>, request: Request) ->
                 &json!({ "error": "sharing learned skills is not enabled" }),
             );
         }
-        let body = body_json(request.into_body()).await;
+        let body = match body_json(request.into_body()).await {
+            Ok(body) => body,
+            Err((status, error)) => return reply(status, &json!({ "error": error })),
+        };
         let request_id = body
             .get("requestId")
             .and_then(Value::as_str)
@@ -114,9 +120,12 @@ async fn answer(State(source): State<Arc<dyn ShareRoutes>>, request: Request) ->
     StatusCode::NOT_FOUND.into_response()
 }
 
-async fn body_json(body: Body) -> Value {
-    let Ok(bytes) = to_bytes(body, MAX_BODY_BYTES).await else {
-        return json!({});
-    };
-    crate::json_input::from_slice::<Value>(&bytes).unwrap_or(json!({}))
+async fn body_json(body: Body) -> Result<Value, (u16, &'static str)> {
+    let bytes = to_bytes(body, MAX_BODY_BYTES)
+        .await
+        .map_err(|_| (413, "body too large"))?;
+    if bytes.is_empty() {
+        return Ok(json!({}));
+    }
+    crate::json_input::from_slice::<Value>(&bytes).map_err(|_| (400, "invalid JSON body"))
 }

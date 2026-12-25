@@ -211,6 +211,16 @@ async fn main() -> io::Result<()> {
                         skills.clone(),
                     ));
             }
+            #[cfg(all(unix, feature = "companion-direct"))]
+            {
+                let sweeping = skills.clone();
+                if tokio::task::spawn_blocking(move || workspace::wired::startup_sweeps(&sweeping))
+                    .await
+                    .is_err()
+                {
+                    eprintln!("[skills-library] the start-up sweep stopped unexpectedly");
+                }
+            }
             #[cfg(not(feature = "companion-direct"))]
             let _ = owner;
             let harness = harness
