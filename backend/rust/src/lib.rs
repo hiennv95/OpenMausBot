@@ -20,6 +20,8 @@ pub mod memory;
 pub mod registry;
 pub mod runtime_record;
 #[cfg(unix)]
+pub mod sentinel;
+#[cfg(unix)]
 pub mod settings_credentials;
 #[cfg(unix)]
 pub mod settings_status;
