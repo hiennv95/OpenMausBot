@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { readdirSync } from "node:fs";
 import net from "node:net";
+import { join } from "node:path";
 import { test } from "node:test";
+import { waitFor } from "../../../../companion/test/e2e/wait.ts";
 import { openSse } from "../../../../server/testing/sse.ts";
 import { connect, snapshotPath, stall, startPair } from "./event-stream-rig.mjs";
 
@@ -258,4 +261,27 @@ test("a large snapshot reads, pages and resumes exactly as pinned Node does, als
     const result = await connect(server, { query: `&since=${encodeURIComponent(cursor)}` });
     assert.equal(result.hello.resumed, true);
   }
+});
+
+const startupFrames = async (server) => {
+  const { replayed } = await connect(server, { query: `&since=${server.epoch}:0` });
+  return replayed.filter((frame) => frame.kind === "config").map((frame) => frame.seq);
+};
+const modelFiles = (server) => readdirSync(join(server.dataDir, "providers/engine-models")).sort();
+
+test("every engine's startup list refresh sends one config frame, the Claude one too while the dispatch switch is on", { timeout: 60_000 }, async (t) => {
+  const pair = await startPair(t, { rustEnv: { OMB_CLAUDE_DISPATCH: "1" } });
+  const sequence = async (server) => Number((await server.cursor()).split(":")[1]);
+  await waitFor(async () => (await sequence(pair.rust)) === (await sequence(pair.node)), 20_000);
+  assert.deepEqual(modelFiles(pair.rust), modelFiles(pair.node));
+  assert.ok(modelFiles(pair.node).includes("claude.json"));
+  assert.deepEqual(await startupFrames(pair.rust), await startupFrames(pair.node));
+  assert.equal((await startupFrames(pair.node)).length, 9);
+});
+
+test("with the dispatch switch off Rust leaves a Claude with a CLI and no saved list unread, and says so in one frame fewer", { timeout: 60_000 }, async (t) => {
+  const pair = await startPair(t);
+  await waitFor(() => modelFiles(pair.rust).includes("grokBuild.json"), 20_000);
+  assert.deepEqual(modelFiles(pair.node).filter((file) => !modelFiles(pair.rust).includes(file)), ["claude.json"]);
+  assert.deepEqual([(await startupFrames(pair.node)).length, (await startupFrames(pair.rust)).length], [9, 8]);
 });

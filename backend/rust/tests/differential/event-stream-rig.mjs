@@ -14,7 +14,7 @@ import { removeTempDir, waitForExit } from "../../../../server/testing/cleanup.t
 export const snapshotPath = "/api/bots?messages=200&tail=20";
 
 /** Pinned Node and the default Rust binary on copies of one seeded workspace, each reachable as a "server" with an owner. */
-export async function startPair(t, { seed = "seed-http", extra = [] } = {}) {
+export async function startPair(t, { seed = "seed-http", extra = [], rustEnv = {} } = {}) {
   const binary = process.env.OMB_RUST_SSE_BIN;
   assert.ok(binary, "OMB_RUST_SSE_BIN is not set");
   const owner = randomBytes(32).toString("base64url");
@@ -40,6 +40,7 @@ export async function startPair(t, { seed = "seed-http", extra = [] } = {}) {
     env: {
       OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: root, HOME: root,
       PATH: [dirname(process.execPath), "/usr/bin", "/bin"].join(delimiter),
+      ...rustEnv,
     },
     stdio: ["pipe", "pipe", "inherit"],
   });
@@ -52,8 +53,9 @@ export async function startPair(t, { seed = "seed-http", extra = [] } = {}) {
   ]);
   assert.match(announced, /^openmausbot server on http:\/\/127\.0\.0\.1:[1-9]\d*$/);
   const servers = [];
-  for (const [name, url] of [["node", upstream.info.url], ["rust", announced.split(" ").at(-1)]]) {
-    const server = { name, url, owner };
+  const stops = { node: () => upstream.close(), rust: () => waitForExit(child, { signal: "SIGTERM" }) };
+  for (const [name, url, dataDir] of [["node", upstream.info.url, upstream.info.dataDir], ["rust", announced.split(" ").at(-1), root]]) {
+    const server = { name, url, owner, dataDir, stop: stops[name] };
     const snapshot = await (await fetch(url + snapshotPath)).json();
     server.botId = snapshot.bots[0].id;
     server.epoch = snapshot.cursor.split(":")[0];
@@ -164,4 +166,21 @@ export async function stall(server, since) {
       });
     },
   };
+}
+
+const desktopHeaders = (server) => ({ origin: server.url, "x-openmausbot-desktop-owner": server.owner, "content-type": "application/json" });
+const remote = { "x-forwarded-for": "192.0.2.42", "content-type": "application/json" };
+
+/** A paired session: `cookie` is the browser's, `token` the phone's bearer, `id` the session's. */
+export async function pairSession(server, scopes, { cookie = true } = {}) {
+  const invite = await fetch(`${server.url}/api/auth/pairing`, { method: "POST", headers: desktopHeaders(server), body: JSON.stringify({ scopes }) });
+  assert.equal(invite.status, 200, await invite.clone().text());
+  const paired = await fetch(`${server.url}/api/auth/pair`, {
+    method: "POST", headers: remote,
+    body: JSON.stringify({ code: (await invite.json()).code, label: "Socket probe", cookie, attemptId: randomUUID() }),
+  });
+  assert.equal(paired.status, 200, await paired.clone().text());
+  const body = await paired.json();
+  const set = paired.headers.getSetCookie().map((line) => line.split(";")[0]);
+  return { cookie: set.join("; "), token: body.token, id: body.session?.id ?? body.id, body };
 }
