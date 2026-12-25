@@ -57,6 +57,10 @@ pub(super) struct Check {
 }
 
 impl Check {
+    pub(super) fn settings(&self) -> &[u8] {
+        &self.config_bytes
+    }
+
     pub(super) fn roster(&self) -> &Value {
         &self.roster
     }

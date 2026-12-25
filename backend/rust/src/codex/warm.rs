@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use std::{
     collections::HashMap,
     os::unix::fs::MetadataExt,
-    path::Path,
+    path::{Path, PathBuf},
     sync::{
         Arc, Mutex, MutexGuard,
         atomic::{AtomicU64, AtomicUsize, Ordering},
@@ -41,6 +41,7 @@ pub(super) struct Contract {
     cwd: String,
     thread: Value,
     login: Option<String>,
+    home: PathBuf,
 }
 
 impl Contract {
@@ -60,15 +61,32 @@ impl Contract {
         sorted.sort();
         Self {
             cli: cli_identity(cli, env.get("PATH").map(String::as_str)),
-            config_file: super::home::codex_home(env, fallback_home)
-                .and_then(|home| std::fs::read(home.join("config.toml")).ok()),
+            config_file: config_file(env, fallback_home),
             args: args.to_vec(),
             env: sorted,
             cwd: cwd.to_owned(),
             thread,
             login,
+            home: fallback_home.to_path_buf(),
         }
     }
+
+    pub(super) fn model(&self) -> Option<&str> {
+        self.thread["model"].as_str()
+    }
+
+    /// Whether the CLI, its config file and the sign-in are still what this process was started with.
+    pub(super) fn unchanged_outside(&self) -> bool {
+        let env: Entries<String> = self.env.iter().cloned().collect();
+        cli_identity(&self.cli.0, None) == self.cli
+            && config_file(&env, &self.home) == self.config_file
+            && (self.login.is_none() || super::login::stamp(&env, &self.home) == self.login)
+    }
+}
+
+fn config_file(env: &Entries<String>, fallback_home: &Path) -> Option<Vec<u8>> {
+    super::home::codex_home(env, fallback_home)
+        .and_then(|home| std::fs::read(home.join("config.toml")).ok())
 }
 
 /// Which copy of the CLI a launch runs: an update in place replaces the file.
@@ -107,7 +125,8 @@ pub(super) struct Kept {
 
 enum Wanted {
     Take {
-        matching: Box<(Contract, Option<String>)>,
+        /// None takes whatever is kept, for the caller to check.
+        matching: Option<Box<(Contract, Option<String>)>>,
         to: oneshot::Sender<Option<Box<Kept>>>,
     },
     Close(oneshot::Sender<()>),
@@ -117,6 +136,17 @@ struct Slot {
     /// Ascending, so the smallest is the one idle longest.
     id: u64,
     wanted: oneshot::Sender<Wanted>,
+    /// The native thread and the model the process was started for.
+    holds: (String, Option<String>),
+    cwd: String,
+}
+
+/// One conversation's kept process, as a caller may ask about it.
+pub struct Held {
+    pub instance: String,
+    pub native: String,
+    pub model: Option<String>,
+    pub cwd: String,
 }
 
 type Key = (String, String);
@@ -167,7 +197,18 @@ impl Warm {
         let (wanted, asked) = oneshot::channel();
         let over = {
             let mut slots = self.slots();
-            slots.insert(key.clone(), Slot { id, wanted });
+            let holds = (
+                kept.native.clone(),
+                kept.contract.model().map(str::to_owned),
+            );
+            let cwd = kept.cwd.clone();
+            let slot = Slot {
+                id,
+                wanted,
+                holds,
+                cwd,
+            };
+            slots.insert(key.clone(), slot);
             let oldest = (slots.len() > self.most.max(1))
                 .then(|| {
                     slots
@@ -200,11 +241,38 @@ impl Warm {
         contract: Contract,
         native: Option<String>,
     ) -> Option<Box<Kept>> {
+        self.ask(key, Some(Box::new((contract, native)))).await
+    }
+
+    /// Takes the conversation's kept process out of the pool without matching it: the caller checks it, then keeps or
+    /// ends it.
+    pub(super) async fn lend(&self, key: (&str, &str)) -> Option<Box<Kept>> {
+        self.ask(key, None).await
+    }
+
+    async fn ask(
+        &self,
+        key: (&str, &str),
+        matching: Option<Box<(Contract, Option<String>)>>,
+    ) -> Option<Box<Kept>> {
         let slot = self.slots().remove(&(key.0.to_owned(), key.1.to_owned()))?;
         let (to, answer) = oneshot::channel();
-        let matching = Box::new((contract, native));
         slot.wanted.send(Wanted::Take { matching, to }).ok()?;
         answer.await.ok().flatten()
+    }
+
+    /// The kept processes of one conversation.
+    pub fn held(&self, thread: &str) -> Vec<Held> {
+        self.slots()
+            .iter()
+            .filter(|(key, _)| key.1 == thread)
+            .map(|((instance, _), slot)| Held {
+                cwd: slot.cwd.clone(),
+                instance: instance.clone(),
+                native: slot.holds.0.clone(),
+                model: slot.holds.1.clone(),
+            })
+            .collect()
     }
 
     /// Ends the kept processes of these conversations, on every instance.
@@ -252,7 +320,7 @@ async fn close(slots: Vec<Slot>) {
 
 /// What a message no turn answers for comes to: a request is refused, the token total and the configuration asked for
 /// after the last turn are kept.
-fn absorb(kept: &mut Kept, line: &[u8], reread: i64) -> Option<Value> {
+pub(super) fn absorb(kept: &mut Kept, line: &[u8], reread: i64) -> Option<Value> {
     let message = crate::json_input::from_str::<Value>(&String::from_utf8_lossy(line)).ok()?;
     let id = message.get("id");
     if message["method"].is_string() {
@@ -276,7 +344,7 @@ fn absorb(kept: &mut Kept, line: &[u8], reread: i64) -> Option<Value> {
     None
 }
 
-fn send(process: &Process, message: &Value) {
+pub(super) fn send(process: &Process, message: &Value) {
     let mut bytes = message.to_string().into_bytes();
     bytes.push(b'\n');
     process.unwritten.fetch_add(1, Ordering::SeqCst);
@@ -350,11 +418,11 @@ async fn keeper(
     }
     match wanted {
         Some(Wanted::Take { matching, to }) => {
-            let (contract, native) = *matching;
-            if alive(&mut kept.process)
-                && kept.contract == contract
-                && native.as_deref() == Some(kept.native.as_str())
-            {
+            let matches = matching.is_none_or(|matching| {
+                let (contract, native) = *matching;
+                kept.contract == contract && native.as_deref() == Some(kept.native.as_str())
+            });
+            if alive(&mut kept.process) && matches {
                 if let Err(Some(refused)) = to.send(Some(kept)) {
                     end(refused.process).await;
                 }

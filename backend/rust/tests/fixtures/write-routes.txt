@@ -18,6 +18,7 @@
 /api/bots/{id}/active-branch
 /api/bots/{id}/bot-api
 /api/bots/{id}/bot-api/{action}
+/api/bots/{id}/compact
 /api/bots/{id}/context
 /api/bots/{id}/data
 /api/bots/{id}/data/

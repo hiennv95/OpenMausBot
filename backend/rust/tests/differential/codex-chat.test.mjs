@@ -384,6 +384,29 @@ equalToNode("send after the kept app-server was killed", twice(async ({ place })
 }), KEEP);
 equalToNode("send after a turn that failed", twice(), { ...KEEP, fake: { FAKE_CODEX_MODE: "usage-limit" } });
 
+const compactNow = (then) => async ({ place, send }) => {
+  await send("Say hello");
+  await settledMessages(place);
+  await request(place.url, `/api/bots/${place.bot()}/compact`, { method: "POST", headers: place.json, body: JSON.stringify({ threadId: place.thread() }) });
+  await then({ place, send });
+};
+equalToNode("compact now on the kept app-server", compactNow(async ({ place, send }) => {
+  await settledMessages(place);
+  await send("And again");
+}), KEEP);
+equalToNode("compact now with a compaction that never completes, then stopped", compactNow(async ({ place }) => {
+  await waitFor(async () => (await place.calls()).some((call) => call.method === "thread/compact/start"), 30_000);
+  await interrupt(place);
+  await settledMessages(place);
+}), { ...KEEP, fake: { FAKE_CODEX_COMPACT: "hang" } });
+equalToNode("Codex compacts by itself during a turn", async ({ send }) => { await send("Say hello"); }, { fake: { FAKE_CODEX_COMPACTION: "1" } });
+equalToNode("a command's output in the status line", async ({ send }) => { await send("Say hello"); }, {
+  fake: {
+    FAKE_CODEX_COMMAND_OUTPUT: JSON.stringify(["building\n", "export WORDS=quiet words\n", "done\n"]),
+    FAKE_CODEX_COMMAND_OUTPUT_MS: "1100",
+  },
+});
+
 // The fake starts every mount the turn names over stdio, as codex-cli does, and lists its tools: a real MCP handshake with
 // each of the OpenMausBot mounts. No tool is called through them here.
 equalToNode("OpenMausBot mounts started by the engine", async ({ send }) => { await send("Say hello"); }, { fake: { FAKE_CODEX_MCP_START: "1" } });

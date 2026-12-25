@@ -47,6 +47,30 @@ static WARM: LazyLock<Arc<codex::Warm>> = LazyLock::new(|| {
 });
 
 /// Ends what was kept for these conversations, or for all of them.
+/// The provider settings each conversation's kept process was launched under.
+static LAUNCHED_UNDER: LazyLock<Mutex<HashMap<String, Vec<u8>>>> = LazyLock::new(Mutex::default);
+
+pub(super) fn held(thread: &str) -> Vec<codex::Held> {
+    WARM.held(thread)
+}
+
+pub(super) fn settings_unchanged(lease: &WorkspaceLease, thread: &str) -> bool {
+    let now = lease
+        .open_root()
+        .and_then(|root| crate::workspace::provider_settings::read_config(&root));
+    let launched = LAUNCHED_UNDER.lock().expect("kept settings lock");
+    matches!((now, launched.get(thread)), (Ok(now), Some(then)) if now == *then)
+}
+
+pub(super) async fn compact(
+    instance: &str,
+    thread: &str,
+    data_dir: &std::path::Path,
+    stop: impl std::future::Future<Output = ()>,
+) -> Result<(), &'static str> {
+    codex::compact(&WARM, (instance, thread), data_dir, stop).await
+}
+
 pub(super) async fn close_kept(threads: Option<&[String]>) {
     let Some(warm) = LazyLock::get(&WARM) else {
         return;
@@ -346,14 +370,39 @@ struct Gate {
     timer: bool,
 }
 
+/// Node's `progressKey`: two reports that read the same on screen share it.
 fn progress_key(event: &Value) -> String {
-    [
+    let mut parts: Vec<String> = [
         "turnId", "itemId", "activity", "tool", "file", "target", "detail",
     ]
     .iter()
-    .map(|key| event[*key].as_str().unwrap_or_default())
-    .collect::<Vec<_>>()
-    .join("|")
+    .map(|key| event[*key].as_str().unwrap_or_default().to_owned())
+    .collect();
+    let size = event["bytes"]
+        .as_f64()
+        .filter(|bytes| *bytes >= 1024.0)
+        .map(|bytes| {
+            if bytes < 1024.0 * 1024.0 {
+                format!("{}kb", (bytes / 1024.0).floor())
+            } else {
+                format!("{}mb", (bytes / (1024.0 * 1024.0) * 10.0).floor() / 10.0)
+            }
+        });
+    parts.push(size.unwrap_or_default());
+    let quiet = &event["quiet"];
+    parts.push(format!(
+        "{}{}",
+        quiet["kind"].as_str().unwrap_or_default(),
+        quiet["at"]
+    ));
+    let tail: Vec<_> = event["tail"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    parts.push(tail.join("\n"));
+    parts.join("|")
 }
 
 fn offer(turn: &Arc<RunningTurn>, provider: &str, gate: &Arc<Mutex<Gate>>, event: Value) {
@@ -417,6 +466,7 @@ struct Answer {
 
 struct Seen {
     gate: Arc<Mutex<Gate>>,
+    tails: super::codex_live::Tails,
     usage: Option<TurnUsage>,
     context: (Option<u64>, Option<u64>),
     completed: Option<Value>,
@@ -438,6 +488,10 @@ pub(super) async fn run(
     stop: &mut (impl std::future::Future<Output = ()> + Unpin),
 ) -> Finished {
     let _ = turn.driver.set("codex");
+    LAUNCHED_UNDER.lock().expect("kept settings lock").insert(
+        turn.target.thread.clone(),
+        prepared.check.settings().to_vec(),
+    );
     let generation = harness.capabilities.begin_turn(&turn.target.thread);
     let ended = EndTurn(
         harness.capabilities.clone(),
@@ -546,6 +600,7 @@ pub(super) async fn run(
     let mut steering = Steering::new(turn.clone(), steering);
     let mut seen = Seen {
         gate: Arc::default(),
+        tails: Default::default(),
         usage: None,
         context: (None, None),
         completed: None,
@@ -578,6 +633,17 @@ pub(super) async fn run(
                         SteerOutcome::Indeterminate => Delivery::Indeterminate,
                     })
                     .await;
+                continue;
+            }
+            () = async {
+                match seen.tails.next_due() {
+                    Some(due) => tokio::time::sleep_until(due.into()).await,
+                    None => std::future::pending().await,
+                }
+            } => {
+                for frame in seen.tails.due(&held) {
+                    offer(turn, &prepared.instance_id, &seen.gate, frame);
+                }
                 continue;
             }
             event = async {
@@ -809,7 +875,20 @@ async fn observe(
         event["itemId"] = json!(format!("{scope}{item}"));
     }
     match kind {
-        "turn.progress" => offer(turn, provider, &seen.gate, event),
+        "turn.progress" => {
+            let event = seen.tails.progress(event);
+            offer(turn, provider, &seen.gate, event);
+        }
+        // Never published as it is: a command's output leaves only as the masked tail of its step.
+        "item.output" => {
+            let item = event["itemId"].as_str().unwrap_or_default();
+            seen.tails
+                .output(item, event["text"].as_str().unwrap_or_default());
+        }
+        "context.compacted" => {
+            turn.runtime(provider, &turn.created_at, event);
+            activity_compaction(turn).await?;
+        }
         "request.opened" => request_opened(cards, event).await?,
         "request.resolved" => {
             let id = event["requestId"].as_str().unwrap_or_default().to_owned();
@@ -890,9 +969,11 @@ async fn observe(
             turn.runtime(provider, &turn.created_at, event);
         }
         "item.started" if event["itemType"] == "tool" => {
-            tool_started(turn, &seen.gate, provider, event).await?;
+            tool_started(turn, seen, provider, event).await?;
         }
         "item.completed" if event["itemType"] == "tool" => {
+            seen.tails
+                .completed(event["itemId"].as_str().unwrap_or_default());
             tool_completed(turn, provider, event, held).await?;
         }
         "content.delta" if event["streamKind"] == "assistant_text" => {
@@ -1050,6 +1131,19 @@ async fn activity_row(turn: &Arc<RunningTurn>, tool: Value, tied: bool) -> io::R
         tool,
         &turn.credentials.lock().expect("turn credentials lock"),
     );
+    let turn_id = if tied {
+        json!(turn.turn_id)
+    } else {
+        Value::Null
+    };
+    append(
+        turn,
+        json!({"kind": "activity", "tool": tool, "turnId": turn_id}),
+    )
+    .await
+}
+
+async fn append(turn: &Arc<RunningTurn>, body: Value) -> io::Result<()> {
     let owner = turn.clone();
     tokio::task::spawn_blocking(move || {
         let held = owner.conversations.writable.lease.blocking_lock();
@@ -1058,7 +1152,7 @@ async fn activity_row(turn: &Arc<RunningTurn>, tool: Value, tied: bool) -> io::R
             &owner.target,
             &owner.turn_id,
             &owner.request_id,
-            json!({"kind": "activity", "tool": tool, "turnId": if tied { json!(owner.turn_id) } else { Value::Null }}),
+            body,
         )?;
         let mut state = owner
             .conversations
@@ -1074,9 +1168,18 @@ async fn activity_row(turn: &Arc<RunningTurn>, tool: Value, tied: bool) -> io::R
     .map_err(io::Error::other)?
 }
 
+/// Node's row for a session the engine compacted by itself.
+async fn activity_compaction(turn: &Arc<RunningTurn>) -> io::Result<()> {
+    append(
+        turn,
+        json!({"kind": "compaction", "engineCompaction": true, "turnId": Value::Null}),
+    )
+    .await
+}
+
 async fn tool_started(
     turn: &Arc<RunningTurn>,
-    gate: &Arc<Mutex<Gate>>,
+    seen: &mut Seen,
     provider: &str,
     event: Value,
 ) -> io::Result<()> {
@@ -1108,6 +1211,9 @@ async fn tool_started(
     tool.insert("itemId".into(), json!(item));
     let tool = Value::Object(tool);
     let progress = event["itemId"].clone();
+    if let (Some(item), Some(step)) = (progress.as_str(), &step) {
+        seen.tails.started(item, step);
+    }
     turn.runtime(provider, &turn.created_at, event);
     activity_row(turn, tool, true).await?;
     if let Some(step) = step {
@@ -1117,7 +1223,7 @@ async fn tool_started(
                 shown[key] = step[key].clone();
             }
         }
-        offer(turn, provider, gate, shown);
+        offer(turn, provider, &seen.gate, shown);
     }
     Ok(())
 }

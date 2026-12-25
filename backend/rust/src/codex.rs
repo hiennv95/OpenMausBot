@@ -3,6 +3,7 @@
 //! for what this driver covers and what it refuses.
 mod args;
 mod ask;
+mod compact;
 mod core;
 mod elicitation;
 mod errors;
@@ -23,11 +24,12 @@ mod tests;
 mod text;
 mod warm;
 
+pub use self::compact::compact;
 pub use self::core::{Decision, Respond, SteerOutcome};
 pub use self::images::Image;
 pub use self::mcp::{Harness, Stdio};
 pub use self::skills::Denied;
-pub use self::warm::{Warm, box_bytes};
+pub use self::warm::{Held, Warm, box_bytes};
 use crate::engine::claude_invocation::Entries;
 use serde_json::Value;
 pub use std::future::Future;

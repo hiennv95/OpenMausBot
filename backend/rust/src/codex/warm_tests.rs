@@ -181,3 +181,40 @@ async fn closing_a_conversation_the_cap_and_shutdown_end_the_process() {
     assert!(!running(first_pid), "past the cap the oldest one is ended");
     assert!(!running(third_pid));
 }
+
+#[tokio::test]
+async fn a_compaction_keeps_the_process_only_when_codex_compacted() {
+    let done = |item: &str| {
+        format!(
+            r#"read a; echo '{{"id":2,"result":{{"config":null}}}}'; read b; echo '{{"id":3,"result":{{}}}}'
+echo '{{"method":"turn/started","params":{{"threadId":"native","turn":{{"id":"t"}}}}}}'
+echo '{{"method":"item/completed","params":{{"threadId":"native","turnId":"t","item":{{"type":"{item}"}}}}}}'
+echo '{{"method":"turn/completed","params":{{"threadId":"native","turn":{{"id":"t","status":"completed"}}}}}}'
+exec /bin/cat >/dev/null"#
+        )
+    };
+    let data = tempfile::tempdir().unwrap();
+    for (script, kept_after) in [
+        (done("contextCompaction"), true),
+        (done("agentMessage"), false),
+        (
+            r#"read a; echo '{"id":2,"result":{"config":1}}'; exec /bin/cat >/dev/null"#.to_owned(),
+            false,
+        ),
+    ] {
+        let warm = pool();
+        let (mut kept, unused) = process();
+        let argv = vec!["-c".to_owned(), script];
+        let fake = spawn_process("/bin/sh", argv, &Entries::default(), "/").unwrap();
+        let pid = i32::try_from(fake.pid.unwrap()).unwrap();
+        end(std::mem::replace(&mut kept.process, fake)).await;
+        assert!(!running(unused));
+        warm.keep(KEY, kept, 1);
+        let compacted =
+            crate::codex::compact(&warm, KEY, data.path(), std::future::pending()).await;
+        assert_eq!(compacted.is_ok(), kept_after, "{compacted:?}");
+        assert_eq!(running(pid), kept_after);
+        assert_eq!(!warm.held(KEY.1).is_empty(), kept_after);
+        warm.close_all().await;
+    }
+}
