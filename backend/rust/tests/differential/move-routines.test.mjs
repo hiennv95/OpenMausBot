@@ -20,9 +20,14 @@ const daily = { type: "daily", time: "09:00", weekdays: [1, 2, 3, 4, 5] };
 const hook = (id, bot, name, enabled) => ({
   id, endpointId: `end-${id}`, name, prompt: "p", botId: bot, runOn: "maus", enabled, createdAt: 1, updatedAt: 1, deliveryCount: 0, secretHash: "a".repeat(64),
 });
+const run = (id, routineId, botId, status, at, extra = {}) => ({
+  id, routineId, routineName: "Morning", botId, runOn: "maus", status, scheduledFor: at, createdAt: at, finishedAt: at, triggerSource: "schedule", output: "Done.", ...extra,
+});
 const files = (ids) => ({
   "routines.json": {
-    version: 1, frozenResultsCleared: true, runs: [], routineRequestReceipts: [], webhookRunReceipts: [], noStartOffsChecked: true, oneConversationDefaulted: true,
+    version: 1, frozenResultsCleared: true, runs: [
+      run("run-a", "r-on", ids.one, "completed", 20), run("run-b", "r-on", ids.one, "failed", 30), run("run-w", "r-on", ids.one, "completed", 40, { triggerSource: "webhook" }),
+    ], routineRequestReceipts: [], webhookRunReceipts: [], noStartOffsChecked: true, oneConversationDefaulted: true,
     routines: [
       routine("r-on", ids.one, "Morning", true, daily), routine("r-off", ids.one, "Later", false, { type: "once", at: FUTURE }),
       routine("r-two", ids.two, "Weekly", true, daily, { pushLine: "Done" }),
@@ -44,7 +49,7 @@ const rows = (side, name, list) => {
   const text = readFileSync(join(side.dir, name), "utf8");
   return masked(dirless(side, JSON.parse(text)[list]));
 };
-const stored = (side) => ({ routines: rows(side, "routines.json", "routines"), webhooks: rows(side, "webhooks.json", "webhooks") });
+const stored = (side) => ({ runs: rows(side, "routines.json", "runs"), routines: rows(side, "routines.json", "routines"), webhooks: rows(side, "webhooks.json", "webhooks") });
 const sameStored = (sides, label) => assert.deepEqual(stored(sides[1]), stored(sides[0]), `stored after ${label}`);
 
 async function asked(found, caller, method, path, body, label = "") {
@@ -107,7 +112,7 @@ for (const format of [2, 3]) {
       assert.equal((await send("admin phone", put("webhook:h-on", webhookRecord("h-on", ids.one, { automationId: "x" })), "another action")).status, 409);
     });
     await t.test("a new one is off, one already here keeps its switch", async () => {
-      await send("admin phone", put("routine:r-new", arriving("r-new", ids.one, { pushLine: "  Done\u0007 now ", other: 1 }), { absent: true, runs: [] }), "new");
+      await send("admin phone", put("routine:r-new", arriving("r-new", ids.one, { pushLine: "  Done\u0007 now ", other: 1 }), { absent: true, runs: [run("run-n", "r-new", ids.one, "completed", 5), run("run-x", "r-other", ids.one, "completed", 6), run("run-q", "r-new", ids.one, "queued", 7), { id: "bad" }] }), "new");
       await send("owner", put("routine:r-on", arriving("r-on", ids.two, { name: "Moved over" })), "held and on");
       await send("admin phone", put("routine:r-off", arriving("r-off", ids.one, { schedule: { type: "once", at: FUTURE } , sameConversation: false }) ), "held and off");
       await send("admin phone", put("webhook:h-new", webhookRecord("h-new", ids.two, { eventTypes: ["push", " push ", ""], payloadFilter: { "a.b": " c " }, sameConversation: true })), "new webhook");

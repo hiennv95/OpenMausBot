@@ -18,7 +18,6 @@ use std::io;
 
 const BAD_ROUTINE: &str = "send the routine as this computer holds it";
 const BOT_MISSING: &str = "This routine's bot is not on My Cloud yet.";
-const FINISHED: [&str; 4] = ["completed", "failed", "cancelled", "missed"];
 
 /// The routines and webhooks as the stores load them.
 pub(in crate::workspace) struct Held {
@@ -74,26 +73,41 @@ fn rows(held: &Held) -> (Vec<Value>, Vec<Value>) {
     )
 }
 
-fn has_run(held: &Held, routine: &Value) -> bool {
-    held.routines
-        .runs
-        .iter()
-        .any(|run| run["routineId"] == routine["id"])
-}
-
-/// What a summary lists of them, routines first. `None` where a routine has run: its runs would have to go with it.
+/// What a summary lists of them, routines first.
 pub(in crate::workspace) fn listed(held: &Held, data_dir: &str) -> Option<Vec<Listed>> {
     let (routines, webhooks) = rows(held);
-    if routines.iter().any(|routine| has_run(held, routine)) {
-        return None;
-    }
     let routines = routines
         .iter()
-        .map(|routine| automations::routine_item(routine, data_dir));
+        .map(|routine| automations::routine_item(routine, data_dir, &held.routines.runs));
     let webhooks = webhooks
         .iter()
         .map(|hook| automations::webhook_item(hook, data_dir));
     routines.chain(webhooks).collect::<Result<_, _>>().ok()
+}
+
+/// The finished runs of the routines here, by id with their routine's; `bot`: that bot's routines' only.
+pub(super) fn run_ids(held: &Held, bot: Option<&str>) -> Vec<Value> {
+    let (routines, _) = rows(held);
+    let mut ids: Vec<(String, Value)> = held
+        .routines
+        .runs
+        .iter()
+        .filter(|run| {
+            automations::carried(run)
+                && bot.is_none_or(|bot| {
+                    routines.iter().any(|routine| {
+                        routine["id"] == run["routineId"]
+                            && routine["botId"] == bot
+                            && routine["target"] == "bot"
+                    })
+                })
+        })
+        .filter_map(|run| Some((run["id"].as_str()?.to_owned(), run["routineId"].clone())))
+        .collect();
+    ids.sort_by(|a, b| a.0.cmp(&b.0));
+    ids.into_iter()
+        .map(|(id, routine)| json!({"id": id, "routine": routine}))
+        .collect()
 }
 
 pub(in crate::workspace) fn switches(held: &Held, bot: Option<&str>) -> Vec<Value> {
@@ -221,28 +235,6 @@ fn plain(status: StatusCode, message: &str) -> Done {
     Done::Plain(status, message.to_owned())
 }
 
-/// Whether a finished run of the routine comes with it, which this server has no place for.
-fn finished_runs(runs: Option<&Value>, routine: &str) -> bool {
-    runs.and_then(Value::as_array).is_some_and(|runs| {
-        runs.iter().any(|run| {
-            let text = |key: &str, most: usize| {
-                run[key]
-                    .as_str()
-                    .is_some_and(|text| text.encode_utf16().count() <= most)
-            };
-            text("id", 200)
-                && !run["id"].as_str().unwrap_or_default().is_empty()
-                && run["routineId"] == routine
-                && run["status"]
-                    .as_str()
-                    .is_some_and(|status| FINISHED.contains(&status))
-                && run["botId"].is_string()
-                && run["scheduledFor"].is_number()
-                && run["createdAt"].is_number()
-        })
-    })
-}
-
 /// `None` where a store holds what this server does not keep.
 pub(super) async fn get(reads: &Reads, webhook: bool, id: &str) -> Option<Response> {
     let id = id.to_owned();
@@ -258,13 +250,10 @@ pub(super) async fn get(reads: &Reads, webhook: bool, id: &str) -> Option<Respon
         let Some(record) = found.into_iter().find(|row| row["id"] == id.as_str()) else {
             return Ok(Some(None));
         };
-        if !webhook && has_run(&held, &record) {
-            return Ok(None);
-        }
         let mut body = if webhook {
             json!({"record": record})
         } else {
-            automations::routine_record(&record)
+            automations::routine_record(&record, &held.routines.runs)
         };
         body["v"] = json!(1);
         body["dataDir"] = json!(dir);
@@ -359,13 +348,28 @@ pub(super) async fn put(reads: &Reads, webhook: bool, id: String, sent: &Value) 
                 return Ok(plain(StatusCode::CONFLICT, BOT_MISSING));
             }
             let routine = ids("id").unwrap_or_default();
-            if finished_runs(sent.get("runs"), &routine) {
+            let Ok(arriving) = automations::arriving_runs(sent.get("runs"), &routine, from, &to)
+            else {
                 return Ok(Done::Unserved);
-            }
+            };
             let before = held.routines.fingerprint();
             let mut next = held.routines;
             if let Err(refusal) = next.adopt(&row, now) {
                 return Ok(refused(refusal));
+            }
+            let held_ids: std::collections::HashSet<String> = next
+                .runs
+                .iter()
+                .filter_map(|run| run["id"].as_str().map(str::to_owned))
+                .collect();
+            next.runs.extend(
+                arriving
+                    .into_iter()
+                    .filter(|run| run["id"].as_str().is_some_and(|id| !held_ids.contains(id))),
+            );
+            // Past this Node's store drops runs of its own choosing as it saves.
+            if next.runs.len() > automations::MAX_RUNS {
+                return Ok(Done::Unserved);
             }
             routines::save(&lease, &next, &before, now)?;
         }

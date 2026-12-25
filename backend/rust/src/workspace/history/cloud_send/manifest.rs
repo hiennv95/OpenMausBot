@@ -554,6 +554,12 @@ fn build(
             |held| json!(super::automations::switches(held, only)),
         ),
     );
-    manifest.insert("runs".into(), json!([]));
+    manifest.insert(
+        "runs".into(),
+        automations.as_ref().map_or_else(
+            || json!([]),
+            |held| json!(super::automations::run_ids(held, only)),
+        ),
+    );
     Ok(Ok(Value::Object(manifest)))
 }

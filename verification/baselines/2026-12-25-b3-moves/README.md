@@ -8,6 +8,7 @@ Trạng thái: **đã viết, chưa so với Node**. No comparison has been run.
 - `POST /api/cloud-send/automations-off`, and `DELETE /api/move/freeze` with `{automations: "off"}`.
 - A move switches a bot's app events off and on in `app-triggers.json` and cancels its waits in `waits.json`.
 - A routine or webhook label is cut in UTF-16 units.
+- A routine that has run goes with its finished runs: summary hash, manifest `runs`, `GET` and `PUT` of the kind.
 
 ## Refused, nothing written
 
@@ -29,5 +30,5 @@ Trạng thái: **đã viết, chưa so với Node**. No comparison has been run.
 ## For the final run
 
 `backend/rust/tests/differential/`: `move-arrived`, `move-automations-off` (new), `bot-move-states`, `bot-move-rest`,
-`bot-link`, `move-freeze`, `move-frozen` (`.test.mjs`). `move-freeze` may still expect 501 for
+`bot-link`, `move-freeze`, `move-frozen`, `move-routines`, `move-summary`, `move-manifest`, `move-kinds` (`.test.mjs`). `move-freeze` may still expect 501 for
 `{automations: "off"}`.

@@ -49,6 +49,10 @@ const TEXTS: [&str; 4] = ["prompt", "description", "output", "error"];
 /// Where both servers name their own data folder when they compare a definition.
 const SHARED_ROOT: &str = "/omb-data";
 
+const FINISHED: [&str; 4] = ["completed", "failed", "cancelled", "missed"];
+/// `putSchema`'s own cap, which is also the most runs Node's store holds.
+pub const MAX_RUNS: usize = 2_000;
+
 static STAMP: AtomicU64 = AtomicU64::new(0);
 
 /// Says that a store of routines or webhooks was rewritten behind the routes that keep it in memory.
@@ -128,9 +132,78 @@ fn item(kind: &str, record: &Value, parts: Value) -> Result<Value, Unsupported> 
     )
 }
 
-pub fn routine_item(routine: &Value, data_dir: &str) -> Result<Listed, Unsupported> {
+/// The finished runs of a routine that go with it, as `listRuns` orders them: newest scheduled first.
+pub fn finished_runs(runs: &[Value], routine: &Value) -> Vec<Value> {
+    let mut finished: Vec<Value> = runs
+        .iter()
+        .filter(|run| run["routineId"] == *routine && carried(run))
+        .cloned()
+        .collect();
+    let at = |run: &Value| run["scheduledFor"].as_f64().unwrap_or_default();
+    finished.sort_by(|a, b| at(b).total_cmp(&at(a)));
+    finished
+}
+
+/// A run that ended and was not started by a webhook.
+pub fn carried(run: &Value) -> bool {
+    run["status"]
+        .as_str()
+        .is_some_and(|status| FINISHED.contains(&status))
+        && run["triggerSource"] != "webhook"
+}
+
+/// The runs a body brings for a routine, as `adoptRoutine` takes them: the schema's own names first, the folder as this
+/// server names it.
+pub fn arriving_runs(
+    sent: Option<&Value>,
+    routine: &str,
+    from: &str,
+    to: &str,
+) -> Result<Vec<Value>, Unsupported> {
+    const SCHEMA: [&str; 6] = [
+        "id",
+        "routineId",
+        "status",
+        "botId",
+        "scheduledFor",
+        "createdAt",
+    ];
+    let mut arriving = Vec::new();
+    for run in sent.and_then(Value::as_array).into_iter().flatten() {
+        let fits = run["id"]
+            .as_str()
+            .is_some_and(|id| (1..=200).contains(&id.encode_utf16().count()))
+            && run["routineId"] == routine
+            && run["status"]
+                .as_str()
+                .is_some_and(|status| FINISHED.contains(&status))
+            && run["botId"].is_string()
+            && run["scheduledFor"].is_number()
+            && run["createdAt"].is_number();
+        let Some(fields) = run.as_object().filter(|_| fits) else {
+            continue;
+        };
+        let mut row = pick(run, &SCHEMA);
+        row.extend(fields.clone());
+        let mut row = Value::Object(row);
+        rebased(&mut row, from, to)?;
+        arriving.push(row);
+    }
+    Ok(arriving)
+}
+
+pub fn routine_item(
+    routine: &Value,
+    data_dir: &str,
+    runs: &[Value],
+) -> Result<Listed, Unsupported> {
     let def = definition_hash(routine, &ROUTINE_FIELDS, data_dir)?;
-    let parts = json!({"def": def, "runs": hash_of(&json!([]))});
+    let mut ids: Vec<String> = finished_runs(runs, &routine["id"])
+        .iter()
+        .map(|run| text(run, "id"))
+        .collect();
+    ids.sort();
+    let parts = json!({"def": def, "runs": hash_of(&json!(ids))});
     Ok(Listed {
         bots: vec![text(routine, "botId")],
         routine: true,
@@ -175,7 +248,7 @@ pub fn switches(routines: &[Value], webhooks: &[Value], bot: Option<&str>) -> Ve
 }
 
 /// The record a key reads, as `kindRecord`: a routine with its switch, the finished runs and when it changed.
-pub fn routine_record(routine: &Value) -> Value {
+pub fn routine_record(routine: &Value, runs: &[Value]) -> Value {
     let mut record = Map::new();
     record.insert("id".into(), routine["id"].clone());
     record.extend(pick(routine, &ROUTINE_FIELDS));
@@ -184,7 +257,7 @@ pub fn routine_record(routine: &Value) -> Value {
     }
     let mut answer = Map::new();
     answer.insert("record".into(), Value::Object(record));
-    answer.insert("runs".into(), json!([]));
+    answer.insert("runs".into(), finished_runs(runs, &routine["id"]).into());
     if let Some(at) = routine.get("updatedAt") {
         answer.insert("changedAt".into(), at.clone());
     }
@@ -309,11 +382,11 @@ mod tests {
 
     #[test]
     fn a_routine_is_listed_under_its_bot_with_a_definition_hash_that_ignores_its_switch() {
-        let on = routine_item(&routine(), "/data").unwrap();
+        let on = routine_item(&routine(), "/data", &[]).unwrap();
         let mut off = routine();
         off["enabled"] = json!(false);
         off["updatedAt"] = json!(10);
-        let off = routine_item(&off, "/data").unwrap();
+        let off = routine_item(&off, "/data", &[]).unwrap();
         assert_eq!(on.item["key"], "routine:r1");
         assert_eq!(on.item["parts"], off.item["parts"]);
         assert_eq!(on.bots, ["b1"]);
@@ -327,9 +400,34 @@ mod tests {
         let mut there = routine();
         there["prompt"] = json!("Read /omb-data/notes/a.txt, then /omb-data.");
         assert_eq!(
-            routine_item(&here, "/data").unwrap().item["parts"],
-            routine_item(&there, "/elsewhere").unwrap().item["parts"]
+            routine_item(&here, "/data", &[]).unwrap().item["parts"],
+            routine_item(&there, "/elsewhere", &[]).unwrap().item["parts"]
         );
+    }
+
+    #[test]
+    fn only_the_finished_runs_of_the_routine_go_and_come() {
+        let run = |id: &str, routine: &str, status: &str, at: u32| {
+            json!({"extra": 1, "id": id, "routineId": routine, "status": status, "botId": "b1",
+                "scheduledFor": at, "createdAt": 1})
+        };
+        let mut hooked = run("w", "r1", "completed", 9);
+        hooked["triggerSource"] = json!("webhook");
+        let runs = [
+            run("a", "r1", "completed", 1),
+            run("b", "r1", "queued", 2),
+            run("c", "r2", "failed", 3),
+            run("d", "r1", "missed", 4),
+            hooked,
+        ];
+        let ids: Vec<String> = finished_runs(&runs, &json!("r1"))
+            .iter()
+            .map(|run| text(run, "id"))
+            .collect();
+        assert_eq!(ids, ["d", "a"]);
+        let came = arriving_runs(Some(&json!(runs)), "r1", "/a", "/b").unwrap();
+        assert_eq!(came.len(), 3);
+        assert_eq!(came[0].as_object().unwrap().keys().next().unwrap(), "id");
     }
 
     #[test]
