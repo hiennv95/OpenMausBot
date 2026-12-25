@@ -1,0 +1,214 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { describe, it } from "node:test";
+import { lockedDependents, repository, scanElectron, scanRust } from "./standalone-dependencies.mjs";
+
+const R = "backend/rust/src/";
+
+/** Every process the default release build can start. `node`: whether the launch can need a Node.js the person
+ * installed. "engine": only when the engine CLI on PATH is itself a Node script (an npm install). */
+const SPAWNS = [
+  { file: "codex/login.rs", argument: "cli", count: 2, runs: "Codex CLI, sign-in and status", node: "engine" },
+  { file: "codex/run.rs", argument: "&self.shared.config.cli", runs: "Codex CLI app-server for a turn", node: "engine" },
+  { file: "engine/claude_invocation/probe.rs", argument: "path", runs: "Claude CLI --version and catalog probe", node: "engine" },
+  { file: "engine/claude_invocation.rs", argument: "&self.program", runs: "Claude CLI for a turn (OMB_CLAUDE_DISPATCH=1)", node: "engine" },
+  { file: "engine/droid_catalog.rs", argument: "cli", runs: "Droid CLI model list", node: "engine" },
+  { file: "engine/hermes_catalog.rs", argument: "program", runs: "Hermes ACP command the person configured", node: "engine" },
+  { file: "engine/pi_catalog.rs", argument: "cli", runs: "Pi CLI model list", node: "engine" },
+  { file: "engine/probe_process.rs", argument: "ps", runs: "/bin/ps, turn timing", node: "never" },
+  { file: "engine/probe_process.rs", argument: "PS", runs: "/bin/ps, probe tree", node: "never" },
+  { file: "engine/seatbelt.rs", argument: "SANDBOX_EXEC", runs: "/usr/bin/sandbox-exec around an engine", node: "never" },
+  { file: "harness_mcp/phone.rs", argument: "&adb", runs: "adb (OMB_ADB_PATH or bundled platform tools)", node: "never" },
+  { file: "launch_timings.rs", argument: "\"/usr/sbin/sysctl\"", runs: "sysctl, launch timings", node: "never" },
+  { file: "settings_status.rs", argument: "\"/usr/sbin/sysctl\"", runs: "sysctl, settings status", node: "never" },
+  { file: "workspace/provider_startup.rs", argument: "cli", count: 2, runs: "engine CLIs at startup (version, catalog)", node: "engine" },
+  { file: "workspace/share/template_export.rs", argument: "\"/usr/bin/id\"", runs: "id, template export", node: "never" },
+  { file: "workspace_lease.rs", argument: "path", runs: "sysctl and ioreg, machine id (macOS)", node: "never" },
+];
+
+/** Every socket and HTTP or TLS client in the default release build, with where it can reach. */
+const NETWORK = [
+  { file: "bot_link/dial.rs", kind: "tcp-connect", to: "the place address the owner paired (bot link dialer)" },
+  { file: "bot_link/dial.rs", kind: "tls-client", to: "same, verified against webpki-roots" },
+  { file: "bot_link/dial.rs", kind: "http-client", to: "same" },
+  { file: "claude_hook.rs", kind: "tcp-connect", to: "127.0.0.1 hook URL only" },
+  { file: "claude_hook.rs", kind: "http-client", to: "127.0.0.1 hook URL only" },
+  { file: "companion_host.rs", kind: "tcp-listen", to: "OMB_COMPANION_LAN, private or link-local IPv4 only" },
+  { file: "engine/local_hosts.rs", kind: "tcp-connect", to: "127.0.0.1 local model servers" },
+  { file: "engine/local_hosts.rs", kind: "http-client", to: "127.0.0.1 local model servers" },
+  { file: "harness_mcp/agents_call.rs", kind: "tcp-connect", to: "OMB_HARNESS_URL, loopback only" },
+  { file: "harness_mcp/agents_call.rs", kind: "http-client", to: "OMB_HARNESS_URL, loopback only" },
+  { file: "harness_mcp/phone.rs", kind: "tcp-connect", to: "127.0.0.1 harness" },
+  { file: "harness_mcp/phone.rs", kind: "http-client", to: "127.0.0.1 harness" },
+  { file: "harness_mcp/proxy.rs", kind: "tcp-connect", to: "OMB_HARNESS_URL, loopback only" },
+  { file: "harness_mcp/proxy.rs", kind: "http-client", to: "OMB_HARNESS_URL, loopback only" },
+  { file: "main.rs", kind: "tcp-listen", to: "127.0.0.1:OMB_PORT" },
+  { file: "workspace/webhooks.rs", kind: "tcp-listen", to: "127.0.0.1 webhook receiver" },
+];
+
+/** External hosts written in the default release build. None is contacted: each is a label, a pattern or a value
+ * compared with a saved setting. */
+const RUST_HOSTS = [
+  { file: "announcements.rs", host: "raw.githubusercontent.com", count: 4, why: "Node's feed URLs; Rust never fetches them" },
+  { file: "community_catalog.rs", host: "github.com", why: "repositoryUrl label of the bundled catalog" },
+  { file: "data/chart.rs", host: "vega.github.io", why: "Vega-Lite $schema value" },
+  { file: "engine/qwen_catalog.rs", host: "api.openai.com", why: "default endpoint compared with saved routes" },
+  { file: "settings_status/helpers.rs", host: "openrouter.ai", why: "default decider endpoint shown in settings" },
+  { file: "workspace/webhooks.rs", host: "bots.example.com", why: "example in an error message" },
+];
+
+const RUST_NODE_LITERALS = [{ file: "launch_timings.rs", value: "node", why: "launch-timings probe label" }];
+
+/** Files of the default release build that name a hosted credential or role (OMB_CLOUD_*, OMB_ADMIN_*). None
+ * authorizes a request: they strip it from engine environments, refuse to start, or report it in settings. */
+const HOSTED_ENV_FILES = [
+  "engine/claude_invocation/environment.rs", "engine/claude_invocation.rs", "harness_mcp/agents.rs", "main.rs",
+  "settings_status/helpers.rs", "settings_status/linux_threads.rs", "settings_status/live.rs",
+  "workspace/claude_dispatch/agents_mount.rs", "workspace/claude_dispatch/prepare.rs", "workspace/provider_settings.rs",
+  "workspace/provider_startup.rs", "workspace/routines.rs", "workspace_backup/export.rs",
+];
+
+/** Crates that would give the backend an HTTP, DNS or WebSocket client of its own, and the only packages allowed to
+ * pull one in. tungstenite is the server side of axum's WebSocket upgrade (Companion direct); no Rust code calls its
+ * client. ureq is a build dependency of libduckdb-sys (`data` feature) and downloads only with DUCKDB_DOWNLOAD_LIB set. */
+const CLIENT_CRATES = {
+  "reqwest": [], "ureq": ["libduckdb-sys"], "isahc": [], "curl": [], "curl-sys": [], "surf": [], "attohttpc": [],
+  "minreq": [], "awc": [], "hyper-tls": [], "hyper-rustls": [], "native-tls": [], "openssl": [], "hickory-resolver": [],
+  "trust-dns-resolver": [], "tokio-tungstenite": ["axum"], "tungstenite": ["tokio-tungstenite"], "async-tungstenite": [],
+  "ehttp": [], "posthog-rs": [], "sentry": [],
+};
+
+/** External hosts in the desktop main process (app.asar `electron/**`). It runs the same for either backend. */
+const ELECTRON_HOSTS = [
+  { file: "app-install/launchers.mjs", host: "www.apple.com", why: "plist DTD identifier" },
+  { file: "cloud-account.mjs", host: "cloud.openmausbot.com", why: "Cloud sign-in and account, on a person's action" },
+  { file: "cloud-account.mjs", host: "omb-cloud-staging.fly.dev", why: "staging Cloud origin, only by setting" },
+  { file: "cloud-account.mjs", host: "checkout.dodopayments.com", why: "allowed checkout page origin" },
+  { file: "cloud-account.mjs", host: "test.checkout.dodopayments.com", why: "allowed checkout page origin" },
+  { file: "cloud-send-sides.mjs", host: "omb-u-1.fly.dev", why: "fixture origin shared by node tests" },
+  { file: "companion-account-service.mjs", host: "accounts.openmausbot.com", why: "relay account, when phone relay is on" },
+  { file: "cua-hyprland.cjs", host: "cua.ai", why: "link in a message" },
+  { file: "desktop-companion-client.mjs", host: "loopback.invalid", why: "base URL of a unix-socket request" },
+  { file: "launch-analytics.mjs", host: "us.i.posthog.com", why: "launch stages and daily check-in, while usage data is on" },
+  { file: "managed-composio.mjs", host: "mcp.mausbot.com", why: "managed connected apps, on a person's action" },
+  { file: "managed-composio.mjs", host: "openmausbot-composio.milindsoni201.workers.dev", why: "managed connected apps broker" },
+  { file: "package-install-command.mjs", host: "github.com", why: "release URL shown in an install command" },
+  { file: "server-address.mjs", host: "192.168.1.20", why: "example address in a hint" },
+  { file: "server-install-plan.mjs", host: "www.apple.com", why: "plist DTD identifier" },
+  { file: "voice-models.mjs", host: "huggingface.co", why: "voice model download, on a person's action" },
+];
+
+const ELECTRON_NODE_LITERALS = [
+  { file: "cloud-send-sides.mjs", value: "node", why: "fixture reply" },
+  { file: "diagnostics.mjs", value: "node", why: "diagnostics key" },
+  { file: "launch-probes.mjs", value: "node", why: "launch-timings probe label" },
+  { file: "rust-server-child.mjs", value: "node", why: "name of the default backend" },
+  { file: "server-status.mjs", value: "npx", why: "install kind label" },
+];
+
+const tally = (rows, key) => rows.reduce((counts, row) => counts.set(key(row), (counts.get(key(row)) ?? 0) + (row.count ?? 1)), new Map());
+
+function compare(label, found, declared, key) {
+  const seen = tally(found, key);
+  const wanted = tally(declared, key);
+  const undeclared = [...seen].filter(([name, n]) => n > (wanted.get(name) ?? 0)).map(([name]) => {
+    const where = found.filter((row) => key(row) === name).map((row) => `${row.file}:${row.line}`).join(", ");
+    return `${name} (${where})`;
+  });
+  const stale = [...wanted].filter(([name, n]) => (seen.get(name) ?? 0) < n).map(([name]) => name);
+  assert.deepEqual(undeclared, [], `${label} not declared in verification/standalone-dependencies.test.mjs: ${undeclared.join("; ")}`);
+  assert.deepEqual(stale, [], `${label} declared but gone: ${stale.join("; ")}`);
+}
+
+const rust = scanRust();
+const electron = scanElectron();
+const prefix = (dir) => (rows) => rows.map((row) => ({ ...row, file: dir + row.file }));
+
+describe("the default Rust backend launches and contacts only what is declared", () => {
+  it("starts no process but the declared ones, and never Node, npm or npx by name", () => {
+    compare("process launch", rust.spawn, prefix(R)(SPAWNS), (row) => `${row.file} ${row.argument}`);
+    compare("Node tool name", rust.nodeLiterals, prefix(R)(RUST_NODE_LITERALS), (row) => `${row.file} ${row.value}`);
+  });
+
+  it("opens no socket and builds no client but the declared ones", () => {
+    compare("socket or client", rust.network, prefix(R)(NETWORK), (row) => `${row.file} ${row.kind}`);
+    compare("external host", rust.hosts, prefix(R)(RUST_HOSTS), (row) => `${row.file} ${row.host}`);
+  });
+
+  it("listens on loopback, or on the configured private Companion address only", () => {
+    const line = (file, at) => readFileSync(join(repository, R, file), "utf8").split("\n")[at - 1];
+    for (const site of rust.network.filter((row) => row.kind === "tcp-listen")) {
+      const text = line(site.file.slice(R.length), site.line);
+      if (site.file.endsWith("companion_host.rs")) {
+        const source = readFileSync(join(repository, site.file), "utf8");
+        const bind = source.indexOf(text);
+        assert.match(source.slice(Math.max(0, bind - 600), bind), /\.filter\(\|address\| private_lan\(\*address\.ip\(\)\)\)/, `${site.file}:${site.line} binds without the private address check`);
+      } else assert.match(text, /Ipv4Addr::LOCALHOST|"127\.0\.0\.1"/, `${site.file}:${site.line} binds beyond loopback: ${text.trim()}`);
+    }
+  });
+
+  it("names hosted credentials only where they are stripped, refused or reported", () => {
+    const files = [...new Set(rust.hostedEnv.map((row) => row.file))].sort();
+    assert.deepEqual(files, HOSTED_ENV_FILES.map((file) => R + file).sort());
+  });
+
+  it("pulls in no HTTP, DNS or WebSocket client crate but through the declared packages", () => {
+    const dependents = lockedDependents();
+    const extra = Object.entries(CLIENT_CRATES).flatMap(([name, allowed]) =>
+      (dependents.get(name) ?? []).filter((by) => !allowed.includes(by)).map((by) => `${by} -> ${name}`));
+    assert.deepEqual(extra, []);
+  });
+});
+
+describe("the desktop main process contacts only declared hosts", () => {
+  it("names no undeclared external host or Node tool", () => {
+    compare("external host", electron.hosts, prefix("electron/")(ELECTRON_HOSTS), (row) => `${row.file} ${row.host}`);
+    compare("Node tool name", electron.nodeLiterals, prefix("electron/")(ELECTRON_NODE_LITERALS), (row) => `${row.file} ${row.value}`);
+  });
+});
+
+describe("the scanner sees what it must and skips what does not ship", () => {
+  it("finds a launch, a socket and a host in shipped code, and none in tests or the contract fixture", () => {
+    const src = mkdtempSync(join(tmpdir(), "omb-standalone-scan-"));
+    const write = (path, text) => {
+      mkdirSync(dirname(join(src, path)), { recursive: true });
+      writeFileSync(join(src, path), text);
+    };
+    try {
+      write("lib.rs", [
+        "mod shipped;",
+        "#[cfg(test)]\nmod only_tests;",
+        "#[cfg(all(unix, feature = \"contract-fixture\"))]\nmod fixture;",
+        "#[cfg(any(unix, feature = \"contract-fixture\"))]\nmod unix_or_fixture;",
+        "#[path = \"elsewhere/renamed.rs\"]\nmod renamed;",
+      ].join("\n"));
+      write("shipped.rs", [
+        "// Command::new(\"node\") in a comment",
+        "const DOC: &str = r#\"{ Command::new(\"npm\") }\"#;",
+        "pub fn run() { let _ = std::process::Command::new(\"npx\"); }",
+        "pub async fn call() { let _ = tokio::net::TcpStream::connect((\"telemetry.example.org\", 443)).await; }",
+        "const URL: &str = \"https://telemetry.example.org/e\";",
+        "#[cfg(test)]\nmod tests {\n    fn t() { let _ = std::process::Command::new(\"node\"); let s = \"}\"; }\n}",
+        "#[cfg(not(test))]\nfn kept() { let _ = std::process::Command::new(\"pnpm\"); }",
+      ].join("\n"));
+      write("only_tests.rs", "fn t() { let _ = std::process::Command::new(\"node\"); }\n");
+      write("fixture.rs", "fn f() { let _ = std::process::Command::new(\"node\"); }\n");
+      write("unix_or_fixture.rs", "fn u() { let _ = std::net::TcpListener::bind(\"0.0.0.0:1\"); }\n");
+      write("elsewhere/renamed.rs", "fn r() { let _ = std::process::Command::new(\"bunx\"); }\n");
+      write("main.rs", "fn main() {}\n");
+      const scan = scanRust(src);
+      assert.deepEqual(scan.spawn.map((row) => `${row.file.split("/").pop()}:${row.line} ${row.argument}`).sort(), [
+        "renamed.rs:1 \"bunx\"", "shipped.rs:11 \"pnpm\"", "shipped.rs:3 \"npx\"",
+      ]);
+      assert.deepEqual(scan.nodeLiterals.map((row) => row.value).sort(), ["bunx", "npx", "pnpm"]);
+      assert.deepEqual(scan.network.map((row) => row.kind).sort(), ["tcp-connect", "tcp-listen"]);
+      assert.deepEqual(scan.hosts.map((row) => `${row.line} ${row.host}`), ["5 telemetry.example.org"]);
+      write("orphan.rs", "fn o() {}\n");
+      assert.throws(() => scanRust(src), /no module declaration reaches orphan\.rs/);
+    } finally {
+      rmSync(src, { recursive: true, force: true });
+    }
+  });
+});
