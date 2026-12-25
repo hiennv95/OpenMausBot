@@ -7,6 +7,7 @@ mod codex_turn;
 mod compact;
 mod control;
 mod edit;
+mod engine_link;
 mod floor;
 mod grants;
 mod live_step;
@@ -22,6 +23,7 @@ pub(super) fn picture_refusal(lease: &WorkspaceLease, text: &str) -> Option<Stri
 mod late;
 mod native_skills;
 mod prepare;
+pub(super) use prepare::pictures_reach;
 mod questions;
 mod queued;
 mod reply;
@@ -260,6 +262,32 @@ impl Dispatch {
         };
         drop(held);
         control::confirmed_stop(settled).await
+    }
+
+    /// The person's Stop of one conversation, with what it asked of teammates; whether anything was at work there.
+    pub(super) async fn stop_for_person(
+        &self,
+        conversations: &ConversationWrites,
+        bot: &str,
+        thread: &str,
+    ) -> bool {
+        let held = conversations.writable.lease.lock().await;
+        let mut settlements: Vec<_> = self
+            .stopping(&held, thread, None)
+            .iter()
+            .filter_map(|target| self.cut(conversations, &held, target))
+            .collect();
+        let target = TurnTarget {
+            bot_id: bot.to_owned(),
+            thread: thread.to_owned(),
+        };
+        settlements.extend(self.interrupt(conversations, &held, &target));
+        drop(held);
+        let stopped = !settlements.is_empty();
+        for settled in settlements {
+            control::confirmed_stop(settled).await;
+        }
+        stopped
     }
 
     pub(super) fn opt_in(audit: Arc<audit::Audit>, harness: super::HarnessLink) -> Option<Self> {
@@ -1420,7 +1448,7 @@ impl RunningTurn {
         }
         let prepared = match prepared {
             prepare::Prepared::Claude(prepared) => *prepared,
-            prepare::Prepared::Codex(prepared) => {
+            prepare::Prepared::Engine(prepared) => {
                 let instance = prepared.instance_id.clone();
                 let finished = codex_turn::run(
                     &self,

@@ -885,6 +885,17 @@ fn commit_image(
     stored_upload(&target, mime, bytes.len() as u64)
 }
 
+/// A picture out of an imported package, stored as an upload; returns its file name.
+pub(in crate::workspace) fn store_picture(
+    dir: &Path,
+    mime: &str,
+    bytes: &[u8],
+) -> Result<String, Rejection> {
+    let extension = image_extension(mime)
+        .ok_or_else(|| reject(StatusCode::BAD_REQUEST, "unsupported image type"))?;
+    commit_image(dir, None, extension, mime, bytes, None).map(|saved| saved.name)
+}
+
 fn stored_upload(target: &Path, mime: &str, bytes: u64) -> Result<SavedUpload, Rejection> {
     let name = target
         .file_name()

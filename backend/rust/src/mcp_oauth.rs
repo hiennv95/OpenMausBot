@@ -5,7 +5,6 @@
 //! answer. A record's endpoints are https, or http on this computer only.
 pub mod disk;
 pub mod form;
-mod gcm;
 pub mod refresh;
 pub mod sealed;
 

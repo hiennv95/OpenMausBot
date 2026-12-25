@@ -298,6 +298,12 @@ fn prepare(shared: &Shared, turn: &Turn) -> Result<Prepared, String> {
 }
 
 pub(super) fn send_turn(shared: &Arc<Shared>, turn: Turn, sink: Sink) -> Result<Handle, String> {
+    if !turn.images.is_empty() && !shared.spec.images {
+        return Err(format!(
+            "{} can't be sent pictures by this driver yet.",
+            shared.spec.name
+        ));
+    }
     let prepared = prepare(shared, &turn)?;
     let running = {
         let mut active = shared.active.lock().unwrap_or_else(PoisonError::into_inner);
@@ -349,6 +355,15 @@ async fn run(
     pid: Arc<Mutex<Option<u32>>>,
 ) {
     let spec = shared.spec;
+    let mut pictures = Vec::new();
+    for image in &turn.images {
+        match crate::codex::images::read(image).await {
+            Ok(data) => {
+                pictures.push(json!({"type": "image", "data": data, "mimeType": image.mime}))
+            }
+            Err(words) => return emitter.unsent(&words, "rpc_error"),
+        }
+    }
     let file = match mcp_file(spec, &turn.mcp) {
         Ok(file) => file,
         Err(_) => {
@@ -429,6 +444,7 @@ async fn run(
     } else {
         let setup = Setup {
             mcp: turn.mcp.clone(),
+            pictures,
             turn,
             env: prepared.env,
             home: shared.host.home.clone(),

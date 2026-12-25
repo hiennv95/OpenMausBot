@@ -4,12 +4,13 @@
 //! GitHub CLI.
 //!
 //! Security invariant: no answer, log or error ever carries a token.
-use super::outbound;
+use super::admin_caller::admitted;
+use super::{CompanionRead, outbound};
 use crate::desktop::Desktop;
 use axum::Json;
 use axum::Router;
 use axum::body::{Body, to_bytes};
-use axum::extract::{RawQuery, State};
+use axum::extract::{Extension, RawQuery, State};
 use axum::http::{HeaderMap, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
@@ -307,16 +308,25 @@ async fn serve(
     uri: Uri,
     headers: HeaderMap,
     RawQuery(query): RawQuery,
+    companion: Option<Extension<CompanionRead>>,
     body: Body,
 ) -> Response {
-    let authorized = if method == Method::GET {
-        routes.desktop.authorize_read(&headers).map(|_| ())
-    } else {
-        routes.desktop.authorize_write(&headers)
+    let caller = match admitted(&routes.desktop, &headers, &companion, &method) {
+        Ok(caller) => caller,
+        Err(refusal) => return *refusal,
     };
-    if let Err(refusal) = authorized {
-        return crate::protocol::refusal_response(refusal);
-    }
+    let answered = handle(&routes, method, uri, headers, query, body).await;
+    caller.respond(answered)
+}
+
+async fn handle(
+    routes: &SignInRoutes,
+    method: Method,
+    uri: Uri,
+    headers: HeaderMap,
+    query: Option<String>,
+    body: Body,
+) -> Response {
     let action = uri.path().strip_prefix(PATH).and_then(|rest| match rest {
         "" => Some(None),
         rest => rest.strip_prefix('/').map(Some),

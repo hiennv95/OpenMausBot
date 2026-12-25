@@ -122,6 +122,10 @@ async fn remove(
         for folder in ["workspaces", "skill-state", "bots"] {
             let _ = std::fs::remove_dir_all(directory.join(folder).join(&bot));
         }
+        #[cfg(unix)]
+        if let Err(cause) = super::bot_pause::forget(&held, &bot) {
+            eprintln!("bot pause state could not forget a deleted bot: {cause}");
+        }
         let _ = std::fs::remove_file(
             directory
                 .join("memory-journal")

@@ -24,6 +24,7 @@ pub mod js_data;
 pub mod json_input;
 #[cfg(unix)]
 pub mod launch_timings;
+pub mod limit_takeover;
 pub mod login_site;
 pub mod markdown_links;
 #[cfg(unix)]

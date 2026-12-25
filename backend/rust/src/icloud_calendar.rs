@@ -3,14 +3,14 @@
 //! `icloud-calendar-key` (server/browser-sites.ts encryptBrowserState: 12-byte nonce, ciphertext, 16-byte tag).
 //! Security: the password never leaves this module except to the caller that sends it to iCloud; no `Debug` prints it.
 use crate::js_data::trim;
-use gcm::{Gcm, TAG_BYTES};
+use crate::workspace_backup::gcm::{Gcm, TAG_BYTES};
 use regex::Regex;
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use std::sync::LazyLock;
 use zeroize::Zeroizing;
 
-mod gcm;
+pub mod caldav;
 
 pub const ACCOUNT_FILE: &str = "icloud-calendar.json.enc";
 pub const KEY_FILE: &str = "icloud-calendar-key";

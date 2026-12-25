@@ -1,7 +1,7 @@
 use crate::desktop::Desktop;
 use axum::{
     Json, Router,
-    extract::{Extension, Request, State},
+    extract::{Request, State},
     http::{HeaderMap, header::CACHE_CONTROL},
     response::{IntoResponse, Response},
     routing::get,
@@ -56,29 +56,4 @@ pub(super) fn router(desktop: Arc<Desktop>, directory: PathBuf) -> Router {
         );
     }
     routes.with_state(shell)
-}
-
-/// With no connected-apps service there is no app automation to list. A client route in pinned Node, which a paired
-/// phone and every signed-in session may read.
-pub(super) fn app_triggers(desktop: Arc<Desktop>) -> Router {
-    Router::new()
-        .route("/api/app-triggers", get(list_app_triggers))
-        .with_state(desktop)
-}
-
-async fn list_app_triggers(
-    State(desktop): State<Arc<Desktop>>,
-    headers: HeaderMap,
-    companion: Option<Extension<super::CompanionRead>>,
-) -> Response {
-    match super::workspace_grant(&desktop, &headers, false, companion) {
-        Ok(grant) => {
-            let mut response = Json(json!({ "triggers": [], "attempts": [], "service": { "available": false, "reason": "unavailable" } })).into_response();
-            response
-                .headers_mut()
-                .insert(CACHE_CONTROL, "no-store".parse().expect("header value"));
-            grant.response(response)
-        }
-        Err(refusal) => *refusal,
-    }
 }

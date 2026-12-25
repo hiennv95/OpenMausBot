@@ -1,6 +1,8 @@
 #[cfg(unix)]
 mod admin_activity;
 #[cfg(unix)]
+mod app_triggers;
+#[cfg(unix)]
 mod audit;
 #[cfg(unix)]
 mod automation;
@@ -78,9 +80,13 @@ pub(super) mod backup_routes;
 pub(crate) mod bot_files;
 mod bot_lifecycle;
 #[cfg(unix)]
+mod bot_pause;
+#[cfg(unix)]
 mod calendar_calls;
 #[cfg(unix)]
 mod connectors;
+#[cfg(unix)]
+mod conversation_cards;
 #[cfg(unix)]
 mod diagnostics;
 #[cfg(unix)]
@@ -101,6 +107,8 @@ mod integration_base;
 mod integration_http;
 #[cfg(unix)]
 pub(super) mod maintenance;
+#[cfg(unix)]
+mod mcp_probe;
 #[cfg(unix)]
 mod mcp_sign_in;
 #[cfg(unix)]
@@ -1495,6 +1503,9 @@ pub(super) async fn owned_reads(
     let directory = held.directory();
     let data_dir = directory.to_path_buf();
     let automation = automation::Automation::new(desktop.clone(), lease.clone());
+    let mcp_sign_ins = Arc::new(omb_backend::mcp_oauth::disk::McpSignIns::new(
+        omb_backend::mcp_oauth::sealed::at_start(),
+    ));
     let settings = phone_activity::router(desktop.clone(), lease.clone())
         .merge(phone_push::router(
             desktop.clone(),
@@ -1524,7 +1535,7 @@ pub(super) async fn owned_reads(
             &automation,
         ))
         .merge(calendar_calls::router(desktop.clone(), lease.clone()))
-        .merge(shell_reads::app_triggers(desktop.clone()))
+        .merge(app_triggers::router(desktop.clone(), lease.clone()))
         .merge(vault_routes::router(desktop.clone(), lease.clone()))
         .merge(command_allowlist::router(desktop.clone(), lease.clone()))
         .merge(secret_cards::router(desktop.clone(), lease.clone()))
@@ -1533,12 +1544,11 @@ pub(super) async fn owned_reads(
         .merge(google_mcp::router(desktop.clone(), lease.clone()))
         .merge(github_sign_in::router(desktop.clone(), lease.clone()))
         .merge(connectors::router(desktop.clone(), lease.clone()))
+        .merge(conversation_cards::router(desktop.clone(), lease.clone()))
         .merge(mcp_sign_in::router(
             desktop.clone(),
             lease.clone(),
-            Arc::new(omb_backend::mcp_oauth::disk::McpSignIns::new(
-                omb_backend::mcp_oauth::sealed::at_start(),
-            )),
+            mcp_sign_ins.clone(),
             None,
         ))
         .merge(icloud_calendar::router(desktop.clone(), lease.clone()))
@@ -1546,6 +1556,7 @@ pub(super) async fn owned_reads(
             desktop.clone(),
             lease.clone(),
             directory.to_path_buf(),
+            mcp_sign_ins,
         ))
         .merge(x_connector::router(desktop.clone(), lease.clone()));
     let mut present = false;
@@ -1711,7 +1722,8 @@ pub(super) async fn owned_reads(
             .merge(bot_profile::router(conversations.clone()))
             .merge(writable::task_create::router(conversations.clone()))
             .merge(writable::task_fork::router(conversations.clone()))
-            .merge(writable::reactions::router(conversations.clone()));
+            .merge(writable::reactions::router(conversations.clone()))
+            .merge(writable::draft_block::router(conversations.clone()));
         routes = if conversation_writes {
             routes
                 .merge(turn_target::receipt_router(
@@ -2118,6 +2130,7 @@ mod tests {
             color: "purple",
             mascot_expression: None,
             mascot_body: None,
+            picture: None,
             package: None,
         };
         let model = ModelChoice {

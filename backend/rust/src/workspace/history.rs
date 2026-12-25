@@ -2274,7 +2274,7 @@ fn insert_text(
     Ok(())
 }
 
-fn search_text(text: &str) -> Option<String> {
+pub(super) fn search_text(text: &str) -> Option<String> {
     use std::sync::LazyLock;
     static CJK: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(r"^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ーｰﾞﾟ]$")

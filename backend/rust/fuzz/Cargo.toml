@@ -228,3 +228,24 @@ path = "fuzz_targets/acp_messages.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "mcp_sign_ins"
+path = "fuzz_targets/mcp_sign_ins.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "icloud_answers"
+path = "fuzz_targets/icloud_answers.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "service_settings"
+path = "fuzz_targets/service_settings.rs"
+test = false
+doc = false
+bench = false

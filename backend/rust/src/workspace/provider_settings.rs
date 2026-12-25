@@ -127,7 +127,7 @@ pub(super) fn read_owner_status(root: &File, workspace: Option<&Workspace>) -> O
     owner_status(&read_config(root).ok()?, root, workspace)
 }
 
-#[derive(Serialize)]
+#[derive(Default, Serialize)]
 pub(super) struct PauseState {
     bots: Vec<String>,
     departments: Vec<String>,
@@ -163,7 +163,31 @@ impl PauseLookup<'_> {
     }
 }
 
+/// Whether the list changed.
+fn named(list: &mut Vec<String>, id: &str, paused: bool) -> bool {
+    let before = list.len();
+    if !paused {
+        list.retain(|kept| kept != id);
+    } else if !list.iter().any(|kept| kept == id) {
+        list.push(id.to_owned());
+    }
+    list.len() != before
+}
+
 impl PauseState {
+    pub(super) fn set_bot(&mut self, id: &str, paused: bool) -> bool {
+        named(&mut self.bots, id, paused)
+    }
+
+    pub(super) fn set_department(&mut self, name: &str, paused: bool) {
+        named(&mut self.departments, trim(name), paused);
+    }
+
+    /// Ending it leaves the bots and departments named above paused.
+    pub(super) fn set_all(&mut self, paused: bool) {
+        self.all = paused.then_some(true);
+    }
+
     pub(super) fn lookup(&self) -> PauseLookup<'_> {
         PauseLookup {
             all: self.all == Some(true),

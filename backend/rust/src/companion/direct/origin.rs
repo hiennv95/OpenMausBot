@@ -829,6 +829,39 @@ fn task_action_route(path: &str, action: &str) -> bool {
         .is_some_and(|path| item_route(path, "/api/bots/", "/tasks/"))
 }
 
+/// Pinned Companion's connected-apps paths: the Apps page, a bot's Connect and Sign in cards and its Slack link.
+fn connected_apps_route(method: &Method, path: &str) -> bool {
+    let card = |collection: &str, actions: &[&str]| {
+        path.rsplit_once('/').is_some_and(|(card, action)| {
+            actions.contains(&action) && item_route(card, "/api/bots/", collection)
+        })
+    };
+    let users = matches!(
+        path,
+        "/api/connectors/composio-users" | "/api/connectors/composio-users/organizations"
+    );
+    match *method {
+        Method::GET => {
+            users
+                || matches!(
+                    path,
+                    "/api/connectors" | "/api/connectors/catalog" | "/api/connectors/connected"
+                )
+                || resource_route(path, "/api/bots/", "/slack-management")
+                || card("/connector-cards/", &["status"])
+        }
+        Method::POST => {
+            users
+                || path == "/api/connectors/composio-users/refresh"
+                || resource_route(path, "/api/connectors/", "/authorize")
+                || card("/connector-cards/", &["authorize", "resume", "dismiss"])
+                || card("/sign-in-cards/", &["done", "cancel"])
+        }
+        Method::DELETE => item_route(path, "/api/connectors/", "/accounts/"),
+        _ => false,
+    }
+}
+
 fn reaction_route(path: &str) -> bool {
     path.strip_suffix("/reactions")
         .is_some_and(|path| item_route(path, "/api/threads/", "/messages/"))
@@ -1050,19 +1083,24 @@ fn authorize_locked(
                         | "/api/calendar-calls"
                         | "/api/webhooks"
                         | "/api/app-triggers"
+                        | "/api/app-triggers/events"
                         | "/api/usage"
                         | "/api/usage/insights"
-                ) =>
+                        | "/api/github/sign-in"
+                        | "/api/published-apps"
+                ) || connected_apps_route(method, path) =>
             {
                 Route::Compat
             }
             Method::PATCH | Method::DELETE
                 if collection_item(path, "/api/routines")
                     || collection_item(path, "/api/calendar-calls")
-                    || collection_item(path, "/api/webhooks") =>
+                    || collection_item(path, "/api/webhooks")
+                    || collection_item(path, "/api/app-triggers") =>
             {
                 Route::Compat
             }
+            Method::DELETE if connected_apps_route(method, path) => Route::Compat,
             Method::PUT
                 if matches!(
                     path,
@@ -1096,7 +1134,15 @@ fn authorize_locked(
                         | "/api/routines"
                         | "/api/calendar-calls"
                         | "/api/webhooks"
-                ) || inbox_line_route(path)
+                        | "/api/app-triggers"
+                        | "/api/draft-block"
+                        | "/api/github/sign-in/start"
+                        | "/api/github/sign-in/cancel"
+                        | "/api/github/sign-in/token"
+                        | "/api/github/sign-in/sign-out"
+                ) || connected_apps_route(method, path)
+                    || resource_route(path, "/api/app-triggers/", "/test")
+                    || inbox_line_route(path)
                     || resource_route(path, "/api/notifications/", "/read")
                     || resource_route(path, "/api/webhooks/", "/rotate")
                     || routine_run_route(path)
@@ -1422,7 +1468,7 @@ mod tests {
             ("POST", "/api/check-backs/k1/cancel", Gap("D2")),
             ("DELETE", "/api/bots/b1/saved-steps/s1", Gap("E4")),
             ("POST", "/api/email-draft", Gap("E7")),
-            ("POST", "/api/draft-block", Gap("E7")),
+            ("POST", "/api/draft-block", Open),
             ("POST", "/api/bots/b1/turns/t1/put-back-files", Gap("D2")),
             ("DELETE", "/api/bots/b1/queue/q1", Open),
             ("POST", "/api/bots/b1/queue/q1/steer", Open),
@@ -1482,20 +1528,12 @@ mod tests {
             ("POST", "/api/bots/b1/skill-template", Gap("E4")),
             ("GET", "/api/bots/b1/history", Gap("B3")),
             ("POST", "/api/bots/b1/history/rollback", Gap("B3")),
-            ("GET", "/api/bots/b1/slack-management", Gap("E7")),
-            ("GET", "/api/connectors/composio-users", Gap("E7")),
-            ("POST", "/api/connectors/composio-users", Gap("E7")),
-            ("POST", "/api/connectors/composio-users/refresh", Gap("E7")),
-            (
-                "GET",
-                "/api/connectors/composio-users/organizations",
-                Gap("E7"),
-            ),
-            (
-                "POST",
-                "/api/connectors/composio-users/organizations",
-                Gap("E7"),
-            ),
+            ("GET", "/api/bots/b1/slack-management", Open),
+            ("GET", "/api/connectors/composio-users", Open),
+            ("POST", "/api/connectors/composio-users", Open),
+            ("POST", "/api/connectors/composio-users/refresh", Open),
+            ("GET", "/api/connectors/composio-users/organizations", Open),
+            ("POST", "/api/connectors/composio-users/organizations", Open),
             ("GET", "/api/computers/vps", Gap("B3")),
             ("GET", "/api/images/openrouter-models", Gap("E8")),
             ("POST", "/api/images/test", Gap("E8")),
@@ -1586,7 +1624,7 @@ mod tests {
             ("POST", "/api/bots/b1/apps/a1/context", Gap("E6")),
             ("GET", "/api/local-apps", Gap("E6")),
             ("GET", "/api/local-apps/la_0123456789abcdef/app", Gap("E6")),
-            ("GET", "/api/published-apps", Gap("E7")),
+            ("GET", "/api/published-apps", Open),
             ("GET", "/api/home-widgets", Gap("E6")),
             ("DELETE", "/api/home-widgets/hwAbc123", Gap("E6")),
             ("POST", "/api/threads/t1/messages/m1/file", Open),
@@ -1655,25 +1693,25 @@ mod tests {
             ("DELETE", "/api/webhooks/w1", Open),
             ("POST", "/api/webhooks/w1/rotate", Open),
             ("GET", "/api/app-triggers", Open),
-            ("POST", "/api/app-triggers", Gap("E2")),
-            ("GET", "/api/app-triggers/events", Gap("E2")),
-            ("PATCH", "/api/app-triggers/a1", Gap("E2")),
-            ("DELETE", "/api/app-triggers/a1", Gap("E2")),
-            ("POST", "/api/app-triggers/a1/test", Gap("E2")),
+            ("POST", "/api/app-triggers", Open),
+            ("GET", "/api/app-triggers/events", Open),
+            ("PATCH", "/api/app-triggers/a1", Open),
+            ("DELETE", "/api/app-triggers/a1", Open),
+            ("POST", "/api/app-triggers/a1/test", Open),
             ("GET", "/api/usage", Open),
             ("GET", "/api/usage/insights", Open),
             ("PUT", "/api/usage/caps", Open),
-            ("GET", "/api/github/sign-in", Gap("E7")),
-            ("POST", "/api/github/sign-in/token", Gap("E7")),
-            ("GET", "/api/connectors/catalog", Gap("E7")),
-            ("GET", "/api/connectors/connected", Gap("E7")),
-            ("GET", "/api/connectors", Gap("E7")),
-            ("POST", "/api/connectors/gmail/authorize", Gap("E7")),
-            ("DELETE", "/api/connectors/gmail/accounts/a1", Gap("E7")),
-            ("GET", "/api/bots/b1/connector-cards/c1/status", Gap("E7")),
-            ("POST", "/api/bots/b1/connector-cards/c1/resume", Gap("E7")),
+            ("GET", "/api/github/sign-in", Open),
+            ("POST", "/api/github/sign-in/token", Open),
+            ("GET", "/api/connectors/catalog", Open),
+            ("GET", "/api/connectors/connected", Open),
+            ("GET", "/api/connectors", Open),
+            ("POST", "/api/connectors/gmail/authorize", Open),
+            ("DELETE", "/api/connectors/gmail/accounts/a1", Open),
+            ("GET", "/api/bots/b1/connector-cards/c1/status", Open),
+            ("POST", "/api/bots/b1/connector-cards/c1/resume", Open),
             ("POST", "/api/bots/b1/secret-cards/s1/dismiss", Open),
-            ("POST", "/api/bots/b1/sign-in-cards/s1/done", Gap("E7")),
+            ("POST", "/api/bots/b1/sign-in-cards/s1/done", Open),
             ("PATCH", "/api/config", Refused(403)),
             ("DELETE", "/api/config", Refused(403)),
             ("POST", "/api/config", Refused(403)),

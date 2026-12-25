@@ -30,7 +30,15 @@ pub struct BotDraft<'a> {
     pub color: &'a str,
     pub mascot_expression: Option<&'a str>,
     pub mascot_body: Option<&'a str>,
+    pub picture: Option<DraftPicture<'a>>,
     pub package: Option<FilePackage<'a>>,
+}
+
+/// A stored image a new bot shows, as `avatarUrl` and `avatarCrop`.
+#[derive(Clone, Copy)]
+pub struct DraftPicture<'a> {
+    pub url: &'a str,
+    pub crop: &'a str,
 }
 
 pub struct FilePackage<'a> {
@@ -1532,6 +1540,10 @@ fn append<T>(
         if let Some(body) = draft.mascot_body {
             record["mascotBody"] = json!(body);
         }
+        if let Some(picture) = &draft.picture {
+            record["avatarUrl"] = json!(picture.url);
+            record["avatarCrop"] = json!(picture.crop);
+        }
         if let Some(package) = &draft.package {
             let mut installed = json!({
                 "id": package.id, "name": package.name, "release": package.release,
@@ -1649,6 +1661,10 @@ fn valid(draft: &BotDraft<'_>) -> bool {
         && draft
             .mascot_body
             .is_none_or(|body| body.encode_utf16().count() <= 40)
+        && draft.picture.is_none_or(|picture| {
+            crate::settings_status::stored_avatar_url(picture.url)
+                && matches!(picture.crop, "circle" | "rounded" | "square")
+        })
         && draft.soul.len() <= 24_000
         && matches!(
             draft.color,
@@ -2051,6 +2067,7 @@ mod tests {
         color: "purple",
         mascot_expression: None,
         mascot_body: None,
+        picture: None,
         package: None,
     };
 

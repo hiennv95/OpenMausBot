@@ -7,9 +7,9 @@ pub use write::confirm_bot_turn_cursor;
 #[cfg(unix)]
 pub use write::{
     ApprovalSuggestion, BotDraft, BotReadChange, BotThreadMetadata, CreatedBot, DesktopSendId,
-    FilePackage, MessagePin, ModelChoice, RequiredApp, RoomDraft, RoomResponder, RoomTaskSave,
-    TaskApproval, TaskOptions, TaskSave, TeamBatch, ThreadArchive, ThreadLinkChange, ThreadSnooze,
-    ThreadTimestamp, add_personal_bots, add_team, adopt_room_audience_floor,
+    DraftPicture, FilePackage, MessagePin, ModelChoice, RequiredApp, RoomDraft, RoomResponder,
+    RoomTaskSave, TaskApproval, TaskOptions, TaskSave, TeamBatch, ThreadArchive, ThreadLinkChange,
+    ThreadSnooze, ThreadTimestamp, add_personal_bots, add_team, adopt_room_audience_floor,
     adopt_room_turn_timeout, adopt_task_settings, append_carried_room_task, append_carried_task,
     apply_bot_thread_selection, bots_without_model, change_bot_thread_read, chiefs_in_charge_of,
     create_desktop_task, create_desktop_task_with, create_personal_bot, create_room,

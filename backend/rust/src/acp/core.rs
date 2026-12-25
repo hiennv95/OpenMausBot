@@ -69,6 +69,8 @@ pub(super) struct Setup {
     pub home: std::path::PathBuf,
     pub cwd: String,
     pub mcp: Vec<Value>,
+    /// The turn's pictures as ACP blocks.
+    pub pictures: Vec<Value>,
     pub saved_model: Option<String>,
     pub version: String,
     /// How long a silent prompt with no tool running lasts; 0 waits for ever.
@@ -485,6 +487,15 @@ impl Core {
     }
 
     fn open_session(&mut self) {
+        let takes = self.init["agentCapabilities"]["promptCapabilities"]["image"] == true
+            || (self.spec.unadvertised_images)(&self.init);
+        if !takes && !self.setup.pictures.is_empty() {
+            let name = self.spec.name;
+            let message = format!(
+                "{name} is configured for image attachments, but this installed runtime does not advertise ACP image input. Update the {name} CLI or send the message without an image."
+            );
+            return self.fail(json!({"message": message}), "rpc_error", false);
+        }
         match self.setup.turn.resume_cursor.clone() {
             Some(cursor) => {
                 let params =
@@ -588,6 +599,7 @@ impl Core {
             turn.text = recovery.to_owned();
         }
         let mut blocks = vec![json!({"type": "text", "text": (self.spec.prompt)(&turn)})];
+        blocks.append(&mut self.setup.pictures);
         if let Some(note) = self.spec.prompt_note {
             blocks.push(json!({"type": "text", "text": note}));
         }

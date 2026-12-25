@@ -433,3 +433,40 @@ fn pi_confirms_only_when_the_person_allows() {
         true
     );
 }
+
+#[test]
+fn a_picture_goes_to_a_runtime_that_takes_it_and_stops_the_turn_at_one_that_does_not() {
+    let pictured = || turn(json!({"images": [{"path": "/store/x.png", "mime": "image/png"}]}));
+    let start = |init: Value| {
+        let mut lines = opening("grokAgent");
+        lines[0] = line(json!({"id": 1, "result": init}));
+        replay_output(engine("grokAgent"), pictured(), &lines.join("\n"), None)
+    };
+    let sent = |writes: &[Value]| {
+        writes
+            .iter()
+            .find(|write| write["method"] == "session/prompt")
+            .map(|write| write["params"]["prompt"][1]["mimeType"].clone())
+    };
+    let grok = |version: &str| {
+        json!({
+            "authMethods": [{"id": "cached_token"}],
+            "_meta": {"grokShell": true, "agentVersion": version},
+        })
+    };
+    let mut advertised = grok("1.0.24");
+    advertised["agentCapabilities"] = json!({"promptCapabilities": {"image": true}});
+    for takes in [advertised, grok("1.0.25")] {
+        assert_eq!(sent(&start(takes).1), Some(json!("image/png")));
+    }
+    for version in ["1.0.24", "1.1.30", "1.0.x"] {
+        let (events, writes) = start(grok(version));
+        assert_eq!(sent(&writes), None, "{version}");
+        assert!(
+            events.iter().any(|event| event["message"]
+                .as_str()
+                .is_some_and(|words| words.contains("does not advertise ACP image input"))),
+            "{events:?}"
+        );
+    }
+}

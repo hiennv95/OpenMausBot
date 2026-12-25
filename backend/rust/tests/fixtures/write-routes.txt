@@ -1,4 +1,7 @@
 /.well-known/openmausbot/environment
+/api/app-triggers
+/api/app-triggers/{id}
+/api/app-triggers/{id}/test
 /api/attachment-storage
 /api/attachments
 /api/attachments/{name}
@@ -22,6 +25,7 @@
 /api/bots/{id}/command-allowlist
 /api/bots/{id}/command-allowlist/{rule}
 /api/bots/{id}/compact
+/api/bots/{id}/connector-cards/{message}/{action}
 /api/bots/{id}/context
 /api/bots/{id}/data
 /api/bots/{id}/data/
@@ -38,12 +42,14 @@
 /api/bots/{id}/read
 /api/bots/{id}/respond
 /api/bots/{id}/secret-cards/{message}/{action}
+/api/bots/{id}/sign-in-cards/{message}/{action}
 /api/bots/{id}/skill-template
 /api/bots/{id}/skills
 /api/bots/{id}/skills-library
 /api/bots/{id}/skills-library/{name}
 /api/bots/{id}/skills/{name}
 /api/bots/{id}/skills/{name}/share
+/api/bots/{id}/slack-management
 /api/bots/{id}/tasks
 /api/bots/{id}/tasks/{thread}
 /api/bots/{id}/tasks/{thread}/forks
@@ -56,8 +62,13 @@
 /api/companion/devices/{id}
 /api/companion/pairing
 /api/config
+/api/connectors/composio-users
+/api/connectors/composio-users/{action}
+/api/connectors/{slug}
+/api/connectors/{slug}/{*rest}
 /api/diagnostics/launch
 /api/diagnostics/storage/measure
+/api/draft-block
 /api/edition
 /api/email
 /api/email/{*rest}
@@ -98,6 +109,7 @@
 /api/notifications/{id}/read
 /api/owner-page-files/{*rest}
 /api/pair
+/api/paused
 /api/phones
 /api/phones/{*rest}
 /api/postiz
@@ -133,6 +145,7 @@
 /api/threads/{id}/respond
 /api/threads/{thread}/share-skill
 /api/time-zone
+/api/turns/stop
 /api/usage/caps
 /api/vault
 /api/vault/{*rest}

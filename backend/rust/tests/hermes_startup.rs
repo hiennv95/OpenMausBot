@@ -10,11 +10,15 @@ use std::time::{Duration, Instant};
 
 const HERMES: &str = r#"#!/bin/sh
 [ "$1" = acp ] || { echo 1.0.0; exit 0; }
+env > "$HOME/hermes.env"
 echo $$ > "$HOME/hermes.pid"
 sleep 600 &
 echo $! > "$HOME/hermes-child.pid"
 cat > /dev/null
 "#;
+
+/// A made-up key in the shape the desktop app hands over.
+const SIGN_IN_KEY: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
 struct Fixture {
     root: PathBuf,
@@ -79,6 +83,7 @@ fn start(fixture: &Fixture, timeout_ms: &str) -> (Child, Instant) {
         .env("OMB_DESKTOP_PARENT", "1")
         .env("OMB_DATA_DIR", &fixture.root)
         .env("HERMES_ACP_MODELS_TIMEOUT_MS", timeout_ms)
+        .env("OMB_MCP_SIGN_IN_KEY", SIGN_IN_KEY)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
@@ -188,4 +193,24 @@ fn stopping_the_server_during_the_read_ends_hermes_and_its_children() {
         !alive(&hermes) && !alive(&child)
     });
     assert!(stopped.elapsed() < Duration::from_secs(10));
+}
+
+#[test]
+fn an_engine_process_never_sees_the_sign_in_key() {
+    let fixture = fixture();
+    let (mut server, _) = start(&fixture, "600000");
+    let child = fixture.home.join("hermes-child.pid");
+    wait_for("Hermes to be asked", Duration::from_secs(10), || {
+        pid(&child).is_some()
+    });
+    let seen = fs::read_to_string(fixture.home.join("hermes.env")).unwrap();
+    assert!(seen.contains("HOME="), "Hermes wrote no environment");
+    assert!(!seen.contains("OMB_MCP_SIGN_IN_KEY") && !seen.contains(SIGN_IN_KEY));
+    Command::new("kill")
+        .args(["-TERM", &server.id().to_string()])
+        .status()
+        .unwrap();
+    wait_for("the server to exit", Duration::from_secs(10), || {
+        server.try_wait().unwrap().is_some()
+    });
 }

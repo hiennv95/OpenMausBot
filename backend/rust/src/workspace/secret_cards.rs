@@ -746,6 +746,26 @@ fn holds_thread(record: &Value, thread: &str) -> bool {
             .is_some_and(|tasks| tasks.iter().any(|task| task["threadId"] == thread))
 }
 
+/// A message on the selected branch of a conversation this bot is in; in a room, only one the bot itself wrote.
+pub(super) fn conversation_message(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    message: &str,
+) -> Result<Option<Value>, Box<Response>> {
+    let root = lease
+        .open_root()
+        .map_err(|_| error(StatusCode::SERVICE_UNAVAILABLE, UNREADABLE))?;
+    let cards = Cards::open(lease, &root)?;
+    let Some(room) = cards.connector_thread(bot, thread) else {
+        return Ok(None);
+    };
+    let row = cards
+        .on_active_path(thread, message)
+        .map_err(|_| error(StatusCode::SERVICE_UNAVAILABLE, UNREADABLE))?;
+    Ok(row.filter(|row| !room || row["from"]["botId"] == bot))
+}
+
 impl Cards {
     fn open(lease: &WorkspaceLease, root: &File) -> Result<Self, Box<Response>> {
         let bots = roster(lease, Part::Bots)?;

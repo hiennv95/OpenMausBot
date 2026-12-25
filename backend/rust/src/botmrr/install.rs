@@ -2,6 +2,7 @@ use super::skill_files::{Seed, read_listed};
 use super::{
     MANIFEST_LIMIT, ManifestKind, PreviewError, Upload, folder, frontmatter, key, legacy, text,
 };
+use base64::{Engine, engine::general_purpose::STANDARD};
 use omb_backend::registry::{
     ApprovalSuggestion, BotDraft, FilePackage, RequiredApp, RoomDraft, RoomResponder,
 };
@@ -338,9 +339,82 @@ pub(crate) struct InstallSkip {
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Appearance {
     color: String,
+    mascot_expression: Option<String>,
+    mascot_body: Option<String>,
+    avatar: Option<String>,
+    avatar_crop: Option<Value>,
+    #[serde(skip)]
+    picture: Option<PackagePicture>,
+}
+
+/// A bot's picture out of a package, checked against its declared type and size.
+pub(crate) struct PackagePicture {
+    pub mime: &'static str,
+    pub bytes: Vec<u8>,
+    pub crop: &'static str,
+}
+
+fn picture_mime(path: &str) -> Option<&'static str> {
+    let (name, extension) = path.strip_prefix("avatars/")?.rsplit_once('.')?;
+    if name.len() > 64 || !key(name, true) {
+        return None;
+    }
+    match extension {
+        "png" => Some("image/png"),
+        "jpg" | "jpeg" => Some("image/jpeg"),
+        "webp" => Some("image/webp"),
+        _ => None,
+    }
+}
+
+impl Appearance {
+    /// Reads the picture this look names; returns the size of its encoded form.
+    fn load(
+        &mut self,
+        read: &mut impl FnMut(&str, usize) -> Result<String, PreviewError>,
+    ) -> Result<usize, PreviewError> {
+        for (field, maximum) in [
+            (&mut self.mascot_expression, 80),
+            (&mut self.mascot_body, 40),
+        ] {
+            *field = field
+                .take()
+                .map(|value| value.trim().to_owned())
+                .filter(|value| !value.is_empty());
+            if field
+                .as_deref()
+                .is_some_and(|value| utf16_len(value) > maximum)
+            {
+                return Err(PreviewError::Invalid);
+            }
+        }
+        let Some(path) = &self.avatar else {
+            return Ok(0);
+        };
+        let mime = picture_mime(path).ok_or(PreviewError::Invalid)?;
+        let uri = read(path, MANIFEST_LIMIT)?;
+        if !crate::community_catalog::valid_picture(&uri) {
+            return Err(PreviewError::Invalid);
+        }
+        let data = uri
+            .strip_prefix("data:")
+            .and_then(|rest| rest.strip_prefix(mime))
+            .and_then(|rest| rest.strip_prefix(";base64,"))
+            .ok_or(PreviewError::Invalid)?;
+        self.picture = Some(PackagePicture {
+            mime,
+            bytes: STANDARD.decode(data).map_err(|_| PreviewError::Invalid)?,
+            crop: match self.avatar_crop.as_ref().and_then(Value::as_str) {
+                Some("rounded") => "rounded",
+                Some("square") => "square",
+                _ => "circle",
+            },
+        });
+        Ok(uri.len())
+    }
 }
 
 #[derive(Deserialize)]
@@ -508,6 +582,18 @@ impl InstallTemplate {
         }
     }
 
+    /// Each bot's picture, in the order of `drafts`.
+    pub(crate) fn pictures(&self) -> Vec<Option<&PackagePicture>> {
+        match self {
+            Self::Personal(bot) | Self::Team(bot) => bot
+                .agents
+                .iter()
+                .map(|agent| agent.appearance.picture.as_ref())
+                .collect(),
+            Self::Department(team) => team.members.iter().map(|_| None).collect(),
+        }
+    }
+
     pub(crate) fn agent_skill_names(&self, index: usize) -> Vec<&str> {
         match self {
             Self::Personal(bot) | Self::Team(bot) => bot
@@ -611,6 +697,7 @@ impl LegacyMember {
             color: &self.appearance.color,
             mascot_expression: self.appearance.mascot_expression.as_deref(),
             mascot_body: self.appearance.mascot_body.as_deref().map(mascot_body),
+            picture: None,
             package: None,
         }
     }
@@ -1117,13 +1204,6 @@ fn parse_metadata(
                 return Err(PreviewError::Unsupported);
             }
             if fields
-                .get("appearance")
-                .and_then(Value::as_object)
-                .is_some_and(|look| look.keys().any(|key| key != "color"))
-            {
-                return Err(PreviewError::Unsupported);
-            }
-            if fields
                 .get("skills")
                 .is_some_and(|value| value.as_array().is_some_and(Vec::is_empty))
             {
@@ -1502,6 +1582,12 @@ impl BotPackage {
             });
         }
         self.skill_entries = entries;
+        for agent in &mut self.agents {
+            total += agent.appearance.load(read)?;
+            if total > MANIFEST_LIMIT {
+                return Err(PreviewError::TooLarge);
+            }
+        }
         Ok(())
     }
 
@@ -1585,8 +1671,9 @@ impl BotPackage {
             description: agent.description.as_deref().unwrap_or_default(),
             soul: agent.soul.as_deref().unwrap_or_default(),
             color: &agent.appearance.color,
-            mascot_expression: None,
-            mascot_body: None,
+            mascot_expression: agent.appearance.mascot_expression.as_deref(),
+            mascot_body: agent.appearance.mascot_body.as_deref().map(mascot_body),
+            picture: None,
             package: Some(FilePackage {
                 id: &self.id,
                 name: &self.name,
@@ -1781,19 +1868,61 @@ mod tests {
             refused(json_package(), 4.0),
             Err(PreviewError::Refused(message)) if message == crate::botmrr::NEWER_PACKAGE
         ));
-        let mut pictured = json_package();
-        pictured["agents"][0]["appearance"]["avatar"] =
-            json!({ "mime": "image/png", "data": "iVBORw0KGgo=", "crop": "rounded" });
-        assert!(matches!(
-            refused(pictured, 2.0),
-            Err(PreviewError::Unsupported)
-        ));
         let mut briefed = json_package();
         briefed["team"]["brief"] = json!("A brief");
         assert!(matches!(
             refused(briefed, 2.0),
             Err(PreviewError::Unsupported)
         ));
+    }
+
+    #[test]
+    fn a_package_picture_and_mascot_reach_the_draft() {
+        let document = |look: Value| {
+            let mut package = json_package();
+            package["agents"][0]["appearance"] = look;
+            json!({ "format": "openmaus.package", "version": 2.0, "package": package }).to_string()
+        };
+        let parse = |look: Value| {
+            InstallTemplate::parse(ManifestKind::LegacyJson, &document(look), &mut |_, _| {
+                Err(PreviewError::Invalid)
+            })
+        };
+        let png = "iVBORw0KGgo=";
+        let template = parse(json!({
+            "color": "blue", "mascotExpression": " happy ", "mascotBody": "unknown-shape",
+            "avatar": { "mime": "image/png", "data": png, "crop": "rounded" },
+        }))
+        .ok()
+        .unwrap();
+        let picture = template.pictures()[0].unwrap();
+        assert_eq!((picture.mime, picture.crop), ("image/png", "rounded"));
+        assert_eq!(picture.bytes, b"\x89PNG\r\n\x1a\n");
+        let draft = &template.drafts()[0];
+        assert_eq!(draft.mascot_expression, Some("happy"));
+        assert_eq!(draft.mascot_body, Some("cursor"));
+        for bad in [
+            json!({ "mime": "image/jpeg", "data": png, "crop": "circle" }),
+            json!({ "mime": "image/gif", "data": png, "crop": "circle" }),
+            json!({ "mime": "image/png", "data": "aGVsbG8=", "crop": "circle" }),
+        ] {
+            assert!(parse(json!({ "color": "blue", "avatar": bad })).is_err());
+        }
+    }
+
+    #[test]
+    fn a_picture_path_stays_in_the_pictures_folder() {
+        for path in [
+            "avatars/../bot.png",
+            "avatars/a/b.png",
+            "/avatars/a.png",
+            "avatars/a.gif",
+            "avatars/.png",
+            "a.png",
+        ] {
+            assert_eq!(picture_mime(path), None, "{path}");
+        }
+        assert_eq!(picture_mime("avatars/lead.jpeg"), Some("image/jpeg"));
     }
 
     #[test]

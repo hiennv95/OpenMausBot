@@ -19,6 +19,7 @@ use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore};
 
 mod branch;
 pub(super) mod cloud_merge;
+pub(super) mod draft_block;
 mod model_pick;
 mod notifications;
 pub(super) mod reactions;
