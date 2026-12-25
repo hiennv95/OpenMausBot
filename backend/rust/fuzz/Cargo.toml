@@ -221,3 +221,10 @@ path = "fuzz_targets/vault_store.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "acp_messages"
+path = "fuzz_targets/acp_messages.rs"
+test = false
+doc = false
+bench = false
