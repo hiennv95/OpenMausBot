@@ -21,11 +21,13 @@ mod skills;
 #[cfg(test)]
 mod tests;
 mod text;
+mod warm;
 
 pub use self::core::{Decision, Respond, SteerOutcome};
 pub use self::images::Image;
 pub use self::mcp::{Harness, Stdio};
 pub use self::skills::Denied;
+pub use self::warm::{Warm, box_bytes};
 use crate::engine::claude_invocation::Entries;
 use serde_json::Value;
 pub use std::future::Future;
@@ -295,6 +297,14 @@ impl Driver {
         Self {
             shared: Arc::new(run::Shared::new(host, config)),
         }
+    }
+
+    /// Keeps a completed turn's app-server for the conversation's next turn.
+    pub fn keeping(mut self, warm: Arc<Warm>) -> Self {
+        if let Some(shared) = Arc::get_mut(&mut self.shared) {
+            shared.keep_in(warm);
+        }
+        self
     }
 
     /// Starts a turn. Events go to `sink` in order, ending with `turn.completed`.

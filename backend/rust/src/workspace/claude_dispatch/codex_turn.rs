@@ -33,10 +33,29 @@ use std::{
     collections::HashMap,
     io,
     path::PathBuf,
-    sync::{Arc, Mutex},
+    sync::{Arc, LazyLock, Mutex},
     time::{Duration, Instant},
 };
 use tokio::sync::{mpsc, oneshot, watch};
+
+/// The app-servers this server process keeps between turns.
+static WARM: LazyLock<Arc<codex::Warm>> = LazyLock::new(|| {
+    Arc::new(codex::Warm::from_env(
+        |name| std::env::var(name).ok(),
+        codex::box_bytes(),
+    ))
+});
+
+/// Ends what was kept for these conversations, or for all of them.
+pub(super) async fn close_kept(threads: Option<&[String]>) {
+    let Some(warm) = LazyLock::get(&WARM) else {
+        return;
+    };
+    match threads {
+        Some(threads) => warm.close_threads(threads).await,
+        None => warm.close_all().await,
+    }
+}
 
 pub(super) struct Inputs<'a> {
     pub lease: &'a WorkspaceLease,
@@ -484,7 +503,7 @@ pub(super) async fn run(
     };
     let (tx, mut events) = mpsc::unbounded_channel::<Value>();
     let signed_out_facts = (prepared.check.clone(), prepared.instance_id.clone());
-    let driver = Driver::new(prepared.host, prepared.config);
+    let driver = Driver::new(prepared.host, prepared.config).keeping(WARM.clone());
     let sink: codex::Sink = Arc::new(move |event| {
         let _ = tx.send(event);
     });

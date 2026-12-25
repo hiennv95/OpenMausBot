@@ -5,6 +5,7 @@ use super::errors::{self, Route};
 use super::json::Fields;
 use super::login::{Logins, Present};
 use super::text::trim;
+use super::warm::{Contract, Kept, Warm};
 use super::{
     Config, Control, Handle, Host, Sink, Turn, args, home, instructions, mcp, recovery, skills,
 };
@@ -31,12 +32,12 @@ use tokio::{
 const MAX_ATTEMPTS: u32 = 3;
 const BACKOFF_MS: [f64; 3] = [1_000.0, 3_000.0, 8_000.0];
 const SETTLE_POLL: Duration = Duration::from_millis(15);
-const TERMINATE_GRACE: Duration = Duration::from_secs(5);
-const KILL_GRACE: Duration = Duration::from_secs(1);
+pub(super) const TERMINATE_GRACE: Duration = Duration::from_secs(5);
+pub(super) const KILL_GRACE: Duration = Duration::from_secs(1);
 const RELAUNCH_EXIT_WAIT: Duration = Duration::from_secs(30);
 const STARTUP_RPC: Duration = Duration::from_secs(180);
 const RPC: Duration = Duration::from_secs(60);
-const MAX_LINE: usize = 64 * 1024 * 1024;
+pub(super) const MAX_LINE: usize = 64 * 1024 * 1024;
 /// `STATIC_CODEX_MODELS.default`: the model whose provider decides the route when a turn names none.
 const DEFAULT_MODEL: &str = "gpt-5.6-sol";
 
@@ -47,6 +48,7 @@ pub(super) struct Shared {
     config: Config,
     active: Mutex<HashSet<String>>,
     logins: Arc<Logins>,
+    warm: Option<Arc<Warm>>,
 }
 
 impl Shared {
@@ -56,7 +58,12 @@ impl Shared {
             config,
             active: Mutex::default(),
             logins: Arc::default(),
+            warm: None,
         }
+    }
+
+    pub fn keep_in(&mut self, warm: Arc<Warm>) {
+        self.warm = Some(warm);
     }
 
     pub fn active_threads(&self) -> HashSet<String> {
@@ -315,6 +322,7 @@ pub(super) async fn send_turn(
         ctl,
         pid,
         stop_requested: false,
+        announced: false,
         race_retried: false,
         recovered: false,
         dropped: None,
@@ -352,6 +360,8 @@ struct Runner {
     ctl: mpsc::UnboundedReceiver<Control>,
     pid: Arc<Mutex<Option<u32>>>,
     stop_requested: bool,
+    /// The turn's start was told already, so a relaunch does not tell it again.
+    announced: bool,
     race_retried: bool,
     recovered: bool,
     dropped: Option<&'static str>,
@@ -359,30 +369,31 @@ struct Runner {
     waiters: Vec<oneshot::Sender<()>>,
 }
 
-struct Exit {
-    code: Option<i32>,
-    signal: Option<i32>,
+pub(super) struct Exit {
+    pub(super) code: Option<i32>,
+    pub(super) signal: Option<i32>,
 }
 
-struct Process {
-    stdin: mpsc::UnboundedSender<Vec<u8>>,
-    unwritten: Arc<AtomicUsize>,
-    written: Arc<Notify>,
-    stdout: ChildStdout,
-    stderr: ChildStderr,
-    exit_rx: oneshot::Receiver<Option<Exit>>,
-    group: Option<Pid>,
-    stdout_open: bool,
-    stderr_open: bool,
-    exit: Option<Exit>,
-    line: Vec<u8>,
-    terminate: Option<Terminate>,
-    terminate_failed: bool,
+pub(super) struct Process {
+    pub(super) pid: Option<u32>,
+    pub(super) stdin: mpsc::UnboundedSender<Vec<u8>>,
+    pub(super) unwritten: Arc<AtomicUsize>,
+    pub(super) written: Arc<Notify>,
+    pub(super) stdout: ChildStdout,
+    pub(super) stderr: ChildStderr,
+    pub(super) exit_rx: oneshot::Receiver<Option<Exit>>,
+    pub(super) group: Option<Pid>,
+    pub(super) stdout_open: bool,
+    pub(super) stderr_open: bool,
+    pub(super) exit: Option<Exit>,
+    pub(super) line: Vec<u8>,
+    pub(super) terminate: Option<Terminate>,
+    pub(super) terminate_failed: bool,
 }
 
-struct Terminate {
-    deadline: Instant,
-    killed: bool,
+pub(super) struct Terminate {
+    pub(super) deadline: Instant,
+    pub(super) killed: bool,
 }
 
 enum StopPhase {
@@ -409,6 +420,24 @@ struct Attempt {
     compaction_handled: bool,
     mounted: mcp::Mounted,
     wait_until: Option<Instant>,
+    /// The kept process this launch took over, until the handshake reads what it carried.
+    reused: Option<Carried>,
+    contract: Option<Contract>,
+    /// Set once the turn was asked for: what a later turn needs if this process is kept.
+    keepable: Option<Keepable>,
+}
+
+struct Carried {
+    native: String,
+    config: Value,
+    approval: args::Approval,
+    thread_path: Value,
+}
+
+struct Keepable {
+    config: Value,
+    approval: args::Approval,
+    thread_path: Value,
 }
 
 impl Runner {
@@ -476,65 +505,12 @@ impl Runner {
         argv: Vec<String>,
         env: &crate::engine::claude_invocation::Entries<String>,
     ) -> io::Result<Process> {
-        let mut command = Command::new(&self.shared.config.cli);
-        command
-            .args(argv)
-            .env_clear()
-            .envs(env.iter())
-            .current_dir(&self.cwd)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
-        let mut probe = ProbeProcess::spawn(&mut command)?;
-        let mut stdin = probe.take_stdin().expect("piped stdin");
-        let stdout = probe.take_stdout().expect("piped stdout");
-        let stderr = probe.take_stderr().expect("piped stderr");
-        let group = probe.id().and_then(|id| Pid::from_raw(id as i32));
+        let process = spawn_process(&self.shared.config.cli, argv, env, &self.cwd)?;
         *self
             .pid
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = probe.id();
-        let (stdin_tx, mut stdin_rx) = mpsc::unbounded_channel::<Vec<u8>>();
-        let unwritten = Arc::new(AtomicUsize::new(0));
-        let written = Arc::new(Notify::new());
-        let (pending, wake) = (unwritten.clone(), written.clone());
-        tokio::spawn(async move {
-            while let Some(bytes) = stdin_rx.recv().await {
-                let sent = stdin.write_all(&bytes).await.is_ok();
-                pending.fetch_sub(1, Ordering::SeqCst);
-                wake.notify_one();
-                if !sent {
-                    break;
-                }
-            }
-            while stdin_rx.recv().await.is_some() {
-                pending.fetch_sub(1, Ordering::SeqCst);
-            }
-        });
-        let (exit_tx, exit_rx) = oneshot::channel();
-        tokio::spawn(async move {
-            let exit = probe.cleanup_on_exit().await.ok().map(|status| Exit {
-                code: status.code,
-                signal: status.signal,
-            });
-            let _ = exit_tx.send(exit);
-            let _ = probe.finish().await;
-        });
-        Ok(Process {
-            stdin: stdin_tx,
-            unwritten,
-            written,
-            stdout,
-            stderr,
-            exit_rx,
-            group,
-            stdout_open: true,
-            stderr_open: true,
-            exit: None,
-            line: Vec::new(),
-            terminate: None,
-            terminate_failed: false,
-        })
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = process.pid;
+        Ok(process)
     }
 
     fn start_terminate(&self, run: &mut Attempt) {
@@ -637,7 +613,8 @@ impl Runner {
             }
             _ => {}
         }
-        if run.core.completion.is_some() && !run.completed && lead {
+        let keeping = !run.completed && self.keeps(run);
+        if run.core.completion.is_some() && !run.completed && lead && !keeping {
             self.start_terminate(run);
         }
         if let Some(process) = run.process.as_mut() {
@@ -672,6 +649,9 @@ impl Runner {
             }
         }
         self.drain(run);
+        if !run.completed && self.keeps(run) {
+            self.keep(run);
+        }
         let ended = run
             .process
             .as_ref()
@@ -692,6 +672,59 @@ impl Runner {
                 let _ = waiter.send(());
             }
         }
+    }
+
+    /// Node keeps a process only after a turn that completed on it, with every MCP server it started still usable.
+    fn keeps(&self, run: &Attempt) -> bool {
+        let done = run.core.completion.as_ref().is_some_and(|done| done.ok);
+        let running = run.process.as_ref().is_some_and(|process| {
+            process.exit.is_none() && process.terminate.is_none() && process.stdout_open
+        });
+        done && running
+            && !self.stop_requested
+            && run.relaunch.is_none()
+            && run.keepable.is_some()
+            && run.contract.is_some()
+            && run.core.codex_thread_id.is_some()
+            && !run.core.startup.any_failed()
+            && self.shared.warm.as_ref().is_some_and(|warm| {
+                warm.accepts((&self.shared.host.instance_id, &self.turn.thread_id))
+            })
+    }
+
+    /// Hands the process on before the turn reports its end, so the conversation's next turn finds it.
+    fn keep(&mut self, run: &mut Attempt) {
+        let (Some(warm), Some(native)) = (&self.shared.warm, run.core.codex_thread_id.clone())
+        else {
+            return;
+        };
+        let (Some(process), Some(contract), Some(keepable)) =
+            (run.process.take(), run.contract.take(), run.keepable.take())
+        else {
+            return;
+        };
+        let reread = run.core.next_id();
+        let ask = json!({"jsonrpc": "2.0", "id": reread, "method": "config/read", "params": {"cwd": self.cwd, "includeLayers": false}});
+        let mut bytes = ask.to_string().into_bytes();
+        bytes.push(b'\n');
+        process.unwritten.fetch_add(1, Ordering::SeqCst);
+        let _ = process.stdin.send(bytes);
+        let kept = Box::new(Kept {
+            process,
+            contract,
+            native,
+            config: keepable.config,
+            cwd: self.cwd.clone(),
+            next_id: reread + 1,
+            usage_total: run.core.usage_total(),
+            approval: keepable.approval,
+            thread_path: keepable.thread_path,
+        });
+        warm.keep(
+            (&self.shared.host.instance_id, &self.turn.thread_id),
+            kept,
+            reread,
+        );
     }
 
     fn deadline(&self, run: &Attempt) -> Option<Instant> {
@@ -900,23 +933,47 @@ impl Runner {
             compaction_handled: false,
             mounted,
             wait_until: None,
+            reused: None,
+            contract: None,
+            keepable: None,
         };
-        match self.spawn(app_server, &env) {
-            Ok(process) => run.process = Some(process),
-            Err(error) => {
-                if number == 0 {
-                    self.emit(fields_of(json!({"type": "turn.started"})));
-                }
-                run.core.spawn_failed(describe_spawn_failure(
-                    &error,
-                    &self.shared.config.cli,
-                    &self.cwd,
-                ));
-                self.after_step(&mut run);
-                return End::Done;
+        let taken = if let Some(warm) = self.shared.warm.clone() {
+            let contract = self.contract(&app_server, &env, &run.mounted);
+            run.contract = Some(contract.clone());
+            let key = (
+                self.shared.host.instance_id.as_str(),
+                self.turn.thread_id.as_str(),
+            );
+            // Only the first launch may take a kept process over.
+            if number == 0 && !self.announced {
+                let native = self.turn.resume_cursor.clone();
+                warm.take(key, contract, native).await
+            } else {
+                None
             }
+        } else {
+            None
+        };
+        match taken {
+            Some(kept) => self.take_over(&mut run, *kept),
+            None => match self.spawn(app_server, &env) {
+                Ok(process) => run.process = Some(process),
+                Err(error) => {
+                    if !self.announced {
+                        self.emit(fields_of(json!({"type": "turn.started"})));
+                    }
+                    run.core.spawn_failed(describe_spawn_failure(
+                        &error,
+                        &self.shared.config.cli,
+                        &self.cwd,
+                    ));
+                    self.after_step(&mut run);
+                    return End::Done;
+                }
+            },
         }
-        if number == 0 {
+        if !self.announced {
+            self.announced = true;
             self.emit(fields_of(json!({"type": "turn.started"})));
         }
         if let Err(failure) = self.handshake(&mut run).await
@@ -935,12 +992,53 @@ impl Runner {
         }
     }
 
+    fn contract(
+        &self,
+        argv: &[String],
+        env: &crate::engine::claude_invocation::Entries<String>,
+        mounted: &mcp::Mounted,
+    ) -> Contract {
+        let login = (self.route == Route::Own)
+            .then(|| super::login::stamp(env, &self.shared.host.home))
+            .flatten();
+        Contract::new(
+            &self.shared.config.cli,
+            argv,
+            env,
+            &self.shared.host.home,
+            &self.cwd,
+            json!({"model": self.turn.model, "approvalMode": self.mode, "config": mounted.config}),
+            login,
+        )
+    }
+
+    fn take_over(&mut self, run: &mut Attempt, kept: Kept) {
+        *self
+            .pid
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = kept.process.pid;
+        run.core.carry(kept.next_id, &kept.native, kept.usage_total);
+        run.core.rollout = super::rollout::mark(&kept.thread_path);
+        run.process = Some(kept.process);
+        run.reused = Some(Carried {
+            native: kept.native,
+            config: kept.config,
+            approval: kept.approval,
+            thread_path: kept.thread_path,
+        });
+    }
+
     async fn handshake(&mut self, run: &mut Attempt) -> Result<(), Failure> {
-        let version = self.shared.host.version.clone();
-        let initialized = self.call(run, "initialize", json!({"clientInfo": {"name": "openmausbot", "title": "OpenMausBot", "version": version}, "capabilities": {"experimentalApi": true}})).await?;
-        run.core
-            .write(json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}));
-        self.drain(run);
+        let carried = run.reused.take();
+        let reused = carried.is_some();
+        let mut initialized = Value::Null;
+        if !reused {
+            let version = self.shared.host.version.clone();
+            initialized = self.call(run, "initialize", json!({"clientInfo": {"name": "openmausbot", "title": "OpenMausBot", "version": version}, "capabilities": {"experimentalApi": true}})).await?;
+            run.core
+                .write(json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}));
+            self.drain(run);
+        }
         let config = match self.call(run, "config/read", json!({"cwd": self.cwd, "includeLayers": false})).await {
             Ok(read) => read["config"].clone(),
             Err(Failure::Settled) => return Err(Failure::Settled),
@@ -949,6 +1047,11 @@ impl Runner {
             }
             Err(_) => return Err(Failure::Plain("Could not read Codex configuration; cannot safely update bot instructions. Retry after checking Codex.".into())),
         };
+        // config/read reads the files again; the loaded thread keeps what it started with.
+        if carried.as_ref().is_some_and(|kept| kept.config != config) {
+            run.relaunch = Some(Relaunch::quiet());
+            return Ok(());
+        }
         let mut thread_config = Map::new();
         thread_config.extend(run.mounted.config.clone());
         if !run.mounted.private_env.is_empty() {
@@ -1018,7 +1121,15 @@ impl Runner {
         let mut busy = false;
         let mut approval = self.approval.clone();
         let mut started_model = Value::Null;
-        if let Some(cursor) = cursor.as_ref().filter(|cursor| !cursor.is_empty() && !cold) {
+        let mut thread_path = Value::Null;
+        if let Some(kept) = &carried {
+            debug_assert_eq!(
+                run.core.codex_thread_id.as_deref(),
+                Some(kept.native.as_str())
+            );
+            approval = kept.approval.clone();
+            thread_path = kept.thread_path.clone();
+        } else if let Some(cursor) = cursor.as_ref().filter(|cursor| !cursor.is_empty() && !cold) {
             let mut params = json!({"threadId": cursor, "developerInstructions": for_approval(&approval)?, "model": selection.model});
             if let Some(provider) = &selection.provider {
                 params["modelProvider"] = json!(provider);
@@ -1040,6 +1151,7 @@ impl Runner {
                 Ok(resumed) => {
                     approval =
                         args::with_resolved_sandbox(approval, &resumed).map_err(Failure::Plain)?;
+                    thread_path = resumed["thread"]["path"].clone();
                     run.core.resumed_native_thread = true;
                 }
                 Err(failure) => {
@@ -1067,6 +1179,7 @@ impl Runner {
             approval = args::with_resolved_sandbox(approval, &started).map_err(Failure::Plain)?;
             run.core.codex_thread_id = json_id(&started["thread"]["id"]);
             started_model = started["model"].clone();
+            thread_path = started["thread"]["path"].clone();
         }
         let Some(native) = run.core.codex_thread_id.clone() else {
             return Err(Failure::Plain(
@@ -1094,7 +1207,7 @@ impl Runner {
                 ),
                 can_reset: recovery.is_some_and(|text| !trim(text).is_empty()),
                 mention: self.turn.mention_turn,
-                config_updated: true,
+                config_updated: !reused,
             },
         )
         .map_err(Failure::Plain)?;
@@ -1168,7 +1281,8 @@ impl Runner {
                 .await
                 .map_err(Failure::Plain)?,
         );
-        let waiting = if mcp::supports_startup(&initialized["userAgent"]) {
+        // A kept process started its servers in an earlier turn.
+        let waiting = if !reused && mcp::supports_startup(&initialized["userAgent"]) {
             mcp::enabled(&run.mounted.names, &config)
         } else {
             Vec::new()
@@ -1208,6 +1322,11 @@ impl Runner {
             params["serviceTierForTurn"] = json!(tier);
         }
         run.core.begin_native_turn();
+        run.keepable = Some(Keepable {
+            config: config.clone(),
+            approval: approval.clone(),
+            thread_path,
+        });
         self.call(run, "turn/start", params).await?;
         if !run.core.compacted {
             sync.commit();
@@ -1223,6 +1342,7 @@ impl Runner {
             message: "Codex did not shut down while moving this conversation to a fresh session"
                 .into(),
             failed_stop: "rpc_error",
+            quiet: false,
         });
     }
 
@@ -1242,6 +1362,15 @@ impl Runner {
         let needs_auth = refused || errors::needs_auth(&raw);
         let verdict = errors::classify(&raw, None);
         let invalid = errors::invalid_encrypted_content(&failure.as_error_value());
+        // A kept process that fails before the turn was accepted is replaced, without a word.
+        if run.core.reused
+            && !invalid
+            && !self.stop_requested
+            && run.core.codex_turn_id.is_none()
+            && run.core.early_empty()
+        {
+            return Some(self.relaunch(run, Relaunch::quiet()).await);
+        }
         if !invalid
             && !self.stop_requested
             && !needs_auth
@@ -1256,6 +1385,7 @@ impl Runner {
                 reason: verdict.reason.to_owned(),
                 message: reported,
                 failed_stop: "rpc_error",
+                quiet: false,
             };
             return Some(self.relaunch(run, relaunch).await);
         }
@@ -1299,8 +1429,14 @@ impl Runner {
     }
 
     async fn relaunch(&mut self, run: &mut Attempt, relaunch: Relaunch) -> End {
-        let delay_ms = backoff_ms(run.number);
-        self.emit(fields_of(json!({"type": "turn.retrying", "attempt": run.number + 1, "delayMs": delay_ms, "reason": relaunch.reason})));
+        let delay_ms = if relaunch.quiet {
+            0
+        } else {
+            backoff_ms(run.number)
+        };
+        if !relaunch.quiet {
+            self.emit(fields_of(json!({"type": "turn.retrying", "attempt": run.number + 1, "delayMs": delay_ms, "reason": relaunch.reason})));
+        }
         run.core.abandon();
         self.start_terminate(run);
         let patience = Instant::now() + TERMINATE_GRACE + KILL_GRACE + RELAUNCH_EXIT_WAIT;
@@ -1353,8 +1489,73 @@ impl Runner {
             self.after_step(run);
             return End::Done;
         }
-        End::Retry(run.number + 1)
+        End::Retry(run.number + u32::from(!relaunch.quiet))
     }
+}
+
+pub(super) fn spawn_process(
+    cli: &str,
+    argv: Vec<String>,
+    env: &crate::engine::claude_invocation::Entries<String>,
+    cwd: &str,
+) -> io::Result<Process> {
+    let mut command = Command::new(cli);
+    command
+        .args(argv)
+        .env_clear()
+        .envs(env.iter())
+        .current_dir(cwd)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut probe = ProbeProcess::spawn(&mut command)?;
+    let mut stdin = probe.take_stdin().expect("piped stdin");
+    let stdout = probe.take_stdout().expect("piped stdout");
+    let stderr = probe.take_stderr().expect("piped stderr");
+    let pid = probe.id();
+    let group = probe.id().and_then(|id| Pid::from_raw(id as i32));
+    let (stdin_tx, mut stdin_rx) = mpsc::unbounded_channel::<Vec<u8>>();
+    let unwritten = Arc::new(AtomicUsize::new(0));
+    let written = Arc::new(Notify::new());
+    let (pending, wake) = (unwritten.clone(), written.clone());
+    tokio::spawn(async move {
+        while let Some(bytes) = stdin_rx.recv().await {
+            let sent = stdin.write_all(&bytes).await.is_ok();
+            pending.fetch_sub(1, Ordering::SeqCst);
+            wake.notify_one();
+            if !sent {
+                break;
+            }
+        }
+        while stdin_rx.recv().await.is_some() {
+            pending.fetch_sub(1, Ordering::SeqCst);
+        }
+    });
+    let (exit_tx, exit_rx) = oneshot::channel();
+    tokio::spawn(async move {
+        let exit = probe.cleanup_on_exit().await.ok().map(|status| Exit {
+            code: status.code,
+            signal: status.signal,
+        });
+        let _ = exit_tx.send(exit);
+        let _ = probe.finish().await;
+    });
+    Ok(Process {
+        pid,
+        stdin: stdin_tx,
+        unwritten,
+        written,
+        stdout,
+        stderr,
+        exit_rx,
+        group,
+        stdout_open: true,
+        stderr_open: true,
+        exit: None,
+        line: Vec::new(),
+        terminate: None,
+        terminate_failed: false,
+    })
 }
 
 /// Node captures the process tree (a synchronous `ps` on macOS) between settling a turn and signalling its app-server,

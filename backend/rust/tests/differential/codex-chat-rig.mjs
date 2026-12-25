@@ -76,7 +76,7 @@ export async function startCodexPlace(kind, format, { fake = {}, level = "ask", 
   } else {
     await writeFile(join(root, "config.json"), JSON.stringify({ ...config, instances }));
     await mkdir(join(root, "tmp"), { recursive: true });
-    const rustEnv = { OMB_CLAUDE_DISPATCH: "1", OMB_APP_VERSION: "0.1.213", TZ: ZONE, HOME: root, PATH: process.env.PATH, ...env };
+    const rustEnv = { OMB_CLAUDE_DISPATCH: "1", OMB_CODEX_SESSION_KEEP: "0", OMB_APP_VERSION: "0.1.213", TZ: ZONE, HOME: root, PATH: process.env.PATH, ...env };
     const rust = await startRust(root, owner, rustEnv);
     Object.assign(place, { rust, url: rust.url, dir: root });
     /** Ends the server with `signal` and starts it again over the same data folder. */

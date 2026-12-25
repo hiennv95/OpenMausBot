@@ -48,6 +48,12 @@ function storedRows(place, name = "chat") {
   }
 }
 
+/** Every app-server that ran a turn, numbered in order, so a kept process shows as one number across turns. */
+function processCalls(calls) {
+  const owners = [...new Set(calls.filter((call) => /^(turn\/start|thread\/compact\/start)$/.test(call.method)).map((call) => call.pid))];
+  return calls.filter((call) => owners.includes(call.pid)).map(({ pid, method, params }) => ({ process: owners.indexOf(pid), method, params }));
+}
+
 /** The fake's calls from the process that took the turn (Node also starts catalog and account probes). */
 function turnCalls(calls) {
   const owner = calls.find((call) => call.method === "turn/start")?.pid;
@@ -74,7 +80,7 @@ async function capture(kind, format, steps, options = {}) {
       rows: shown,
       events: feed.frames.filter((frame) => frame.kind === "runtime" && frame.event.threadId === place.thread()).map(({ event }) => event),
       task: { usage: task.usage, modelSelection: task.modelSelection, resumeCursors: task.resumeCursors, cwd: task.cwd, busy: task.busy, activity: task.activity },
-      calls: turnCalls(await place.calls()),
+      calls: (options.processes ? processCalls : turnCalls)(await place.calls()),
       ...(options.claude ? { prompts: await place.prompts() } : {}),
       ...(options.fake?.FAKE_CODEX_MCP_START ? { mounts: JSON.parse(readFileSync(join(place.root, "dump.json"), "utf8")).mcpStartup } : {}),
     });
@@ -355,6 +361,28 @@ equalToNode("first Codex send in a conversation that ran on Claude", async ({ se
   await send("Say hello");
 }, { patches: { chat: { resumeCursors: CLAUDE_CURSOR } } },
 "Seeding a cursor through the store makes pinned Node run the thread in the data folder with a null task folder; the Rust dispatch gives it its task folder, as it does for Claude. The cursor itself is kept alongside Codex's in both");
+
+// Warm reuse: the app-server of a completed turn serves the conversation's next turn while nothing it was started with changed.
+const KEEP = { env: { OMB_CODEX_SESSION_KEEP: "1" }, processes: true };
+const twice = (between) => async ({ place, send, pick }) => {
+  await send("Say hello");
+  await settledMessages(place);
+  await between?.({ place, send, pick });
+  await send("And again");
+};
+equalToNode("second send on the kept app-server", twice(), KEEP);
+equalToNode("third send on the kept app-server", async (context) => {
+  await twice()(context);
+  await settledMessages(context.place);
+  await context.send("Once more");
+}, KEEP);
+equalToNode("send after the model changed", twice(({ pick }) => pick({ modelSelection: OTHER })), KEEP);
+equalToNode("send after the kept app-server was killed", twice(async ({ place }) => {
+  const { pid } = (await place.calls()).find((call) => call.method === "turn/start");
+  process.kill(pid, "SIGKILL");
+  await waitFor(async () => { try { process.kill(pid, 0); return false; } catch { return true; } }, 30_000);
+}), KEEP);
+equalToNode("send after a turn that failed", twice(), { ...KEEP, fake: { FAKE_CODEX_MODE: "usage-limit" } });
 
 // The fake starts every mount the turn names over stdio, as codex-cli does, and lists its tools: a real MCP handshake with
 // each of the OpenMausBot mounts. No tool is called through them here.

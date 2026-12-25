@@ -100,10 +100,11 @@ pub(super) async fn drain() {
         tokio::pin!(settled);
         settled.as_mut().enable();
         if SETTLING.load(Ordering::SeqCst) == 0 {
-            return;
+            break;
         }
         settled.await;
     }
+    codex_turn::close_kept(None).await;
 }
 
 #[derive(Debug)]
@@ -195,6 +196,7 @@ impl Dispatch {
         for settled in settlements {
             stopped &= control::confirmed_stop(settled).await;
         }
+        codex_turn::close_kept(Some(threads)).await;
         stopped
     }
 
