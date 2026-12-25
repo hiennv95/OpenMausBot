@@ -126,6 +126,17 @@ phía.
 | `tests/outside_json.rs` | 1/1 |
 | `tests/write_routes.rs` | đỏ trước khi thêm route D1, sau đó 1/1 |
 
+### Lượt gộp thứ hai
+
+Merge commit `6328c840a`, rồi gộp `61d78c044` (D1 thẻ bí mật, `secret_cards.rs`) không xung đột. D1 lại thêm route ghi
+`/api/bots/{id}/secret-cards/{message}/{action}` mà không có trong `write-routes.txt`; đã thêm.
+
+| Bước | Kết quả |
+|---|---|
+| `cargo check --locked --all-features --all-targets` | exit 0 |
+| `tests/write_routes.rs` | đỏ trước khi thêm route, sau đó 1/1 |
+| Unit test `companion::direct::origin` (gồm bài pin) | 15 đạt, 0 lỗi |
+
 ## Bài để lượt test cuối
 
 - Clippy (mặc định, `data`, `contract-fixture`, `--all-features`), `test-without-node.sh` (mặc định và `--features

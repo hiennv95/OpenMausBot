@@ -35,6 +35,7 @@
 /api/bots/{id}/queue/{queue}/steer
 /api/bots/{id}/read
 /api/bots/{id}/respond
+/api/bots/{id}/secret-cards/{message}/{action}
 /api/bots/{id}/skill-template
 /api/bots/{id}/skills
 /api/bots/{id}/skills-library
