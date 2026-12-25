@@ -1,8 +1,10 @@
 //! `/api/bots/<bot>/command-allowlist` as pinned Node serves it on a personal computer.
+use super::CompanionRead;
 use super::claude_dispatch::{
     RuleRefusal, add_command, command_candidate, listed_commands, remove_command,
 };
 use super::provider_settings::read_config;
+use super::vault_routes::phone_may_reach;
 use crate::desktop::Desktop;
 use axum::body::{Body, to_bytes};
 use axum::extract::{Path, RawQuery, State};
@@ -10,7 +12,6 @@ use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
 use axum::{Extension, Json, Router};
-use omb_backend::companion::direct::origin::CompanionRead;
 use omb_backend::engine::provider_fleet::provider_fleet;
 use omb_backend::registry::{Part, ReadError, read_leased_part};
 use omb_backend::workspace_lease::WorkspaceLease;
@@ -256,7 +257,15 @@ async fn serve(state: Rules, call: Call, body: Body) -> Response {
     {
         return StatusCode::NOT_FOUND.into_response();
     }
-    if !companion && let Err(refusal) = state.desktop.authorize_write(&headers) {
+    if companion {
+        let path = match &rule {
+            Some(rule) => format!("/api/bots/{id}/command-allowlist/{rule}"),
+            None => format!("/api/bots/{id}/command-allowlist"),
+        };
+        if !phone_may_reach(&method, &path) {
+            return StatusCode::NOT_FOUND.into_response();
+        }
+    } else if let Err(refusal) = state.desktop.authorize_write(&headers) {
         return crate::protocol::refusal_response(refusal);
     }
     let lease = state.lease.lock().await;

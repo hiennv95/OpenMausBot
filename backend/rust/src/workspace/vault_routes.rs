@@ -1,7 +1,8 @@
 //! `/api/vault*` and `/api/logins*` as pinned Node serves them on a personal computer. No answer carries a saved
 //! value: a saved secret is only ever replaced.
-use super::folder;
+use super::{CompanionRead, folder};
 use crate::desktop::Desktop;
+use axum::Extension;
 use axum::Json;
 use axum::Router;
 use axum::body::{Body, to_bytes};
@@ -64,6 +65,17 @@ pub(super) fn router(desktop: Arc<Desktop>, lease: Arc<Mutex<WorkspaceLease>>) -
         .route("/api/logins", any(serve))
         .route("/api/logins/{*rest}", any(serve))
         .with_state(Vaults { desktop, lease })
+}
+
+/// Whether pinned Companion lets a paired phone send this request.
+#[cfg(feature = "companion-direct")]
+pub(super) fn phone_may_reach(method: &Method, path: &str) -> bool {
+    omb_backend::companion::direct::origin::secrets_route(method, path)
+}
+
+#[cfg(not(feature = "companion-direct"))]
+pub(super) fn phone_may_reach(_: &Method, _: &str) -> bool {
+    false
 }
 
 struct RootFiles<'a>(&'a File);
@@ -413,10 +425,16 @@ async fn serve(
     method: Method,
     uri: Uri,
     headers: HeaderMap,
+    companion: Option<Extension<CompanionRead>>,
     body: Body,
 ) -> Response {
     let path = uri.path().to_owned();
-    let authorized = if method == Method::GET {
+    let authorized = if companion.is_some() {
+        if !phone_may_reach(&method, &path) {
+            return StatusCode::NOT_FOUND.into_response();
+        }
+        Ok(())
+    } else if method == Method::GET {
         state.desktop.authorize_read(&headers).map(|_| ())
     } else {
         state.desktop.authorize_write(&headers)
@@ -907,6 +925,33 @@ async fn login_route(request: &Request<'_>, vault: &mut Vault, body: Body) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "companion-direct")]
+    #[test]
+    fn a_phone_reaches_only_what_pinned_companion_allows() {
+        let id = "0123abcd-0123-4567-89ab-0123456789ab";
+        for (method, path) in [
+            (Method::GET, "/api/vault".to_owned()),
+            (Method::POST, "/api/vault/secrets".to_owned()),
+            (Method::PATCH, format!("/api/vault/secrets/{id}")),
+            (Method::DELETE, format!("/api/logins/{id}")),
+            (Method::POST, "/api/logins".to_owned()),
+        ] {
+            assert!(phone_may_reach(&method, &path), "{method} {path}");
+        }
+        for (method, path) in [
+            (Method::GET, "/api/logins".to_owned()),
+            (Method::GET, "/api/vault/secrets".to_owned()),
+            (Method::POST, "/api/vault/1password/connect".to_owned()),
+            (Method::PUT, "/api/vault/1password/items".to_owned()),
+            (Method::DELETE, "/api/vault/1password".to_owned()),
+            (Method::PATCH, "/api/vault/secrets/s1".to_owned()),
+            (Method::PATCH, format!("/api/logins/{}", id.to_uppercase())),
+            (Method::PUT, format!("/api/logins/{id}")),
+        ] {
+            assert!(!phone_may_reach(&method, &path), "{method} {path}");
+        }
+    }
 
     #[test]
     fn login_hosts_follow_node() {
