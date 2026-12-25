@@ -8,6 +8,8 @@ import { callers } from "./cloud-send-callers.mjs";
 const ID = "la_abcdefghijklmnop";
 const SERVED_ALIKE = new Set(["GET /api/published-apps", "GET /api/published-apps/framing", "POST /api/published-apps/delete"]);
 const PHONES = new Set(["admin phone", "chat phone", "revoked phone"]);
+/** Served by Rust with the same sessions pinned Node knows: every caller gets the answer Node gives. */
+const SERVED_SAME = new Set(["GET /api/home-widgets", "DELETE /api/home-widgets/hwabcdefgh"]);
 const ROUTES = [
   ["GET", "/api/local-apps"], ["POST", "/api/local-apps", "{}"], ["GET", `/api/local-apps/${ID}`], ["PATCH", `/api/local-apps/${ID}`, "{}"],
   ["DELETE", `/api/local-apps/${ID}`], ["GET", `/api/local-apps/${ID}/app`],
@@ -60,6 +62,9 @@ test("the browser, computer and app routes Rust does not serve are refused or un
       if (ours.status === 501) {
         assert.match(ours.body?.error ?? "", /not available on this server yet/, label);
         unserved++;
+      } else if (SERVED_SAME.has(`${method} ${path}`)) {
+        assert.deepEqual(ours, theirs, label);
+        equal++;
       } else if (SERVED_ALIKE.has(`${method} ${path}`)) {
         // The fixed empty list is read with the desktop's own rules only: a paired phone's session is not known to it.
         if (PHONES.has(caller)) assert.equal(ours.status, 401, label);

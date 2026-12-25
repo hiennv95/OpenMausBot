@@ -96,6 +96,8 @@ mod github_sign_in;
 #[cfg(unix)]
 mod google_mcp;
 #[cfg(unix)]
+mod home_widgets;
+#[cfg(unix)]
 mod icloud_calendar;
 #[cfg(unix)]
 mod integration_base;
@@ -1552,6 +1554,7 @@ pub(super) async fn owned_reads(
             directory.to_path_buf(),
         ))
         .merge(x_connector::router(desktop.clone(), lease.clone()))
+        .merge(home_widgets::router(desktop.clone(), lease.clone()))
         .merge(extension_login::router(desktop.clone()))
         .merge(unserved_surfaces::router(desktop.clone()));
     let mut present = false;

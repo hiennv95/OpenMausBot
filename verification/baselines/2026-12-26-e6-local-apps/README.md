@@ -9,7 +9,7 @@
 | Extension đăng nhập vào máy này (bắt đầu, nhận phiên, gia hạn, cho phép, từ chối, gõ mã, gỡ) | `server/routes/extension-login.ts` | `src/workspace/extension_login.rs`, `extension_login/schema.rs` |
 | Gỡ mọi phiên của một bản cài extension | `sessions.revokeInstallation` | `standalone_sessions.rs` (`end_copy`, `revoke_installation`) |
 | Mô tả máy cho extension (`capabilities.extension`) khi có `OMB_EXTENSION_IDS` | `environmentDescriptor` | `environment.rs` |
-| Route app cục bộ, widget, trình duyệt, máy tính, bằng chứng, `/pair/extension`: người qua được cổng nhận 501, không bao giờ có dữ liệu hay thay đổi | `server/routes/*` tương ứng | `src/workspace/unserved_surfaces.rs` |
+| Route app cục bộ, trình duyệt, máy tính, bằng chứng, `/pair/extension`: người qua được cổng nhận 501, không bao giờ có dữ liệu hay thay đổi | `server/routes/*` tương ứng | `src/workspace/unserved_surfaces.rs` |
 
 Bắt đầu đăng nhập chỉ nhận JSON từ extension có trong `OMB_EXTENSION_IDS`, Host là loopback, không qua proxy; điện thoại đã ghép đôi luôn bị từ chối ở các route này. Ba kiểm tra khác của Node (`hosted`, `desktopManaged`, `serviceLoopback`) luôn qua ở Rust vì router chỉ được gắn khi máy chạy dưới app desktop (Node khi đó cũng tin loopback như chủ máy).
 
@@ -29,11 +29,25 @@ Bắt đầu đăng nhập chỉ nhận JSON từ extension có trong `OMB_EXTEN
 
 Bài `the_session_cookie_matches_pinned_node_across_repeated_fields` cần oracle Node nên không chạy ở đây.
 
+## Widget màn hình chính (26/12, đợt hai)
+
+Đã viết, chưa so với Node. `src/workspace/home_widgets.rs` phục vụ `GET /api/home-widgets` và `DELETE /api/home-widgets/<id>` như `server/routes/home-widgets.ts` và `server/home-widgets/store.ts`:
+
+- Đọc `home-widgets.json` trong thư mục dữ liệu, chỉ khi `version` là 1 và `widgets` là mảng; bỏ các mục không hợp lệ như Node. File có mà không đọc được thì coi là rỗng và không bao giờ ghi đè. Gỡ thì ghi lại file mode 0600, bỏ mọi mục cùng id.
+- Thành viên chỉ thấy widget của bot và cuộc trò chuyện mình đọc được; không có bot hạn chế thì thấy hết, như `VisibleSet.everything`. Widget không được thấy trả 404 giống widget không có.
+- Ngoài Team Cloud, chỉ admin (chủ máy, điện thoại đã ghép đôi, phiên có quyền admin) được gỡ; thành viên nhận 403 như `level()` của Node trả `chat`.
+- Thành viên chỉ gọi được `GET` danh sách và `DELETE` với id đúng mẫu `hw[A-Za-z0-9]{6,32}`, như `CLIENT_ALLOW`. Điện thoại qua Companion mở đúng hai route đó (`origin.rs`).
+- Khác Node có chủ ý: Node đọc file một lần lúc khởi động, Rust đọc mỗi lần gọi (cùng một nơi ghi duy nhất nên kết quả như nhau); Node đi theo symlink, Rust không mở symlink và coi là không đọc được.
+
+Unit test (8 bài): mẫu id và đường dẫn, các file Node không đọc được và mục hỏng bị bỏ, thành viên chỉ thấy widget của cuộc trò chuyện mình đọc, không có bot hạn chế thì thấy hết, chỉ admin gỡ được và widget bị ẩn trả 404, file không đọc được không bị ghi đè, các method khác trả 405, thành viên bị từ chối route chỉ dành cho admin. Thử ba mutant: bỏ kiểm admin và bỏ kiểm cuộc trò chuyện bị bắt; coi lỗi đọc là file rỗng không đổi kết quả của hai route này (không có widget thì không ghi).
+
+Gap của phần này: không phát sự kiện `home-widget.deleted`; `pin_widget` và `unpin_widget` từ lượt chạy của bot (`/api/internal/home-widgets/*`) cần dispatch; xoá bot chưa gỡ widget của bot đó (`removeForBot`, phần tạo và xoá bot ở D3).
+
 ## Gap
 
-- Mọi route trong `unserved_surfaces.rs` (app cục bộ và trang của nó, widget, gợi ý connector, khung web, liên kết trình duyệt, máy tính, VPS, máy của team, máy cục bộ, trình duyệt của bot, điện thoại USB, bằng chứng, `/pair/extension`): 501.
+- Mọi route còn lại trong `unserved_surfaces.rs` (app cục bộ và trang của nó, gợi ý connector, khung web, liên kết trình duyệt, máy tính, VPS, máy của team, máy cục bộ, trình duyệt của bot, điện thoại USB, bằng chứng, `/pair/extension`): 501.
 - Không phát sự kiện `extension-login` khi danh sách chờ đổi.
-- Phần Companion của các route E6 trong `origin.rs` vẫn ghi Gap("E6").
+- Phần Companion của các route E6 còn lại trong `origin.rs` vẫn ghi Gap("E6").
 
 ## Bài cho lượt cuối
 

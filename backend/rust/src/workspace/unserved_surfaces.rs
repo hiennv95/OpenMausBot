@@ -23,8 +23,6 @@ pub(super) fn router(desktop: Arc<Desktop>) -> Router {
         "/api/threads/{id}/messages/{message_id}/app",
         "/api/threads/{id}/messages/{message_id}/app/download",
         "/api/bots/{id}/apps/{message_id}/{action}",
-        "/api/home-widgets",
-        "/api/home-widgets/{id}",
         "/api/connectors/suggestions",
         "/api/connectors/suggestions/pick",
         "/api/web-panels/framing",
@@ -113,7 +111,6 @@ fn client_may(request: &Request) -> bool {
             | ["api", "threads", _, "evidence", _, _],
         ) => true,
         ("POST", ["api", "bots", _, "apps", _, "rpc" | "context"]) => true,
-        ("GET", ["api", "home-widgets"]) | ("DELETE", ["api", "home-widgets", _]) => true,
         ("GET" | "POST", ["api", "local-apps"]) => true,
         ("GET" | "PATCH" | "DELETE", ["api", "local-apps", _])
         | ("GET", ["api", "local-apps", _, "app"]) => true,
