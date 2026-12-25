@@ -79,6 +79,8 @@ mod shell_reads;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod task_writes;
 #[cfg(unix)]
+mod team_only;
+#[cfg(unix)]
 mod themes;
 #[cfg(unix)]
 mod turn_target;
@@ -1452,7 +1454,8 @@ pub(super) async fn owned_reads(
         ))
         .merge(admin_routes::router(desktop.clone()))
         .merge(routines::router(desktop.clone(), lease.clone()))
-        .merge(webhooks::router(desktop.clone(), lease.clone()));
+        .merge(webhooks::router(desktop.clone(), lease.clone()))
+        .merge(team_only::router(desktop.clone()));
     let mut present = false;
     for name in [
         "data-format.json",

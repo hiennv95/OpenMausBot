@@ -9,6 +9,9 @@
 /api/auth/sessions
 /api/auth/sessions/{id}
 /api/auth/stream-ticket
+/api/board
+/api/board/
+/api/board/{*rest}
 /api/bot-link
 /api/bot-link/{*rest}
 /api/bot-moves/{id}
@@ -41,6 +44,7 @@
 /api/bots/{id}/tasks
 /api/bots/{id}/tasks/{thread}
 /api/bots/{id}/tasks/{thread}/forks
+/api/bots/{id}/tasks/{thread}/share
 /api/cloud-send
 /api/cloud-send/
 /api/cloud-send/{*rest}
