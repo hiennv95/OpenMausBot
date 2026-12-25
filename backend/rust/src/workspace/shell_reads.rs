@@ -20,11 +20,7 @@ struct Shell {
 }
 
 pub(super) fn router(desktop: Arc<Desktop>, directory: PathBuf) -> Router {
-    let reads: [(&str, Body); 12] = [
-        (
-            "/api/routines",
-            |_| json!({ "routines": [], "runs": [], "runLimits": { "runMinutes": 180, "goalMinutes": 720 } }),
-        ),
+    let reads: [(&str, Body); 11] = [
         (
             "/api/webhooks",
             |_| json!({ "webhooks": [], "attempts": [], "ingress": { "available": false } }),
