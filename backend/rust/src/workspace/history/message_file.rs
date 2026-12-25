@@ -11,6 +11,7 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use tokio::io::AsyncReadExt;
 
+mod image_target;
 mod media;
 mod names;
 mod reference;
@@ -750,9 +751,9 @@ pub(super) async fn get(
             .filter(|offset| *offset < 1 << 53)
         {
             None => String::new(),
-            Some(offset) => match media::image_target(text, offset) {
+            Some(offset) => match image_target::image_target(text, offset) {
                 Ok(target) => target.unwrap_or_default(),
-                Err(media::Unsure) => {
+                Err(image_target::Unsure) => {
                     return grant.response(respond(
                         501,
                         "images with this Markdown are not previewed by this backend",
