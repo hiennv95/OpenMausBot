@@ -10,6 +10,8 @@ mod bot_profile;
 mod claude_dispatch;
 #[cfg(unix)]
 mod claude_turn;
+#[cfg(unix)]
+mod command_allowlist;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod compat;
 mod config_audience;
@@ -1496,6 +1498,7 @@ pub(super) async fn owned_reads(
         .merge(routines::router(desktop.clone(), lease.clone()))
         .merge(webhooks::router(desktop.clone(), lease.clone()))
         .merge(vault_routes::router(desktop.clone(), lease.clone()))
+        .merge(command_allowlist::router(desktop.clone(), lease.clone()))
         .merge(email::router(desktop.clone(), directory.to_path_buf()))
         .merge(published_pages::router(desktop.clone(), lease.clone()))
         .merge(google_mcp::router(desktop.clone(), lease.clone()))
