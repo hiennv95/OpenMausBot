@@ -16,6 +16,7 @@ pub mod js_data;
 pub mod json_input;
 #[cfg(unix)]
 pub mod launch_timings;
+pub mod markdown_links;
 pub mod memory;
 #[cfg(unix)]
 pub mod phone_push;

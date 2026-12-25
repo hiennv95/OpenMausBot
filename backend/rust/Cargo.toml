@@ -16,6 +16,7 @@ data = ["dep:duckdb"]
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip", "raw_value", "preserve_order"] }
 saphyr-parser = "0.4.1"
+markdown = "=1.0.0"
 rusqlite = { version = "0.32.1", features = ["functions", "hooks"] }
 sha1 = "0.10.7"
 sha2 = "0.10.9"
