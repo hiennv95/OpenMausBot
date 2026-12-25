@@ -14,6 +14,10 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex as StdMutex};
 use tokio::sync::{Mutex, OwnedMutexGuard};
 
+mod notice;
+
+use notice::{Kind, Reply};
+
 pub(super) type Held<T> = Arc<Mutex<Option<Result<T, Refused>>>>;
 
 const NOT_ASK: &str = "This bot is not at the Ask level, and while upstream issue 9726 is open this backend runs an automation only for a bot that asks before it acts, so the run was not started.";
@@ -22,6 +26,8 @@ const RESTARTED: &str = "OpenMausBot restarted while this routine was running";
 const NOT_RUN: &str = "This bot could not take the work now, so the run was not started.";
 const UNREADABLE: &str = "This bot's pause state could not be read, so the run was not started.";
 const OUTPUT_MAX: usize = 2_000;
+/// An occurrence found later than this is missed, not run.
+const CATCH_UP_MS: f64 = 12.0 * 60.0 * 60_000.0;
 
 struct Turns {
     writes: ConversationWrites,
@@ -142,16 +148,16 @@ impl Automation {
         Ok(run)
     }
 
-    /// A run that continues a conversation becomes the one that conversation belongs to.
-    fn retarget(
+    /// Changes a bot's task row the way the server's own bookkeeping does and tells those who watch it.
+    fn change_task(
         &self,
         turns: &Turns,
         lease: &WorkspaceLease,
         (bot, thread): (&str, &str),
-        run: &str,
+        (key, value): (&str, Value),
     ) {
         let mut fields = serde_json::Map::new();
-        fields.insert("routineRunId".into(), json!(run));
+        fields.insert(key.into(), value.clone());
         if let Err(cause) = omb_backend::registry::patch_bot_thread(lease, bot, thread, &fields) {
             eprintln!("automation: a task was not saved: {cause}");
             return;
@@ -171,7 +177,7 @@ impl Automation {
         else {
             return;
         };
-        task["routineRunId"] = json!(run);
+        task[key] = value;
         let whole = state.snapshot["bots"]
             .as_array()
             .into_iter()
@@ -181,6 +187,26 @@ impl Automation {
         if let Some(whole) = whole {
             super::writable::publish_task_change(workspace, &mut state, &whole, thread);
         }
+    }
+
+    /// `onRunFailed`: the person hears that a routine or an event's run failed.
+    fn tell_failed(&self, turns: &Turns, lease: &WorkspaceLease, run: &Value, error: &str) {
+        let Some(bot) = bot_in(turns, text(run, "botId")) else {
+            return;
+        };
+        let thread = run["threadId"]
+            .as_str()
+            .or_else(|| bot["threadId"].as_str())
+            .unwrap_or("");
+        notice::send(
+            turns,
+            lease,
+            Kind::RoutineFailed,
+            &bot,
+            thread,
+            &format!("{}: {error}", text(run, "routineName")),
+            (false, None),
+        );
     }
 
     /// `runNow`: a queued run of a routine this backend can run, reporting where the routine last did, else in the bot's
@@ -287,10 +313,16 @@ impl Automation {
             let Ok(Ok(routines)) = super::routines::ensure(&mut store, &lease, now) else {
                 return;
             };
-            if self.recover(routines, &lease, now) {
+            if self.recover(&turns, routines, &lease, now) {
                 continue;
             }
             if let Some((routine, at)) = routines.due(now).into_iter().next() {
+                if now - at > CATCH_UP_MS {
+                    if skip(routines, &lease, &routine, now).is_err() {
+                        return;
+                    }
+                    continue;
+                }
                 if let Err(refusal) = self.queue(routines, &lease, &routine, (at, now, false)) {
                     eprintln!("automation: a due routine was not queued: {refusal:?}");
                     return;
@@ -303,7 +335,13 @@ impl Automation {
     }
 
     /// Runs a previous process left unfinished cannot be taken up again.
-    fn recover(&self, routines: &mut Routines, lease: &WorkspaceLease, now: f64) -> bool {
+    fn recover(
+        &self,
+        turns: &Turns,
+        routines: &mut Routines,
+        lease: &WorkspaceLease,
+        now: f64,
+    ) -> bool {
         let live = held(&self.running);
         let lost: Vec<String> = routines
             .runs
@@ -322,6 +360,11 @@ impl Automation {
         }
         if !lost.is_empty() {
             let _ = super::routines::save(lease, routines, &before, now);
+        }
+        for id in &lost {
+            if let Some(run) = routines.run(id) {
+                self.tell_failed(turns, lease, run, RESTARTED);
+            }
         }
         !lost.is_empty()
     }
@@ -343,22 +386,10 @@ impl Automation {
                 json!({"status": "failed", "error": words, "finishedAt": now}),
             );
             let _ = super::routines::save(lease, routines, &before, now);
+            let failed = routines.run(&id).cloned().unwrap_or_default();
+            self.tell_failed(turns, lease, &failed, words);
         };
-        let found = {
-            let state = turns
-                .writes
-                .app
-                .workspace
-                .state
-                .lock()
-                .expect("workspace lock");
-            state.snapshot["bots"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .find(|candidate| candidate["id"] == bot.as_str())
-                .cloned()
-        };
+        let found = bot_in(turns, &bot);
         let Some(found) = found.filter(|bot| bot["hidden"] != true) else {
             fail(routines, &lease, GONE);
             return;
@@ -435,7 +466,7 @@ impl Automation {
             return;
         };
         if joined_thread {
-            self.retarget(turns, &lease, (&bot, &thread), &id);
+            self.change_task(turns, &lease, (&bot, &thread), ("routineRunId", json!(id)));
         }
         let before = routines.fingerprint();
         routines.start_run(&id, &results, &thread, started);
@@ -572,6 +603,44 @@ impl Automation {
         self.pump().await;
     }
 
+    /// A report that needs the person marks its conversation unread; a finished one is announced.
+    fn tell_reported(
+        &self,
+        turns: &Turns,
+        lease: &WorkspaceLease,
+        run: &Value,
+        thread: &str,
+        ok: bool,
+        (said, question): (&Reply, Option<&str>),
+    ) {
+        let bot_id = text(run, "botId");
+        if !ok || question.is_some() {
+            self.change_task(turns, lease, (bot_id, thread), ("unread", json!(true)));
+        }
+        let (true, Reply::Said { text: words, .. }, Some(bot)) = (ok, said, bot_in(turns, bot_id))
+        else {
+            return;
+        };
+        let kind = if question.is_some() {
+            Kind::Question
+        } else {
+            Kind::Done
+        };
+        notice::send(
+            turns,
+            lease,
+            kind,
+            &bot,
+            thread,
+            &format!(
+                "{}: {}",
+                text(run, "routineName"),
+                question.unwrap_or(words)
+            ),
+            (run["triggerSource"] == "schedule", run["pushLine"].as_str()),
+        );
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn settle(
         &self,
@@ -599,7 +668,12 @@ impl Automation {
         }
         fields["finishedAt"] = json!(now);
         let results = text(&run, "resultsThreadId").to_owned();
-        let quiet = ended.ok && is_quiet(&reply);
+        let said = notice::read_reply(&reply);
+        let quiet = ended.ok && said == Reply::Quiet;
+        let question = match &said {
+            Reply::Said { question, .. } if ended.ok => question.clone(),
+            _ => None,
+        };
         let posted = if ended.stopped {
             None
         } else if quiet {
@@ -607,7 +681,10 @@ impl Automation {
             None
         } else {
             let line = if ended.ok {
-                reply.clone()
+                match &said {
+                    Reply::Said { text, .. } => text.clone(),
+                    Reply::Quiet => String::new(),
+                }
             } else {
                 format!(
                     "This run didn't finish: {}",
@@ -622,7 +699,7 @@ impl Automation {
                 bot_id: text(&run, "botId").to_owned(),
                 thread: results.clone(),
             };
-            let body = json!({
+            let mut body = json!({
                 "kind": "text", "text": line,
                 "automation": {
                     "routineId": run["routineId"], "runId": id, "name": run["routineName"],
@@ -630,6 +707,12 @@ impl Automation {
                     "scheduledFor": run["scheduledFor"],
                 },
             });
+            if !ended.ok {
+                body["automation"]["failed"] = json!(true);
+            } else if let Some(question) = &question {
+                body["automation"]["needsYou"] = json!(true);
+                body["automation"]["question"] = json!(question);
+            }
             match turns
                 .writes
                 .writable
@@ -669,6 +752,24 @@ impl Automation {
             routines.remember_report(text(&run, "routineId"), thread);
         }
         let _ = super::routines::save(lease, routines, &before, now);
+        if let Some(thread) = &posted {
+            self.tell_reported(
+                turns,
+                lease,
+                &run,
+                thread,
+                ended.ok,
+                (&said, question.as_deref()),
+            );
+        }
+        if !ended.ok && !ended.stopped {
+            let error = if reply.is_empty() {
+                "The turn failed"
+            } else {
+                &reply
+            };
+            self.tell_failed(turns, lease, &run, error);
+        }
         if let (Some(thread), Some(Ok(hooks))) = (posted, hooks.as_mut())
             && let Some(webhook) = run["webhookId"].as_str()
             && hooks.remember_report(webhook, text(&run, "botId"), &thread)
@@ -701,6 +802,43 @@ fn prompt_of(run: &Value) -> String {
     )
 }
 
+/// A missed occurrence is passed over: the routine waits for the one after now, and none runs.
+fn skip(
+    routines: &mut Routines,
+    lease: &WorkspaceLease,
+    id: &str,
+    now: f64,
+) -> std::io::Result<()> {
+    let next = routines
+        .find(id)
+        .and_then(|routine| routine.get("schedule"))
+        .and_then(|schedule| {
+            omb_backend::routines::schedule::next_occurrence(
+                schedule,
+                now,
+                &jiff::tz::TimeZone::system(),
+            )
+        });
+    let before = routines.fingerprint();
+    routines.used_up(id, next, now);
+    super::routines::save(lease, routines, &before, now)
+}
+
+fn bot_in(turns: &Turns, id: &str) -> Option<Value> {
+    let state = turns
+        .writes
+        .app
+        .workspace
+        .state
+        .lock()
+        .expect("workspace lock");
+    state.snapshot["bots"]
+        .as_array()?
+        .iter()
+        .find(|bot| bot["id"] == id)
+        .cloned()
+}
+
 fn next(routines: &Routines) -> Option<Value> {
     routines
         .runs
@@ -714,14 +852,6 @@ fn next(routines: &Routines) -> Option<Value> {
                 })
         })
         .cloned()
-}
-
-fn is_quiet(reply: &str) -> bool {
-    let last = reply.lines().rev().find(|line| !line.trim().is_empty());
-    last.is_some_and(|line| {
-        let line = line.trim();
-        line.eq_ignore_ascii_case("nothing new") || line == r#"{"quiet":true}"#
-    })
 }
 
 fn redact(text: &str) -> String {
