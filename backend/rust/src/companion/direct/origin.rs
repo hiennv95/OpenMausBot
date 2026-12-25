@@ -896,6 +896,14 @@ fn collection_item(path: &str, collection: &str) -> bool {
         .is_some_and(resource_id)
 }
 
+/// Pinned Companion's `/^\/api\/home-widgets\/hw[A-Za-z0-9]{6,32}$/`.
+fn home_widget_route(path: &str) -> bool {
+    path.strip_prefix("/api/home-widgets/hw")
+        .is_some_and(|rest| {
+            (6..=32).contains(&rest.len()) && rest.bytes().all(|byte| byte.is_ascii_alphanumeric())
+        })
+}
+
 fn phone_job_route(path: &str) -> bool {
     path.strip_prefix("/api/phones/self/jobs/")
         .and_then(|rest| rest.rsplit_once('/'))
@@ -1102,6 +1110,8 @@ fn authorize_locked(
                         | "/api/app-triggers"
                         | "/api/usage"
                         | "/api/usage/insights"
+                        | "/api/home-widgets"
+                        | "/api/tts/voices"
                 ) =>
             {
                 Route::Compat
@@ -1113,6 +1123,7 @@ fn authorize_locked(
             {
                 Route::Compat
             }
+            Method::DELETE if home_widget_route(path) => Route::Compat,
             Method::PATCH | Method::DELETE
                 if collection_item(path, "/api/routines")
                     || collection_item(path, "/api/calendar-calls")
@@ -1154,6 +1165,8 @@ fn authorize_locked(
                         | "/api/calendar-calls"
                         | "/api/webhooks"
                         | "/api/groups"
+                        | "/api/tts/prepare"
+                        | "/api/tts/speak"
                 ) || inbox_line_route(path)
                     || resource_route(path, "/api/groups/", "/holds")
                     || resource_route(path, "/api/groups/", "/read")
@@ -1647,8 +1660,11 @@ mod tests {
             ("GET", "/api/local-apps", Gap("E6")),
             ("GET", "/api/local-apps/la_0123456789abcdef/app", Gap("E6")),
             ("GET", "/api/published-apps", Gap("E7")),
-            ("GET", "/api/home-widgets", Gap("E6")),
-            ("DELETE", "/api/home-widgets/hwAbc123", Gap("E6")),
+            ("GET", "/api/home-widgets", Open),
+            ("DELETE", "/api/home-widgets/hwAbc123", Open),
+            ("DELETE", "/api/home-widgets/hwAbc12", Refused(404)),
+            ("DELETE", "/api/home-widgets/hwAbc123/x", Refused(404)),
+            ("POST", "/api/home-widgets", Refused(404)),
             ("POST", "/api/threads/t1/messages/m1/file", Open),
             ("POST", "/api/threads/t1/messages/m1/reactions", Open),
             ("GET", "/api/threads/t1/export", Open),
@@ -1663,9 +1679,9 @@ mod tests {
             ("POST", "/api/files", Open),
             ("GET", "/api/attachment-storage", Open),
             ("POST", "/api/attachment-storage", Open),
-            ("GET", "/api/tts/voices", Gap("E8")),
-            ("POST", "/api/tts/prepare", Gap("E8")),
-            ("POST", "/api/tts/speak", Gap("E8")),
+            ("GET", "/api/tts/voices", Open),
+            ("POST", "/api/tts/prepare", Open),
+            ("POST", "/api/tts/speak", Open),
             ("GET", "/api/tts/voice-memo", Gap("E8")),
             ("POST", "/api/tts/voice-memo", Gap("E8")),
             ("POST", "/api/live/session", Open),

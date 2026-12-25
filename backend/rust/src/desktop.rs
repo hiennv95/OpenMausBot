@@ -18,6 +18,11 @@ const PROXY_HEADERS: &[&str] = &[
     "x-client-ip",
 ];
 
+/// A request that came through a proxy, as pinned Node's `isProxied` reads its headers.
+pub(super) fn proxied(headers: &HeaderMap) -> bool {
+    PROXY_HEADERS.iter().any(|&name| headers.contains_key(name))
+}
+
 type Token = [u8; 43];
 
 struct Capabilities {

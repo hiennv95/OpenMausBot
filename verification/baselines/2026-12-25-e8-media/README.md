@@ -67,3 +67,27 @@ Bài cho lượt cuối:
 1. `backend/rust/tests/differential/media-settings.test.mjs` (đã viết từ trước, chưa chạy).
 2. So `speak` của từng nhà cung cấp với `server/tts/*.ts` qua máy chủ giả trên loopback: request gửi đi, mã trả lời, câu lỗi, âm thanh trả về, hết giờ, bị cắt, quá lớn.
 3. Clippy `--all-features`.
+
+## 26/12, đợt hai: route giọng nói `prepare` và `speak`
+
+**Trạng thái: đã viết, chưa so với Node.**
+
+- `src/speech_text.rs`: `speakable` và `toUtterances` của `server/tts/speech-text.ts`. Độ dài đếm theo đơn vị UTF-16 như JavaScript; `\s`, `.`, `\b`, `\d`, `\w` viết lại theo nghĩa của JavaScript; dấu nhấn mạnh tìm bằng markdown-rs như `mdast-util-from-markdown`; ranh giới câu (có lookbehind) viết tay. Khác Node có chủ ý: đoạn dài không có dấu cách trong chữ Hán, Hiragana, Katakana, Thái, Lào, Khmer, Myanmar được cắt ở ký tự cuối còn vừa, không bao giờ trước dấu kết hợp (Node cắt theo từ của `Intl.Segmenter`); chữ khác không có dấu cách vẫn giữ nguyên như Node.
+- `speech::voice_ready`: `voiceReady` của `server/tts/index.ts` trên cấu hình như `loadConfig` dựng: biến môi trường ghi đè khóa, giọng mặc định `OMB_TTS_DEFAULT_VOICE`, relay giọng đi kèm, khóa Fish lưu cùng cuộc gọi trực tiếp.
+- `workspace/wired/media/voice.rs`: `POST /api/tts/prepare` (che bí mật theo dạng, trả `ready` và các khối đọc, khối đầu tối đa 90) và `POST /api/tts/speak` (bỏ trống trả 400, quá 500 ký tự trả 413 với `serverError.voice.utteranceTooLong`, rồi gọi `speech::speak`). `GET /api/tts/voices` theo `listVoices`: chưa có khóa thì danh sách rỗng; Gemini, OpenAI, DeepSeek trả danh sách cố định Node có sẵn; nhà cung cấp mà Node phải hỏi qua mạng hoặc hỏi máy (ElevenLabs, Fish, Cartesia, Grok, Chatterbox, giọng của máy) trả 501. Thêm giọng chia sẻ, `transcribe` và `voice-memo` trả 501.
+- Điện thoại qua Companion vào được `prepare`, `speak` và danh sách giọng (`origin.rs` và cờ điện thoại của cổng).
+
+Unit test: `speech_text` 14 bài lấy đúng các ca và kết quả mong đợi của `server/tts/speech-text.test.ts` (code, link, đường dẫn, bảng, nhấn mạnh, ảnh, câu, số thập phân, viết tắt, cắt câu dài, khối đầu, chữ không dấu cách, chữ ngoài BMP, Katakana tách dấu, tiếng Việt dựng sẵn và tách dấu); `wired::media` 5 bài mới (danh sách giọng theo từng nhà cung cấp, che bí mật và tách câu ở `prepare`, đọc `text` và `voiceId` như `String()` của JavaScript, `voice_ready` cho từng nhà cung cấp và biến môi trường, câu trả lời của `speak`).
+
+Gap của phần này:
+- Bí mật đang giữ (`scrubHeldSecrets`) chưa được che ở `prepare` vì Rust chưa có nơi giữ chung; chỉ che theo dạng khóa.
+- Thân JSON là `null`: Node lỗi 500, Rust coi như không có chữ.
+- Danh sách giọng phải hỏi nhà cung cấp, thêm giọng, nghe giọng (ASR), voice memo: 501. `speak` của OpenAI, Cartesia, Chatterbox, giọng của máy và relay giọng đi kèm vẫn trả 501 như trước.
+- Node huỷ việc đọc khi người gọi đóng kết nối; Rust dừng khi request bị bỏ, chưa kiểm.
+
+Bài cho lượt cuối: so `prepare` với Node trên các đoạn trả lời thật (gồm chữ Hán, Nhật, Thái dài không dấu cách) và cấu hình từng nhà cung cấp; so `speak` qua máy chủ giả như mục trên.
+
+### Cuộc họp (đối chiếu 26/12)
+
+Giữ Gap. Mọi route của cuộc họp ở Node là `/api/internal/meetings/*` (`server/meetings/routes.ts`), bot gọi bằng quyền của lượt chạy; `meetbot.ts` chạy Chrome có giao diện, PulseAudio và ffmpeg trên máy cloud của bot để vào cuộc gọi. Phần này cần dispatch (đang tắt tới khi #9726 xong) và máy từ xa thật, nên không viết được trong giới hạn hiện tại.
+

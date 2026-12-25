@@ -169,6 +169,8 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `community-packages`, `community-publishing`, `org-library`
 
 - [ ] **E6 · Trình duyệt và app cục bộ** — Đối chiếu cấp và thu hồi quyền extension, browser, computer và app trong chat. Thử sai origin, đổi session và hủy thao tác.
+  Tiến độ 26/12: đăng nhập extension vào máy này và gỡ phiên theo bản cài đã viết, có unit test, chưa so với Node; các route app cục bộ, trình duyệt và máy tính trả 501 không đổi gì ([bằng chứng](../verification/baselines/2026-12-26-e6-local-apps/README.md)).
+  Tiến độ 26/12, đợt hai: xem và gỡ widget màn hình chính (`/api/home-widgets`) và đọc bằng chứng trình duyệt (danh sách bước, ảnh, `.tar`) đã viết, có unit test, chưa so với Node; ghim widget từ lượt chạy của bot còn chờ dispatch ([bằng chứng](../verification/baselines/2026-12-26-e6-local-apps/README.md)).
 
   `browser-and-computer`, `browser-extension-access`, `chat-and-local-apps`
 
@@ -180,6 +182,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 - [ ] **E8 · Media và cuộc họp** — Thử ảnh, video, giọng nói, ghi chú họp, quyền tệp, hủy và mở lại kết quả từ client.
   Tiến độ 25/12: xem trước ảnh, phát video và âm thanh từ tin nhắn theo từng đoạn khớp Node trên format 2 và 3 và sau khởi động lại ([bằng chứng](../verification/baselines/2026-12-25-e8-media/README.md)). Còn: cài đặt và công cụ giọng nói, ảnh, video, và toàn bộ cuộc họp.
   Tiến độ 26/12: router cài đặt media, client HTTP cho dịch vụ media và phần đọc thành tiếng của năm nhà cung cấp đã viết và biên dịch, có unit test, chưa so với Node; chưa có route giọng nói nào gọi tới ([bằng chứng](../verification/baselines/2026-12-25-e8-media/README.md)).
+  Tiến độ 26/12, đợt hai: `POST /api/tts/prepare`, `POST /api/tts/speak` và danh sách giọng không cần hỏi nhà cung cấp đã viết, có unit test, chưa so với Node; danh sách phải hỏi qua mạng, nghe giọng và voice memo trả 501 ([bằng chứng](../verification/baselines/2026-12-25-e8-media/README.md)).
 
   `media-and-voice`, `meetings`
 

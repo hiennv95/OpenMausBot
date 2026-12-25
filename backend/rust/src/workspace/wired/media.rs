@@ -15,6 +15,8 @@ use serde_json::{Value, json};
 use tokio::sync::Mutex;
 
 use super::gate::{Gate, Rule, Scope, gate};
+
+mod voice;
 use crate::desktop::Desktop;
 use crate::workspace::provider_settings::read_config;
 
@@ -41,7 +43,9 @@ fn rule(method: &Method, path: &str) -> (Scope, bool) {
         (method.as_str(), path),
         ("GET", "/api/tts/voices") | ("POST", "/api/tts/prepare" | "/api/tts/speak")
     );
-    (if chat { Scope::Client } else { Scope::Admin }, false)
+    // Companion lets a paired phone reach voice memos too; this backend answers them 501 for now.
+    let phone = chat;
+    (if chat { Scope::Client } else { Scope::Admin }, phone)
 }
 
 /// The settings routes of pictures, clips and voices. A catalogue or key check Node can only ask at a fixed official address
@@ -52,6 +56,7 @@ pub(crate) fn media_router(desktop: Arc<Desktop>, lease: Arc<Mutex<WorkspaceLeas
         .route("/api/media/models", any(serve))
         .route("/api/images/{*rest}", any(serve))
         .route("/api/videos/{*rest}", any(serve))
+        .route("/api/tts/{*rest}", any(serve))
         .with_state(Media { lease })
         .layer(axum::middleware::from_fn_with_state(
             Gate { desktop, rule },
@@ -126,6 +131,9 @@ async fn serve(State(media): State<Media>, request: Request) -> Response {
     let no_route = || error(StatusCode::NOT_FOUND, &format!("no route: {method} {path}"));
     let reading = method == Method::GET;
     let posting = method == Method::POST;
+    if path.starts_with("/api/tts/") {
+        return voice::serve(&media, &method, &path, body).await;
+    }
     let route = match path.as_str() {
         "/api/media/models" if reading => "models",
         "/api/images/openrouter-models" | "/api/images/modelgo-models" | "/api/videos/models"
@@ -240,9 +248,9 @@ mod tests {
             ("POST", "/api/tts/prepare"),
             ("POST", "/api/tts/speak"),
         ] {
-            // Companion lets a paired phone reach these three too; Rust does not route them yet, so the phone flag is a Gap.
-            let (scope, _) = rule(&Method::from_bytes(method.as_bytes()).unwrap(), path);
+            let (scope, phone) = rule(&Method::from_bytes(method.as_bytes()).unwrap(), path);
             assert!(matches!(scope, Scope::Client), "{method} {path}");
+            assert!(phone, "{method} {path}");
         }
     }
 }
