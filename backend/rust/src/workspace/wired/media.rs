@@ -43,11 +43,8 @@ fn rule(method: &Method, path: &str) -> (Scope, bool) {
         (method.as_str(), path),
         ("GET", "/api/tts/voices") | ("POST", "/api/tts/prepare" | "/api/tts/speak")
     );
-    // Companion lets a paired phone reach the voice list and voice memos too; this backend answers those 501 for now.
-    let phone = matches!(
-        (method.as_str(), path),
-        ("POST", "/api/tts/prepare" | "/api/tts/speak")
-    );
+    // Companion lets a paired phone reach voice memos too; this backend answers them 501 for now.
+    let phone = chat;
     (if chat { Scope::Client } else { Scope::Admin }, phone)
 }
 
@@ -253,8 +250,7 @@ mod tests {
         ] {
             let (scope, phone) = rule(&Method::from_bytes(method.as_bytes()).unwrap(), path);
             assert!(matches!(scope, Scope::Client), "{method} {path}");
-            // Companion lets a paired phone reach the voice list too; this backend answers it 501, so its phone flag waits.
-            assert_eq!(phone, path != "/api/tts/voices", "{method} {path}");
+            assert!(phone, "{method} {path}");
         }
     }
 }

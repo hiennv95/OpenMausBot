@@ -1061,6 +1061,7 @@ fn authorize_locked(
                         | "/api/usage"
                         | "/api/usage/insights"
                         | "/api/home-widgets"
+                        | "/api/tts/voices"
                 ) =>
             {
                 Route::Compat
@@ -1618,7 +1619,7 @@ mod tests {
             ("POST", "/api/files", Open),
             ("GET", "/api/attachment-storage", Open),
             ("POST", "/api/attachment-storage", Open),
-            ("GET", "/api/tts/voices", Gap("E8")),
+            ("GET", "/api/tts/voices", Open),
             ("POST", "/api/tts/prepare", Open),
             ("POST", "/api/tts/speak", Open),
             ("GET", "/api/tts/voice-memo", Gap("E8")),

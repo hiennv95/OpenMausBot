@@ -145,6 +145,96 @@ fn speaks_without_pick(env: &impl Fn(&str) -> Option<String>) -> bool {
     cfg!(target_os = "windows") && env("OMB_DESKTOP_PARENT").as_deref() == Some("1")
 }
 
+/// Pinned Node's `voiceProvider`, and whether an ElevenLabs credential (the person's key or the included relay) is there.
+fn voice_provider(config: &Value, env: &impl Fn(&str) -> Option<String>) -> (&'static str, bool) {
+    let tts = &config["tts"];
+    let elevenlabs = truthy(setting(tts, "key", "OMB_TTS_KEY", env)) || included_voice(env);
+    let saved = tts["provider"].as_str();
+    let provider = match PROVIDERS.iter().find(|name| Some(**name) == saved) {
+        Some(provider) => provider,
+        None if speaks_without_pick(env) && !elevenlabs => "system",
+        None => "elevenlabs",
+    };
+    (provider, elevenlabs)
+}
+
+/// A Fish Audio key as `loadConfig` leaves it: saved, from the environment, or the one saved with the live call.
+fn fish_key_ready(config: &Value, env: &impl Fn(&str) -> Option<String>) -> bool {
+    let saved = setting(&config["tts"], "fishKey", "OMB_FISH_AUDIO_API_KEY", env);
+    let blank = saved.as_deref().is_none_or(|key| trim(key).is_empty());
+    let live = config["live"]["keyFor"] == "fish"
+        && config["live"]["key"]
+            .as_str()
+            .is_some_and(|key| !trim(key).is_empty());
+    truthy(saved) || blank && live
+}
+
+const OPENAI_VOICES: [&str; 10] = [
+    "alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse", "marin", "cedar",
+];
+
+pub enum Voices {
+    List(Vec<Value>),
+    NotServed(&'static str),
+}
+
+fn voice_list(ids: &[&str], label: impl Fn(&str) -> String) -> Voices {
+    Voices::List(
+        ids.iter()
+            .map(|id| json!({ "id": id, "label": label(id) }))
+            .collect(),
+    )
+}
+
+/// Pinned Node's `listVoices(cfg)`: no key means no voices; the lists Node knows without asking a provider are given
+/// here, and a list Node asks a provider or this computer for is not served.
+pub fn list_voices(config: &Value, env: &impl Fn(&str) -> Option<String>) -> Voices {
+    let tts = &config["tts"];
+    let (provider, elevenlabs) = voice_provider(config, env);
+    match provider {
+        "cartesia" if truthy(setting(tts, "cartesiaKey", "OMB_CARTESIA_API_KEY", env)) => {
+            Voices::NotServed("the Cartesia voice list")
+        }
+        "gemini" if media_connection_key(config, env, "gemini").is_some() => {
+            voice_list(&GEMINI_VOICES, str::to_owned)
+        }
+        "openai" if truthy(setting(&config["openai"], "key", "OMB_OPENAI_API_KEY", env)) => {
+            voice_list(&OPENAI_VOICES, |id| {
+                let mut chars = id.chars();
+                chars.next().map_or(String::new(), |first| {
+                    first.to_uppercase().chain(chars).collect()
+                })
+            })
+        }
+        "deepseek" if deepseek_key(config, env).is_some() => {
+            voice_list(&["stella", "tide"], |id| {
+                if id == "stella" {
+                    "Stella (female)"
+                } else {
+                    "Tide (male)"
+                }
+                .to_owned()
+            })
+        }
+        "xai" if truthy(setting(&config["xai"], "key", "XAI_API_KEY", env)) => {
+            Voices::NotServed("the Grok voice list")
+        }
+        "system" if cfg!(any(target_os = "macos", target_os = "windows")) => {
+            Voices::NotServed("this computer's voice list")
+        }
+        "chatterbox"
+            if tts["baseUrl"]
+                .as_str()
+                .is_some_and(|url| !trim(url).is_empty()) =>
+        {
+            Voices::NotServed("the Chatterbox voice list")
+        }
+        "fish" if fish_key_ready(config, env) => Voices::NotServed("the Fish Audio voice list"),
+        "elevenlabs" if elevenlabs => Voices::NotServed("the ElevenLabs voice list"),
+        _ => Voices::List(Vec::new()),
+    }
+}
+
 /// Pinned Node's `voiceReady(cfg, voiceId)` on the configuration `loadConfig` builds: whether a line can be spoken now.
 pub fn voice_ready(
     config: &Value,
@@ -152,15 +242,7 @@ pub fn voice_ready(
     voice: Option<&str>,
 ) -> bool {
     let tts = &config["tts"];
-    let elevenlabs = truthy(setting(tts, "key", "OMB_TTS_KEY", env)) || included_voice(env);
-    let provider = match tts["provider"]
-        .as_str()
-        .filter(|saved| PROVIDERS.contains(saved))
-    {
-        Some(provider) => provider,
-        None if speaks_without_pick(env) && !elevenlabs => "system",
-        None => "elevenlabs",
-    };
+    let (provider, elevenlabs) = voice_provider(config, env);
     // `loadConfig` gives an ElevenLabs workspace with no voice the preset one.
     let mut saved_voice = text_of(tts, "voice").map(str::to_owned);
     if let Some(preset) = env("OMB_TTS_DEFAULT_VOICE").map(|preset| trim(&preset).to_owned())
@@ -208,15 +290,7 @@ pub fn voice_ready(
                 .is_some_and(|url| !trim(url).is_empty())
                 && picked.is_some()
         }
-        "fish" => {
-            let saved = setting(tts, "fishKey", "OMB_FISH_AUDIO_API_KEY", env);
-            let blank = saved.as_deref().is_none_or(|key| trim(key).is_empty());
-            let live = config["live"]["keyFor"] == "fish"
-                && config["live"]["key"]
-                    .as_str()
-                    .is_some_and(|key| !trim(key).is_empty());
-            (truthy(saved) || blank && live) && picked.is_some()
-        }
+        "fish" => fish_key_ready(config, env) && picked.is_some(),
         _ => elevenlabs && picked.is_some(),
     }
 }

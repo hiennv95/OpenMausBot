@@ -1,11 +1,12 @@
-//! The voice routes of pinned Node's `server/routes/tts.ts` this backend serves: `POST /api/tts/prepare` and
-//! `POST /api/tts/speak`. The voice list, adding a shared voice, transcribing and voice memos answer 501.
+//! The voice routes of pinned Node's `server/routes/tts.ts` this backend serves: `POST /api/tts/prepare`,
+//! `POST /api/tts/speak` and `GET /api/tts/voices` where Node asks no provider for the list. Adding a shared voice,
+//! transcribing and voice memos answer 501.
 use super::{Media, answer, body_json, config, env, error, not_served};
 use axum::body::Body;
 use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use omb_backend::routines::js_to_string;
-use omb_backend::speech::{Spoken, speak, voice_ready};
+use omb_backend::speech::{Spoken, Voices, list_voices, speak, voice_ready};
 use omb_backend::speech_text::voice_utterances;
 use omb_backend::template_privacy::redact_credentials;
 use serde_json::{Value, json};
@@ -70,7 +71,18 @@ pub(super) async fn serve(media: &Media, method: &Method, path: &str, body: Body
             };
             spoken(speak(&settings, &env, text, voice_of(&asked)).await)
         }
-        ("GET", "/api/tts/voices") => not_served("the voice list"),
+        ("GET", "/api/tts/voices") => {
+            let Some(settings) = config(media).await else {
+                return error(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "Settings could not be read",
+                );
+            };
+            match list_voices(&settings, &env) {
+                Voices::List(voices) => answer(StatusCode::OK, json!({ "voices": voices })),
+                Voices::NotServed(what) => not_served(what),
+            }
+        }
         ("POST", "/api/tts/voices/add") => not_served("adding a shared voice"),
         ("POST", "/api/tts/transcribe") | ("GET" | "POST", "/api/tts/voice-memo") => {
             not_served("hearing speech")
@@ -248,6 +260,44 @@ mod tests {
         assert_eq!(
             ready(json!({ "tts": { "provider": "system" } }), &[], Some("v")),
             cfg!(any(target_os = "macos", target_os = "windows"))
+        );
+    }
+
+    #[test]
+    fn the_voice_list_is_served_only_where_node_asks_no_provider() {
+        let list = |settings: Value| match list_voices(&settings, &env_of(&[])) {
+            Voices::List(voices) => Some(voices),
+            Voices::NotServed(_) => None,
+        };
+        assert_eq!(list(json!({})), Some(Vec::new()));
+        assert_eq!(list(json!({ "tts": { "key": "k" } })), None);
+        assert_eq!(
+            list(json!({ "tts": { "provider": "fish" } })),
+            Some(Vec::new())
+        );
+        let openai =
+            list(json!({ "tts": { "provider": "openai" }, "openai": { "key": "o" } })).unwrap();
+        assert_eq!(openai.len(), 10);
+        assert_eq!(openai[0], json!({ "id": "alloy", "label": "Alloy" }));
+        assert_eq!(
+            list(json!({ "tts": { "provider": "deepseek" }, "deepseek": { "key": "d" } })),
+            Some(vec![
+                json!({ "id": "stella", "label": "Stella (female)" }),
+                json!({ "id": "tide", "label": "Tide (male)" })
+            ])
+        );
+        let gemini = list(json!({ "tts": { "provider": "gemini", "geminiKey": "g" } })).unwrap();
+        assert_eq!(
+            (gemini.len(), gemini[3].clone()),
+            (30, json!({ "id": "Kore", "label": "Kore" }))
+        );
+        assert_eq!(
+            list(json!({ "tts": { "provider": "gemini" } })),
+            Some(Vec::new())
+        );
+        assert_eq!(
+            list(json!({ "tts": { "provider": "xai" }, "xai": { "key": "x" } })),
+            None
         );
     }
 
