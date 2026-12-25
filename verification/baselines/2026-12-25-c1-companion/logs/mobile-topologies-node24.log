@@ -1,0 +1,42 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v24.22.1
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 347
+Progress: resolved 613, reused 613, downloaded 0, added 610
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.6s using pnpm v10.33.0
+
+  #  <home>/.nvm/versions/node/v24.22.1/bin/node[49233]: void node::InternalCallbackScope::Close() at ../src/api/callback.cc:165
+  #  Assertion failed: (env_->execution_async_id()) == (0)
+
+----- Native stack trace -----
+
+ 1: 0x104cf760c node::(anonymous namespace)::DefaultAbortHandler(char const*, char const*) [<home>/.nvm/versions/node/v24.22.1/bin/node]
+ 2: 0x104cf73c0 node::Assert(node::AssertionInfo const&) [<home>/.nvm/versions/node/v24.22.1/bin/node]
+ 3: 0x106f197c0 node::InternalCallbackScope::Close() (.cold.3) [<home>/.nvm/versions/node/v24.22.1/bin/node]
+ 4: 0x104bc31e4 node::InternalCallbackScope::Close() [<home>/.nvm/versions/node/v24.22.1/bin/node]
+ 5: 0x104bc2a90 node::InternalCallbackScope::~InternalCallbackScope() [<home>/.nvm/versions/node/v24.22.1/bin/node]
+ 6: 0x104c5f1e8 node::Environment::RunAndClearNativeImmediates(bool) [<home>/.nvm/versions/node/v24.22.1/bin/node]
+ 7: 0x104c5e5fc node::Environment::CheckImmediate(uv_check_s*) [<home>/.nvm/versions/node/v24.22.1/bin/node]
+ 8: 0x105bfa688 uv__run_check [<home>/.nvm/versions/node/v24.22.1/bin/node]
+ 9: 0x105bf34d0 uv_run [<home>/.nvm/versions/node/v24.22.1/bin/node]
+10: 0x104bc46a8 node::SpinEventLoopInternal(node::Environment*) [<home>/.nvm/versions/node/v24.22.1/bin/node]
+11: 0x104d53828 node::NodeMainInstance::Run() [<home>/.nvm/versions/node/v24.22.1/bin/node]
+12: 0x104ca3dfc node::Start(int, char**) [<home>/.nvm/versions/node/v24.22.1/bin/node]
+13: 0x18be60f90 start [/usr/lib/dyld]
+✖ verification/mobile-topologies.test.mjs (827.339292ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 830.868417
+
+✖ failing tests:
+
+test at verification/mobile-topologies.test.mjs:1:1
+✖ verification/mobile-topologies.test.mjs (827.339292ms)
+  'test failed'

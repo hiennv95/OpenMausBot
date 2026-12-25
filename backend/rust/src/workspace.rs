@@ -43,6 +43,8 @@ mod phone_history;
 #[cfg(unix)]
 mod phone_push;
 #[cfg(unix)]
+mod phones;
+#[cfg(unix)]
 mod projection;
 #[cfg(unix)]
 mod provider_settings;
@@ -1477,6 +1479,11 @@ pub(super) async fn owned_reads(
             desktop.clone(),
             lease.clone(),
             phone_push::service(directory.to_path_buf()),
+        ))
+        .merge(phones::router(
+            desktop.clone(),
+            lease.clone(),
+            phones::service(directory.to_path_buf(), stopping.clone()),
         ))
         .merge(limit_resets::router(desktop.clone(), lease.clone()))
         .merge(shell_reads::router(

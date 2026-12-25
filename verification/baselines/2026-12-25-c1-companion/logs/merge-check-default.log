@@ -1,0 +1,4 @@
+    Checking unicode-id v0.3.7
+    Checking markdown v1.0.0
+    Checking omb-backend v0.1.0 (<worktree>/backend/rust)
+    Finished `dev` profile [unoptimized] target(s) in 22.90s

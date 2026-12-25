@@ -1,0 +1,12 @@
+   Compiling omb-backend v0.1.0 (<worktree>/backend/rust)
+    Finished `test` profile [unoptimized] target(s) in 46.95s
+     Running unittests src/main.rs (target/debug/build/omb-backend/ca56848ea29deabd/out/omb_backend-ca56848ea29deabd)
+
+running 4 tests
+test workspace::phones::tests::a_client_session_reaches_only_its_own_phone_routes ... ok
+test workspace::phones::tests::decodes_a_key_as_decode_uri_component_does ... ok
+test workspace::phones::tests::reads_the_content_type_as_pinned_node_does ... ok
+test workspace::claude_dispatch::grants::tests::a_reading_command_keeps_every_character_the_shell_reads ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 373 filtered out; finished in 0.01s
+

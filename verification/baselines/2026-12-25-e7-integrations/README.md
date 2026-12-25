@@ -77,6 +77,13 @@ Owner decision (2026-12-25): exempt that prefix in `workspace/history/move_freez
 The `contract-fixture` binary used by `google-github-sign-in.test.mjs` was built before the framing and freeze changes,
 which touch no GitHub or Google route.
 
+## Commits and the merge
+
+- `6a31e221c` the port, `62e39a68d` the route lines in `workspace.rs`.
+- Merged codex (`70861d77d`, C1 phones). Conflicts in `lib.rs`, `shell_reads.rs` and `write-routes.txt`, each kept
+  both sides. After the merge: fmt, Clippy `--all-features`, `write_routes`, `unsafe_sites`, the shared modules' unit
+  tests (lib 121, bin 18) and `move-freeze.test.mjs` (24 pass, `move-freeze-merged.log`) pass.
+
 Left to the final full pass: the default, `data` and `contract-fixture` Clippy configs, default `test-without-node.sh`,
 fuzz.
 

@@ -1,4 +1,5 @@
 mod pairing;
+mod withheld;
 
 use super::{DirectSession, Event, Peer, Registry, State, StreamId};
 pub use crate::companion::{DATA_MESSAGE_BODY_LIMIT, MESSAGE_BODY_ERROR, MESSAGE_BODY_LIMIT};
@@ -393,10 +394,20 @@ async fn request_for_device(
     identity: watch::Sender<Peer>,
     request: Request<Incoming>,
 ) -> Result<Response, Infallible> {
-    let mut response = match forward(app, &state, &identity, request).await {
-        Ok(response) => response,
-        Err((status, message)) => (status, Json(json!({ "error": message }))).into_response(),
-    };
+    let file_download = message_file_route(request.method(), request.uri().path());
+    let deadline = headers_deadline(request.uri().path());
+    let mut response =
+        match tokio::time::timeout(deadline, forward(app, &state, &identity, request)).await {
+            Ok(Ok(response)) => withheld::for_phone(response, file_download).await,
+            Ok(Err((status, message))) => {
+                (status, Json(json!({ "error": message }))).into_response()
+            }
+            Err(_) => (
+                StatusCode::GATEWAY_TIMEOUT,
+                Json(json!({ "error": "OpenMausBot did not respond" })),
+            )
+                .into_response(),
+        };
     let headers = response.headers_mut();
     let cache = if headers
         .get(header::CONTENT_TYPE)
@@ -743,6 +754,42 @@ fn attachment_delete(path: &str) -> bool {
     })
 }
 
+fn message_file_route(method: &Method, path: &str) -> bool {
+    *method == Method::POST
+        && path
+            .strip_suffix("/file")
+            .is_some_and(|path| item_route(path, "/api/threads/", "/messages/"))
+}
+
+/// How long pinned Companion (0.1.213, `proxyHeadersTimeoutMs`) waits for response headers, body upload included.
+fn headers_deadline(path: &str) -> Duration {
+    let segments: Vec<&str> = path.split('/').collect();
+    let instance = |id: &str| {
+        !id.is_empty()
+            && id
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.'))
+    };
+    let seconds = match segments.as_slice() {
+        ["", "api", "bots", bot, "secret-cards", card, "provide"]
+            if resource_id(bot) && resource_id(card) =>
+        {
+            105
+        }
+        ["", "api", "instances", id, "install"] if instance(id) => 11 * 60,
+        ["", "api", "instances", id, "auth", "complete"] if instance(id) => 105,
+        ["", "api", "tts", "voice-memo"] => 105,
+        _ => 30,
+    };
+    Duration::from_secs(seconds)
+}
+
+fn phone_job_route(path: &str) -> bool {
+    path.strip_prefix("/api/phones/self/jobs/")
+        .and_then(|rest| rest.rsplit_once('/'))
+        .is_some_and(|(job, action)| resource_id(job) && matches!(action, "lease" | "result"))
+}
+
 fn transcript_route(path: &str) -> bool {
     let Some(path) = path.strip_prefix("/api/threads/") else {
         return false;
@@ -771,10 +818,16 @@ fn host_only(path: &str) -> Option<&'static str> {
     };
     if family("/api/companion") || family("/api/devices") {
         Some("Remote access settings are managed on the host computer")
+    } else if path == "/api/config" {
+        Some("this setting is changed on your computer")
     } else if family("/api/local-computer") {
         Some("the Local VM is set up on your computer")
     } else if family("/api/webhooks") {
         Some("webhooks are set up on your computer")
+    } else if family("/api/connectors") {
+        Some("connected apps are set up on your computer")
+    } else if family("/api/routines") {
+        Some("this routine operation is only available on your computer")
     } else if family("/api/teams") {
         Some("teams are imported and exported on your computer")
     } else {
@@ -922,15 +975,35 @@ fn authorize_locked(
                         | "/api/instances"
                         | "/api/instances/hidden"
                         | "/api/push/activity"
+                        | "/api/push/device"
+                        | "/api/phones/self"
+                        | "/api/phones/self/jobs"
                         | "/api/limit-resets"
                         | "/api/live/call"
                 ) =>
             {
                 Route::Compat
             }
-            Method::PUT if matches!(path, "/api/config" | "/api/push/activity") => Route::Compat,
-            Method::PATCH if path == "/api/config" => Route::Compat,
-            Method::DELETE if path == "/api/push/activity" => Route::Compat,
+            Method::PUT
+                if matches!(
+                    path,
+                    "/api/config"
+                        | "/api/push/activity"
+                        | "/api/push/device"
+                        | "/api/push/presence"
+                        | "/api/phones/self"
+                ) =>
+            {
+                Route::Compat
+            }
+            Method::DELETE
+                if matches!(
+                    path,
+                    "/api/push/activity" | "/api/push/device" | "/api/phones/self"
+                ) =>
+            {
+                Route::Compat
+            }
             Method::POST
                 if matches!(
                     path,
@@ -939,9 +1012,8 @@ fn authorize_locked(
                         | "/api/live/session"
                         | "/api/limit-resets/continue"
                 ) || inbox_line_route(path)
-                    || path
-                        .strip_suffix("/file")
-                        .is_some_and(|path| item_route(path, "/api/threads/", "/messages/")) =>
+                    || phone_job_route(path)
+                    || message_file_route(method, path) =>
             {
                 Route::Compat
             }
@@ -1125,7 +1197,6 @@ mod tests {
             (Method::POST, "/api/inbox/news-1/done"),
             (Method::GET, "/api/config"),
             (Method::PUT, "/api/config"),
-            (Method::PATCH, "/api/config"),
             (Method::GET, "/api/instances"),
             (Method::GET, "/api/instances/hidden"),
             (Method::GET, "/api/push/activity"),
@@ -1149,11 +1220,19 @@ mod tests {
             (Method::POST, "/api/instances/openai-compat"),
             (Method::PUT, "/api/inbox"),
             (Method::POST, "/api/inbox/news-1/archive"),
-            (Method::DELETE, "/api/config"),
         ] {
             assert!(
                 matches!(check(&method, path), Err((StatusCode::NOT_FOUND, _))),
                 "{method} {path} must stay closed to phones"
+            );
+        }
+        for method in [Method::PATCH, Method::DELETE, Method::POST] {
+            assert!(
+                matches!(
+                    check(&method, "/api/config"),
+                    Err((StatusCode::FORBIDDEN, _))
+                ),
+                "{method} /api/config must stay on the computer"
             );
         }
         assert!(matches!(
@@ -1172,6 +1251,459 @@ mod tests {
             ),
             Err((StatusCode::UNAUTHORIZED, _))
         ));
+    }
+
+    #[test]
+    fn response_headers_wait_as_long_as_pinned_companion_waits() {
+        for (path, seconds) in [
+            ("/api/bots/b-1/messages", 30),
+            ("/api/events", 30),
+            ("/api/bots/b-1/secret-cards/c_2/provide", 105),
+            ("/api/bots/b.1/secret-cards/c/provide", 30),
+            ("/api/instances/claude.code-1/install", 660),
+            ("/api/instances/x/auth/complete", 105),
+            ("/api/instances/x/auth/start", 30),
+            ("/api/tts/voice-memo", 105),
+            ("/api/tts/voice-memo/x", 30),
+        ] {
+            assert_eq!(
+                headers_deadline(path),
+                Duration::from_secs(seconds),
+                "{path}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn every_pinned_companion_route_is_open_refused_or_a_recorded_gap() {
+        use super::super::{Endpoints, now_ms, router};
+        use crate::{companion::HostKey, devices::DeviceStore};
+
+        enum Node {
+            Open,
+            Gap(&'static str),
+            Refused(u16),
+        }
+        use Node::{Gap, Open, Refused};
+        // One request per entry of pinned Companion's ALLOWED list (0.1.213, companion/src/routes.ts), then requests
+        // it refuses. A Gap is a route pinned Companion opens that this backend does not serve yet, named by the plan
+        // item that owns it.
+        const ROUTES: &[(&str, &str, Node)] = &[
+            ("GET", "/api/config", Open),
+            ("PUT", "/api/config", Open),
+            ("POST", "/api/keys/test", Gap("A2")),
+            ("GET", "/api/events", Open),
+            ("GET", "/api/instances", Open),
+            ("POST", "/api/instances/claude-1/claude-update", Gap("A2")),
+            ("POST", "/api/instances/a.b/install", Gap("A2")),
+            ("POST", "/api/instances/claude-1/auth/start", Gap("A2")),
+            ("POST", "/api/instances/claude-1/auth/sign-out", Gap("A2")),
+            ("GET", "/api/instances/claude-1/auth/status", Gap("A2")),
+            ("GET", "/api/instances/hidden", Open),
+            ("GET", "/api/instances/ollama", Gap("A2")),
+            ("POST", "/api/instances/claude-accounts", Gap("A2")),
+            ("POST", "/api/instances/openai-compat", Gap("A2")),
+            ("POST", "/api/instances/claude-bedrock", Gap("A2")),
+            ("PATCH", "/api/instances/claude-1/codex-endpoint", Gap("A2")),
+            ("PATCH", "/api/instances/claude-1", Gap("A2")),
+            ("DELETE", "/api/instances/.x", Gap("A2")),
+            ("GET", "/api/team-map", Gap("E3")),
+            ("GET", "/api/companion/endpoints", Open),
+            ("GET", "/api/bots", Open),
+            ("GET", "/api/bots?since=1", Open),
+            ("POST", "/api/bots", Gap("B3")),
+            ("GET", "/api/bot-presets", Gap("B3")),
+            ("PATCH", "/api/bots/b1", Gap("B3")),
+            ("DELETE", "/api/bots/b1", Gap("B3")),
+            ("PUT", "/api/bots/order", Gap("B3")),
+            ("POST", "/api/sidebar-sections", Gap("B3")),
+            ("PATCH", "/api/sidebar-sections", Gap("B3")),
+            ("PUT", "/api/sidebar-sections/order", Gap("B3")),
+            ("POST", "/api/bots/b1/messages", Open),
+            ("POST", "/api/suggested-reply", Gap("D2")),
+            ("GET", "/api/suggested-reply", Gap("D2")),
+            ("PATCH", "/api/bots/b1/cards/c1", Gap("D2")),
+            ("POST", "/api/bots/b1/respond", Open),
+            ("POST", "/api/bots/b1/interrupt", Open),
+            ("GET", "/api/bursts/u1", Gap("D2")),
+            ("POST", "/api/bursts/u1/retry", Gap("D2")),
+            ("POST", "/api/check-backs/k1/cancel", Gap("D2")),
+            ("DELETE", "/api/bots/b1/saved-steps/s1", Gap("E4")),
+            ("POST", "/api/email-draft", Gap("E7")),
+            ("POST", "/api/draft-block", Gap("E7")),
+            ("POST", "/api/bots/b1/turns/t1/put-back-files", Gap("D2")),
+            ("DELETE", "/api/bots/b1/queue/q1", Open),
+            ("POST", "/api/bots/b1/queue/q1/steer", Open),
+            ("POST", "/api/bots/b1/read", Open),
+            ("POST", "/api/bots/b1/always-allow", Gap("D2")),
+            ("POST", "/api/bots/b1/messages/m1/edit", Open),
+            ("POST", "/api/bots/b1/secret-cards/s1/provide", Gap("D1")),
+            ("POST", "/api/bots/b1/secret-cards/s1/save", Gap("D1")),
+            ("POST", "/api/bots/b1/active-branch", Open),
+            ("POST", "/api/bots/b1/compact", Gap("D2")),
+            ("POST", "/api/bots/b1/context", Gap("D2")),
+            ("POST", "/api/bots/b1/start-fresh", Gap("B1")),
+            ("POST", "/api/bots/b1/projects", Gap("B1")),
+            ("PATCH", "/api/bots/b1/projects/p1", Gap("B1")),
+            ("DELETE", "/api/bots/b1/projects/p1", Gap("B1")),
+            ("POST", "/api/bots/b1/setup-request", Gap("B3")),
+            ("DELETE", "/api/bots/b1/setup-request", Gap("B3")),
+            ("POST", "/api/bots/b1/tasks", Open),
+            ("POST", "/api/bots/b1/tasks/t1", Gap("B1")),
+            ("PATCH", "/api/bots/b1/tasks/t1", Open),
+            ("DELETE", "/api/bots/b1/tasks/t1", Gap("B1")),
+            ("POST", "/api/bots/b1/tasks/t1/forks", Gap("B4")),
+            ("POST", "/api/bots/b1/tasks/t1/title", Gap("B4")),
+            ("POST", "/api/side-question", Gap("B4")),
+            ("DELETE", "/api/side-question/q1", Gap("B4")),
+            ("GET", "/api/bots/b1/overview", Gap("B3")),
+            ("GET", "/api/bots/b1/memory/capacity", Gap("E4")),
+            ("GET", "/api/bots/b1/memory/upkeep", Gap("E4")),
+            ("GET", "/api/bots/b1/memory", Gap("E4")),
+            ("GET", "/api/bots/b1/memory/file", Gap("E4")),
+            ("PUT", "/api/bots/b1/memory/file", Gap("E4")),
+            ("GET", "/api/bots/b1/memory/journal", Gap("E4")),
+            ("POST", "/api/bots/b1/memory/journal/j1/revert", Gap("E4")),
+            ("GET", "/api/bots/b1/command-allowlist", Gap("D1")),
+            ("POST", "/api/bots/b1/command-allowlist", Gap("D1")),
+            ("DELETE", "/api/bots/b1/command-allowlist/c1", Gap("D1")),
+            ("GET", "/api/bots/b1/activity", Gap("B3")),
+            ("GET", "/api/bots/b1/mcp-servers", Gap("D3")),
+            ("GET", "/api/mcp/servers", Gap("D3")),
+            ("POST", "/api/mcp/servers", Gap("D3")),
+            ("PATCH", "/api/mcp/servers/github", Gap("D3")),
+            ("POST", "/api/mcp/servers/github/sign-in", Gap("D3")),
+            (
+                "GET",
+                "/api/mcp/servers/github/sign-in/0123abcd-0123-4567-89ab-0123456789ab",
+                Gap("D3"),
+            ),
+            (
+                "POST",
+                "/api/mcp/servers/github/sign-in/0123abcd-0123-4567-89ab-0123456789ab",
+                Gap("D3"),
+            ),
+            ("GET", "/api/bots/b1/skills", Gap("E4")),
+            ("POST", "/api/bots/b1/skills", Gap("E4")),
+            ("PATCH", "/api/bots/b1/skills/s1", Gap("E4")),
+            ("DELETE", "/api/bots/b1/skills/s1", Gap("E4")),
+            ("POST", "/api/bots/b1/skill-template", Gap("E4")),
+            ("GET", "/api/bots/b1/history", Gap("B3")),
+            ("POST", "/api/bots/b1/history/rollback", Gap("B3")),
+            ("GET", "/api/bots/b1/slack-management", Gap("E7")),
+            ("GET", "/api/connectors/composio-users", Gap("E7")),
+            ("POST", "/api/connectors/composio-users", Gap("E7")),
+            ("POST", "/api/connectors/composio-users/refresh", Gap("E7")),
+            (
+                "GET",
+                "/api/connectors/composio-users/organizations",
+                Gap("E7"),
+            ),
+            (
+                "POST",
+                "/api/connectors/composio-users/organizations",
+                Gap("E7"),
+            ),
+            ("GET", "/api/computers/vps", Gap("B3")),
+            ("GET", "/api/images/openrouter-models", Gap("E8")),
+            ("POST", "/api/images/test", Gap("E8")),
+            ("GET", "/api/videos/models", Gap("E8")),
+            ("POST", "/api/videos/test", Gap("E8")),
+            ("GET", "/api/team-library/catalog", Gap("E5")),
+            ("GET", "/api/team-library/teams/acme-1", Gap("E5")),
+            ("GET", "/api/share/library", Gap("E5")),
+            ("POST", "/api/share/import", Gap("E5")),
+            ("POST", "/api/teams/import", Gap("E5")),
+            ("GET", "/api/org-library", Gap("E5")),
+            ("POST", "/api/org-library/add", Gap("E5")),
+            ("GET", "/api/bots/b1/system-prompt", Gap("B3")),
+            ("GET", "/api/bots/b1/bot-api", Gap("D3")),
+            ("POST", "/api/bots/b1/bot-api", Gap("D3")),
+            ("POST", "/api/bots/b1/bot-api/new-key", Gap("D3")),
+            ("PUT", "/api/bots/b1/skills-library", Gap("E4")),
+            ("GET", "/api/skill-burgers", Gap("E4")),
+            ("GET", "/api/skill-burgers/daily-brief", Gap("E4")),
+            ("DELETE", "/api/skill-burgers/daily-brief", Gap("E4")),
+            ("GET", "/api/bots/b1/quick-actions", Gap("B3")),
+            ("GET", "/api/bots/b1/data", Gap("E9")),
+            ("POST", "/api/bots/b1/data/page", Gap("E9")),
+            ("GET", "/api/bots/b1/data/cards/c_12/image", Gap("E9")),
+            ("GET", "/api/team-memory", Gap("E4")),
+            ("POST", "/api/team-memory", Gap("E4")),
+            ("PATCH", "/api/team-memory/m1", Gap("E4")),
+            ("DELETE", "/api/team-memory/m1", Gap("E4")),
+            ("GET", "/api/vault", Gap("D1")),
+            ("POST", "/api/vault/secrets", Gap("D1")),
+            (
+                "PATCH",
+                "/api/vault/secrets/0123abcd-0123-4567-89ab-0123456789ab",
+                Gap("D1"),
+            ),
+            (
+                "DELETE",
+                "/api/vault/secrets/0123abcd-0123-4567-89ab-0123456789ab",
+                Gap("D1"),
+            ),
+            ("POST", "/api/logins", Gap("D1")),
+            (
+                "PATCH",
+                "/api/logins/0123abcd-0123-4567-89ab-0123456789ab",
+                Gap("D1"),
+            ),
+            (
+                "DELETE",
+                "/api/logins/0123abcd-0123-4567-89ab-0123456789ab",
+                Gap("D1"),
+            ),
+            ("GET", "/api/profile/learned", Gap("E4")),
+            ("POST", "/api/profile/learned/l1/remove", Gap("E4")),
+            ("GET", "/api/browser-sites", Gap("E6")),
+            ("POST", "/api/browser-sites/sign-out", Gap("E6")),
+            ("PATCH", "/api/bots/b1/profile", Gap("B3")),
+            ("PATCH", "/api/bots/b1/model", Gap("B1")),
+            ("POST", "/api/bots/b1/avatar/generate", Gap("E8")),
+            ("POST", "/api/bots/b1/computer/join", Gap("E6")),
+            ("POST", "/api/bots/b1/computer/control", Gap("E6")),
+            ("POST", "/api/bots/b1/computer/screenshot", Gap("E6")),
+            ("POST", "/api/bots/b1/computer/viewer-close", Gap("E6")),
+            ("GET", "/api/bots/b1/browser/live", Gap("E6")),
+            ("POST", "/api/bots/b1/browser/action", Gap("E6")),
+            ("POST", "/api/bots/b1/local-computer/screenshot", Gap("E6")),
+            ("POST", "/api/bots/b1/local-computer/join", Gap("E6")),
+            ("POST", "/api/groups", Gap("E3")),
+            ("PATCH", "/api/groups/g1", Gap("E3")),
+            ("PATCH", "/api/groups/g1/setup", Gap("E3")),
+            ("POST", "/api/groups/g1/holds", Gap("E3")),
+            ("POST", "/api/groups/g1/messages", Open),
+            ("POST", "/api/groups/g1/interrupt", Open),
+            ("DELETE", "/api/groups/g1/queue/q1", Open),
+            ("POST", "/api/groups/g1/queue/q1/steer", Open),
+            ("POST", "/api/groups/g1/read", Gap("E3")),
+            ("POST", "/api/groups/g1/tasks", Open),
+            ("POST", "/api/groups/g1/tasks/t1", Open),
+            ("PATCH", "/api/groups/g1/tasks/t1", Gap("E3")),
+            ("DELETE", "/api/groups/g1/tasks/t1", Gap("E3")),
+            ("GET", "/api/groups/g1/threads/summary", Open),
+            ("GET", "/api/threads/t1/messages", Open),
+            ("GET", "/api/threads/t1/goals", Open),
+            ("GET", "/api/threads/t1/messages/m1/image", Open),
+            ("GET", "/api/threads/t1/messages/m1/tool", Open),
+            ("GET", "/api/threads/t1/messages/m1/app", Gap("E6")),
+            ("GET", "/api/threads/t1/messages/m1/app/download", Gap("E6")),
+            ("POST", "/api/bots/b1/apps/a1/rpc", Gap("E6")),
+            ("POST", "/api/bots/b1/apps/a1/context", Gap("E6")),
+            ("GET", "/api/local-apps", Gap("E6")),
+            ("GET", "/api/local-apps/la_0123456789abcdef/app", Gap("E6")),
+            ("GET", "/api/published-apps", Gap("E7")),
+            ("GET", "/api/home-widgets", Gap("E6")),
+            ("DELETE", "/api/home-widgets/hwAbc123", Gap("E6")),
+            ("POST", "/api/threads/t1/messages/m1/file", Open),
+            ("POST", "/api/threads/t1/messages/m1/reactions", Gap("B4")),
+            ("GET", "/api/threads/t1/export", Gap("B4")),
+            ("POST", "/api/threads/t1/respond", Open),
+            ("GET", "/api/search", Open),
+            ("POST", "/api/attachments", Open),
+            ("GET", "/api/attachments/3f2c9a1e-photo.jpg", Open),
+            ("GET", "/api/attachments/voice-1.wav", Open),
+            ("GET", "/api/attachments/Photo_1.PNG", Gap("B4")),
+            ("DELETE", "/api/attachments/3f2c9a1e-note.txt", Open),
+            ("DELETE", "/api/attachments/note_1.txt", Gap("B4")),
+            ("POST", "/api/files", Open),
+            ("GET", "/api/attachment-storage", Gap("B4")),
+            ("POST", "/api/attachment-storage", Gap("B4")),
+            ("GET", "/api/tts/voices", Gap("E8")),
+            ("POST", "/api/tts/prepare", Gap("E8")),
+            ("POST", "/api/tts/speak", Gap("E8")),
+            ("GET", "/api/tts/voice-memo", Gap("E8")),
+            ("POST", "/api/tts/voice-memo", Gap("E8")),
+            ("POST", "/api/live/session", Open),
+            ("POST", "/api/live/call/end", Open),
+            ("GET", "/api/live/call", Open),
+            ("PATCH", "/api/live/settings", Gap("E8")),
+            ("POST", "/api/live/relay", Gap("E8")),
+            ("PUT", "/api/phones/self", Open),
+            ("GET", "/api/phones/self", Open),
+            ("DELETE", "/api/phones/self", Open),
+            ("GET", "/api/phones/self/jobs", Open),
+            ("POST", "/api/phones/self/jobs/job-1/lease", Open),
+            ("POST", "/api/phones/self/jobs/job_1/result", Open),
+            ("PUT", "/api/push/device", Open),
+            ("GET", "/api/push/device", Open),
+            ("DELETE", "/api/push/device", Open),
+            ("PUT", "/api/push/presence", Open),
+            ("PUT", "/api/push/activity", Open),
+            ("GET", "/api/push/activity", Open),
+            ("DELETE", "/api/push/activity", Open),
+            ("GET", "/api/inbox", Open),
+            ("GET", "/api/inbox/count", Open),
+            ("POST", "/api/inbox/read-all", Open),
+            ("POST", "/api/inbox/n1/read", Open),
+            ("POST", "/api/inbox/n1/unread", Open),
+            ("POST", "/api/inbox/n1/done", Open),
+            ("GET", "/api/notifications", Gap("E2")),
+            ("POST", "/api/notifications/read-all", Gap("E2")),
+            ("POST", "/api/notifications/n1/read", Gap("E2")),
+            ("GET", "/api/announcements", Gap("E1")),
+            ("POST", "/api/presence/active", Open),
+            ("GET", "/api/routines", Gap("E2")),
+            ("POST", "/api/routines", Gap("E2")),
+            ("PATCH", "/api/routines/r1", Gap("E2")),
+            ("DELETE", "/api/routines/r1", Gap("E2")),
+            ("POST", "/api/routines/r1/run", Gap("E2")),
+            ("POST", "/api/routine-runs/r1/seen", Gap("E2")),
+            ("POST", "/api/limit-resets/continue", Open),
+            ("GET", "/api/limit-resets", Open),
+            ("GET", "/api/calendar-calls", Gap("E2")),
+            ("POST", "/api/calendar-calls", Gap("E2")),
+            ("PATCH", "/api/calendar-calls/c1", Gap("E2")),
+            ("DELETE", "/api/calendar-calls/c1", Gap("E2")),
+            ("GET", "/api/webhooks", Gap("E2")),
+            ("POST", "/api/webhooks", Gap("E2")),
+            ("PATCH", "/api/webhooks/w1", Gap("E2")),
+            ("DELETE", "/api/webhooks/w1", Gap("E2")),
+            ("POST", "/api/webhooks/w1/rotate", Gap("E2")),
+            ("GET", "/api/app-triggers", Gap("E2")),
+            ("POST", "/api/app-triggers", Gap("E2")),
+            ("GET", "/api/app-triggers/events", Gap("E2")),
+            ("PATCH", "/api/app-triggers/a1", Gap("E2")),
+            ("DELETE", "/api/app-triggers/a1", Gap("E2")),
+            ("POST", "/api/app-triggers/a1/test", Gap("E2")),
+            ("GET", "/api/usage", Gap("E10")),
+            ("GET", "/api/usage/insights", Gap("E10")),
+            ("PUT", "/api/usage/caps", Gap("E10")),
+            ("GET", "/api/github/sign-in", Gap("E7")),
+            ("POST", "/api/github/sign-in/token", Gap("E7")),
+            ("GET", "/api/connectors/catalog", Gap("E7")),
+            ("GET", "/api/connectors/connected", Gap("E7")),
+            ("GET", "/api/connectors", Gap("E7")),
+            ("POST", "/api/connectors/gmail/authorize", Gap("E7")),
+            ("DELETE", "/api/connectors/gmail/accounts/a1", Gap("E7")),
+            ("GET", "/api/bots/b1/connector-cards/c1/status", Gap("E7")),
+            ("POST", "/api/bots/b1/connector-cards/c1/resume", Gap("E7")),
+            ("POST", "/api/bots/b1/secret-cards/s1/dismiss", Gap("D1")),
+            ("POST", "/api/bots/b1/sign-in-cards/s1/done", Gap("E7")),
+            ("PATCH", "/api/config", Refused(403)),
+            ("DELETE", "/api/config", Refused(403)),
+            ("POST", "/api/config", Refused(403)),
+            ("GET", "/api/config/", Refused(404)),
+            ("GET", "/api/companion", Refused(403)),
+            ("GET", "/api/companion/devices", Refused(403)),
+            ("DELETE", "/api/devices/d1", Refused(403)),
+            ("GET", "/api/companionx", Refused(404)),
+            ("POST", "/api/live/device-revoked", Refused(404)),
+            ("POST", "/api/local-computer/start", Refused(403)),
+            ("GET", "/api/webhooks/w1/address", Refused(403)),
+            ("DELETE", "/api/connectors/gmail", Refused(403)),
+            ("POST", "/api/routines/r1/pause", Refused(403)),
+            ("POST", "/api/teams/export", Refused(403)),
+            ("GET", "/api/bots/", Refused(404)),
+            ("HEAD", "/api/bots", Refused(404)),
+            ("OPTIONS", "/api/bots", Refused(404)),
+            ("POST", "/api/bots/b1/messages/", Refused(404)),
+            ("POST", "/api/bots/b%2F1/messages", Refused(404)),
+            ("POST", "/api/bots/../messages", Refused(404)),
+            ("POST", "/api/bots/b.1/messages", Refused(404)),
+            ("POST", "/api/bots//messages", Refused(404)),
+            ("GET", "/api/bots/b1/messages", Refused(404)),
+            ("PUT", "/api/bots/b1/messages", Refused(404)),
+            ("GET", "/api/threads/t1/messages/m1/image/", Refused(404)),
+            ("GET", "/api/threads/t1%2F..%2Fx/messages", Refused(404)),
+            ("GET", "/api/threads/t1/messages/m1/raw", Refused(404)),
+            ("POST", "/api/threads/t1/messages/m1/file/x", Refused(404)),
+            ("GET", "/api/threads/t1/messages/m1/file", Refused(404)),
+            ("POST", "/api/groups/g1/tasks/t1/x", Refused(404)),
+            ("POST", "/api/groups/g1/tasks/t1/tasks/t2", Refused(404)),
+            ("PATCH", "/api/bots/b1/tasks/t1/x", Refused(404)),
+            ("POST", "/api/inbox/n.1/read", Refused(404)),
+            ("POST", "/api/inbox/n1/archive", Refused(404)),
+            ("GET", "/api/inbox/", Refused(404)),
+            ("POST", "/api/inbox/n1/read/x", Refused(404)),
+            ("GET", "/api/limit-resets/", Refused(404)),
+            ("POST", "/api/limit-resets/release", Refused(404)),
+            ("PUT", "/api/phones/self/", Refused(404)),
+            ("POST", "/api/phones/self", Refused(404)),
+            ("PATCH", "/api/phones/self", Refused(404)),
+            ("POST", "/api/phones/self/jobs", Refused(404)),
+            ("POST", "/api/phones/self/jobs/job-1/cancel", Refused(404)),
+            ("POST", "/api/phones/self/jobs/job%2F1/lease", Refused(404)),
+            ("POST", "/api/phones/self/jobs/../lease", Refused(404)),
+            ("POST", "/api/phones/self/jobs/a/b/lease", Refused(404)),
+            ("POST", "/api/phones/self/jobs//lease", Refused(404)),
+            ("GET", "/api/phones/self/jobs/job-1/lease", Refused(404)),
+            ("GET", "/api/phones/self/jobs/", Refused(404)),
+            ("POST", "/api/push/device", Refused(404)),
+            ("PATCH", "/api/push/device", Refused(404)),
+            ("GET", "/api/push/presence", Refused(404)),
+            ("DELETE", "/api/push/presence", Refused(404)),
+            ("POST", "/api/push/activity", Refused(404)),
+            ("GET", "/api/push/other", Refused(404)),
+            ("GET", "/api/attachments/..%2Fconfig.json", Refused(404)),
+            ("GET", "/api/attachments/../config.json", Refused(404)),
+            ("GET", "/api/attachments/sub/a.png", Refused(404)),
+            ("GET", "/api/attachments/a.exe", Refused(404)),
+            ("GET", "/api/attachments/a.png.exe", Refused(404)),
+            ("DELETE", "/api/attachments/a.", Refused(404)),
+            ("DELETE", "/api/attachments/a.abcdefghijk", Refused(404)),
+            ("DELETE", "/api/attachments/.hidden", Refused(404)),
+            ("POST", "/api/attachments/stale", Refused(404)),
+            ("PATCH", "/api/instances/..", Refused(404)),
+            ("DELETE", "/api/instances/...", Refused(404)),
+            ("POST", "/api/instances/../install", Refused(404)),
+            ("POST", "/api/instances/./claude-update", Refused(404)),
+            ("GET", "/api/instances/../auth/status", Refused(404)),
+            ("PATCH", "/api/instances/../claude-endpoint", Refused(404)),
+            ("POST", "/api/instances/%2e%2e/install", Refused(404)),
+            ("GET", "/api/instances/other", Refused(404)),
+            ("POST", "/api/live/settings", Refused(404)),
+            ("GET", "/api/live/call/", Refused(404)),
+            ("POST", "/api/pair/x", Refused(404)),
+        ];
+
+        let directory = tempfile::tempdir().unwrap();
+        let now = now_ms().unwrap();
+        let mut devices = DeviceStore::open(directory.path(), now).unwrap();
+        let code = devices.open_pairing(now).unwrap().token().to_owned();
+        let paired = devices
+            .redeem_encrypted_pairing(&code, "Phone", None, None, now)
+            .unwrap()
+            .receipt;
+        let (_, control) = router(
+            HostKey::from_private(&[1; 32]).unwrap(),
+            devices,
+            Endpoints::new("127.0.0.1:1".parse().unwrap(), None, None),
+            |_| async {},
+        );
+        let peer = control
+            .0
+            .store
+            .lock()
+            .unwrap()
+            .device_peer(paired.device.id.clone());
+        let (identity, _) = watch::channel(peer);
+        let mut headers = axum::http::HeaderMap::new();
+        headers.insert(
+            header::AUTHORIZATION,
+            format!("Bearer {}", paired.token()).parse().unwrap(),
+        );
+        for (method, target, node) in ROUTES {
+            let method = Method::from_bytes(method.as_bytes()).unwrap();
+            let uri: axum::http::Uri = target.parse().unwrap();
+            let verdict = authorize(&control.0, &identity, &method, &uri, &headers);
+            match node {
+                Open => assert!(
+                    verdict.is_ok(),
+                    "{method} {target} must reach the backend as pinned Companion lets it"
+                ),
+                Gap(owner) => assert!(
+                    verdict.is_err(),
+                    "{method} {target} is a recorded gap ({owner}): move it to Open with its route"
+                ),
+                Refused(status) => assert!(
+                    matches!(&verdict, Err((refused, _)) if refused.as_u16() == *status),
+                    "{method} {target} must be refused with {status} as pinned Companion refuses it"
+                ),
+            }
+        }
     }
 
     #[tokio::test(start_paused = true)]

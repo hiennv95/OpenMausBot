@@ -87,6 +87,8 @@
 /api/notifications/{id}/read
 /api/owner-page-files/{*rest}
 /api/pair
+/api/phones
+/api/phones/{*rest}
 /api/postiz
 /api/postiz/{*rest}
 /api/presence/active

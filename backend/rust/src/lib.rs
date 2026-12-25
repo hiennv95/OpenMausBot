@@ -30,6 +30,8 @@ pub mod phone_push;
 #[cfg(unix)]
 pub mod phone_relay;
 #[cfg(unix)]
+pub mod phones;
+#[cfg(unix)]
 pub mod postiz;
 pub mod registry;
 pub mod routines;

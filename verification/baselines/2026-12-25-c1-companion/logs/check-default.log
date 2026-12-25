@@ -1,0 +1,20 @@
+   Compiling num-traits v0.2.19
+    Checking tokio v1.54.2
+    Checking regex-syntax v0.8.11
+    Checking regex-automata v0.4.18
+    Checking crypto-bigint v0.7.12
+    Checking regex v1.13.1
+    Checking hyper v1.9.0
+    Checking tower v0.5.3
+    Checking tokio-tungstenite v0.29.0
+    Checking tokio-rustls v0.26.6
+    Checking hyper-util v0.1.20
+    Checking primefield v0.14.0
+    Checking elliptic-curve v0.14.3
+    Checking axum v0.8.9
+    Checking wnaf v0.14.1
+    Checking primeorder v0.14.0
+    Checking p256 v0.14.0
+    Checking snow v0.10.3
+    Checking omb-backend v0.1.0 (<worktree>/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.41s
