@@ -105,6 +105,7 @@
 /api/seats
 /api/share/export
 /api/share/import
+/api/share/{id}
 /api/share/{id}/save
 /api/skills
 /api/skills-library
@@ -112,6 +113,7 @@
 /api/stop-line
 /api/team-library/catalog
 /api/team-library/teams/{slug}
+/api/teams/import
 /api/themes
 /api/themes/{*rest}
 /api/threads/{id}/messages/{message_id}/file

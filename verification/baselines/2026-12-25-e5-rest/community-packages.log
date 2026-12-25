@@ -1,0 +1,28 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 37
+Progress: resolved 613, reused 613, downloaded 0, added 236
+Progress: resolved 613, reused 613, downloaded 0, added 409
+Progress: resolved 613, reused 613, downloaded 0, added 523
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 5.7s using pnpm v10.33.0
+template installation failed: File exists (os error 17)
+Session persistence failed during shutdown; account sign-in will be required again.
+[data-directory] lease release failed: OpenMausBot will not release a data-directory lease owned by another process.
+✔ community packages on format 2: Rust installs, runs, exports and reimports like pinned Node, leaves nothing when an install fails, and Node reopens the workspace (22994.277542ms)
+template installation failed: File exists (os error 17)
+Session persistence failed during shutdown; account sign-in will be required again.
+[data-directory] lease release failed: OpenMausBot will not release a data-directory lease owned by another process.
+✔ community packages on format 3: Rust installs, runs, exports and reimports like pinned Node, leaves nothing when an install fails, and Node reopens the workspace (12383.2485ms)
+✔ an install that stopped part way on format 2 is undone when Rust restarts, and pinned Node can open and write the stopped workspace first (13715.80375ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 50232.182333

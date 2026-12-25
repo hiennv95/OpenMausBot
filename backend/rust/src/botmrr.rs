@@ -1,6 +1,6 @@
 #[cfg(unix)]
 pub(super) mod export;
-mod frontmatter;
+pub(crate) mod frontmatter;
 #[cfg(unix)]
 pub(crate) mod install;
 mod legacy;
@@ -27,6 +27,7 @@ pub(super) const NO_MANIFEST: &str = "This folder has no bot.md or team.md.";
 pub(super) const NEWER_PACKAGE: &str =
     "This file was made by a newer OpenMausBot. Update the app, then import it again.";
 pub(super) const INVALID_BODY: &str = "invalid JSON body";
+pub(super) const UNSUPPORTED_VERSION: &str = "Package version is not supported";
 
 #[derive(Debug)]
 pub(super) enum PreviewError {
@@ -221,6 +222,28 @@ pub(super) fn preview_manifest<'a>(
         expanded_pictures: 0,
     };
     manifest.details(scope, &mut assets)
+}
+
+/// A version 2 or 3 package document's details, read as the template folder `writeShareFolder` would make of it.
+#[cfg(unix)]
+fn preview_package(package: Map<String, Value>) -> Result<Value, PreviewError> {
+    let install::UpgradedV1 {
+        metadata, files, ..
+    } = install::package_as_folder(package)?;
+    let manifest: Manifest =
+        serde_json::from_value(Value::Object(metadata)).map_err(|_| PreviewError::Invalid)?;
+    let mut assets = Assets {
+        read: |path: &str, _: usize| {
+            files
+                .get(path)
+                .map(|content| Cow::Owned(content.clone()))
+                .ok_or(PreviewError::Invalid)
+        },
+        used: HashMap::new(),
+        bytes: 0,
+        expanded_pictures: 0,
+    };
+    manifest.details("department", &mut assets)
 }
 
 type Folder<'a> = (ManifestKind, &'a str, BTreeMap<&'a str, &'a str>);

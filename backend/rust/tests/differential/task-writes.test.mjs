@@ -169,7 +169,7 @@ test("a personal BotMRR package runs in Rust, downloads for Node reimport, and s
   const withTool = manifest.replace("botmrr: 2", "botmrr: 2\nconnections:\n  - key: injected");
   assert.equal((await send(rust.url, { "bot.md": withTool })).status, 422);
   const injectedModel = manifest.replace("botmrr: 2", "botmrr: 2\nmodelSelection: {instanceId: untrusted, model: untrusted}");
-  assert.equal((await send(rust.url, { "bot.md": injectedModel })).status, 400);
+  assert.equal((await send(rust.url, { ...files, "bot.md": injectedModel })).status, 503, "the unknown field is dropped as in Node; the install then waits for a configured model");
   assert.equal((await send(rust.url, files)).status, 503);
   await writeFile(join(root, "config.json"), JSON.stringify({ defaultModelSelection: configuredModel }));
   const db = new DatabaseSync(join(root, "registry.db"));
@@ -245,7 +245,7 @@ test("a personal BotMRR package runs in Rust, downloads for Node reimport, and s
   assert.ok((await make(rust.url, fresh.id, adminless)).status >= 400);
   assert.ok((await make(rust.url, fresh.id, { ...headers, origin: "https://untrusted.invalid" })).status >= 400);
   assert.equal((await make(rust.url, randomUUID())).status, 404);
-  assert.equal((await make(rust.url, seed.bot)).status, 422);
+  assert.equal((await make(rust.url, seed.bot)).status, 201);
   await writeFile(join(root, "routines.json"), "[]");
   assert.equal((await make(rust.url, fresh.id)).status, 422);
   await unlink(join(root, "routines.json"));
@@ -553,6 +553,12 @@ test("a personal BotMRR package runs in Rust, downloads for Node reimport, and s
   assert.ok(restoredTeam.bots.find((bot) => bot.id === rustTeam.body.bots[0].id)
     .tasks.some((item) => item.threadId === nodeRestored.resumed.threadId));
   await waitForExit(rust.child, { signal: "SIGTERM" });
+  const [nodeInjected, rustInjected] = [await send(node.info.url, { ...files, "bot.md": injectedModel }), await send(rust.url, { ...files, "bot.md": injectedModel })];
+  assert.equal(nodeInjected.status, 201, JSON.stringify(nodeInjected.body));
+  assert.equal(rustInjected.status, 201, JSON.stringify(rustInjected.body));
+  assert.deepEqual(nodeInjected.body.bots[0].modelSelection, configuredModel, "Node ignores an unknown modelSelection in a package");
+  assert.deepEqual(rustInjected.body.bots[0].modelSelection, configuredModel, "Rust ignores it as well");
+  assert.ok(!JSON.stringify(rustInjected.body).includes("untrusted"), "the unknown field is neither stored nor returned");
 });
 
 test("a BotMRR team with skills and paused routines installs on Rust and reads back on Node", {

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
-import { lockedDependents, repository, scanElectron, scanRust } from "./standalone-dependencies.mjs";
+import { lockedDependents, repository, rustModules, scanElectron, scanRust } from "./standalone-dependencies.mjs";
 
 const R = "backend/rust/src/";
 
@@ -56,6 +56,9 @@ const NETWORK = [
   { file: "workspace/outbound.rs", kind: "tcp-connect", to: "GitHub API (sign-in check) and the revoke endpoint saved with a Google sign-in; http only to this computer" },
   { file: "workspace/outbound.rs", kind: "tls-client", to: "same, verified against webpki-roots; no redirect followed" },
   { file: "workspace/outbound.rs", kind: "http-client", to: "same" },
+  { file: "workspace/share/github_link/exchange.rs", kind: "tcp-connect", to: "raw.githubusercontent.com:443 only (GitHub link import), no redirect followed, no token" },
+  { file: "workspace/share/github_link/exchange.rs", kind: "tls-client", to: "same, verified against webpki-roots" },
+  { file: "workspace/share/github_link/exchange.rs", kind: "http-client", to: "same" },
   { file: "workspace/webhooks.rs", kind: "tcp-listen", to: "127.0.0.1 webhook receiver" },
   { file: "workspace/x_connector.rs", kind: "tcp-connect", to: "OMB_CLOUD_X_URL test relay, 127.0.0.1 only" },
   { file: "workspace/x_connector.rs", kind: "http-client", to: "same" },
@@ -101,6 +104,7 @@ const RUST_HOSTS = [
   { file: "workspace/google_mcp/services.rs", host: "tasksmcp.googleapis.com", why: "Google MCP address written into the bot's MCP config" },
   { file: "workspace/google_mcp/services.rs", host: "chatmcp.googleapis.com", why: "Google MCP address written into the bot's MCP config" },
   { file: "workspace/google_mcp/services.rs", host: "people.googleapis.com", why: "Google MCP address written into the bot's MCP config" },
+  { file: "workspace/share/github_link/address.rs", host: "raw.githubusercontent.com", why: "asked: GitHub link import fetches template files here, over https, with no redirect and no token" },
   { file: "workspace/webhooks.rs", host: "bots.example.com", why: "example in an error message" },
 ];
 
@@ -204,6 +208,17 @@ describe("the default Rust backend launches and contacts only what is declared",
     const extra = Object.entries(CLIENT_CRATES).flatMap(([name, allowed]) =>
       (dependents.get(name) ?? []).filter((by) => !allowed.includes(by)).map((by) => `${by} -> ${name}`));
     assert.deepEqual(extra, []);
+  });
+
+  it("reads the GitHub stand-in setting only in code the default release build does not compile", () => {
+    const SETTING = "OMB_TEST_GITHUB_RAW";
+    const sites = rustModules(join(repository, R)).flatMap((module) =>
+      module.strings.filter((literal) => literal.value.includes(SETTING)).map((literal) => ({
+        file: module.file.slice(join(repository, R).length + 1),
+        shipped: module.kind === "ship" && !module.excluded.some((range) => literal.offset >= range.from && literal.offset < range.to),
+      })));
+    assert.ok(sites.length > 0, `${SETTING} is read nowhere: this guard would pass on a typo`);
+    assert.deepEqual(sites.filter((site) => site.shipped), [], `${SETTING} is named in code the default release build compiles`);
   });
 });
 

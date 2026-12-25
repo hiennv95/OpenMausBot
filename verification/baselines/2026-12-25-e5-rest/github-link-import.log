@@ -1,0 +1,42 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 133
+Progress: resolved 613, reused 613, downloaded 0, added 294
+Progress: resolved 613, reused 613, downloaded 0, added 413
+Progress: resolved 613, reused 613, downloaded 0, added 554
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 5.5s using pnpm v10.33.0
+workspace lease release failed: workspace lease owner changed
+✖ a GitHub link imported on the Rust backend reads what pinned Node reads, the same way (3685.846541ms)
+✔ the release build does not read the GitHub stand-in setting, and the contract-fixture build does (43.247958ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4468.839583
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/github-link-import.test.mjs:129:1
+✖ a GitHub link imported on the Rust backend reads what pinned Node reads, the same way (3685.846541ms)
+  AssertionError [ERR_ASSERTION]: {"error":"This template uses features the Rust backend cannot install yet"}
+  
+  422 !== 201
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/github-link-import.test.mjs:217:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 422,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

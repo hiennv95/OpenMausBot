@@ -75,9 +75,17 @@ pub(super) fn preview_json(content: &str) -> Result<Value, PreviewError> {
             crate::community_catalog::legacy_share_details(content.as_bytes())
                 .map_err(|_| PreviewError::Invalid)
         }
-        ("openmaus.package", version) if version > 3.0 => {
+        #[cfg(unix)]
+        ("openmaus.package", 2.0 | 3.0) => {
+            let package = envelope.package.ok_or(PreviewError::Invalid)?;
+            let definition =
+                serde_json::from_str(package.get()).map_err(|_| PreviewError::Invalid)?;
+            super::preview_package(definition)
+        }
+        ("openmaus.package", version) if version.fract() == 0.0 && version > 3.0 => {
             Err(PreviewError::Refused(super::NEWER_PACKAGE.into()))
         }
+        ("openmaus.package", _) => Err(PreviewError::Refused(super::UNSUPPORTED_VERSION.into())),
         _ => Err(PreviewError::Invalid),
     }
 }
