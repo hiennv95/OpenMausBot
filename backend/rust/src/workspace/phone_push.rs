@@ -90,13 +90,12 @@ fn phone_key(
     headers: &HeaderMap,
     companion: Option<Extension<CompanionRead>>,
     device_id: Option<&str>,
-) -> Result<(ReadGrant, String), Response> {
-    let grant =
-        workspace_grant(&state.desktop, headers, false, companion).map_err(|refusal| *refusal)?;
+) -> Result<(ReadGrant, String), Box<Response>> {
+    let grant = workspace_grant(&state.desktop, headers, false, companion)?;
     if let ReadGrant::Session(session) = &grant
         && let Err(refusal) = session.require_client()
     {
-        return Err(*refusal);
+        return Err(refusal);
     }
     let key = match (&grant, device_id) {
         (ReadGrant::Companion, Some(id)) => Some(format!("companion:{id}")),
@@ -105,10 +104,10 @@ fn phone_key(
     };
     match key {
         Some(key) => Ok((grant, key)),
-        None => Err(grant.response(failure(
+        None => Err(Box::new(grant.response(failure(
             StatusCode::FORBIDDEN,
             super::phone_activity::SELF_ONLY,
-        ))),
+        )))),
     }
 }
 
@@ -155,7 +154,7 @@ async fn device(
     let id = device_id(&request);
     let (grant, key) = match phone_key(&state, &headers, companion, id.as_deref()) {
         Ok(found) => found,
-        Err(refusal) => return no_store(refusal),
+        Err(refusal) => return no_store(*refusal),
     };
     let method = request.method().clone();
     let registration = match method {
@@ -224,7 +223,7 @@ async fn presence(
     let id = device_id(&request);
     let (grant, _key) = match phone_key(&state, &headers, companion, id.as_deref()) {
         Ok(found) => found,
-        Err(refusal) => return no_store(refusal),
+        Err(refusal) => return no_store(*refusal),
     };
     if request.method() != Method::PUT {
         return no_store(failure(
