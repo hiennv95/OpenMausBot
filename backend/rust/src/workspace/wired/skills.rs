@@ -8,7 +8,10 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::any;
 use omb_backend::registry::{self, Part};
 use omb_backend::skills::bot::{BotSkills, SkillBot, SkillsSource, TaskPlace};
+use omb_backend::skills::library::{DepartmentSource, Library, RenameBot};
+use omb_backend::skills::migration::{SweepBot, boot_sweep, rollback_sweep};
 use omb_backend::skills::native::Engine;
+use omb_backend::skills::own::OwnSkills;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -284,6 +287,98 @@ impl SkillsSource for WorkspaceSkills {
         headers
             .get("x-openmausbot-companion")
             .is_some_and(|value| value == "1")
+    }
+}
+
+struct Departments<'a>(&'a WorkspaceSkills);
+
+impl DepartmentSource for Departments<'_> {
+    fn department_keys(&self) -> Vec<(String, String)> {
+        SkillsSource::department_keys(self.0)
+    }
+
+    fn sections(&self) -> Option<Vec<String>> {
+        SkillsSource::sections(self.0)
+    }
+
+    fn ensure_department_key(&self, name: &str) -> bool {
+        SkillsSource::ensure_department_key(self.0, name)
+    }
+}
+
+/// Node's boot: a pending rename is replayed, then the library's sweep runs when it is on and the rollback sweep when it is
+/// off. Nothing runs when the bots cannot be read, and a failure is logged and never stops the start.
+pub(crate) fn startup_sweeps(skills: &WorkspaceSkills) {
+    let Some(bots) = skills.bots() else {
+        return;
+    };
+    let library = Library::new(skills.directory.clone());
+    let own = OwnSkills::new(skills.directory.clone());
+    let on = skills.skills_library();
+    let sweepers: Vec<SweepBot> = bots
+        .iter()
+        .map(|bot| SweepBot {
+            id: bot.id.clone(),
+            section: bot.section.clone(),
+            assigned_skills: bot.assigned_skills.clone(),
+        })
+        .collect();
+    if on || library.recovery_pending() {
+        let renamable: Vec<RenameBot> = bots
+            .into_iter()
+            .map(|bot| RenameBot {
+                id: bot.id,
+                created_at: bot.created_at,
+                assigned_skills: bot.assigned_skills,
+            })
+            .collect();
+        let patch = |id: &str, names: Vec<String>| skills.patch_assigned(id, names);
+        let swept = library
+            .recover_rename(Some(&renamable), Some(&patch))
+            .map_err(|(why, _)| why)
+            .and_then(|_| {
+                if !on {
+                    return Ok(None);
+                }
+                let save = |id: &str, names: &[String]| skills.patch_assigned(id, names.to_vec());
+                boot_sweep(&own, &library, &sweepers, Some(&save)).map(Some)
+            });
+        match swept {
+            Ok(Some(report)) => {
+                let outcomes = report["outcomes"].as_array().map_or(&[][..], Vec::as_slice);
+                let applied = outcomes
+                    .iter()
+                    .filter(|row| row["outcome"] != "skipped")
+                    .count();
+                if !outcomes.is_empty() {
+                    eprintln!(
+                        "[skills-library] boot sweep: {applied} skill(s) migrated or deduplicated, {} skipped",
+                        outcomes.len() - applied
+                    );
+                }
+            }
+            Ok(None) => {}
+            Err(why) => eprintln!("[skills-library] boot sweep failed: {why}"),
+        }
+    }
+    if !on {
+        let report = rollback_sweep(
+            &own,
+            &library,
+            &sweepers,
+            &library.departments(&Departments(skills)),
+        );
+        let outcomes = report["outcomes"].as_array().map_or(&[][..], Vec::as_slice);
+        let restored = outcomes
+            .iter()
+            .filter(|row| row["outcome"] == "restored")
+            .count();
+        if !outcomes.is_empty() {
+            eprintln!(
+                "[skills-library] rollback: {restored} skill copy(ies) restored, {} skipped",
+                outcomes.len() - restored
+            );
+        }
     }
 }
 

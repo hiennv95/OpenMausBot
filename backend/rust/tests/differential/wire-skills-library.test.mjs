@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -209,3 +209,54 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
     assert.ok((await text("alpha")).length > 0);
   });
 }
+
+const OWN_SKILLS = `
+  const { installSkill, setSkillEnabled } = await import(${json(upstreamPath("server/skills.ts"))});
+  const folder = (name, body) => { const content = Buffer.from("---\\nname: " + name + "\\ndescription: " + name + " helper\\n---\\n# " + name + "\\n" + body + "\\n"); return [{ path: "SKILL.md", content, executable: false, kind: "file", size: content.length }]; };
+  for (const [bot, name, body] of [["one", "plan-trip", "Same"], ["one", "write-memo", "Mine"], ["one", "unique-one", "Only here"], ["two", "plan-trip", "Same"], ["two", "write-memo", "Theirs"]]) {
+    const done = installSkill(bots[bot], "Local folder", folder(name, body));
+    if ("error" in done) throw new Error(done.error);
+    if (name !== "unique-one") { const on = setSkillEnabled(bots[bot], name, true); if ("error" in on) throw new Error(on.error); }
+  }
+`;
+
+/**
+ * The fixture starts Node on a copy of the folder, whose links still point into the folder Rust runs on, so the list of links
+ * each server keeps (`managed-links.json`) is the one file that cannot agree after a start.
+ */
+const startupTrees = (live) => Promise.all([live.live.rust, live.live.node].map(async (side) => {
+  const files = await onDisk(side.dir);
+  for (const path of Object.keys(files)) if (path.endsWith("managed-links.json")) delete files[path];
+  return { files, assigned: await assigned(side.dir) };
+}));
+
+for (const format of [2, 3]) {
+  test(`skills library start-up, format ${format}: the sweep on boot and the rollback leave pinned Node's data tree`, { timeout: 900_000 }, async (t) => {
+    const flags = { features: { skillsLibrary: true } };
+    const live = await fixture(t, format, { names: ["one", "two"], arrange: OWN_SKILLS, config: () => flags, rustEnv: { HOME } });
+    let [ours, theirs] = await startupTrees(live);
+    assert.deepEqual(ours, theirs, "after the boot sweep");
+    assert.ok(Object.keys(theirs.files).some((path) => path.startsWith(join("skills-library", "skills"))), "Node moved a skill into the library");
+    assert.ok(Object.values(theirs.assigned).some((names) => names?.length), "and assigned it");
+
+    flags.features = { skillsLibrary: false };
+    await writeFile(join(live.root, "config.json"), JSON.stringify({ ...JSON.parse(await readFile(join(live.root, "config.json"), "utf8")), ...flags }));
+    await live.reboot();
+    [ours, theirs] = await startupTrees(live);
+    assert.deepEqual(ours, theirs, "after the rollback sweep");
+    assert.ok(Object.keys(theirs.files).some((path) => path.startsWith("skill-state") && path.includes("skills")), "Node put copies back");
+  });
+}
+
+test("skills library start-up: a rename record that cannot be read is logged and the server still starts", { timeout: 900_000 }, async (t) => {
+  const arrange = `${OWN_SKILLS}
+    const { mkdirSync, writeFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    mkdirSync(join(process.env.OMB_DATA_DIR, "skills-library", "rename-recovery"), { recursive: true });
+    writeFileSync(join(process.env.OMB_DATA_DIR, "skills-library", "rename-recovery", "intent.json"), "not json");
+  `;
+  const live = await fixture(t, 3, { names: ["one", "two"], arrange, config: () => LIBRARY, rustEnv: { HOME } });
+  const [ours, theirs] = await startupTrees(live);
+  assert.deepEqual(ours, theirs, "nothing moved");
+  assert.equal((await request(live.live.rust.url, "/api/bots?messages=0", { headers: live.ownerHeaders(live.live.rust.url) })).status, 200);
+});
