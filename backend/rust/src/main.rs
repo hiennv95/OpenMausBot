@@ -22,8 +22,25 @@ use tokio::net::TcpListener;
 
 const SHUTDOWN_DEADLINE: Duration = Duration::from_secs(8);
 
-#[tokio::main(flavor = "current_thread")]
-async fn main() -> io::Result<()> {
+fn main() -> io::Result<()> {
+    #[cfg(unix)]
+    {
+        use omb_backend::mcp_oauth::sealed;
+        let sign_in_key = std::env::var_os(sealed::KEY_ENV);
+        if sign_in_key.is_some() {
+            // SAFETY: first statement of `main`, before the Tokio runtime or any other thread exists, so nothing reads
+            // or writes the environment concurrently. Security invariant: no child this backend starts inherits the key.
+            unsafe { std::env::remove_var(sealed::KEY_ENV) };
+        }
+        sealed::keep_at_start(sign_in_key.as_deref());
+    }
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?
+        .block_on(serve())
+}
+
+async fn serve() -> io::Result<()> {
     #[cfg(unix)]
     let delegation = take_lease_delegation();
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("claude-hook")) {

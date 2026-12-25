@@ -3,7 +3,7 @@ use std::path::Path;
 
 const AUDITED: &[(&str, usize)] = &[
     ("src/engine/probe_process.rs", 1),
-    ("src/main.rs", 1),
+    ("src/main.rs", 2),
     ("src/workspace/claude_turn.rs", 5),
 ];
 
