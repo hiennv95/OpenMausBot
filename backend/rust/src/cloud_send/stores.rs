@@ -34,9 +34,9 @@ fn lists_nothing(root: &File, name: &str) -> io::Result<bool> {
     }))
 }
 
-/// Whether a routine, call, webhook or app event is kept, or a finished run of a routine.
+/// Whether a call or an app event is kept, which this server does not run: its routines and webhooks are read by the move.
 pub fn automations_held(root: &File) -> io::Result<bool> {
-    for kind in [Kind::Routine, Kind::Call, Kind::Webhook, Kind::AppEvent] {
+    for kind in [Kind::Call, Kind::AppEvent] {
         for name in store_files(kind) {
             if !lists_nothing(root, name)? {
                 return Ok(true);
@@ -58,10 +58,10 @@ pub fn imported_held(root: &File) -> bool {
         .any(|path| exists(root, path))
 }
 
-/// Whether a bot keeps skills where this server does not read them: only in its workspace, as an older server kept them.
-pub fn legacy_skills_held(root: &File, bot: &str) -> bool {
-    exists(root, &format!("workspaces/{bot}/skills"))
-        && !exists(root, &format!("skill-state/{bot}/skills.json"))
+/// Whether skills for every bot are kept, which pinned Node copies into a bot as it lists the bot's skills and this server
+/// does not.
+pub fn all_bots_skills_held(root: &File) -> bool {
+    exists(root, "skills-for-all-bots")
 }
 
 /// Whether a skill is kept for the bot, in its own state, its workspace or the library every bot shares; and the
@@ -97,7 +97,7 @@ pub fn teams_held(root: &File) -> io::Result<bool> {
     ))
 }
 
-/// Whether Node would list a connection: a connector or key in the settings or the environment, a mailbox, or a managed
+/// Whether Node would list a connection this server cannot name: a connector or key in the settings or the environment, a mailbox, or a managed
 /// connected-apps service. Where one may be held, the route refuses; a setting or variable that holds a key is never read.
 pub fn connections_held(root: &File) -> io::Result<bool> {
     if BROKER_VARIABLES
@@ -108,7 +108,7 @@ pub fn connections_held(root: &File) -> io::Result<bool> {
     {
         return Ok(true);
     }
-    super::kinds::credentials_may_be_held(root)
+    Ok(false)
 }
 
 #[cfg(test)]
@@ -126,18 +126,16 @@ mod tests {
         let (dir, root) = folder();
         assert!(!automations_held(&root).unwrap());
         let write = |name: &str, text: &str| std::fs::write(dir.path().join(name), text).unwrap();
-        write("routines.json", r#"{"version":1,"routines":[],"runs":[]}"#);
-        assert!(!automations_held(&root).unwrap());
-        write(
-            "routines.json",
-            r#"{"version":1,"routines":[],"runs":[{}]}"#,
+        write("routines.json", r#"{"routines":[{}]}"#);
+        assert!(
+            !automations_held(&root).unwrap(),
+            "routines are read by the move"
         );
+        write("app-triggers.json", r#"{"triggers":[]}"#);
+        assert!(!automations_held(&root).unwrap());
+        write("app-triggers.json", "not json");
         assert!(automations_held(&root).unwrap());
-        write("routines.json", "not json");
-        assert!(automations_held(&root).unwrap());
-        write("routines.json", "[]");
-        assert!(automations_held(&root).unwrap());
-        std::fs::remove_file(dir.path().join("routines.json")).unwrap();
+        std::fs::remove_file(dir.path().join("app-triggers.json")).unwrap();
         write("calendar-calls.json", r#"{"calls":[1]}"#);
         assert!(automations_held(&root).unwrap());
     }

@@ -549,6 +549,41 @@ impl Routines {
         Ok(Some(changed))
     }
 
+    /// `RoutineManager.adopt` for one routine another server holds: it is off unless it was on here, and keeps the time it
+    /// was due. A row this backend would read differently from how it was sent is refused.
+    pub fn adopt(&mut self, arriving: &Map<String, Value>, now: f64) -> Result<(), Refused> {
+        let at = self
+            .routines
+            .iter()
+            .position(|routine| routine.get("id") == arriving.get("id"));
+        let kept = at.map(|at| &self.routines[at]);
+        let mut row = arriving.clone();
+        row.insert(
+            "enabled".into(),
+            kept.and_then(|kept| kept.get("enabled"))
+                .filter(|on| !on.is_null())
+                .cloned()
+                .unwrap_or(Value::Bool(false)),
+        );
+        row.insert(
+            "nextRunAt".into(),
+            kept.and_then(|kept| kept.get("nextRunAt"))
+                .cloned()
+                .unwrap_or(Value::Null),
+        );
+        row.insert("updatedAt".into(), js_json_number(now));
+        let row = Value::Object(row);
+        let adopted = load_routine(&row, now)?;
+        if adopted.to_value() != row {
+            return Err(unsupported("a routine this backend would read differently"));
+        }
+        match at {
+            Some(at) => self.routines[at] = adopted,
+            None => self.routines.insert(0, adopted),
+        }
+        Ok(())
+    }
+
     pub fn remove(&mut self, id: &str) -> bool {
         let before = self.routines.len();
         self.routines

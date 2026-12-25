@@ -86,6 +86,16 @@ for (const format of [2, 3]) {
       { composio: { apiKey: ["uak", fake("personal")].join("_"), userId: "user-1" } },
       { composio: { apiKey: fake("composio") } },
       { instances: {} },
+      { mcpServers: {
+        tool: { command: "npx", args: ["a-tool"], env: { SECRET_SETTING: fake("env") }, enabled: true },
+        web: { url: "https://mcp.example.test", headers: { Authorization: ` ${fake("header")}\n` }, oauth: { clientId: "app", clientSecret: fake("client") } },
+        plain: { type: "sse", url: "https://mcp.example.test/sse" },
+        "Not Valid": { command: "x", env: { A: fake("invalid") } },
+      } },
+      { openaiCompat: { key: ` ${fake("compat")} `, url: "https://api.example.test", model: "m", provider: "", other: "x" } },
+      { openaiCompat: { key: fake("compat"), url: "http://10.0.0.1" }, opencodeGo: { apiKey: fake("opencode") } },
+      { opencodeGo: { apiKey: fake("opencode"), providerKeys: {} } },
+      { opencodeGo: { providerKeys: { OTHER_API_KEY: fake("provider") } } },
     ];
     for (const one of served) {
       const found = await started(t, format, () => one);
@@ -96,9 +106,8 @@ for (const format of [2, 3]) {
       for (const value of JSON.stringify(one).match(/fake-[a-z]+-made-by-the-test/gu) ?? []) assert.equal(said.includes(value), false, "no credential is echoed");
     }
     const refused = [
-      { mcpServers: { tool: { command: "npx", args: ["a-tool"], env: { SECRET_SETTING: fake("env") }, enabled: true } } },
-      { openaiCompat: { key: fake("compat"), url: "https://api.example.test" } },
-      { opencodeGo: { apiKey: fake("opencode") } },
+      { mcpServers: { tool: { command: "npx", runsOn: { environmentId: "env-1", label: "Box" }, env: { A: fake("env") } } } },
+      { openaiCompat: { key: fake("compat"), customHeaders: {} } },
     ];
     for (const one of refused) {
       const found = await started(t, format, () => one);

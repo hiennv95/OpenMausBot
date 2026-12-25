@@ -19,6 +19,7 @@ use std::io;
 use std::path::PathBuf;
 
 mod attachment;
+pub(super) mod automations;
 mod changes;
 mod config_save;
 mod kind_bot;
@@ -1058,12 +1059,54 @@ async fn kind_get(reads: &Reads, uri: &Uri) -> Response {
                 }
             }
         },
-        kinds::Kind::ImportedSkill => unserved(),
-        kind => match names_in_stores(reads, kind, &key.id).await {
-            Ok(true) => unserved(),
-            Ok(false) => kind_not_here(),
-            Err(cause) => io_failed("automations", &cause),
-        },
+        kinds::Kind::ImportedSkill => imported_get(reads, key.id).await,
+        kinds::Kind::Routine | kinds::Kind::Webhook => {
+            let webhook = key.kind == kinds::Kind::Webhook;
+            match automations::get(reads, webhook, &key.id).await {
+                Some(response) => response,
+                None => refused_if_named(reads, key.kind, &key.id).await,
+            }
+        }
+        kind => refused_if_named(reads, kind, &key.id).await,
+    }
+}
+
+async fn imported_get(reads: &Reads, name: String) -> Response {
+    let lease = reads.lease.clone().lock_owned().await;
+    let found = tokio::task::spawn_blocking(move || -> io::Result<Response> {
+        lease.ensure_current()?;
+        let dir = lease.directory();
+        let Ok(records) = omb_backend::cloud_send::imported::records(dir) else {
+            return Ok(unserved());
+        };
+        if let Some(record) = records
+            .into_iter()
+            .find(|record| record["name"] == name.as_str())
+        {
+            return Ok(answer(
+                StatusCode::OK,
+                json!({"v": 1, "dataDir": dir.to_string_lossy(), "record": record}),
+            ));
+        }
+        // With the person's own Claude Code skills on, Node also sends those, which this server does not read.
+        Ok(match manifest::claude_user_skills(&lease.open_root()?)? {
+            Some(false) => kind_not_here(),
+            _ => unserved(),
+        })
+    })
+    .await;
+    match found {
+        Ok(Ok(response)) => response,
+        Ok(Err(cause)) => io_failed("skills", &cause),
+        Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    }
+}
+
+async fn refused_if_named(reads: &Reads, kind: kinds::Kind, id: &str) -> Response {
+    match names_in_stores(reads, kind, id).await {
+        Ok(true) => unserved(),
+        Ok(false) => kind_not_here(),
+        Err(cause) => io_failed("automations", &cause),
     }
 }
 
@@ -1114,6 +1157,12 @@ async fn kind_put(reads: &Reads, caller: &Caller, body: Body) -> Response {
         Some(key) if key.kind == kinds::Kind::LibrarySkill => {
             kind_library::put(reads, key.id, &sent).await
         }
+        Some(key) if key.kind == kinds::Kind::Routine => {
+            automations::put(reads, false, key.id, &sent).await
+        }
+        Some(key) if key.kind == kinds::Kind::Webhook => {
+            automations::put(reads, true, key.id, &sent).await
+        }
         Some(_) => unserved(),
     }
 }
@@ -1132,9 +1181,11 @@ async fn verify_route(reads: &Reads, body: Body) -> Response {
     let nonce = sent["nonce"].as_str().unwrap_or_default().to_owned();
     let held = async {
         let root = data_root(reads).await?;
-        tokio::task::spawn_blocking(move || kinds::credential_fingerprints(&root, &nonce))
-            .await
-            .map_err(io::Error::other)?
+        tokio::task::spawn_blocking(move || {
+            kinds::credential_fingerprints(&root, &nonce, super::move_mcp::secrets)
+        })
+        .await
+        .map_err(io::Error::other)?
     }
     .await;
     match held {
@@ -1361,10 +1412,14 @@ async fn chats_settings(reads: &Reads, caller: &Caller, body: Body) -> Response 
             bots: &bots,
             rooms: &rooms,
         };
-        let fleet = crate::workspace::provider_settings::read_config(&lease.open_root()?)
-            .ok()
-            .and_then(|config| omb_backend::engine::provider_fleet::provider_fleet(&config).ok());
-        let adoptions = match settings::adoptions(&roster, &asked, fleet.as_ref()) {
+        let config = crate::workspace::provider_settings::read_config(&lease.open_root()?).ok();
+        let fleet = config
+            .as_deref()
+            .and_then(|config| omb_backend::engine::provider_fleet::provider_fleet(config).ok());
+        let config: Value = config
+            .and_then(|config| omb_backend::json_input::from_slice(&config).ok())
+            .unwrap_or_default();
+        let adoptions = match settings::adoptions(&roster, &asked, fleet.as_ref(), &config) {
             Ok(adoptions) => adoptions,
             Err(why) => return Ok(Err(why)),
         };

@@ -1,4 +1,5 @@
 use super::super::projection::truthy;
+use super::cloud_send::automations::{self, Switched};
 use super::move_body::{Place, personal_team};
 use super::move_mcp::{self, Mounted};
 use crate::workspace::{Workspace, folder, own_home};
@@ -75,13 +76,10 @@ pub(super) fn holding(held: Option<&Value>, now: u64) -> bool {
     held.is_some() && !lapsed(held, now)
 }
 
-/// A kept key only a routine, webhook or app-event manager can switch back on.
+/// A kept key only an app-event manager can switch back on.
 fn needs_manager(key: &Value) -> bool {
-    key.as_str().is_some_and(|key| {
-        ["routine:", "webhook:", "app-event:"]
-            .iter()
-            .any(|kind| key.starts_with(kind))
-    })
+    key.as_str()
+        .is_some_and(|key| key.starts_with("app-event:"))
 }
 
 fn held_keys(held: &Value) -> &[Value] {
@@ -258,8 +256,21 @@ impl Moves<'_> {
     }
 
     fn on_file(&self, id: &str, enabled_only: bool) -> Step<bool> {
-        let files: Vec<&str> = [&ROUTINES[..], &WEBHOOKS, &APP_EVENTS, &WAITS].concat();
+        let files: Vec<&str> = [&APP_EVENTS[..], &WAITS].concat();
         self.names(id, &files, enabled_only)
+    }
+
+    /// Switches one routine or webhook of a kept key; a key of another kind is not this server's to switch.
+    fn switch(&self, key: &str, on: bool) -> Step<()> {
+        if !(key.starts_with("routine:") || key.starts_with("webhook:")) {
+            return Ok(());
+        }
+        match automations::switch(self.lease, key, on)? {
+            Switched::Done => Ok(()),
+            Switched::Cannot => Err(Stop::Cannot(
+                "This bot's routines or webhooks could not be switched here.",
+            )),
+        }
     }
 
     fn mounted(&self, bot: &str) -> Step<Mounted> {
@@ -376,15 +387,35 @@ impl Moves<'_> {
         }
         if self.on_file(id, true)? {
             return Err(Stop::Cannot(
-                "This bot has routines, webhooks, app events or waits that only the app's server can switch off for a move.",
+                "This bot has app events or waits that only the app's server can switch off for a move.",
             ));
         }
-        let kept = held.as_ref().map(held_keys).unwrap_or_default().to_vec();
+        // A store this server cannot load only stops a bot it names.
+        let stores = if self.names(id, &[&ROUTINES[..], &WEBHOOKS].concat(), true)? {
+            let read = automations::read(&self.lease.open_root()?)?;
+            Some(read.ok_or(Stop::Cannot(
+                "This bot's automations could not be read here.",
+            ))?)
+        } else {
+            None
+        };
+        let mut off = held.as_ref().map(held_keys).unwrap_or_default().to_vec();
         let at = held
             .as_ref()
             .map_or(Value::from(self.now), |held| held["at"].clone());
-        let next = json!({"team": place_json(team), "state": "moving", "at": at, "held": kept});
+        let mut next = json!({"team": place_json(team), "state": "moving", "at": at, "held": off});
         self.set(&bot, Some(next.clone()), &[])?;
+        for (key, on) in stores.iter().flat_map(|held| automations::of_bot(held, id)) {
+            if !on {
+                continue;
+            }
+            if !off.iter().any(|kept| kept == key.as_str()) {
+                off.push(Value::from(key.as_str()));
+            }
+            next["held"] = Value::Array(off.clone());
+            self.set(&bot, Some(next.clone()), &[])?;
+            self.switch(&key, false)?;
+        }
         Ok(Held::Moved(next))
     }
 
@@ -443,8 +474,11 @@ impl Moves<'_> {
         } else {
             if !ready(held) {
                 return Err(Stop::Cannot(
-                    "This bot's routines, webhooks or app events were switched off for the move, and only the app's server can switch them back on.",
+                    "This bot's app events were switched off for the move, and only the app's server can switch them back on.",
                 ));
+            }
+            for key in held_keys(held) {
+                self.switch(key.as_str().unwrap_or_default(), true)?;
             }
             self.set(&bot, None, &[])?;
         }
@@ -478,9 +512,14 @@ impl Moves<'_> {
             }
             if personal_team(&team.id) {
                 self.leave_rooms(id)?;
-            } else if self.names(id, &ROUTINES, false)? {
+            } else if self.names(id, &ROUTINES, false)?
+                && matches!(
+                    automations::remove_for_bot(self.lease, id)?,
+                    Switched::Cannot
+                )
+            {
                 return Err(Stop::Cannot(
-                    "This bot has routines that only the app's server can remove for a move.",
+                    "This bot's routines could not be removed here.",
                 ));
             }
             let mut next = without(&held, &["lapseAt"]);
@@ -562,12 +601,13 @@ impl Moves<'_> {
                 facts
             }
         };
-        if facts["on"].as_object().is_some_and(|on| {
-            on.values()
-                .any(|list| !list.as_array().is_some_and(Vec::is_empty))
+        if ["webhooks", "appEvents"].iter().any(|list| {
+            facts["on"][*list]
+                .as_array()
+                .is_none_or(|list| !list.is_empty())
         }) {
             return Err(Stop::Cannot(
-                "This bot has routines, webhooks or app events that only the app's server can switch on.",
+                "This bot has webhooks or app events that only the app's server can switch on.",
             ));
         }
         let off: Vec<&str> = facts["offHere"]["mcpServers"]
@@ -577,6 +617,9 @@ impl Moves<'_> {
             .filter_map(Value::as_str)
             .collect();
         self.switch_off_servers(&bot, &off)?;
+        for routine in facts["on"]["routines"].as_array().into_iter().flatten() {
+            self.switch(&format!("routine:{}", text(routine, "id")), true)?;
+        }
         let hidden = held
             .get("archived")
             .filter(|flag| !flag.is_null())
@@ -626,12 +669,10 @@ impl Moves<'_> {
 
     fn arrival_facts(&self, bot: &Value, held: &Value, on: &[String]) -> Step<Value> {
         let id = text(bot, "id");
-        if !self
-            .named(&ROUTINES, "routines", "routine", id, on)?
-            .is_empty()
-        {
+        let routines = self.named(&ROUTINES, "routines", "routine", id, on)?;
+        if !routines.is_empty() && automations::read(&self.lease.open_root()?)?.is_none() {
             return Err(Stop::Cannot(
-                "This bot has routines that only the app's server can switch on.",
+                "This bot's routines or webhooks could not be switched here.",
             ));
         }
         let webhooks = self.named(&WEBHOOKS, "webhooks", "webhook", id, on)?;
@@ -642,7 +683,7 @@ impl Moves<'_> {
         };
         Ok(json!({
             "v": 1, "from": held["team"], "hold": held["at"], "at": self.now, "place": "computer",
-            "on": {"routines": [], "webhooks": [], "appEvents": []},
+            "on": {"routines": routines, "webhooks": [], "appEvents": []},
             "offHere": {"webhooks": webhooks, "appEvents": app_events, "mcpServers": mcp},
         }))
     }
@@ -759,10 +800,10 @@ mod tests {
 
     #[test]
     fn a_hold_that_waits_for_a_manager_is_not_ready_to_release() {
-        for key in ["routine:a", "webhook:b", "app-event:c"] {
-            assert!(!ready(&json!({"held": [key]})));
+        assert!(!ready(&json!({"held": ["app-event:c"]})));
+        for key in ["routine:a", "webhook:b", "wait:x"] {
+            assert!(ready(&json!({"held": [key]})));
         }
-        assert!(ready(&json!({"held": ["wait:x"]})));
         assert!(ready(&json!({})));
     }
 

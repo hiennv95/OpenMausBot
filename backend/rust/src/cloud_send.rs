@@ -2,6 +2,7 @@
 
 pub mod arrived;
 pub mod audience;
+pub mod automations;
 pub mod bodies;
 pub mod bot_fields;
 pub mod changes;
@@ -10,6 +11,7 @@ pub mod connections;
 pub mod copied;
 pub mod file_writes;
 pub mod files;
+pub mod imported;
 pub mod kinds;
 pub mod library_skill;
 pub mod made;

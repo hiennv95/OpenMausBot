@@ -70,7 +70,57 @@ The names of connections in the summary and the `connections` item list are unch
 
 Not run yet (left to the final run): clippy, other differentials touching the route.
 
-## Not done in this branch
+## Slice 5: routines and webhooks of a moved bot
 
-Slice 4 (file tags in quotes/lists/HTML, `scope`/`lease`/`home` cases that depend on them, the waiting note and `closesAt`) and slice 5
-(routines and webhooks of a moved bot) are not started; vault logins and secrets, MCP servers and the connections list are still refused.
+The `routine:` and `webhook:` keys of `GET`/`PUT /api/cloud-send/kind`, their rows in the move summary, manifest and switches, and the switching in
+`/api/bot-moves` (held: off with the key kept first; released or arrived: routines on again, webhooks left off; into a team: routines removed).
+Only the forms the Rust stores load. A store holding anything else (event routes, runs, room or cloud routines, unreadable rows) refuses the reads
+whole (501) and stops a move of a bot it names; app events and waits stay refused; calls are refused when a store holds the id.
+
+Refused where Node takes it (501, nothing written): a routine arriving with finished runs, checks, access or a delivery, or that the Rust store
+would read back differently; a webhook with a field that is not text where Node expects it, or set to run in the cloud. Differs: a move that would
+switch on a once routine whose time has passed answers 503; a routine or webhook label is cut by characters, not UTF-16 units.
+
+Ran: `move-routines.test.mjs` once on a debug build before the write-first rule: 20 of 26 passed. The 6 that failed were the reads tests, at a
+wrong assertion of the test itself (the bot list), after every caller's reads had matched Node; the assertion is fixed, not rerun. The code has
+changed since (unloadable stores). **Đã viết, chưa so với Node.**
+
+Final run: `move-routines`, `bot-move-rest`, `bot-move-states`, `bot-move-lapse`, `move-kinds`, `move-manifest`, `move-summary`, `move-changes`,
+`move-kind-bot`, `move-kind-bot-writes`, `move-freeze`, `desktop-readiness`.
+
+## Slice 4: what arrived chats carry. Đã viết, chưa so với Node.
+
+A file tag after a block quote, a list or an HTML block moves as Node moves it, and one inside them stays; nesting, indented lines and other
+constructs beside a tag that would move are still refused (501). `/chats/settings` sets a sent model on a Claude or Codex instance with no
+settings of its own (Node surely started it); any other built-in engine is still refused.
+
+Not done: Node's note in the asker's chat after 30 seconds of waiting and archiving a due thread once read (`closesAt`) live in
+`workspace/history/coordinator_wake/`, which this branch does not edit; the chat lines `/arrived` and `/home` write for a moved webhook are
+still refused, because they need a bot message appended.
+
+Final run: `move-rooms-paths`, `move-rooms-windows`, `move-chats-settings`, `move-chats-merge`, `move-chats-send`, `move-chats-rooms`.
+
+## Slice 6: imported skills, legacy folders, skills for every bot. Đã viết, chưa so với Node.
+
+A full move's summary and manifest list the imported skills, and `GET ...kind?key=imported-skill:NAME` reads one. A skill folder kept only in a
+bot's workspace is moved into its state switched off as Node does on the same read. A skill marked for every bot is listed as any other; a server
+that keeps a `skills-for-all-bots` folder is refused, because Node copies from it while listing. Still 501: `PUT` of an imported skill (Node scans it
+before keeping it, not ported), `/changes` with imported skills, a skill file that is not UTF-8, over 512 KiB, past 200 files or named outside
+`A-Za-z0-9._-`, and the person's own Claude Code skills switched on.
+
+Final run: `move-skills`, `move-manifest`, `move-summary`, `move-changes`, `move-kinds`, `move-kind-bot`.
+
+## Slice 7: the rest of the fingerprints, and the `connections` list. Đã viết, chưa so với Node.
+
+`verify-secrets` now also answers `mcp:<name>` (headers and client secret of a server reached by URL, environment of a command), and
+`key:openaiCompat` and `key:opencodeGo`. The manifest's `connections` is those ids, sorted, where it was refused whenever any credential
+might be held.
+
+Still 501: an MCP entry that names a computer to run on; `openaiCompat.customHeaders`; a provider key name that is not ASCII; a setting that
+is not text; a vault file; a credential or OpenAI-compatible variable in the environment; an email vault, a managed connected-apps variable
+or installation; a personal `uak_` Composio key, for the manifest only.
+
+Run: `cargo test --lib connections kinds stores move_mcp` (all passed). Not run: every differential.
+
+Final run: `move-verify-secrets`, `move-manifest`, `move-summary`.
+

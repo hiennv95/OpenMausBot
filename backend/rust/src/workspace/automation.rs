@@ -12,6 +12,7 @@ use omb_backend::webhooks::{Pending, RunBook, Webhooks};
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Value, json};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
 use tokio::sync::{Mutex, OwnedMutexGuard};
 
@@ -50,6 +51,8 @@ impl RunBook for Book<'_> {
 pub(super) struct Automation {
     pub(super) routines: Held<Routines>,
     pub(super) hooks: Held<Webhooks>,
+    pub(super) routines_seen: AtomicU64,
+    pub(super) hooks_seen: AtomicU64,
     lease: Arc<Mutex<WorkspaceLease>>,
     pub(super) desktop: Arc<Desktop>,
     turns: StdMutex<Option<Arc<Turns>>>,
@@ -61,6 +64,14 @@ fn held<T>(lock: &StdMutex<T>) -> std::sync::MutexGuard<'_, T> {
     lock.lock().expect("automation lock")
 }
 
+/// Forgets a store a move rewrote on disk; called with the workspace lease held, as the move's own write is.
+pub(super) fn drop_stale<T>(seen: &AtomicU64, store: &mut Option<T>) {
+    let stamped = omb_backend::cloud_send::automations::stamped();
+    if seen.swap(stamped, Ordering::SeqCst) != stamped {
+        *store = None;
+    }
+}
+
 fn now_ms() -> f64 {
     super::now_ms().unwrap_or(0) as f64
 }
@@ -70,6 +81,8 @@ impl Automation {
         Arc::new(Self {
             routines: Arc::default(),
             hooks: Arc::default(),
+            routines_seen: AtomicU64::new(0),
+            hooks_seen: AtomicU64::new(0),
             lease,
             desktop,
             turns: StdMutex::new(None),
@@ -128,7 +141,7 @@ impl Automation {
         {
             return Err(Refused::Status(409, words));
         }
-        let routines = super::routines::ensure(store, lease, &self.desktop, pending.now)
+        let routines = super::routines::ensure(store, lease, self, pending.now)
             .map_err(|_| Refused::Status(500, "routines.json could not be read".into()))??;
         let id = uuid::Uuid::new_v4().to_string();
         let before = routines.fingerprint();
@@ -313,8 +326,7 @@ impl Automation {
             let mut store = self.routines.lock().await;
             let lease = self.lease.clone().lock_owned().await;
             let now = now_ms();
-            let Ok(Ok(routines)) = super::routines::ensure(&mut store, &lease, &self.desktop, now)
-            else {
+            let Ok(Ok(routines)) = super::routines::ensure(&mut store, &lease, &self, now) else {
                 return;
             };
             if self.recover(&turns, routines, &lease, now) {
@@ -599,9 +611,8 @@ impl Automation {
             let mut store = self.routines.lock().await;
             let lease = self.lease.clone().lock_owned().await;
             let now = now_ms();
-            if let Ok(Ok(routines)) =
-                super::routines::ensure(&mut store, &lease, &self.desktop, now)
-            {
+            drop_stale(&self.hooks_seen, &mut hooks);
+            if let Ok(Ok(routines)) = super::routines::ensure(&mut store, &lease, &self, now) {
                 self.settle(&turns, routines, &mut hooks, &lease, &id, &ended, now);
             }
             held(&self.running).remove(&ended.thread);

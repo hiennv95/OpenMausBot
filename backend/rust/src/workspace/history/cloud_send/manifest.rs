@@ -46,22 +46,16 @@ fn picture_hash(folder: &Path, url: &str) -> String {
 
 type Skills = (HashMap<String, Vec<SkillRow>>, Vec<LibraryRow>);
 
-/// Each candidate's own skills and the library, or `None` where Node would read what this server does not: a bot's skills kept
-/// only in its workspace, or marked for every bot.
+/// Each candidate's own skills and the library, or `None` where Node would read what this server does not: skills for every
+/// bot. Reading a bot's skills kept only in its workspace moves them into its state, switched off, as Node does.
 fn skill_rows(dir: &Path, root: &File, candidates: &[&str]) -> Option<Skills> {
     let own = omb_backend::skills::own::OwnSkills::new(dir.to_path_buf());
+    if stores::all_bots_skills_held(root) {
+        return None;
+    }
     let mut rows = HashMap::new();
     for bot in candidates {
-        if stores::legacy_skills_held(root, bot) {
-            return None;
-        }
-        let manifest = own.manifest_if_readable(bot)?;
-        if manifest
-            .values()
-            .any(|entry| entry.get("allBots").is_some())
-        {
-            return None;
-        }
+        own.manifest_if_readable(bot)?;
         let listed: Vec<SkillRow> = own
             .list(bot)
             .iter()
@@ -143,6 +137,11 @@ pub(super) fn settings_of(root: &File) -> io::Result<Option<Settings>> {
     }))
 }
 
+/// Whether the person's own Claude Code skills are on; `None` where the settings cannot be read as Node reads them.
+pub(super) fn claude_user_skills(root: &File) -> io::Result<Option<bool>> {
+    Ok(settings_of(root)?.map(|settings| settings.claude_user_skills))
+}
+
 fn utf16_sorted(mut list: Vec<String>) -> Vec<String> {
     list.sort_by(|left, right| left.encode_utf16().cmp(right.encode_utf16()));
     list
@@ -198,6 +197,7 @@ pub(super) struct Gathered {
     pub(super) rooms: Vec<Value>,
     pub(super) dir: String,
     pub(super) root: File,
+    pub(super) automations: Option<super::automations::Held>,
 }
 
 pub(super) struct Asked {
@@ -230,13 +230,38 @@ pub(super) fn gather(
     let Some((own_skills, library)) = skill_rows(dir, &root, &candidates) else {
         return Err(Box::new(unserved()));
     };
-    let held = stores::imported_held(&root)
-        || (asked.move_ && !only && settings.claude_user_skills)
+    let held = (asked.move_ && !only && settings.claude_user_skills)
         || (!only && stores::vault_held(&root))
         || asked.move_ && stores::automations_held(&root).map_err(|cause| failed(&cause))?;
     if held {
         return Err(Box::new(unserved()));
     }
+    let automations = if asked.move_ {
+        match super::automations::read(&root).map_err(|cause| failed(&cause))? {
+            Some(held) => Some(held),
+            None => return Err(Box::new(unserved())),
+        }
+    } else {
+        None
+    };
+    let listed = match &automations {
+        Some(held) => match super::automations::listed(held, &dir.to_string_lossy()) {
+            Some(listed) => listed,
+            None => return Err(Box::new(unserved())),
+        },
+        None => Vec::new(),
+    };
+    let imported: Vec<Value> = if asked.move_ && !only {
+        match omb_backend::cloud_send::imported::records(dir) {
+            Ok(records) => records
+                .iter()
+                .map(omb_backend::cloud_send::imported::item)
+                .collect(),
+            Err(_) => return Err(Box::new(unserved())),
+        }
+    } else {
+        Vec::new()
+    };
     let brought: HashSet<String> = copied::kept(&root).keys().cloned().collect();
     let folder = dir.join("attachments");
     let picture = |url: &str| picture_hash(&folder, url);
@@ -303,6 +328,8 @@ pub(super) fn gather(
         picture: &picture,
         profile: settings.profile.as_ref(),
         language: settings.language.as_ref(),
+        automations: &listed,
+        imported: &imported,
     };
     let summary = manifest::summary(
         &sources,
@@ -323,6 +350,7 @@ pub(super) fn gather(
         rooms: rooms.to_vec(),
         dir: dir.to_string_lossy().into_owned(),
         root,
+        automations,
     })
 }
 
@@ -389,6 +417,7 @@ fn build(
         rooms,
         dir,
         root,
+        automations,
     } = gathered;
     let only = asked.bot.as_deref();
     let items = summary["items"].as_array().cloned().unwrap_or_default();
@@ -463,10 +492,19 @@ fn build(
     manifest.insert("v".into(), json!(1));
     manifest.insert("appVersion".into(), summary["appVersion"].clone());
     manifest.insert("items".into(), Value::Array(items));
-    let held = only.is_none() && (stores::teams_held(&root)? || stores::connections_held(&root)?);
-    if held {
+    if only.is_none() && (stores::teams_held(&root)? || stores::connections_held(&root)?) {
         return Ok(Err(unserved()));
     }
+    let connections = match only {
+        Some(_) => Vec::new(),
+        None => match omb_backend::cloud_send::kinds::connection_ids(
+            &root,
+            crate::workspace::history::move_mcp::secrets,
+        )? {
+            Some(ids) => ids,
+            None => return Ok(Err(unserved())),
+        },
+    };
     let (kept, journals, learned, forgotten) = match (only, memory_lists(Path::new(&dir), &sent)) {
         (None, Ok(lists)) => lists,
         (None, Err(cause)) if cause.kind() == io::ErrorKind::InvalidData => {
@@ -501,7 +539,7 @@ fn build(
                 .collect(),
         ),
     );
-    manifest.insert("connections".into(), json!([]));
+    manifest.insert("connections".into(), json!(connections));
     manifest.insert("conversations".into(), Value::Array(conversations));
     if let Some(names) = attachment_names {
         manifest.insert("attachments".into(), json!(names));
@@ -509,7 +547,13 @@ fn build(
     if let Some(listed) = bot_files {
         manifest.insert("files".into(), json!(listed));
     }
-    manifest.insert("automations".into(), json!([]));
+    manifest.insert(
+        "automations".into(),
+        automations.as_ref().map_or_else(
+            || json!([]),
+            |held| json!(super::automations::switches(held, only)),
+        ),
+    );
     manifest.insert("runs".into(), json!([]));
     Ok(Ok(Value::Object(manifest)))
 }

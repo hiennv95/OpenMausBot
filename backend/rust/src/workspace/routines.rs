@@ -90,7 +90,7 @@ fn now_ms() -> f64 {
         .map_or(0.0, |elapsed| elapsed.as_millis() as f64)
 }
 
-fn read_text(root: &File, name: &str, limit: usize) -> io::Result<Option<String>> {
+pub(super) fn read_text(root: &File, name: &str, limit: usize) -> io::Result<Option<String>> {
     match folder::read(root, name, limit) {
         Ok(bytes) => String::from_utf8(bytes)
             .map(Some)
@@ -149,11 +149,13 @@ fn load(
 pub(super) fn ensure<'a>(
     held: &'a mut Option<Result<Routines, Refused>>,
     lease: &WorkspaceLease,
-    desktop: &Desktop,
+    automation: &super::automation::Automation,
     now: f64,
 ) -> io::Result<Result<&'a mut Routines, Refused>> {
+    super::automation::drop_stale(&automation.routines_seen, held);
     if held.is_none() {
-        let other_people = desktop
+        let other_people = automation
+            .desktop
             .session_authority()
             .is_some_and(|sessions| sessions.has_session_without_admin());
         *held = Some(load(lease, now, other_people)?);
@@ -186,7 +188,7 @@ fn adopt_existing(
     save_owners(lease, &records)
 }
 
-fn bot_present(lease: &WorkspaceLease) -> io::Result<impl Fn(&str) -> bool> {
+pub(super) fn bot_present(lease: &WorkspaceLease) -> io::Result<impl Fn(&str) -> bool> {
     let bots = read_leased_part(lease, Part::Bots).map_err(|_| io::Error::other("roster"))?;
     let present: Vec<String> = bots
         .as_array()
@@ -500,7 +502,7 @@ async fn answer_for(
     let mut held = routes.held.lock().await;
     let lease = routes.lease.lock().await;
     let now = now_ms();
-    let routines = match ensure(&mut held, &lease, &routes.desktop, now) {
+    let routines = match ensure(&mut held, &lease, &routes.automation, now) {
         Ok(Ok(routines)) => routines,
         Ok(Err(refusal)) => return refused(refusal),
         Err(_) => return unavailable(),

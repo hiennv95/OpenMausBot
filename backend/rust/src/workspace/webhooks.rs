@@ -208,7 +208,7 @@ fn now_ms() -> f64 {
         .map_or(0.0, |elapsed| elapsed.as_millis() as f64)
 }
 
-fn read_text(root: &File, name: &str) -> io::Result<Option<String>> {
+pub(super) fn read_text(root: &File, name: &str) -> io::Result<Option<String>> {
     match folder::read(root, name, MAX_FILE) {
         Ok(bytes) => Ok(Some(String::from_utf8_lossy(&bytes).into_owned())),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
@@ -216,9 +216,9 @@ fn read_text(root: &File, name: &str) -> io::Result<Option<String>> {
     }
 }
 
-struct FileKeys<'a> {
-    root: &'a File,
-    failed: bool,
+pub(super) struct FileKeys<'a> {
+    pub(super) root: &'a File,
+    pub(super) failed: bool,
 }
 
 impl Keys for FileKeys<'_> {
@@ -241,7 +241,7 @@ impl Keys for FileKeys<'_> {
     }
 }
 
-fn present(lease: &WorkspaceLease) -> io::Result<impl Fn(&str) -> bool> {
+pub(super) fn present(lease: &WorkspaceLease) -> io::Result<impl Fn(&str) -> bool> {
     let bots = read_leased_part(lease, Part::Bots).map_err(|_| io::Error::other("roster"))?;
     let ids: Vec<String> = bots
         .as_array()
@@ -459,6 +459,7 @@ async fn handle(
     let mut held = state.held.lock().await;
     let mut store = state.automation.routines.lock().await;
     let lease = state.lease.lock().await;
+    super::automation::drop_stale(&state.automation.hooks_seen, &mut held);
     let hooks = match loaded(&mut held, &lease).await {
         Ok(hooks) => hooks,
         Err(response) => return *response,
@@ -780,6 +781,7 @@ async fn receive(
     let mut held = state.held.lock().await;
     let mut store = state.automation.routines.lock().await;
     let lease = state.lease.lock().await;
+    super::automation::drop_stale(&state.automation.hooks_seen, &mut held);
     let hooks = match loaded(&mut held, &lease).await {
         Ok(hooks) => hooks,
         Err(response) => return *response,
@@ -916,7 +918,7 @@ fn book<'a>(
     if !automation.enabled() {
         return Ok(Book(None, now));
     }
-    let routines = super::routines::ensure(store, lease, &automation.desktop, now)
+    let routines = super::routines::ensure(store, lease, automation, now)
         .map_err(|_| Refused::Status(500, "routines.json could not be read".into()))??;
     Ok(Book(Some(&*routines), now))
 }

@@ -713,12 +713,16 @@ pub fn adopt_task_settings(
     bot: &str,
     thread: &str,
     project: Option<&str>,
+    model: Option<&Value>,
     approval: Option<&str>,
     snooze: Option<&Value>,
 ) -> io::Result<()> {
     edit_bot_thread(lease, bot, thread, |row| {
         if let Some(project) = project {
             row.insert("projectId".into(), json!(project));
+        }
+        if let Some(model) = model {
+            row.insert("modelSelection".into(), model.clone());
         }
         if let Some(mode) = approval {
             row.insert("approvalMode".into(), json!(mode));

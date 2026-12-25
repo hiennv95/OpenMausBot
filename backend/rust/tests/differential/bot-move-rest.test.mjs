@@ -473,17 +473,17 @@ for (const format of [2, 3]) {
   });
 }
 
-const SWITCH_OFF = "This bot has routines, webhooks, app events or waits that only the app's server can switch off for a move.";
-const REMOVE = "This bot has routines that only the app's server can remove for a move.";
+const SWITCH_OFF = "This bot has app events or waits that only the app's server can switch off for a move.";
+const UNREAD = "This bot's automations could not be read here.";
+const UNSWITCHED = "This bot's routines or webhooks could not be switched here.";
+const REMOVE = "This bot's routines could not be removed here.";
 const CANCEL = "This bot has waits that only the app's server can cancel for a move.";
-const SWITCH_ON = "This bot's routines, webhooks or app events were switched off for the move, and only the app's server can switch them back on.";
-const ARRIVE_ROUTINE = "This bot has routines that only the app's server can switch on.";
 const row = (id, bot, extra = {}) => ({ id, name: id, botId: bot, enabled: true, ...extra });
 const heldTo = (team, keys) => `store.patchBot(bots.KEY, { movedTo: { team: ${JSON.stringify(team)}, state: "moving", at: ${SEEDED_AT}, held: ${JSON.stringify(keys)} }, hidden: true });`;
 const TRIED = ["x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8"];
 const SWITCHED = ["s1", "s2", "s3"];
 
-/** Rust has no runner for a routine, webhook, app event or wait, so a move that would have to switch one off or on stops in words. */
+/** Where Rust cannot load a store that names the bot, or would have to switch an app event or wait, a move stops in words. */
 for (const format of [2, 3]) {
   test(`a move that would have to switch an automation stops in words and writes nothing, on format ${format}`, { skip: process.platform === "win32", timeout: 600_000 }, async (t) => {
     const world = await fixture(t, format, {
@@ -519,11 +519,11 @@ for (const format of [2, 3]) {
     const hold = { v: 1, state: "moving", team: ACME };
 
     await t.test("a hold stops for an enabled routine, webhook, app event or wait of the bot", async () => {
-      await stays("routine", "POST", hold, "x1", SWITCH_OFF);
-      await stays("webhook in a route file", "POST", hold, "x2", SWITCH_OFF);
+      await stays("routine", "POST", hold, "x1", UNREAD);
+      await stays("webhook in a route file", "POST", hold, "x2", UNREAD);
       await stays("app event", "POST", hold, "x3", SWITCH_OFF);
       await stays("wait", "POST", hold, "x6", SWITCH_OFF);
-      await stays("the same ask again", "POST", hold, "x1", SWITCH_OFF);
+      await stays("the same ask again", "POST", hold, "x1", UNREAD);
     });
 
     await t.test("a hold goes through when nothing of the bot would have to be switched off", async () => {
@@ -543,11 +543,11 @@ for (const format of [2, 3]) {
     });
 
     await t.test("a release stops while a kept switch only the app's server can turn on", async () => {
-      await stays("release", "DELETE", undefined, "rel", SWITCH_ON);
+      await stays("release", "DELETE", undefined, "rel", UNSWITCHED);
     });
 
     await t.test("an arrival that asks for a routine of the bot stops, and one that names none does not", async () => {
-      await stays("routine", "POST", { v: 1, state: "arrived", team: CLOUD, on: ["routine:rt-arr"] }, "arr", ARRIVE_ROUTINE);
+      await stays("routine", "POST", { v: 1, state: "arrived", team: CLOUD, on: ["routine:rt-arr"] }, "arr", UNSWITCHED);
       const none = await ask("arr", "POST", { v: 1, state: "arrived", team: CLOUD, on: ["routine:rt-someone-else", "call:x"] });
       assert.equal(none.status, 200, JSON.stringify(none.body));
     });

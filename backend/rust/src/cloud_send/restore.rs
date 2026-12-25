@@ -21,6 +21,8 @@ const PATH_KEYS: [&str; 12] = [
     "localPath",
 ];
 const FIELDS: [&str; 5] = ["attachments", "images", "fileAttachments", "file", "card"];
+/// JavaScript's `\s`.
+const JS_SPACE: &str = r"\t\n\x0B\x0C\r \x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}";
 const DEVICES: [&str; 4] = ["con", "prn", "aux", "nul"];
 
 /// Why a row's paths cannot be moved here exactly as Node moves them.
@@ -89,8 +91,24 @@ enum Line {
     Tag,
     Plain,
     Fence(char, usize),
+    /// A block quote or list item line: whether it leaves a paragraph open that the lines below continue, and whether it can
+    /// break into a paragraph.
+    Container(bool, bool),
+    /// The first line of an HTML block that a blank line ends and that may break into a paragraph.
+    Html,
     Other,
 }
+
+/// `>` or a list marker, one space, then what it holds. Nesting and deeper indentation are not read.
+static CONTAINER: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^(> ?|(?:[-*+]|[0-9]{1,9}[.)]) )([^ \t].*|)$").expect("container pattern")
+});
+static HTML_BLOCK: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)^</?(?:blockquote|details|div|li|ol|p|section|summary|table|td|tr|ul)(?:[ \t>]|/>|$)",
+    )
+    .expect("html block pattern")
+});
 
 fn classify(line: &str) -> Line {
     if line.is_empty() {
@@ -109,6 +127,22 @@ fn classify(line: &str) -> Line {
         };
     }
     let digits = line.bytes().take_while(u8::is_ascii_digit).count();
+    if let Some(found) = CONTAINER.captures(line) {
+        // A quote breaks into any paragraph; an item only with something in it, and a numbered one only as number 1.
+        let quote = line.starts_with('>');
+        let content = &found[2];
+        let numbered = digits == 0 || &line[..digits] == "1";
+        return match classify(content) {
+            Line::Blank | Line::Tag => {
+                Line::Container(false, quote || numbered && !content.is_empty())
+            }
+            Line::Plain => Line::Container(true, quote || numbered),
+            _ => Line::Other,
+        };
+    }
+    if HTML_BLOCK.is_match(line) {
+        return Line::Html;
+    }
     let plain = line
         .chars()
         .next()
@@ -183,7 +217,7 @@ impl Paths {
         }
     }
 
-    fn fields(&self, value: &mut Value) {
+    pub fn fields(&self, value: &mut Value) {
         match value {
             Value::Array(items) => items.iter_mut().for_each(|item| self.fields(item)),
             Value::Object(object) => {
@@ -199,6 +233,58 @@ impl Paths {
             }
             _ => {}
         }
+    }
+
+    /// `text` of the same function: the sender's folder named in prose, with what follows it, becomes this one's.
+    pub fn text(&self, value: &str) -> Result<String, Unsupported> {
+        let separators = if self.folded { r"[\\/]+" } else { "/+" };
+        let name = if self.folded {
+            format!(r#"[^{JS_SPACE}"'`<>|\\/]+"#)
+        } else {
+            format!(r#"[^{JS_SPACE}"'`<>|/]+"#)
+        };
+        let root = self
+            .root
+            .split('/')
+            .map(regex::escape)
+            .collect::<Vec<_>>()
+            .join(separators);
+        let case = if self.folded { "(?i)" } else { "" };
+        let pattern = format!(
+            r#"{case}{root}((?:{separators}{name})*(?:{separators})?)([.,;:!?)\]}}]*)([{JS_SPACE}"'`<>|]|$)"#
+        );
+        let (Ok(mention), Ok(runs)) = (Regex::new(&pattern), Regex::new(separators)) else {
+            return Err(Unsupported);
+        };
+        let mut out = String::new();
+        let (mut done, mut at) = (0, 0);
+        while at <= value.len() {
+            let Some(found) = mention.captures_at(value, at) else {
+                break;
+            };
+            let whole = found.get(0).expect("whole match");
+            let after_word = value[..whole.start()]
+                .chars()
+                .next_back()
+                .is_some_and(|before| before.is_ascii_alphanumeric() || "_.\\/-".contains(before));
+            if after_word || whole.is_empty() {
+                at = whole.start()
+                    + value[whole.start()..]
+                        .chars()
+                        .next()
+                        .map_or(1, char::len_utf8);
+                continue;
+            }
+            out.push_str(&value[done..whole.start()]);
+            out.push_str(&self.destination);
+            out.push_str(&runs.replace_all(&found[1], "/"));
+            out.push_str(&found[2]);
+            out.push_str(&found[3]);
+            done = whole.end();
+            at = whole.end();
+        }
+        out.push_str(&value[done..]);
+        Ok(out)
     }
 
     /// The text of a message with the paths of its attachment tags moved, as Node's `message` moves those that its Markdown
@@ -236,6 +322,8 @@ impl Paths {
         let mut out: Vec<String> = lines.iter().map(|line| (*line).to_owned()).collect();
         let mut fence: Option<(char, usize)> = None;
         let mut paragraph = false;
+        // Inside a quote's or item's paragraph, which the lines below continue without its marker.
+        let mut lazy = false;
         let mut block: Vec<usize> = Vec::new();
         let settle = |block: &mut Vec<usize>, out: &mut Vec<String>| {
             if !block.is_empty() && block.iter().all(|at| path_given(lines[*at])) {
@@ -254,20 +342,31 @@ impl Paths {
             }
             let kind = classify(line);
             if !block.is_empty() {
+                // Only a blank line ends such an HTML block; anything else is its text.
                 match kind {
                     Line::Blank => settle(&mut block, &mut out),
-                    Line::Tag | Line::Plain => block.push(at),
-                    Line::Fence(..) | Line::Other => return Err(Unsupported),
+                    _ => block.push(at),
                 }
                 continue;
             }
             match kind {
-                Line::Blank => paragraph = false,
-                Line::Plain => paragraph = true,
+                Line::Blank => (paragraph, lazy) = (false, false),
+                Line::Plain => paragraph = !lazy,
                 Line::Fence(marker, length) => {
                     fence = Some((marker, length));
-                    paragraph = false;
+                    (paragraph, lazy) = (false, false);
                 }
+                Line::Container(open, interrupts) => {
+                    if paragraph && !interrupts {
+                        return Err(Unsupported);
+                    }
+                    (paragraph, lazy) = (false, open);
+                }
+                Line::Html => {
+                    (paragraph, lazy) = (false, false);
+                    block.push(at);
+                }
+                Line::Tag if lazy => {}
                 Line::Tag if paragraph => {
                     if path_given(line) {
                         out[at] = rewrite(line);
@@ -337,11 +436,61 @@ mod tests {
     fn a_text_whose_lines_are_not_all_read_is_refused_only_when_a_tag_would_move() {
         let inside = r#"<attached-file path="/from/data/attachments/a.txt" />"#;
         let outside = r#"<attached-file path="/else/a.txt" />"#;
-        assert!(moved(&format!("> quote\n\n{inside}")).is_err());
+        assert!(moved(&format!("    code\n\n{inside}")).is_err());
         assert!(moved(&format!("{inside}\r\nx")).is_err());
+        assert!(moved(&format!("hi\n2. two\n{inside}")).is_err());
         assert_eq!(
-            moved(&format!("> quote\n\n{outside}")).unwrap(),
-            format!("> quote\n\n{outside}")
+            moved(&format!("    code\n\n{outside}")).unwrap(),
+            format!("    code\n\n{outside}")
+        );
+    }
+
+    #[test]
+    fn a_tag_inside_a_quote_a_list_or_html_stays_and_one_after_it_moves() {
+        let tag = r#"<attached-image path="/from/data/attachments/a.png" />"#;
+        let moved_tag = r#"<attached-image path="/to/data/attachments/a.png" />"#;
+        for kept in [
+            format!("> {tag}"),
+            format!("> said\n{tag}"),
+            format!("- {tag}"),
+            format!("1. one\n{tag}"),
+            format!("<div>\n{tag}\n</div>"),
+            format!("{tag}\n> said"),
+        ] {
+            assert_eq!(moved(&kept).unwrap(), kept);
+        }
+        for before in ["> said\n\n", "- one\n\n", "<div>\n\n", ">\n", "> <br>x\n\n"] {
+            if before.contains("<br>") {
+                assert!(moved(&format!("{before}{tag}")).is_err());
+                continue;
+            }
+            assert_eq!(
+                moved(&format!("{before}{tag}")).unwrap(),
+                format!("{before}{moved_tag}")
+            );
+        }
+        assert_eq!(
+            moved(&format!("- {tag}\n{tag}")).unwrap(),
+            format!("- {tag}\n{moved_tag}")
+        );
+    }
+
+    #[test]
+    fn a_folder_named_in_prose_moves_where_it_stands_alone() {
+        let paths = Paths::new("/from/data", "/to/data").unwrap().unwrap();
+        assert_eq!(
+            paths
+                .text("Read /from/data/a.txt, /from/data//b and (/from/data).")
+                .unwrap(),
+            "Read /to/data/a.txt, /to/data/b and (/to/data)."
+        );
+        for kept in ["x/from/data/a", "/from/database", "./from/data"] {
+            assert_eq!(paths.text(kept).unwrap(), kept);
+        }
+        let windows = Paths::new(r"C:\Me", "/to/data").unwrap().unwrap();
+        assert_eq!(
+            windows.text(r"see c:\ME\a.txt").unwrap(),
+            "see /to/data/a.txt"
         );
     }
 
