@@ -414,6 +414,7 @@ pub(in crate::workspace) fn resolve_skill_card(
     if card["skillRequest"].is_null() && card["skillBatch"].is_null() {
         return None;
     }
+    let _actor = omb_backend::skills::decisions::ActorGuard::new(json!({ "kind": "loopback" }));
     let unported = |what: &str| {
         Some(
             (
@@ -536,7 +537,9 @@ pub(in crate::workspace) fn undo_applied_change(
     directory: &std::path::Path,
     thread: &str,
     request_id: &str,
+    actor: Value,
 ) -> (u16, Value) {
+    let _actor = omb_backend::skills::decisions::ActorGuard::new(actor);
     let Some(writes) = workspace.writes.get() else {
         return (503, json!({ "error": "the workspace is not writable" }));
     };

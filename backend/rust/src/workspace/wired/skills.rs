@@ -180,7 +180,7 @@ impl WorkspaceSkills {
     }
 
     /// `sharedMembership` with the sign-in list in `config.json` or the environment.
-    fn shared_membership(&self, config: &Value) -> bool {
+    pub(super) fn shared_membership(&self, config: &Value) -> bool {
         let named = std::env::var("OMB_SIGNIN_MEMBER_EMAILS")
             .map(|value| {
                 value
@@ -653,6 +653,7 @@ async fn undo(
     axum::extract::Path(thread): axum::extract::Path<String>,
     request: Request,
 ) -> Response {
+    let caller = super::card_answer::Caller::of(request.extensions());
     let body = match axum::body::to_bytes(request.into_body(), 64 * 1024).await {
         Err(_) => {
             return reply(
@@ -686,7 +687,11 @@ async fn undo(
     };
     let directory = skills.directory.clone();
     let Ok((status, body)) = tokio::task::spawn_blocking(move || {
-        super::skill_tools::undo_applied_change(&workspace, &directory, &thread, &request_id)
+        if let Some(refused) = super::card_answer::refusal(&skills, &caller, &thread, &request_id) {
+            return (403, json!({ "error": refused }));
+        }
+        let actor = super::card_answer::actor(&caller);
+        super::skill_tools::undo_applied_change(&workspace, &directory, &thread, &request_id, actor)
     })
     .await
     else {
