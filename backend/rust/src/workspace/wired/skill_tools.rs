@@ -215,7 +215,13 @@ impl SkillCards for WorkspaceCards {
     }
 
     fn source_audience(&self, bot: &ShareBot, thread_id: Option<&str>) -> Option<Value> {
-        let rooms = registry::read_part(&self.skills.directory, Part::Rooms).ok()?;
+        // Security: no audience reads as everyone, so rooms or bots that cannot be read narrow to admins.
+        let (Ok(rooms), Ok(roster)) = (
+            registry::read_part(&self.skills.directory, Part::Rooms),
+            registry::read_part(&self.skills.directory, Part::Bots),
+        ) else {
+            return Some(json!("admins"));
+        };
         let room = thread_id.and_then(|thread| {
             rooms.as_array()?.iter().find(|room| {
                 room["threadId"] == thread
@@ -227,12 +233,11 @@ impl SkillCards for WorkspaceCards {
         let Some(room) = room else {
             return bot.visibility.clone();
         };
-        let roster = self.roster();
         let members: Vec<Value> = room["memberIds"]
             .as_array()
             .into_iter()
             .flatten()
-            .filter_map(|id| roster.iter().find(|bot| bot["id"] == *id))
+            .filter_map(|id| roster.as_array()?.iter().find(|bot| bot["id"] == *id))
             .map(|member| audience::stored(&member["visibility"]).to_value())
             .collect();
         let floor = room["audienceFloor"].clone();
@@ -436,4 +441,35 @@ pub(in crate::workspace) fn resolve_skill_card(
         )
             .into_response(),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_share_from_a_workspace_that_cannot_be_read_reaches_admins_only() {
+        let directory = tempfile::tempdir().unwrap();
+        for file in ["bots.json", "groups.json"] {
+            std::fs::write(directory.path().join(file), "{").unwrap();
+        }
+        let cards = WorkspaceCards {
+            workspace: Weak::new(),
+            skills: WorkspaceSkills {
+                workspace: Weak::new(),
+                directory: directory.path().to_owned(),
+            },
+        };
+        let author = ShareBot {
+            id: "author".into(),
+            name: "Author".into(),
+            section: None,
+            assigned_skills: None,
+            visibility: None,
+        };
+        assert_eq!(
+            cards.source_audience(&author, Some("room")),
+            Some(json!("admins"))
+        );
+    }
 }

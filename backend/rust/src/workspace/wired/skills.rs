@@ -227,7 +227,14 @@ impl SkillsSource for WorkspaceSkills {
     }
 
     fn ensure_department_key(&self, name: &str) -> bool {
-        departments::ensure_key(&self.directory, name)
+        let Some(workspace) = self.workspace.upgrade() else {
+            return false;
+        };
+        let Some(writes) = workspace.writes.get() else {
+            return false;
+        };
+        let held = writes.writable.lease.blocking_lock();
+        held.ensure_current().is_ok() && departments::ensure_key(&self.directory, name)
     }
 
     fn task(&self, bot_id: &str, thread_id: &str) -> Option<TaskPlace> {
