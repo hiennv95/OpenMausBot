@@ -531,7 +531,7 @@ struct Seen {
 
 pub(super) async fn run(
     turn: &Arc<RunningTurn>,
-    prepared: super::prepare::PreparedCodex,
+    prepared: super::prepare::PreparedEngine,
     (harness, began_hooks, brief): (
         &crate::workspace::HarnessLink,
         &Arc<std::sync::Mutex<Vec<BeganHook>>>,

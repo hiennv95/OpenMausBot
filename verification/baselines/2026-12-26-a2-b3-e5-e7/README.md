@@ -1,10 +1,17 @@
 # A2, B3, E5, E7: phần code còn lại
 
-Trạng thái: **đã viết, chưa biên dịch, chưa chạy unit test, chưa so với Node.** Các file `.rs` mới chỉ qua `rustfmt`, tức là
-đúng cú pháp; kiểu, borrow và lint chưa được kiểm. Không mục nào của kế hoạch được đóng. Nhánh này chưa được gộp vào codex.
+Trạng thái: **đã biên dịch, chưa so với Node.** Không mục nào của kế hoạch được đóng.
 
-Trước khi gộp: `cargo fmt`, `cargo check --all-features --all-targets`, `cargo check` trong `backend/rust/fuzz`, rồi unit test của các
-module liệt kê ở dưới.
+Sau khi gộp `codex/rust-backend-replay-baseline` (26/12/2026, macOS arm64, Rust 1.100.1): `cargo fmt` và
+`cargo check --all-features --all-targets` qua, không cảnh báo. Unit test với `--all-features` (thư viện, binary và các bài tích hợp về
+quyền, đường dẫn, dữ liệu, khóa) qua hết. Không chạy các test trong `tests/needs-node.txt`; test
+`an_engine_process_never_sees_the_sign_in_key` cần Node để dựng dữ liệu nên được thêm vào danh sách đó và **chưa chạy**.
+
+`cargo check` trong `backend/rust/fuzz`: ba target mới biên dịch được. `manifest_frontmatter` và `cloud_send_bodies` hỏng từ trước
+trên codex, và `fuzz/Cargo.lock` thiếu `markdown`; chưa sửa. Chưa chạy fuzz.
+
+Test `limit_takeover` về một lần từ chối đã sửa thời điểm: Node bỏ một lượt giữ đúng lúc nó hết hạn, còn bài cũ gọi đúng lúc đó
+rồi vẫn chờ thấy nó.
 
 ## Đã viết
 

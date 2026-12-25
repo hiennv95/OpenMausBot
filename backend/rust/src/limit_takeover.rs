@@ -586,7 +586,7 @@ mod tests {
         assert_eq!(holds.model("c", "big", NOW).unwrap().until, NOW + 6 * HOUR);
         assert!(holds.model("c", "other", NOW + HOUR).is_none());
         // Later words with no reset keep the one that was named.
-        holds.hold_models("c", &["big"], Scope::Model, None, NOW + HOUR);
+        holds.hold_models("c", &["big"], Scope::Model, None, NOW + HOUR - 1);
         assert_eq!(
             holds.model("c", "big", NOW + HOUR).unwrap().resets_at,
             Some(NOW + 9 * HOUR)

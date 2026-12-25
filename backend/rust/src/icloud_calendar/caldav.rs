@@ -103,6 +103,7 @@ fn parse(source: &str) -> Option<Node> {
     });
     let mut open = vec![Node::default()];
     for token in TOKEN.captures_iter(source) {
+        let depth = open.len();
         let parent = open.last_mut()?;
         if let Some(text) = token.get(1) {
             parent.text.push_str(text.as_str());
@@ -115,7 +116,7 @@ fn parse(source: &str) -> Option<Node> {
                 ..Node::default()
             };
             if token[5].is_empty() {
-                if open.len() == MAX_DEPTH {
+                if depth == MAX_DEPTH {
                     return None;
                 }
                 open.push(node);
@@ -123,7 +124,7 @@ fn parse(source: &str) -> Option<Node> {
                 parent.children.push(node);
             }
         } else if let Some(name) = token.get(2) {
-            if open.len() == 1 || parent.name != local(name.as_str()) {
+            if depth == 1 || parent.name != local(name.as_str()) {
                 return None;
             }
             let closed = open.pop()?;

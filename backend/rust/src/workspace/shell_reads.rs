@@ -3,7 +3,7 @@ use axum::{
     Json, Router,
     extract::{Request, State},
     http::{HeaderMap, header::CACHE_CONTROL},
-    response::{IntoResponse, Response},
+    response::IntoResponse,
     routing::get,
 };
 use serde_json::{Value, json};

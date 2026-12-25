@@ -315,7 +315,7 @@ async fn serve(
         Ok(caller) => caller,
         Err(refusal) => return *refusal,
     };
-    let answered = handle(&routes, method, uri, headers, query, body).await;
+    let answered = handle(&routes, method, uri, query, body).await;
     caller.respond(answered)
 }
 
@@ -323,7 +323,6 @@ async fn handle(
     routes: &SignInRoutes,
     method: Method,
     uri: Uri,
-    headers: HeaderMap,
     query: Option<String>,
     body: Body,
 ) -> Response {

@@ -531,7 +531,9 @@ pub(super) fn install_template(
                         pictures.names.push(name);
                         Some((url, picture.crop))
                     }
-                    Err((status, message)) => return error(status, &message),
+                    Err((status, message)) => {
+                        return (status, axum::Json(json!({ "error": message }))).into_response();
+                    }
                 }
             }
         });
