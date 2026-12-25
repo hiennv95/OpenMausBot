@@ -133,6 +133,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 - [ ] **D3 · API và công cụ nội bộ** — So quyền Bot API, rotate/revoke key, hook, MCP, ACP và phạm vi tool theo bot. Giải thích chênh lệch MCP data trong log merge bằng fixture có và không có quyền.
   Đợt ba 22/12: đã kiểm kê công cụ nội bộ của bot và quyền gọi từng route. `list_bots`, `list_rooms`, `tool_result_read`, `session_read` và `session_search` trong hội thoại khớp Node, gồm bot lưu trữ, quy tắc phòng ban và token hết hạn ([bằng chứng](../verification/baselines/2026-12-22-agents-tools/README.md)). Còn: các công cụ đọc và ghi khác, cổng nhận Bot API từ ngoài (kiểm tra khóa, giới hạn tần suất).
   Tiến độ 25/12: cổng Bot API nhận gọi từ ngoài đã có, kiểm tra khóa, giới hạn 10 lần mỗi phút, xoay và thu hồi khóa, đọc lại câu trả lời như Node; quyền gọi của mọi route nội bộ khớp Node ([bằng chứng](../verification/baselines/2026-12-25-d3-bot-api/README.md)). Gọi hợp lệ vẫn trả 501 vì chưa có điểm vào chạy lượt bot. Còn: công cụ đọc và ghi nội bộ khác, hợp đồng hook, MCP và ACP, chênh lệch MCP data.
+  Tiến độ 26/12: đã viết công cụ hội thoại, mở hội thoại cho bot khác và công cụ phòng; đã viết, chưa so với Node ([bằng chứng](../verification/baselines/2026-12-26-d3-e3-e4-code/README.md)). Còn: `post-to-thread`, `retry-thread`, `create-bot`, `models`, `engine-limits` và các Gap ghi ở đó.
 
   `bot-api`, `internal-agent-contracts`
 
@@ -151,9 +152,12 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
   `rooms-teams-and-delegation`, `conversation-sharing`, `collaboration-board-and-undo`
 
+  Tiến độ 26/12: đã viết tạo, sửa, sắp thứ tự, xóa phòng và hội thoại trong phòng; đã viết, chưa so với Node ([bằng chứng](../verification/baselines/2026-12-26-d3-e3-e4-code/README.md)). Board và chia sẻ của Team Cloud cần chủ dự án quyết.
+
 - [ ] **E4 · Skill và bộ nhớ** — Kiểm tra thứ tự ưu tiên skill, quyền gọi tool, memory từng bot và lịch sử chạy skill nhiều bước, kể cả khi ngắt giữa chừng.
   Tiến độ 24/12: bộ nhớ và skill đã nối vào server đang chạy cho mọi loại người gọi, khớp Node trên format 2 và 3 ([bằng chứng](../verification/baselines/2026-12-24-wiring/README.md)). Còn: nhập skill, thư viện, skill nhiều bước (`run_workflow`), dọn bộ nhớ, và thẻ tạo, sửa, đổi tên skill.
   Tiến độ 25/12: đã gộp phần thư viện skill, chia sẻ skill đã học, lô `skill_manage`, thêm skill từ thư mục hoặc mẫu, `workflow_edit` và Undo, bước file và trang web ([bằng chứng](../verification/baselines/2026-12-24-e4-skills-memory/README.md)). Route thư viện, Share và bước chuyển hoặc hoàn lại thư viện lúc khởi động đã nối vào server ([bằng chứng](../verification/baselines/2026-12-25-skills-wiring/README.md)). Còn: nhập từ GitHub, bật cho mọi bot, trả lời thẻ tạo hoặc sửa skill, ngôn ngữ khác tiếng Anh, lượt chat khi bật thư viện. Còn chưa port hoặc chờ #9726: xem mục 3 của bằng chứng.
+  Tiến độ 26/12: đã viết phần học về người dùng, dọn bộ nhớ (chưa gọi model), skill dùng cho mọi bot, Skill Burger chạy trong lượt bot và đường vào từ điện thoại; đã viết, chưa so với Node ([bằng chứng](../verification/baselines/2026-12-26-d3-e3-e4-code/README.md)). Còn: lưu một lần chạy thành Skill Burger, bộ nhớ nhóm, nhập từ GitHub và các Gap ghi ở đó.
 
   `skills-and-tools`, `agent-memory`, `skill-burgers`
 

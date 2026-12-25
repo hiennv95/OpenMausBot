@@ -1,5 +1,8 @@
 # Skills live: cards answered, Undo, lines in other languages, session_search scopes
 
+> Later code for this item is in [2026-12-26-d3-e3-e4-code](../2026-12-26-d3-e3-e4-code/README.md): written, not compared with Node. Where the
+> lists below call something not ported, that page is newer.
+
 Pinned Node v0.1.213 (7e949472) against the default Rust binary, both run on the same disposable fixture. Nothing here
 touched a live app or data.
 

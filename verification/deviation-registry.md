@@ -177,7 +177,7 @@ The desktop starts the Node server by default and starts the bundled `omb-backen
 | Memory panel: upkeep, tidy, opening the folder, learned facts, rooms with a restricted audience | Gap | | `wire-memory` | 501 whole. The Memory page's other routes, `memory_log`, and `session_search` over memory match Node for every kind of caller (`verification/baselines/2026-12-24-wiring/`). | |
 | Memory journal of a deleted bot | Deliberate | | `wire-memory` | Rust removes it with the bot; Node keeps it. | |
 | Skills: imports from GitHub, offering to all bots, a turn with the library on, bots on another computer, rooms, languages other than English, and answers on create, update, rename, import and batch cards | Gap | | `wire-skills`, `wire-skills-library` | 501 whole. The library's routes, templates, folder uploads, sharing from the Skills page, and the sweep at startup match Node (`verification/baselines/2026-12-25-skills-wiring/`); sharing from a receipt is compared only where it is refused. Listing, reading, switching on and off, deleting, and the card that asks for it match Node. A bot whose level is full access switches its own skill without a card, as on Node; commands still always ask. | |
-| Skill Burger `run_workflow` | Gap | | `wire-skills` | No step runs yet; refused. | |
+| Skill Burger `run_workflow` | Gap | | none yet | Written, not compared. File, decide, judgement and hand-over steps run; a command (#9726), an app action, a page and a desktop action fail in words. | |
 | A backup leaves out a bot folder's managed skill links | Match, except under `task-workspaces/` | | none | A managed link under `task-workspaces/` still stops a backup, where Node leaves it out. | |
 | Data: `data_load` and files outside the bot's folder; the live `data` frame | Gap | | `wire-data` | Only builds with `--features data` serve Data; the default build does not. | |
 | Move: a memory file, journal or learned-facts file that is there but cannot be read | Deliberate | | `move-memory-merge` | Node takes it for empty and writes over it; Rust answers 500 and writes nothing. | |
@@ -203,3 +203,11 @@ The desktop starts the Node server by default and starts the bundled `omb-backen
 | Export of brief, playbook, `tools.off` and routine schedules, read back on Rust | Gap | | `community-packages-rest.test.mjs` | Rust writes them as Node does; importing them on Rust still answers 422. | |
 | `/api/teams/import`: a body that is not a team file or a package | Match | | `community-packages-rest.test.mjs`, `share::teams_import::tests` | The first checks of Node's `parseTeamManifest` (not an object, version, format, missing `team`) answer in Node's words. | |
 | `/api/teams/import`: a team file that fails deeper checks | Gap | | none | Rust answers 400 "Invalid bot package"; Node names the first failing field in zod's words. The status is the same and nothing is written. | |
+| Skill Burgers: saving a run, its draft, summary, fix and new case | Gap | | none | 501 (`verification/baselines/2026-12-26-d3-e3-e4-code`). | |
+| Skill Burgers: a member session puts one back or reads one for a bot | Deliberate | | none yet | Admin only; Node lets whoever may chat with the bot. | |
+| Team memory routes and `propose_team_memory` | Gap | | none | 501. Rust refuses a bot's turn while `team-memory.json` exists, so it is not written before its prompt part is ported. | |
+| Memory upkeep: steps that ask a model, nightly run | Gap | | none | Only the tidy without a model runs; the status says so. | |
+| `memory_update` prefer from a hand-off or another person | Deliberate | | `memory_update` unit tests | 501, from a routine 400: Rust reads who asked from the messages, stricter than Node. | |
+| `post-to-thread`, `retry-thread`, `create-bot`, `models`, `engine-limits`, `shared-computers` | Gap | | none | 501 (`verification/baselines/2026-12-26-d3-e3-e4-code`). | |
+| Deleting a room's conversation, or a room that holds routines | Gap | | none | 501, nothing written. | |
+| Changing the default room or a room by id | Deliberate | | none yet | Admin only, narrower than Node. | |

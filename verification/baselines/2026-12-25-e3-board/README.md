@@ -1,5 +1,8 @@
 # E3: board, conversation sharing, rooms without a bot turn
 
+> Later code for this item is in [2026-12-26-d3-e3-e4-code](../2026-12-26-d3-e3-e4-code/README.md): written, not compared with Node. Where the
+> lists below call something not ported, that page is newer.
+
 Pinned Node v0.1.213 (`7e949472`), a disposable fixture each, formats 2 and 3.
 
 ## What the pinned desktop Node does

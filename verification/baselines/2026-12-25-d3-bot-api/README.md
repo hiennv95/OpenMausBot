@@ -1,5 +1,8 @@
 # D3: the Bot API door and the authority of `/api/internal/*`
 
+> Later code for this item is in [2026-12-26-d3-e3-e4-code](../2026-12-26-d3-e3-e4-code/README.md): written, not compared with Node. Where the
+> lists below call something not ported, that page is newer.
+
 Pinned Node is v0.1.213 (`7e949472`). Everything ran on disposable workspaces with the fake Claude CLI, one Node and one
 Rust server on identical copies, Rust built `--release`.
 
