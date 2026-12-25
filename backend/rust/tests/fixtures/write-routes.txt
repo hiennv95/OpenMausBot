@@ -57,6 +57,7 @@
 /api/groups/{id}/queue/{queue}/steer
 /api/groups/{id}/tasks
 /api/groups/{id}/tasks/{thread}
+/api/groups/{id}/tasks/{thread}/forks
 /api/health
 /api/inbox/read-all
 /api/inbox/{id}/{action}

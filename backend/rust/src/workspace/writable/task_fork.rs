@@ -2,15 +2,17 @@ use super::{ConversationWrites, settings};
 use crate::workspace::DEFAULT_PAGE;
 use crate::workspace::history::Anchor;
 use crate::workspace::phone_history::{mutation_peer, no_route, read_limited};
+use crate::workspace::snapshot_cache::limit_messages;
 use axum::extract::{Path, Request, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::{Json, Router, routing::post};
-use omb_backend::registry::{Part, prepend_forked_task, read_leased_part};
+use omb_backend::registry::{
+    Part, ReadError, prepend_forked_room_task, prepend_forked_task, read_leased_part,
+};
 use omb_backend::workspace_lease::WorkspaceLease;
 use regex::Regex;
 use serde_json::{Map, Value, json};
-use std::collections::HashMap;
 use std::io;
 use std::sync::LazyLock;
 
@@ -19,6 +21,7 @@ const BODY_LIMIT: usize = 1_000_000;
 pub(in crate::workspace) fn router(writes: ConversationWrites) -> Router {
     Router::new()
         .route("/api/bots/{id}/tasks/{thread}/forks", post(fork))
+        .route("/api/groups/{id}/tasks/{thread}/forks", post(room_fork))
         .with_state(writes)
 }
 
@@ -136,9 +139,18 @@ fn parse(body: &Value) -> Option<ForkFrom> {
     None
 }
 
+/// Node's `parseForkRequest(body)` for a room: a message or the latest one, nothing else.
+fn parse_room(body: &Value) -> Option<Option<String>> {
+    match parse(body)? {
+        ForkFrom::Message(id) => Some(Some(id)),
+        ForkFrom::Latest { leaf: None } => Some(None),
+        ForkFrom::Latest { leaf: Some(_) } | ForkFrom::Side => None,
+    }
+}
+
 fn is_side_id(value: &Value) -> bool {
     static SIDE: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_-]{1,80}$").expect("side id"));
+        LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_-]{1,100}$").expect("side id"));
     value.as_str().is_some_and(|id| SIDE.is_match(id))
 }
 
@@ -147,12 +159,6 @@ async fn fork(
     Path((bot_id, thread)): Path<(String, String)>,
     request: Request,
 ) -> Response {
-    let word = |value: &str| {
-        !value.is_empty()
-            && value
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
-    };
     if !word(&bot_id) || !word(&thread) {
         return no_route(&writes.app.desktop, &request);
     }
@@ -193,9 +199,13 @@ async fn fork(
     };
     let (anchor, leaf) = match fork {
         ForkFrom::Side => {
-            return refuse(
-                StatusCode::NOT_IMPLEMENTED,
-                "side conversations are not forked by this backend",
+            if wire_busy(&writes, &bot_id, &thread) {
+                return busy();
+            }
+            return refuse_with_key(
+                StatusCode::NOT_FOUND,
+                "This side conversation has ended. Close it and ask again.",
+                "serverError.sideQuestion.ended",
             );
         }
         ForkFrom::Message(id) => (Some(id), None),
@@ -213,34 +223,237 @@ async fn fork(
         persist(&writes, &mut lease, &bot_id, &thread, anchor, leaf)
     })
     .await
-    .unwrap_or_else(|_| {
-        refuse(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "couldn't fork that thread",
-        )
-    })
+    .unwrap_or_else(|error| failed(&io::Error::other(error)))
 }
 
-fn failed() -> Response {
+fn word(value: &str) -> bool {
+    !value.is_empty()
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+}
+
+fn room_task<'a>(groups: &'a Value, room: &str, thread: &str) -> Option<(&'a Value, &'a Value)> {
+    let room = groups
+        .as_array()?
+        .iter()
+        .find(|group| group["id"] == room && group["dm"] != true)?;
+    let task = room["tasks"]
+        .as_array()?
+        .iter()
+        .find(|task| task["threadId"] == thread)?;
+    Some((room, task))
+}
+
+async fn room_fork(
+    State(writes): State<ConversationWrites>,
+    Path((room_id, thread)): Path<(String, String)>,
+    request: Request,
+) -> Response {
+    if !word(&room_id) || !word(&thread) {
+        return no_route(&writes.app.desktop, &request);
+    }
+    if let Err(refusal) = mutation_peer(&writes.app.desktop, request.headers()) {
+        return *refusal;
+    }
+    let known = {
+        let state = writes.app.workspace.state.lock().expect("workspace lock");
+        room_task(&state.snapshot["groups"], &room_id, &thread).is_some()
+    };
+    if !known {
+        return refuse(StatusCode::NOT_FOUND, "no such conversation");
+    }
+    let bytes = match read_limited(request.into_body(), BODY_LIMIT).await {
+        Ok(bytes) => bytes,
+        Err(response) => return *response,
+    };
+    let body: Value = if bytes.is_empty() {
+        json!({})
+    } else {
+        match omb_backend::json_input::from_slice(&bytes) {
+            Ok(body) => body,
+            Err(_) => return refuse(StatusCode::BAD_REQUEST, "invalid JSON body"),
+        }
+    };
+    let Some(anchor) = parse_room(&body) else {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "Provide a string messageId or set latest to true",
+        );
+    };
+    let Some(slot) = writes.slot() else {
+        return refuse(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "workspace write in progress",
+        );
+    };
+    let mut lease = writes.writable.lease.clone().lock_owned().await;
+    tokio::task::spawn_blocking(move || {
+        let _slot = slot;
+        persist_room(&writes, &mut lease, &room_id, &thread, anchor)
+    })
+    .await
+    .unwrap_or_else(|error| failed(&io::Error::other(error)))
+}
+
+fn persist_room(
+    writes: &ConversationWrites,
+    lease: &mut WorkspaceLease,
+    room_id: &str,
+    thread: &str,
+    anchor: Option<String>,
+) -> Response {
+    let working = {
+        let state = writes.app.workspace.state.lock().expect("workspace lock");
+        let Some((_, task)) = room_task(&state.snapshot["groups"], room_id, thread) else {
+            return refuse(StatusCode::NOT_FOUND, "no such conversation");
+        };
+        task["working"] == true
+    };
+    if working {
+        return busy();
+    }
+    let rooms = match read_leased_part(lease, Part::Rooms) {
+        Ok(rooms) => rooms,
+        Err(ReadError::File(error)) => return failed(&error),
+        Err(ReadError::Json(error)) => return failed(&error.into()),
+        Err(ReadError::Database(error)) => return failed(&io::Error::other(error)),
+    };
+    let Some(source) = rooms
+        .as_array()
+        .and_then(|rooms| rooms.iter().find(|room| room["id"] == room_id))
+        .and_then(|room| room["tasks"].as_array())
+        .and_then(|tasks| tasks.iter().find(|task| task["threadId"] == thread))
+    else {
+        return refuse(StatusCode::NOT_FOUND, "no such conversation");
+    };
+    let new_thread = uuid::Uuid::new_v4().to_string();
+    let copied =
+        writes
+            .writable
+            .messages()
+            .copy_fork(lease, thread, &new_thread, None, anchor.as_deref());
+    let copied = match copied {
+        Ok(Some(copied)) => copied,
+        Ok(None) if anchor.is_none() => return no_text(),
+        Ok(None) => {
+            return refuse(
+                StatusCode::NOT_FOUND,
+                "no such completed message in this conversation",
+            );
+        }
+        Err(error) if error.kind() == io::ErrorKind::Unsupported => {
+            return StatusCode::NOT_IMPLEMENTED.into_response();
+        }
+        Err(error) => return failed(&error),
+    };
+    let now = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+        Ok(elapsed) => elapsed.as_millis() as u64,
+        Err(error) => {
+            discard(writes, lease, &new_thread);
+            return failed(&io::Error::other(error));
+        }
+    };
+    let mut record = Map::new();
+    record.insert("threadId".into(), json!(new_thread));
+    record.insert("title".into(), json!(title_from_message(&copied.text)));
+    record.insert("createdAt".into(), json!(now));
+    record.insert("updatedAt".into(), json!(now));
+    record.insert(
+        "origin".into(),
+        json!({ "threadId": thread, "messageId": copied.id }),
+    );
+    record.insert("lastReadMessageId".into(), json!(copied.id));
+    if let Some(cwd) = source.get("pinnedCwd") {
+        record.insert("pinnedCwd".into(), cwd.clone());
+    }
+    let record = Value::Object(record);
+    if let Err(error) = prepend_forked_room_task(lease, room_id, &record) {
+        return unregistered(writes, lease, &new_thread, "groups.json", &error);
+    }
+    let workspace = &writes.app.workspace;
+    let mut state = workspace.state.lock().expect("workspace lock");
+    let room = state.snapshot["groups"]
+        .as_array_mut()
+        .expect("validated rooms")
+        .iter_mut()
+        .find(|room| room["id"] == room_id)
+        .expect("room is stable under the writer lease");
+    let mut projected = record.clone();
+    projected["working"] = json!(false);
+    projected["busyBotId"] = Value::Null;
+    room["tasks"]
+        .as_array_mut()
+        .expect("validated room tasks")
+        .insert(0, projected);
+    let group = limit_messages(room, DEFAULT_PAGE);
+    let event = settings(room);
+    workspace.publish_frame(&mut state, "group", json!({ "group": event }));
+    drop(state);
+    (
+        StatusCode::CREATED,
+        Json(json!({ "group": group, "task": record })),
+    )
+        .into_response()
+}
+
+/// Node answers a failed fork with the error's own words.
+fn failed(error: &io::Error) -> Response {
+    refuse(StatusCode::INTERNAL_SERVER_ERROR, &error.to_string())
+}
+
+/// Node's `registrySaveFailure("the forked thread", file, code)` (shared/registry-save-failure.ts).
+fn not_saved(file: &str, error: &io::Error) -> Response {
+    let held = matches!(
+        error.kind(),
+        io::ErrorKind::PermissionDenied
+            | io::ErrorKind::ResourceBusy
+            | io::ErrorKind::ReadOnlyFilesystem
+    );
+    let reason = if held {
+        format!("another program is holding OpenMausBot's {file}, or its folder is read-only")
+    } else {
+        format!("OpenMausBot couldn't write {file}")
+    };
     refuse(
         StatusCode::INTERNAL_SERVER_ERROR,
-        "couldn't fork that thread",
+        &format!("Couldn't save the forked thread: {reason}."),
     )
 }
 
-fn branch(rows: Vec<Value>, leaf: Option<String>) -> Vec<Value> {
-    let mut by_id: HashMap<String, Value> = rows
-        .into_iter()
-        .filter_map(|row| Some((row["id"].as_str()?.to_owned(), row)))
-        .collect();
-    let mut path = Vec::new();
-    let mut current = leaf;
-    while let Some(row) = current.and_then(|id| by_id.remove(&id)) {
-        current = row["parentId"].as_str().map(str::to_owned);
-        path.push(row);
+/// Node's `registerImportedFork`: the copied rows go when the roster refuses the fork.
+fn unregistered(
+    writes: &ConversationWrites,
+    lease: &WorkspaceLease,
+    thread: &str,
+    file: &str,
+    error: &io::Error,
+) -> Response {
+    eprintln!("fork failed: {error}");
+    if let Err(undo) = writes.writable.messages().discard_fork(lease, thread) {
+        eprintln!("fork rollback failed: {undo}");
+        return refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "could not roll back the imported fork",
+        );
     }
-    path.reverse();
-    path
+    not_saved(file, error)
+}
+
+fn discard(writes: &ConversationWrites, lease: &WorkspaceLease, thread: &str) {
+    if let Err(undo) = writes.writable.messages().discard_fork(lease, thread) {
+        eprintln!("fork rollback failed: {undo}");
+    }
+}
+
+fn wire_busy(writes: &ConversationWrites, bot_id: &str, thread: &str) -> bool {
+    let state = writes.app.workspace.state.lock().expect("workspace lock");
+    state.snapshot["bots"]
+        .as_array()
+        .and_then(|bots| bots.iter().find(|bot| bot["id"] == bot_id))
+        .and_then(|bot| bot["tasks"].as_array())
+        .and_then(|tasks| tasks.iter().find(|task| task["threadId"] == thread))
+        .is_some_and(|task| task["busy"] == true)
 }
 
 fn persist(
@@ -271,8 +484,11 @@ fn persist(
     if wire_source["busy"] == true {
         return busy();
     }
-    let Ok(roster) = read_leased_part(lease, Part::Bots) else {
-        return failed();
+    let roster = match read_leased_part(lease, Part::Bots) {
+        Ok(roster) => roster,
+        Err(ReadError::File(error)) => return failed(&error),
+        Err(ReadError::Json(error)) => return failed(&error.into()),
+        Err(ReadError::Database(error)) => return failed(&io::Error::other(error)),
     };
     let Some(stored_bot) = roster
         .as_array()
@@ -286,44 +502,37 @@ fn persist(
     else {
         return refuse(StatusCode::NOT_FOUND, "no such conversation");
     };
-    let page = match writes.history.fork_source(thread) {
-        Ok(page) => page,
-        Err(error) if error.kind() == io::ErrorKind::FileTooLarge => {
+    let new_thread = uuid::Uuid::new_v4().to_string();
+    let copied = writes.writable.messages().copy_fork(
+        lease,
+        thread,
+        &new_thread,
+        leaf.as_deref(),
+        anchor.as_deref(),
+    );
+    let copied = match copied {
+        Ok(Some(copied)) => copied,
+        Ok(None) if anchor.is_none() => return no_text(),
+        Ok(None) => {
             return refuse(
-                StatusCode::NOT_IMPLEMENTED,
-                "this conversation is too long to fork here",
+                StatusCode::NOT_FOUND,
+                "no such completed message in this conversation",
             );
         }
         Err(error) if error.kind() == io::ErrorKind::Unsupported => {
             return StatusCode::NOT_IMPLEMENTED.into_response();
         }
-        Err(_) => return failed(),
+        Err(error) => return failed(&error),
     };
-    let from = leaf.or(page.active_leaf_id.clone());
-    let path = branch(page.messages, from);
-    let found = path.iter().rposition(|row| {
-        row["kind"] == "text"
-            && (row["role"] == "user" || row["role"] == "bot")
-            && anchor.as_deref().is_none_or(|id| row["id"] == id)
-    });
-    let Some(at) = found else {
-        return if anchor.is_none() {
-            no_text()
-        } else {
-            refuse(
-                StatusCode::NOT_FOUND,
-                "no such completed message in this conversation",
-            )
-        };
-    };
-    let history: Vec<Value> = path[..=at].to_vec();
-    let message_id = history[at]["id"].as_str().expect("message id").to_owned();
-    let title = title_from_message(history[at]["text"].as_str().unwrap_or_default());
+    let message_id = copied.id;
+    let title = title_from_message(&copied.text);
     let now = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
         Ok(elapsed) => elapsed.as_millis() as u64,
-        Err(_) => return failed(),
+        Err(error) => {
+            discard(writes, lease, &new_thread);
+            return failed(&io::Error::other(error));
+        }
     };
-    let new_thread = uuid::Uuid::new_v4().to_string();
     let mut record = Map::new();
     record.insert("threadId".into(), json!(new_thread));
     record.insert("title".into(), json!(title));
@@ -388,21 +597,8 @@ fn persist(
     record.insert("lastReadMessageId".into(), json!(message_id));
     let record = Value::Object(record);
 
-    if writes
-        .writable
-        .messages()
-        .import_fork(lease, &new_thread, &history, &message_id)
-        .is_err()
-    {
-        let _ = writes.writable.messages().discard_fork(lease, &new_thread);
-        return failed();
-    }
     if let Err(error) = prepend_forked_task(lease, bot_id, &record) {
-        eprintln!("fork failed: {error}");
-        if let Err(undo) = writes.writable.messages().discard_fork(lease, &new_thread) {
-            eprintln!("fork rollback failed: {undo}");
-        }
-        return failed();
+        return unregistered(writes, lease, &new_thread, "bots.json", &error);
     }
 
     let mut wire = record.clone();

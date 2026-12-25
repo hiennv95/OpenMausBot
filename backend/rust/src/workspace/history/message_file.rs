@@ -10,8 +10,13 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use tokio::io::AsyncReadExt;
 
+mod folder;
+mod media;
 mod names;
 mod reference;
+
+static MEDIA_LINKS: std::sync::LazyLock<media::MediaLinks> =
+    std::sync::LazyLock::new(Default::default);
 
 const BODY_LIMIT: usize = 1_000_000;
 const DOWNLOAD_MAX_BYTES: u64 = 500 * 1024 * 1024;
@@ -266,6 +271,83 @@ fn disposition_and_type(opened: &Opened, display: Option<&str>) -> (String, &'st
     )
 }
 
+enum Opening {
+    File(Opened),
+    Listed(folder::Folder),
+}
+
+fn held_directory(held: &omb_backend::workspace_lease::WorkspaceLease) -> PathBuf {
+    held.directory().to_path_buf()
+}
+
+impl Failure {
+    fn directory(&self) -> bool {
+        self.status == StatusCode::BAD_REQUEST
+            && self.message.starts_with("the link points to a folder")
+    }
+}
+
+/// A file a person's line or a bot's attachment shares, from the attachments folder: what the person first sent when it
+/// is kept, or one listed entry of a shared folder.
+fn open_shared(
+    data: PathBuf,
+    href: &str,
+    entry: Option<&str>,
+    owner_role: bool,
+) -> Result<Opened, Failure> {
+    let attachments = data.join("attachments");
+    if let Some(entry) = entry {
+        let folder = folder::read(href, std::slice::from_ref(&attachments))?;
+        if !folder.lists(entry) {
+            return Err(Failure::new(404, "the linked file is unavailable"));
+        }
+        let link = folder::file_link(&folder.path.join(entry))
+            .ok_or_else(|| Failure::new(404, "the linked file is unavailable"))?;
+        return open_message_file(&link, &[attachments]);
+    }
+    let originals = data.join("attachment-originals");
+    match owner_role
+        .then(|| kept_original(href, &attachments, &originals))
+        .flatten()
+    {
+        Some(kept) => open_message_file(&kept.to_string_lossy(), &[originals]),
+        None => open_message_file(href, &[attachments]),
+    }
+}
+
+/// Node's `mediaViewerKey`: the session that asked for a link, or the owner on this computer.
+fn viewer(grant: &crate::workspace::read_grant::ReadGrant) -> String {
+    grant
+        .session_id()
+        .map_or_else(|| "loopback".to_owned(), |id| format!("session:{id}"))
+}
+
+fn stream<P: Send + 'static>(file: File, start: u64, length: u64, permit: P) -> Body {
+    use std::io::{Seek, SeekFrom};
+    let mut file = file;
+    if start > 0 && file.seek(SeekFrom::Start(start)).is_err() {
+        return Body::empty();
+    }
+    let file = tokio::fs::File::from_std(file);
+    Body::from_stream(futures_util::stream::unfold(
+        (file, length, permit),
+        |(mut file, mut left, permit)| async move {
+            if left == 0 {
+                return None;
+            }
+            let mut chunk = vec![0; left.min(64 * 1024) as usize];
+            match file.read(&mut chunk).await {
+                Ok(0) | Err(_) => None,
+                Ok(read) => {
+                    chunk.truncate(read);
+                    left -= read as u64;
+                    Some((Ok::<_, std::io::Error>(chunk), (file, left, permit)))
+                }
+            }
+        },
+    ))
+}
+
 pub(super) async fn post(
     State(reads): State<Reads>,
     RoutePath((thread, message_id)): RoutePath<(String, String)>,
@@ -405,17 +487,14 @@ pub(super) async fn post(
             "files a bot links from its workspace are not served by this backend",
         );
     };
-    if let Some(entry) = request.get("entry")
-        && names::folder_entry(entry).is_none()
-    {
-        return respond(400, "entry must be one file name");
-    }
-    if request.get("entry").is_some() || request["media"] == true {
-        return respond(
-            501,
-            "folder entries and media links are not served by this backend",
-        );
-    }
+    let entry = match request.get("entry") {
+        None => None,
+        Some(entry) => match names::folder_entry(entry) {
+            Some(entry) => Some(entry.to_owned()),
+            None => return respond(400, "entry must be one file name"),
+        },
+    };
+    let asks_media = request["media"] == true;
     let Some(permit) = reads.asset_slots.acquire().await else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
@@ -423,39 +502,71 @@ pub(super) async fn post(
     if !visible(&reads) {
         return respond(404, "no such conversation");
     }
-    let data = held.directory().to_path_buf();
-    let attachments_dir = data.join("attachments");
-    let list_folder = request["listFolder"] == true;
+    let list_folder = request["listFolder"] == true && entry.is_none();
     let owner_role = message["role"] == "user";
+    let wanted = href.clone();
+    let wanted_entry = entry.clone();
     let opened = tokio::task::spawn_blocking(move || {
         let _held = held;
-        let kept = owner_role
-            .then(|| kept_original(&href, &attachments_dir, &data.join("attachment-originals")))
-            .flatten();
-        match kept {
-            Some(kept) => open_message_file(
-                &kept.to_string_lossy(),
-                &[data.join("attachment-originals")],
-            ),
-            None => open_message_file(&href, &[attachments_dir]),
+        let opened = open_shared(
+            held_directory(&_held),
+            &wanted,
+            wanted_entry.as_deref(),
+            owner_role,
+        );
+        match opened {
+            Err(failure) if list_folder && failure.directory() => {
+                folder::read(&wanted, &[held_directory(&_held).join("attachments")])
+                    .map(Opening::Listed)
+            }
+            other => other.map(Opening::File),
         }
     })
     .await;
     let opened = match opened {
-        Ok(Ok(opened)) => opened,
-        Ok(Err(failure)) => {
-            if failure.status == StatusCode::BAD_REQUEST
-                && failure.message.starts_with("the link points to a folder")
-                && list_folder
-            {
-                return respond(501, "folder listings are not served by this backend");
-            }
-            return grant.response(failure.into_response());
+        Ok(Ok(Opening::File(opened))) => opened,
+        Ok(Ok(Opening::Listed(folder))) => {
+            let mut response = axum::Json(folder.listing).into_response();
+            let headers = response.headers_mut();
+            headers.insert("x-openmausbot-folder", HeaderValue::from_static("1"));
+            headers.insert(
+                "cache-control",
+                HeaderValue::from_static("private, no-store"),
+            );
+            return grant.response(response);
         }
+        Ok(Err(failure)) => return grant.response(failure.into_response()),
         Err(_) => return respond(500, "couldn't read that conversation"),
     };
     if shared.is_some_and(|item| item["kind"] == "image") && !opened.mime.starts_with("image/") {
         return grant.response(respond(415, "only images can be previewed here"));
+    }
+    if asks_media {
+        if !media::streamable(opened.mime) {
+            return grant.response(respond(415, "only videos and audio can be played here"));
+        }
+        let link = media::Grant {
+            thread: thread.clone(),
+            message: message_id.clone(),
+            path: href,
+            entry,
+        };
+        let Some(id) = MEDIA_LINKS.issue(link, viewer(&grant)) else {
+            return respond(500, "couldn't read that conversation");
+        };
+        let mut response = axum::Json(json!({
+            "url": format!("/api/threads/{thread}/messages/{message_id}/file?media={id}"),
+            "mime": opened.mime,
+            "bytes": opened.bytes,
+        }))
+        .into_response();
+        let headers = response.headers_mut();
+        headers.insert("x-openmausbot-media", HeaderValue::from_static("1"));
+        headers.insert(
+            "cache-control",
+            HeaderValue::from_static("private, no-store"),
+        );
+        return grant.response(response);
     }
     let (disposition, mime) = disposition_and_type(&opened, display.as_deref());
     let mut response = Response::new(Body::empty());
@@ -476,24 +587,7 @@ pub(super) async fn post(
         headers.insert(header::CONTENT_DISPOSITION, value);
     }
     if opened.bytes > 0 {
-        let file = tokio::fs::File::from_std(opened.file);
-        *response.body_mut() = Body::from_stream(futures_util::stream::unfold(
-            (file, opened.bytes, permit),
-            |(mut file, mut left, permit)| async move {
-                if left == 0 {
-                    return None;
-                }
-                let mut chunk = vec![0; left.min(64 * 1024) as usize];
-                match file.read(&mut chunk).await {
-                    Ok(0) | Err(_) => None,
-                    Ok(read) => {
-                        chunk.truncate(read);
-                        left -= read as u64;
-                        Some((Ok::<_, std::io::Error>(chunk), (file, left, permit)))
-                    }
-                }
-            },
-        ));
+        *response.body_mut() = stream(opened.file, 0, opened.bytes, permit);
     }
     grant.response(response)
 }
@@ -509,16 +603,195 @@ pub(super) async fn get(
         Err(refusal) => return *refusal,
     };
     let query = request.uri().query().unwrap_or_default();
-    let preview = query.split('&').any(|pair| pair == "preview=1");
-    let media = !preview && query.split('&').any(|pair| pair.starts_with("media="));
-    let response = if preview || media {
-        respond(
-            501,
-            "previews and media links are not served by this backend",
-        )
-    } else {
-        let _ = (&thread, &message_id);
-        respond(404, &format!("no route: GET {}", request.uri().path()))
+    let pairs: Vec<(String, String)> = url::form_urlencoded::parse(query.as_bytes())
+        .map(|(key, value)| (key.into_owned(), value.into_owned()))
+        .collect();
+    let value = |name: &str| {
+        pairs
+            .iter()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.as_str())
     };
-    grant.response(response)
+    let word = |value: &str| {
+        !value.is_empty()
+            && value
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+    };
+    let no_route = || respond(404, &format!("no route: GET {}", request.uri().path()));
+    if !word(&thread) || !word(&message_id) {
+        return grant.response(no_route());
+    }
+    if value("preview") == Some("1") {
+        return grant.response(respond(
+            501,
+            "previews of a message's images are not served by this backend",
+        ));
+    }
+    let Some(id) = value("media")
+        .filter(|id| !id.is_empty())
+        .map(str::to_owned)
+    else {
+        return grant.response(no_route());
+    };
+    let range = request
+        .headers()
+        .get(header::RANGE)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
+    grant.response(play(&reads, &grant, &thread, &message_id, &id, range.as_deref()).await)
+}
+
+/// The GET a player makes with the link a POST handed out (`?media=`), answered inline and in ranges.
+async fn play(
+    reads: &Reads,
+    grant: &crate::workspace::read_grant::ReadGrant,
+    thread: &str,
+    message_id: &str,
+    id: &str,
+    range: Option<&str>,
+) -> Response {
+    let visible = |reads: &Reads| {
+        let state = reads.app.workspace.state.lock().expect("workspace lock");
+        grant.visibility(&state.snapshot).thread(thread)
+    };
+    if !known_thread(reads, thread) {
+        return respond(404, "no such conversation");
+    }
+    let message = {
+        let _held = reads.lease.lock().await;
+        match reads.history.message(thread, message_id, None) {
+            Ok(Some(message)) => message,
+            Ok(None) => return respond(404, "no such message"),
+            Err(_) => return respond(500, "couldn't read that conversation"),
+        }
+    };
+    if !visible(reads) {
+        return respond(404, "no such conversation");
+    }
+    let attachments = message["attachments"]
+        .as_array()
+        .filter(|list| !list.is_empty());
+    let text = message["text"].as_str().unwrap_or_default();
+    let shares_only = message["kind"] != "text";
+    let refusal = || respond(403, "that message does not share this file");
+    if (shares_only && attachments.is_none()) || (text.is_empty() && attachments.is_none()) {
+        return refusal();
+    }
+    let Some(link) = MEDIA_LINKS.redeem(id, thread, message_id, &viewer(grant)) else {
+        return Failure::coded(404, "that video link has expired", "media_link_expired")
+            .into_response();
+    };
+    let href = link.path;
+    let shared = (message["role"] == "bot")
+        .then(|| {
+            attachments.and_then(|list| list.iter().find(|item| item["path"] == href.as_str()))
+        })
+        .flatten();
+    if shares_only && shared.is_none() {
+        return refusal();
+    }
+    let display = if message["role"] == "user" {
+        match reference::attachment_name(text, &href) {
+            Some(name) => Some(name),
+            None => return refusal(),
+        }
+    } else if let Some(item) = shared {
+        (item["kind"] == "file")
+            .then(|| item["name"].as_str().map(str::to_owned))
+            .flatten()
+    } else if !reference::can_link(text, &href) {
+        return respond(403, "that bot message does not link to this file");
+    } else {
+        return respond(
+            501,
+            "files a bot links from its workspace are not served by this backend",
+        );
+    };
+    let Some(permit) = reads.asset_slots.acquire().await else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    let held = reads.lease.clone().lock_owned().await;
+    if !visible(reads) {
+        return respond(404, "no such conversation");
+    }
+    let owner_role = message["role"] == "user";
+    let entry = link.entry;
+    let opened = tokio::task::spawn_blocking(move || {
+        let data = held_directory(&held);
+        let opened = open_shared(data, &href, entry.as_deref(), owner_role);
+        drop(held);
+        opened
+    })
+    .await;
+    let opened = match opened {
+        Ok(Ok(opened)) => opened,
+        Ok(Err(failure)) => return failure.into_response(),
+        Err(_) => return respond(500, "couldn't read that conversation"),
+    };
+    if shared.is_some_and(|item| item["kind"] == "image") && !opened.mime.starts_with("image/") {
+        return respond(415, "only images can be previewed here");
+    }
+    if !media::streamable(opened.mime) {
+        return respond(415, "only videos and audio can be played here");
+    }
+    let (start, end, partial) = match media::range(range, opened.bytes) {
+        media::Range::Unsatisfiable => {
+            let mut response = Response::new(Body::empty());
+            *response.status_mut() = StatusCode::RANGE_NOT_SATISFIABLE;
+            let headers = response.headers_mut();
+            if let Ok(value) = HeaderValue::from_str(&format!("bytes */{}", opened.bytes)) {
+                headers.insert(header::CONTENT_RANGE, value);
+            }
+            headers.insert(
+                "cache-control",
+                HeaderValue::from_static("private, no-store"),
+            );
+            headers.insert(
+                "x-content-type-options",
+                HeaderValue::from_static("nosniff"),
+            );
+            return response;
+        }
+        media::Range::Bytes(start, end) => (start, end, true),
+        media::Range::None => (0, opened.bytes.saturating_sub(1), false),
+    };
+    let length = if opened.bytes == 0 {
+        0
+    } else {
+        end - start + 1
+    };
+    let name = names::download_name(display.as_deref(), &opened.name);
+    let mut response = Response::new(Body::empty());
+    if partial {
+        *response.status_mut() = StatusCode::PARTIAL_CONTENT;
+    }
+    let headers = response.headers_mut();
+    for (key, value) in [
+        ("content-type", opened.mime),
+        ("accept-ranges", "bytes"),
+        ("cache-control", "private, no-store"),
+        ("cdn-cache-control", "no-store"),
+        ("cloudflare-cdn-cache-control", "no-store"),
+        ("pragma", "no-cache"),
+        ("vary", "Authorization"),
+        ("x-content-type-options", "nosniff"),
+        ("cross-origin-resource-policy", "same-origin"),
+        ("referrer-policy", "no-referrer"),
+    ] {
+        headers.insert(key, HeaderValue::from_static(value));
+    }
+    headers.insert(header::CONTENT_LENGTH, HeaderValue::from(length));
+    if partial
+        && let Ok(value) = HeaderValue::from_str(&format!("bytes {start}-{end}/{}", opened.bytes))
+    {
+        headers.insert(header::CONTENT_RANGE, value);
+    }
+    if let Ok(value) = HeaderValue::from_str(&names::disposition_as(&name, "inline")) {
+        headers.insert(header::CONTENT_DISPOSITION, value);
+    }
+    if length > 0 {
+        *response.body_mut() = stream(opened.file, start, length, permit);
+    }
+    response
 }

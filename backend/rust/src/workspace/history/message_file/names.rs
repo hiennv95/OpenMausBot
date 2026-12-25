@@ -191,6 +191,10 @@ pub(super) fn download_name(display: Option<&str>, canonical: &str) -> String {
 }
 
 pub(super) fn disposition(name: &str) -> String {
+    disposition_as(name, "attachment")
+}
+
+pub(super) fn disposition_as(name: &str, kind: &str) -> String {
     let safe = safe_display_name(name);
     let fallback: String = safe
         .nfkd()
@@ -216,5 +220,5 @@ pub(super) fn disposition(name: &str) -> String {
             encoded.push_str(&format!("%{byte:02X}"));
         }
     }
-    format!("attachment; filename=\"{fallback}\"; filename*=UTF-8''{encoded}")
+    format!("{kind}; filename=\"{fallback}\"; filename*=UTF-8''{encoded}")
 }
