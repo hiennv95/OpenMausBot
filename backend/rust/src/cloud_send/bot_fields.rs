@@ -249,9 +249,6 @@ pub fn plan(bot: &Value, record: &Value, source: &Source, place: &Place) -> Plan
         }
         fields.retain(|(key, _)| !matches!(*key, "chiefOfStaff" | "managedSections"));
     }
-    if !coming && (handing || field(&fields, "chiefOfStaff") == Some(json!(true))) {
-        return Plan::Refused;
-    }
     let mut patch: Vec<(&'static str, Option<Value>)> = Vec::new();
     let nullable = |name: &str| field(&fields, name).filter(|value| !value.is_null());
     for name in ["hidden", "pinned", "sidebarHidden", "welcomed"] {
@@ -332,7 +329,7 @@ pub fn plan(bot: &Value, record: &Value, source: &Source, place: &Place) -> Plan
             }),
         ));
     }
-    if has(&fields, "chiefOfStaff") {
+    if has(&fields, "chiefOfStaff") && field(&fields, "chiefOfStaff") != Some(json!(true)) {
         patch.push(("chiefOfStaff", nullable("chiefOfStaff")));
     }
     if field(&fields, "chiefOfStaff") == Some(json!(true)) {
@@ -349,40 +346,175 @@ pub fn plan(bot: &Value, record: &Value, source: &Source, place: &Place) -> Plan
     Plan::Set(patch)
 }
 
-/// `retireUnusedStarter`: whether, once `bot` has the patch, this computer's own starter (`seed`) is one that move puts away
-/// unless someone used it, and nothing here says it was used.
-pub fn starter_may_retire(
-    bots: &[Value],
-    seed: &str,
-    arriving: &str,
-    patch: &[(&'static str, Option<Value>)],
-) -> bool {
-    let Some(seed) = bots.iter().find(|bot| bot["id"] == seed) else {
-        return false;
+pub type Patch = Vec<(&'static str, Option<Value>)>;
+
+fn apply(bot: &mut Value, patch: &[(&'static str, Option<Value>)]) {
+    let Some(fields) = bot.as_object_mut() else {
+        return;
     };
-    let mut seed = seed.clone();
-    if seed["id"] == arriving {
-        for (key, value) in patch {
-            match value {
-                Some(value) => seed[*key] = value.clone(),
-                None => {
-                    seed.as_object_mut().map(|object| object.remove(*key));
-                }
+    for (key, value) in patch {
+        match value {
+            Some(value) => {
+                fields.insert((*key).to_owned(), value.clone());
+            }
+            None => {
+                fields.shift_remove(*key);
             }
         }
     }
-    let text = |name: &str| seed[name].as_str().is_some_and(|text| !text.is_empty());
-    let used = seed["soul"]
+}
+
+fn person(bot: &Value) -> String {
+    js_trim(bot["defaultBot"]["person"].as_str().unwrap_or_default()).to_lowercase()
+}
+
+/// `chiefScope`: a bot someone owns is its owner's Chief, any other one its department's.
+fn chief_scope(bot: &Value) -> String {
+    let named = |value: &Value| {
+        value
+            .as_str()
+            .map(js_trim)
+            .filter(|text| !text.is_empty())
+            .map(str::to_owned)
+    };
+    match named(&bot["defaultBot"]["person"])
+        .or_else(|| named(&bot["reportsTo"]))
+        .or_else(|| named(&bot["createdBy"]))
+    {
+        Some(owner) => format!("owner:{}", owner.to_lowercase()),
+        None => format!(
+            "section:{}",
+            js_trim(bot["section"].as_str().unwrap_or_default())
+        ),
+    }
+}
+
+/// `usedBot`: the person has made the bot their own; `written`: they wrote in its own chat.
+fn used(bot: &Value, written: &dyn Fn(&str) -> bool) -> bool {
+    let text = |name: &str| bot[name].as_str().is_some_and(|text| !text.is_empty());
+    bot["soul"]
         .as_str()
         .is_some_and(|soul| !js_trim(soul).is_empty())
         || text("title")
         || text("description")
         || text("avatarUrl")
-        || seed["tasks"].as_array().map_or(0, Vec::len) > 1;
-    !(truthy(seed.get("defaultBot"))
-        || truthy(seed.get("chiefOfStaff"))
-        || truthy(seed.get("hidden"))
-        || used)
+        || bot["tasks"].as_array().map_or(0, Vec::len) > 1
+        || written(bot["threadId"].as_str().unwrap_or_default())
+}
+
+/// What a body says of the bot it brings, beside the record.
+pub struct Arrival<'a> {
+    pub copy: bool,
+    pub source_default: bool,
+    pub computer: Option<&'a str>,
+    /// The bot this computer made for itself.
+    pub starter: Option<&'a str>,
+}
+
+/// What `applyBotFields` does after the arriving bot's own patch, which `bots` already has: the Chief's crown, the
+/// MausBot mark and the unused starter. Each change in the order Node makes it.
+pub fn handover(
+    mut bots: Vec<Value>,
+    arriving: &str,
+    record: &Value,
+    from: &Arrival<'_>,
+    written: &dyn Fn(&str) -> bool,
+) -> Vec<(String, Patch)> {
+    let mut changes: Vec<(String, Patch)> = Vec::new();
+    let mut change = |bot: &mut Value, patch: Patch| {
+        apply(bot, &patch);
+        changes.push((bot["id"].as_str().unwrap_or_default().to_owned(), patch));
+    };
+    let mark = |bot: &Value| truthy(bot.get("defaultBot")) && person(bot).is_empty();
+    let shown = |bot: &Value| !truthy(bot.get("hidden"));
+    let handing = truthy(record.get("defaultBot"));
+    let kept = |bots: &[Value]| {
+        bots.iter()
+            .find(|bot| bot["id"] != arriving && mark(bot) && shown(bot) && used(bot, written))
+            .map(|bot| bot["name"].as_str().unwrap_or_default().to_owned())
+    };
+    let keeps_crown = (handing || from.source_default)
+        && kept(&bots).is_some()
+        && bots
+            .iter()
+            .any(|bot| bot["id"] != arriving && truthy(bot.get("chiefOfStaff")));
+    if record["chiefOfStaff"] == true && !from.copy && !keeps_crown {
+        let scope = bots
+            .iter()
+            .find(|bot| bot["id"] == arriving)
+            .map(chief_scope)
+            .unwrap_or_default();
+        for bot in bots.iter_mut().filter(|bot| chief_scope(bot) == scope) {
+            let next = bot["id"] == arriving;
+            if truthy(bot.get("chiefOfStaff")) == next && !(next && !shown(bot)) {
+                continue;
+            }
+            if next {
+                change(
+                    bot,
+                    vec![
+                        ("chiefOfStaff", Some(json!(true))),
+                        ("hidden", Some(json!(false))),
+                    ],
+                );
+            } else {
+                change(
+                    bot,
+                    vec![
+                        ("chiefOfStaff", Some(json!(false))),
+                        ("managedSections", None),
+                    ],
+                );
+            }
+        }
+    }
+    let unmark = || vec![("defaultBot", None), ("sidebarHidden", None)];
+    if handing {
+        let stays = kept(&bots).or_else(|| {
+            bots.iter()
+                .find(|bot| from.copy && bot["id"] != arriving && mark(bot) && shown(bot))
+                .map(|bot| bot["name"].as_str().unwrap_or_default().to_owned())
+        });
+        for bot in &mut bots {
+            let mine = bot["id"] == arriving;
+            match &stays {
+                Some(stays) if mine => {
+                    let mut patch = unmark();
+                    let named = |name: &str| js_trim(name).to_lowercase();
+                    let name = named(bot["name"].as_str().unwrap_or_default());
+                    if name == named("MausBot") || name == named(stays) {
+                        let place = from
+                            .computer
+                            .map(js_trim)
+                            .filter(|place| !place.is_empty())
+                            .unwrap_or("another computer");
+                        patch.push(("name", Some(json!(format!("MausBot (from {place})")))));
+                    }
+                    change(bot, patch);
+                }
+                Some(_) => {}
+                None if !mine && mark(bot) => change(bot, unmark()),
+                None => {}
+            }
+        }
+        if stays.is_none()
+            && let Some(bot) = bots.iter_mut().find(|bot| bot["id"] == arriving)
+            && (!truthy(bot.get("defaultBot")) || !person(bot).is_empty())
+        {
+            change(bot, vec![("defaultBot", Some(json!({})))]);
+        }
+    }
+    if let Some(seed) = bots
+        .iter_mut()
+        .find(|bot| bot["id"].as_str() == from.starter)
+        && !truthy(seed.get("defaultBot"))
+        && !truthy(seed.get("chiefOfStaff"))
+        && shown(seed)
+        && !used(seed, written)
+    {
+        change(seed, vec![("hidden", Some(json!(true))), ("pinned", None)]);
+    }
+    changes
 }
 
 #[cfg(test)]
@@ -446,19 +578,6 @@ mod tests {
     }
 
     #[test]
-    fn a_handover_is_refused_unless_the_bot_is_coming_back() {
-        for record in [json!({"chiefOfStaff": true}), json!({"defaultBot": {}})] {
-            assert!(matches!(
-                run(json!({}), record.clone(), false),
-                Plan::Refused
-            ));
-            let coming = json!({"movedTo": {"back": true, "state": "moving"}});
-            let patch = set(run(coming, record, false));
-            assert!(patch.is_empty());
-        }
-    }
-
-    #[test]
     fn a_copy_leaves_the_chief_and_its_sections_alone_and_a_bot_coming_back_keeps_its_hold() {
         let record = json!({"chiefOfStaff": false, "managedSections": ["a"], "hidden": true});
         assert_eq!(
@@ -489,29 +608,47 @@ mod tests {
         assert!(matches!(run(json!({}), record, false), Plan::Refused));
     }
 
+    fn changed(bots: &[Value], record: Value, copy: bool) -> Vec<(String, Patch)> {
+        let from = Arrival {
+            copy,
+            source_default: false,
+            computer: Some("Mac"),
+            starter: Some("s"),
+        };
+        handover(bots.to_vec(), "a", &record, &from, &|thread| {
+            thread == "spoken"
+        })
+    }
+
     #[test]
-    fn the_starter_retires_only_when_it_is_plain_and_unused() {
-        let plain = json!({"id": "s"});
-        let bots = [plain.clone(), json!({"id": "t"})];
-        assert!(starter_may_retire(&bots, "s", "t", &[]));
-        assert!(!starter_may_retire(&bots, "none", "t", &[]));
-        assert!(!starter_may_retire(
-            &[json!({"id": "s", "chiefOfStaff": true})],
-            "s",
-            "t",
-            &[]
-        ));
-        assert!(!starter_may_retire(
-            &[json!({"id": "s", "title": "x"})],
-            "s",
-            "t",
-            &[]
-        ));
-        assert!(!starter_may_retire(
+    fn an_arriving_chief_and_mausbot_take_over_from_an_unused_starter() {
+        let bots = [
+            json!({"id": "s", "name": "MausBot", "chiefOfStaff": true, "defaultBot": {}}),
+            json!({"id": "a", "name": "MausBot"}),
+        ];
+        let changes = changed(
             &bots,
-            "s",
-            "s",
-            &[("hidden", Some(json!(true)))]
-        ));
+            json!({"chiefOfStaff": true, "defaultBot": {}}),
+            false,
+        );
+        let named: Vec<&str> = changes.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(named, ["s", "a", "s", "a", "s"]);
+        assert_eq!(changes[4].1[0], ("hidden", Some(json!(true))));
+    }
+
+    #[test]
+    fn a_used_mausbot_keeps_its_mark_and_crown_and_the_arriving_one_is_renamed() {
+        let bots = [
+            json!({"id": "s", "name": "MausBot", "chiefOfStaff": true, "defaultBot": {}, "threadId": "spoken"}),
+            json!({"id": "a", "name": "MausBot"}),
+        ];
+        let changes = changed(
+            &bots,
+            json!({"chiefOfStaff": true, "defaultBot": {}}),
+            false,
+        );
+        assert_eq!(changes.len(), 1);
+        assert_eq!(changes[0].1[2], ("name", Some(json!("MausBot (from Mac)"))));
+        assert!(changed(&bots, json!({"chiefOfStaff": true}), true).is_empty());
     }
 }

@@ -473,11 +473,11 @@ for (const format of [2, 3]) {
   });
 }
 
-const SWITCH_OFF = "This bot has app events or waits that only the app's server can switch off for a move.";
+const EVENT_HELD = "This bot's app events cannot be switched off by this server.";
 const UNREAD = "This bot's automations could not be read here.";
 const UNSWITCHED = "This bot's routines or webhooks could not be switched here.";
 const REMOVE = "This bot's routines could not be removed here.";
-const CANCEL = "This bot has waits that only the app's server can cancel for a move.";
+const CANCEL = "This bot's waits cannot be cancelled by this server.";
 const row = (id, bot, extra = {}) => ({ id, name: id, botId: bot, enabled: true, ...extra });
 const heldTo = (team, keys) => `store.patchBot(bots.KEY, { movedTo: { team: ${JSON.stringify(team)}, state: "moving", at: ${SEEDED_AT}, held: ${JSON.stringify(keys)} }, hidden: true });`;
 const TRIED = ["x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8"];
@@ -502,7 +502,7 @@ for (const format of [2, 3]) {
           row("rt-s1", ids.s1, { enabled: false }), row("rt-other", "somebody-else"),
         ], runs: [row("run-s3", ids.s3, { enabled: true })] },
         "webhooks-events.json": { version: 1, webhooks: [hook("hook-x2", ids.x2, "Orders", true, { automationId: ROUTE })], deleted: [] },
-        "app-triggers.json": { version: 1, pollerId: "poller-0001", cursor: 0, attempts: [], deleted: [], triggers: [appEvent("event-x3", ids.x3, "Mail")] },
+        "app-triggers.json": { version: 1, pollerId: "poller-0001", cursor: 0, attempts: [], deleted: [], triggers: [appEvent("event-x3", ids.x3, "Mail", true, { remote: { state: "active", triggerId: "trigger-1" } })] },
         "waits.json": { version: 1, waits: [row("wait-x6", ids.x6), row("wait-mv2", ids.mv2)] },
       }),
     });
@@ -521,8 +521,8 @@ for (const format of [2, 3]) {
     await t.test("a hold stops for an enabled routine, webhook, app event or wait of the bot", async () => {
       await stays("routine", "POST", hold, "x1", UNREAD);
       await stays("webhook in a route file", "POST", hold, "x2", UNREAD);
-      await stays("app event", "POST", hold, "x3", SWITCH_OFF);
-      await stays("wait", "POST", hold, "x6", SWITCH_OFF);
+      await stays("app event the service holds", "POST", hold, "x3", EVENT_HELD);
+      await stays("wait that is not a whole record", "POST", hold, "x6", CANCEL);
       await stays("the same ask again", "POST", hold, "x1", UNREAD);
     });
 

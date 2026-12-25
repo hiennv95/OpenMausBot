@@ -4290,13 +4290,19 @@ async function botDeletionTrace(t, format, dispatch) {
     }
     finally { database.close(); }
     const paths = [`workspaces/${bot}`, `skill-state/${bot}`, `events/${thread}.ndjson`, `native/${thread}.ndjson`].map((path) => existsSync(join(dir, path)));
+    let tombstones = [];
+    if (existsSync(join(dir, "registry.db"))) {
+      const registry = new DatabaseSync(join(dir, "registry.db"), { readOnly: true });
+      try { tombstones = registry.prepare("SELECT kind FROM tombstones WHERE id = ?").all(bot); }
+      finally { registry.close(); }
+    }
     assert.equal(await readFile(join(dir, "unrelated-fixture-marker"), "utf8"), "keep\n");
     const reopenOwner = randomBytes(32).toString("base64url");
     const reopened = await startNode([], dir, reopenOwner);
     let reopenedHasBot;
     try { reopenedHasBot = (await call({ ...reopened, owner: reopenOwner }, "GET", "/api/bots")).body.bots?.some((row) => row.id === bot); }
     finally { await waitForExit(reopened.child, { signal: "SIGTERM", graceMs: 10_000 }); }
-    traces.push({ defaultRefusal, deleted, missing, frames, snapshot, saved, messages, paths, reopenedHasBot, groupState, savedGroupState, queueRows });
+    traces.push({ defaultRefusal, deleted, missing, frames, snapshot, saved, messages, paths, tombstones, reopenedHasBot, groupState, savedGroupState, queueRows });
   }
   return traces;
 }
@@ -4312,19 +4318,23 @@ for (const format of [2, 3]) for (const dispatch of [true, false]) {
   });
 }
 
-test("deleting an active bot settles Stop and removes queued messages like pinned Node", {
+for (const format of [2, 3]) test(`deleting an active bot settles Stop and removes queued messages like pinned Node, format ${format}`, {
   skip: process.platform === "win32", timeout: 180_000,
 }, async (t) => {
-  const [node, rust] = await botDeletionTrace(t, 3, true);
+  const [node, rust] = await botDeletionTrace(t, format, true);
   assert.deepEqual(rust.deleted, node.deleted);
   assert.deepEqual(rust.missing, node.missing);
   assert.deepEqual(rust.frames, node.frames);
   assert.deepEqual(rust.messages, node.messages);
   assert.deepEqual(rust.queueRows, node.queueRows);
+  assert.deepEqual(rust.tombstones, node.tombstones);
   assert.deepEqual(rust.groupState, node.groupState);
   assert.deepEqual(rust.savedGroupState, node.savedGroupState);
   assert.deepEqual(rust.snapshot, node.snapshot);
   assert.deepEqual(rust.reopenedHasBot, node.reopenedHasBot);
+  // The bot's folders as Node's; its turn journals are gone, where pinned Node writes them again as the CLI it kept closes.
+  assert.deepEqual(rust.paths.slice(0, 2), node.paths.slice(0, 2));
+  assert.deepEqual(rust.paths.slice(2), [false, false]);
 });
 
 test("Claude writes redacted canonical and native turn journals like pinned Node", {

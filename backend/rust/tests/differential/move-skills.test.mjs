@@ -199,3 +199,44 @@ for (const format of [2, 3]) {
     for (const path of [`${ROOT}?move=1`, `${ROOT}/manifest`]) await ask("owner", "GET", path);
   });
 }
+
+const skill = (name, extra = {}, entry = {}) => ({ name, skillMd: skillMd(name), files: [{ path: "scripts/run.sh", content: "go", executable: true }, { path: "a.md", content: "a", executable: false }],
+  entry: { description: "Sorts mail", source: "codex", root: "/elsewhere/.codex/skills", origin: `/elsewhere/.codex/skills/${name}`, label: "Codex", sha256: "a".repeat(64), warnings: [], ...entry }, ...extra });
+const imported = (key, rec, extra = {}) => ({ v: 1, key: `imported-skill:${key}`, dataDir: "/elsewhere", record: rec, ...extra });
+
+for (const format of [2, 3]) {
+  test(`an imported skill arrives as Node takes it, and changes nothing a move's facts say, format ${format}`, { timeout: 900_000 }, async (t) => {
+    const { found, same, ids } = await rig(t, format, SERVERS["one owner"], { names: MANIFEST_NAMES, arrange: arrange + SKILLS });
+    const KIND = `${ROOT}/kind`;
+    const laid = (side) => {
+      const out = tree(side.dir);
+      const walk = (rel) => {
+        let names = [];
+        try { names = readdirSync(join(side.dir, rel)).sort(); } catch { return; }
+        for (const name of names) {
+          const path = join(rel, name);
+          const info = statSync(join(side.dir, path));
+          if (info.isDirectory()) walk(path);
+          else out[path] = [info.mode & 0o777, readFileSync(join(side.dir, path), "utf8")];
+        }
+      };
+      walk("imported-skills");
+      return out;
+    };
+    const send = async (label, body) => {
+      await same("admin phone", "PUT", KIND, body, label, []);
+      assert.deepEqual(laid(found.sides[1]), laid(found.sides[0]), `files: ${label}`);
+    };
+    await send("new", imported("sort-mail", skill("sort-mail")));
+    await send("again, changed", imported("sort-mail", skill("sort-mail", { files: [] }, { license: "MIT", warnings: ["w"] })));
+    await send("absent but held", imported("sort-mail", skill("sort-mail"), { absent: true }));
+    await send("name differs", imported("other", skill("sort-mail")));
+    await send("a path out of the folder", imported("out", skill("out", { files: [{ path: "../x", content: "x", executable: false }] })));
+    await send("a bad source", imported("bad", skill("bad", {}, { source: "elsewhere" })));
+    await send("not a record", imported("sort-mail", "x"));
+    for (const path of [`${KIND}?key=imported-skill:sort-mail`, `${ROOT}/changes?bots=${ids.one}`]) {
+      const [theirs, ours] = await fetchBoth(found, "owner", "GET", path);
+      assert.deepEqual(view(found.sides[1], ours), view(found.sides[0], theirs), path);
+    }
+  });
+}

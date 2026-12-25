@@ -369,6 +369,87 @@ pub async fn pull(
         .ok_or_else(|| "the file was not the size it was said to be".to_owned())
 }
 
+/// Why a file did not cross: the other place will not take it, or it may be asked again.
+#[derive(Debug, PartialEq, Eq)]
+pub enum FileRefused {
+    Gone,
+    Later,
+}
+
+fn refused_file(status: u16) -> FileRefused {
+    if (400..500).contains(&status) && ![401, 403, 408, 429].contains(&status) {
+        FileRefused::Gone
+    } else {
+        FileRefused::Later
+    }
+}
+
+fn file_query(
+    (id, index, name): (&str, usize, &str),
+) -> url::form_urlencoded::Serializer<'static, String> {
+    let mut query = url::form_urlencoded::Serializer::new(String::new());
+    query
+        .append_pair("id", id)
+        .append_pair("way", "returned")
+        .append_pair("index", &index.to_string())
+        .append_pair("name", name);
+    query
+}
+
+/// Whether the other place already has these bytes of a file a result returns (Node `dial.ts` `holds`).
+pub async fn holds(
+    origin: &str,
+    token: &str,
+    file: (&str, usize, &str),
+    bytes: u64,
+) -> Result<bool, FileRefused> {
+    let query = file_query(file)
+        .append_pair("probe", "1")
+        .append_pair("bytes", &bytes.to_string())
+        .finish();
+    let request = hyper::Request::get(format!("{FILE_PATH}?{query}"))
+        .header("authorization", format!("Bearer {token}"))
+        .header("origin", origin);
+    let reply = call(
+        origin,
+        request,
+        Vec::new(),
+        ANSWER_MAX,
+        Duration::from_secs(30),
+    )
+    .await
+    .map_err(|_| FileRefused::Later)?;
+    if !(200..300).contains(&reply.status) {
+        return Err(refused_file(reply.status));
+    }
+    reply
+        .body
+        .ok()
+        .and_then(|body| json_input::from_slice::<Value>(&body).ok())
+        .map(|body| body["have"] == true)
+        .ok_or(FileRefused::Later)
+}
+
+pub async fn push(
+    origin: &str,
+    token: &str,
+    file: (&str, usize, &str),
+    body: Vec<u8>,
+) -> Result<(), FileRefused> {
+    let query = file_query(file).finish();
+    let request = hyper::Request::put(format!("{FILE_PATH}?{query}"))
+        .header("authorization", format!("Bearer {token}"))
+        .header("origin", origin)
+        .header("content-type", "application/octet-stream");
+    let reply = call(origin, request, body, ANSWER_MAX, FILE_WITHIN)
+        .await
+        .map_err(|_| FileRefused::Later)?;
+    (200..300)
+        .contains(&reply.status)
+        .then_some(())
+        .ok_or_else(|| refused_file(reply.status))
+}
+
 /// One request that says a link is over. True when the place took it or no longer knows the link.
 pub async fn bye(origin: &str, token: &str) -> bool {
     let request = hyper::Request::post(SYNC_PATH)

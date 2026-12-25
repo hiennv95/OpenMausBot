@@ -145,7 +145,17 @@ impl Live {
         self.changed.notify_waiters();
     }
 
+    /// A result that did its work goes by way of the files it returns.
     pub(super) fn send(&self, key: &str, level: u8, frame: Value) {
+        match self.runs.get() {
+            Some(runs) if frame["t"] == "result" && frame["ok"] == true => {
+                runs.result_with_files(key, level, frame);
+            }
+            _ => self.queue(key, level, frame),
+        }
+    }
+
+    pub(super) fn queue(&self, key: &str, level: u8, frame: Value) {
         let mut all = self.peers();
         let peer = entry(&mut all, key, level);
         peer.seq += 1;

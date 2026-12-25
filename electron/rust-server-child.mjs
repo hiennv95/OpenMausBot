@@ -5,6 +5,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const OWNER_MESSAGE = "openmausbot:desktop-mutation-token";
+/** Every message omb-backend reads from its stdin. */
+const RUST_MESSAGES = new Set([OWNER_MESSAGE, "openmausbot:link-commands"]);
 
 export const RUST_BRIDGE_UNSUPPORTED = "OMB_RUST_BACKEND_UNSUPPORTED";
 
@@ -19,7 +21,6 @@ export const RUST_MISSING_BRIDGES = Object.freeze({
   "connected apps": ["openmausbot:managed-composio"],
   "included pages": ["openmausbot:included-pages"],
   "included X": ["openmausbot:included-x"],
-  "terminal link commands": ["openmausbot:link-commands"],
   "phone link notice": ["openmausbot:phone-link"],
   "phone push": ["openmausbot:phone-push-access"],
   "phone credential entry": ["openmausbot:phone-secret-key", "openmausbot:phone-secret-save-result"],
@@ -115,7 +116,7 @@ export function ensureEnvironmentId(dataDir) {
   }
 }
 
-/** Starts omb-backend as the server child. It takes only the owner token; postMessage throws for every other bridge. */
+/** Starts omb-backend as the server child. postMessage throws for every bridge it does not read. */
 export function spawnRustServer({ binary, env, dataDir, spawn = spawnProcess, log = () => {} }) {
   ensureEnvironmentId(dataDir);
   const child = spawn(binary, [], { env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
@@ -126,7 +127,7 @@ export function spawnRustServer({ binary, env, dataDir, spawn = spawnProcess, lo
     if (child.pid === undefined) child.emit("exit", 1, null);
   });
   child.postMessage = (message) => {
-    if (message?.type !== OWNER_MESSAGE) {
+    if (!RUST_MESSAGES.has(message?.type)) {
       const error = unsupported(message?.type);
       log(`rust server: ${error.message}`);
       throw error;

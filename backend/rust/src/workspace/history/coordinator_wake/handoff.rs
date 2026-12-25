@@ -54,7 +54,7 @@ fn not_ported(what: &str) -> (u16, Value) {
     ))
 }
 
-fn bot_of(reads: &Reads, id: &str) -> Option<Value> {
+pub(super) fn bot_of(reads: &Reads, id: &str) -> Option<Value> {
     let state = reads.app.workspace.state.lock().expect("workspace lock");
     state.snapshot["bots"]
         .as_array()?
@@ -82,11 +82,11 @@ fn shared_project_folder(cwd: &str, data_dir: &std::path::Path) -> Option<String
     }
 }
 
-fn name_of(bot: &Value) -> &str {
+pub(super) fn name_of(bot: &Value) -> &str {
     bot["name"].as_str().unwrap_or("Teammate")
 }
 
-fn sender_of(bot: &Value) -> Value {
+pub(super) fn sender_of(bot: &Value) -> Value {
     json!({"botId": bot["id"], "name": bot["name"], "color": bot["color"]})
 }
 
@@ -238,12 +238,18 @@ impl Coordinator {
         };
         let lease = reads.lease.clone().lock_owned().await;
         let this = self.clone();
-        tokio::task::spawn_blocking(move || {
+        let answered = tokio::task::spawn_blocking(move || {
             let mut lease = lease;
             this.send(&reads, &turns, &mut lease, &calling, &call, &targets)
         })
         .await
-        .unwrap_or_else(|_| refused("The hand-off could not be recorded"))
+        .unwrap_or_else(|_| refused("The hand-off could not be recorded"));
+        for receipt in answered.1["receipts"].as_array().into_iter().flatten() {
+            if let Some(id) = receipt["requestId"].as_str() {
+                self.watch_queued(id.to_owned());
+            }
+        }
+        answered
     }
 
     fn send(
@@ -255,12 +261,6 @@ impl Coordinator {
         call: &Call,
         targets: &[String],
     ) -> (u16, Value) {
-        if call.thread != "standing" {
-            return not_ported("with a thread other than the standing one");
-        }
-        if !call.resume {
-            return not_ported("as a notice");
-        }
         if call.answers.is_some() {
             return not_ported("with answers");
         }
@@ -281,6 +281,12 @@ impl Coordinator {
                 _ => return not_ported("from a turn this server did not begin"),
             }
         };
+        if call.thread != "standing"
+            && !(targets.len() == 1
+                && self.answers_asker(reads, lease, turns, call, (&parent, &targets[0])))
+        {
+            return not_ported("with a thread other than the standing one");
+        }
         let fan_out = (targets.len() > 1).then(|| uuid::Uuid::new_v4().to_string());
         let mut receipts = Vec::new();
         let mut failures = Vec::new();
@@ -314,7 +320,11 @@ impl Coordinator {
             .iter()
             .map(|receipt| receipt["outcome"].as_str().unwrap_or(""))
             .collect();
-        let message = result_message("resume", false, &outcomes);
+        let message = result_message(
+            if call.resume { "resume" } else { "none" },
+            false,
+            &outcomes,
+        );
         (200, json!({"receipts": receipts, "message": message}))
     }
 
@@ -367,7 +377,7 @@ impl Coordinator {
             .filter(opened_here)
             .filter(|task| !task["archivedAt"].is_number() || archived_on_result(task))
             .collect();
-        let existing = match tasks.first() {
+        let existing = match tasks.first().filter(|_| call.thread == "standing") {
             Some(standing) => {
                 let beside = self.beside_busy(
                     reads,
@@ -383,6 +393,12 @@ impl Coordinator {
                     .map(str::to_owned)
             }
             None => None,
+        };
+        // A notice back into the thread that handed this work on runs there, whoever opened it.
+        let existing = if call.thread == "standing" {
+            existing
+        } else {
+            Some(call.thread.clone())
         };
         let now = crate::workspace::now_ms().unwrap_or(0);
         let fresh = existing.is_none().then(|| uuid::Uuid::new_v4().to_string());
@@ -408,8 +424,8 @@ impl Coordinator {
                         group_id: None,
                     },
                     text: call.message.clone(),
-                    mode: if call.consult { "consult" } else { "work" }.to_owned(),
-                    reply: Some("resume".to_owned()),
+                    mode: mode_of(call).to_owned(),
+                    reply: Some(if call.resume { "resume" } else { "none" }.to_owned()),
                     standing: true,
                     done_when: call.done_when.clone(),
                     own_level: "ask".to_owned(),
@@ -439,7 +455,7 @@ impl Coordinator {
                     quiet: false,
                     start: None,
                     device: None,
-                    opened_by: Some(if call.consult {
+                    opened_by: Some(if call.consult || !call.resume {
                         json!({
                             "botId": calling.bot_id, "name": name_of(sender),
                             "threadId": calling.thread_id, "at": now, "kind": "work",
@@ -497,8 +513,9 @@ impl Coordinator {
                 None => Ok(json!({
                     "botId": target, "botName": name_of(&recipient),
                     "outcome": if text(&node, "status") == "queued" { "queued" } else { "injected" },
-                    "detail": format!("already sent: it is {} and its result will resume you",
-                        if text(&node, "status") == "queued" { "queued" } else { "under way" }),
+                    "detail": format!("already sent: it is {} and {}",
+                        if text(&node, "status") == "queued" { "queued" } else { "under way" },
+                        if call.resume { "its result will resume you" } else { "nothing comes back from it" }),
                     "requestId": id, "threadId": thread,
                 })),
             };
@@ -538,6 +555,36 @@ impl Coordinator {
             "detail": format!("sent to \"{title}\"; it runs after anything still running there"),
             "requestId": id, "threadId": thread,
         }))
+    }
+
+    /// Pinned Node's `answersTo`: the one other thread a send may name here. Work handed to this turn as a notice is
+    /// answered, by a notice, in the thread that sent it.
+    fn answers_asker(
+        &self,
+        reads: &Reads,
+        lease: &WorkspaceLease,
+        turns: &Turns,
+        call: &Call,
+        (node, target): (&str, &str),
+    ) -> bool {
+        if call.resume || call.consult || call.thread == "new" {
+            return false;
+        }
+        let row = self.with_runtime(reads, lease, &turns.dispatch, |runtime| {
+            runtime.store().get(node)
+        });
+        let Ok(Some(row)) = row else {
+            return false;
+        };
+        row.get("reply").is_some_and(|reply| reply == "none")
+            && row["assignee"]["destination"]["groupId"].is_null()
+            && row["requester"]["botId"] == target
+            && row["requester"]["threadId"] == call.thread.as_str()
+            && bot_of(reads, target).is_some_and(|bot| {
+                bot["tasks"].as_array().into_iter().flatten().any(|task| {
+                    task["threadId"] == call.thread.as_str() && !task["archivedAt"].is_number()
+                })
+            })
     }
 
     /// Pinned Node's `besideBusy`: where a send to a teammate's standing work thread runs. A thread holding work this turn
@@ -904,6 +951,12 @@ impl Coordinator {
         if !matches!(status, "completed" | "failed" | "cancelled") {
             return;
         }
+        if text(child, "mode") == "notify" {
+            if status != "completed" {
+                self.send_failed(reads, turns, lease, child);
+            }
+            return;
+        }
         let Some(bot) = bot_of(reads, child["assignee"]["botId"].as_str().unwrap_or("")) else {
             return;
         };
@@ -989,6 +1042,31 @@ impl Coordinator {
                 Some(&turns.writes.writable),
             );
         }
+    }
+
+    /// A notice that failed says so in the thread it ran in; nothing goes back to its sender.
+    fn send_failed(&self, reads: &Reads, turns: &Turns, lease: &WorkspaceLease, child: &Rec) {
+        let bot = child["assignee"]["botId"].as_str().unwrap_or("");
+        let thread = thread_of(child);
+        let detail: Vec<u16> = text(child, "result")
+            .split('\n')
+            .next()
+            .unwrap_or("")
+            .encode_utf16()
+            .take(180)
+            .collect();
+        let mut tool = json!({
+            "name": format!("Send failed — {}", String::from_utf16_lossy(&detail)),
+            "ok": false,
+        });
+        tool["handoffId"] = json!(text(child, "id"));
+        self.request_line(
+            reads,
+            turns,
+            lease,
+            (bot, thread),
+            &json!({"kind": "activity", "tool": tool}),
+        );
     }
 
     /// A person's turn ended: its root row ends with what the turn left.
@@ -1095,7 +1173,7 @@ impl Coordinator {
     }
 
     /// Changes a bot's task row the way the server's own bookkeeping does and tells those who watch it.
-    fn change_task(
+    pub(super) fn change_task(
         &self,
         reads: &Reads,
         turns: &Turns,
@@ -1251,12 +1329,16 @@ impl Coordinator {
         lease: &WorkspaceLease,
         child: &Rec,
         parent: &Rec,
+        runtime: &omb_backend::runtime_record::Runtime,
     ) {
-        if text(child, "status") != "completed" {
+        if text(child, "status") != "completed" || text(child, "mode") == "notify" {
             return;
         }
         let bot = child["assignee"]["botId"].as_str().unwrap_or("");
         let thread = thread_of(child);
+        if working(runtime, thread) {
+            return;
+        }
         let Some(task) = bot_of(reads, bot).and_then(|bot| {
             bot["tasks"].as_array().and_then(|tasks| {
                 tasks
@@ -1295,6 +1377,28 @@ impl Coordinator {
         }
         self.change_task(reads, turns, lease, (bot, thread), fields, true);
     }
+}
+
+fn mode_of(call: &Call) -> &'static str {
+    if call.consult {
+        "consult"
+    } else if call.resume {
+        "work"
+    } else {
+        "notify"
+    }
+}
+
+/// Handed-off work is still live in the conversation (pinned Node `activeDirect`).
+pub(super) fn working(runtime: &omb_backend::runtime_record::Runtime, thread: &str) -> bool {
+    runtime
+        .store()
+        .all(&Filter {
+            non_terminal: true,
+            assignee_thread_id: Some(thread.to_owned()),
+            ..Filter::default()
+        })
+        .is_ok_and(|rows| rows.iter().any(|row| row.get("parentId").is_some()))
 }
 
 /// Sets fields of a task in the snapshot (a null removes one) and tells the apps.

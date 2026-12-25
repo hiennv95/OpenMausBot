@@ -156,6 +156,19 @@ function rustChild() {
   return { child, stdio };
 }
 
+test("the grant of link commands reaches omb-backend as one line, as the desktop built it", () => {
+  const written = [];
+  const fake = new EventEmitter();
+  fake.stdin = new PassThrough();
+  fake.stdin.on("data", (chunk) => written.push(chunk.toString()));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omb-rust-child-"));
+  const child = spawnRustServer({ binary: "/bin/omb-backend", env: {}, dataDir: dir, spawn: () => fake });
+  const fact = { type: "openmausbot:link-commands", on: false, places: { cloud: false, s0a1b2c3d: true } };
+  child.postMessage(fact);
+  assert.deepEqual(written, [`${JSON.stringify(fact)}\n`]);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 for (const [feature, types] of Object.entries(RUST_MISSING_BRIDGES)) {
   test(`rust bridge missing: ${feature}`, () => {
     const { child } = rustChild();
