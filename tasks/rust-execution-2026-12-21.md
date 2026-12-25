@@ -134,7 +134,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
 - [ ] **E4 · Skill và bộ nhớ** — Kiểm tra thứ tự ưu tiên skill, quyền gọi tool, memory từng bot và lịch sử chạy skill nhiều bước, kể cả khi ngắt giữa chừng.
   Tiến độ 24/12: bộ nhớ và skill đã nối vào server đang chạy cho mọi loại người gọi, khớp Node trên format 2 và 3 ([bằng chứng](../verification/baselines/2026-12-24-wiring/README.md)). Còn: nhập skill, thư viện, skill nhiều bước (`run_workflow`), dọn bộ nhớ, và thẻ tạo, sửa, đổi tên skill.
-  Tiến độ 25/12: đã gộp phần thư viện skill, chia sẻ skill đã học, lô `skill_manage`, thêm skill từ thư mục hoặc mẫu, `workflow_edit` và Undo, bước file và trang web ([bằng chứng](../verification/baselines/2026-12-24-e4-skills-memory/README.md)). Còn phải nối vào `main.rs`: route Share, và việc chuyển hoặc hoàn lại thư viện lúc khởi động. Còn chưa port hoặc chờ #9726: xem mục 3 của bằng chứng.
+  Tiến độ 25/12: đã gộp phần thư viện skill, chia sẻ skill đã học, lô `skill_manage`, thêm skill từ thư mục hoặc mẫu, `workflow_edit` và Undo, bước file và trang web ([bằng chứng](../verification/baselines/2026-12-24-e4-skills-memory/README.md)). Route thư viện, Share và bước chuyển hoặc hoàn lại thư viện lúc khởi động đã nối vào server ([bằng chứng](../verification/baselines/2026-12-25-skills-wiring/README.md)). Còn: nhập từ GitHub, bật cho mọi bot, trả lời thẻ tạo hoặc sửa skill, ngôn ngữ khác tiếng Anh, lượt chat khi bật thư viện. Còn chưa port hoặc chờ #9726: xem mục 3 của bằng chứng.
 
   `skills-and-tools`, `agent-memory`, `skill-burgers`
 

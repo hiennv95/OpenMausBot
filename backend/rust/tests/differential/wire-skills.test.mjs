@@ -60,18 +60,20 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
       ["PATCH", `${base}/gamma`, "["], ["PATCH", `${base}/none`, json({ enabled: true })], ["PATCH", `/api/bots/nobody/skills/alpha`, json({ enabled: true })],
       ["DELETE", `${base}/beta`], ["DELETE", `${base}/beta`], ["DELETE", `${base}/none`], ["DELETE", `/api/bots/nobody/skills/alpha`],
       ["GET", base], ["GET", `/api/bots/${found.live.ids.two}/skills`],
+      ["POST", `${base}?from=folder`, json({ files: [] })], ["POST", base, "{}"],
+      ["POST", `${base}/alpha/share`, "{}"], ["POST", `/api/threads/${main}/share-skill`, "{}"], ["POST", `/api/threads/${main}/share-skill`, json({ requestId: "x" })],
+      ["POST", `/api/bots/${bot}/skill-template`, "{}"], ["GET", "/api/skills-library"], ["POST", "/api/skills-library", "{}"],
+      ["GET", "/api/skills-library/alpha"], ["PATCH", "/api/skills-library/alpha", "{}"], ["PUT", `/api/bots/${bot}/skills-library`, "{}"],
+      ["DELETE", `/api/bots/${bot}/skills-library/alpha`, undefined],
       ["PUT", base, "{}"], ["DELETE", base], ["POST", `${base}/alpha`, "{}"], ["PUT", `${base}/alpha`, "{}"],
       ["POST", `${base}?from=folder`, json({ files: [] })], ["POST", `${base}?from=folder`, json(UPLOAD)], ["POST", `${base}?from=folder`, json(UPLOAD)],
       ["GET", base],
     ];
     // The first two are in the Skills routes' own mount, so they say 501; the rest are routes this server does not serve at all.
     const UNPORTED = [
-      ["POST", base, json({ source: "owner/repo" })], ["POST", `${base}`, "{}"],
-      ["POST", `/api/bots/${bot}/skill-template`, "{}"], ["GET", "/api/skills-library"], ["POST", "/api/skills-library", "{}"],
-      ["GET", "/api/skills-library/alpha"], ["PATCH", "/api/skills-library/alpha", "{}"], ["PUT", `/api/bots/${bot}/skills-library`, "{}"],
-      ["DELETE", `/api/bots/${bot}/skills-library/alpha`, undefined], ["POST", `${base}/alpha/all-bots`, "{}"], ["DELETE", `${base}/alpha/all-bots`],
-      ["POST", `${base}/alpha/share`, "{}"], ["GET", "/api/workspace-skills"], ["POST", "/api/workspace-skills/create", "{}"],
-      ["POST", `/api/threads/${main}/share-skill`, "{}"],
+      ["POST", base, json({ source: "owner/repo" })],
+      ["POST", `${base}/alpha/all-bots`, "{}"], ["DELETE", `${base}/alpha/all-bots`],
+      ["GET", "/api/workspace-skills"], ["POST", "/api/workspace-skills/create", "{}"],
     ];
     let compared = 0;
     let refusals = 0;
@@ -206,8 +208,6 @@ test("skills_list and skill_manage: the same answers, cards and person's answer 
     await step("bad action", rigged.tools("skill_manage", { action: "explode" }));
     await step("batch", rigged.tools("skill_manage", { action: "batch", skills: [{ action: "create", skill_md: SKILL_MD, source: "conversation" }, { action: "create", skill_md: SKILL_MD.replace("weekly-report", "daily-note"), source: "conversation" }] }));
     await step("cards", messages());
-    // A change on the bot's own conversation applies at once, so every card is already settled: the person's answer on it is
-    // the settled one, and a card Node would have to apply (a create) is one Rust refuses whole.
     const cards = (await messages()).messages.filter((message) => message.card?.skillRequest);
     out.switches = cards.filter((message) => ["enable", "disable", "delete"].includes(message.card.skillRequest.action)).length;
     out.created = [];

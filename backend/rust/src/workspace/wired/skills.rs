@@ -4,19 +4,26 @@ use std::sync::{Arc, Weak};
 use axum::Router;
 use axum::extract::{Request, State};
 use axum::http::{HeaderMap, Method, StatusCode, header};
+use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
 use omb_backend::registry::{self, Part};
 use omb_backend::skills::bot::{BotSkills, SkillBot, SkillsSource, TaskPlace};
+use omb_backend::skills::library::{DepartmentSource, Library, RenameBot};
+use omb_backend::skills::manage::SkillCards;
+use omb_backend::skills::migration::{SweepBot, boot_sweep, rollback_sweep};
 use omb_backend::skills::native::Engine;
+use omb_backend::skills::own::OwnSkills;
+use omb_backend::skills::share_routes::ShareRoutes;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
+use super::departments;
 use super::gate::{Gate, Rule, Scope, gate};
+use super::skill_tools::{WorkspaceCards, speaks_other_than_english};
 use crate::desktop::Desktop;
 use crate::workspace::Workspace;
 
-const LIBRARY: &str = "the skills library";
 const ENGINE: &str = "an engine instance that config.json does not define";
 const OTHER_COMPUTER: &str = "a bot that runs on another computer";
 const DRIVE: &str = "a folder on a drive macOS asks about first";
@@ -27,6 +34,32 @@ const NO_HOME: &str = "a server without a home folder";
 pub(crate) struct WorkspaceSkills {
     pub(crate) workspace: Weak<Workspace>,
     pub(crate) directory: PathBuf,
+}
+
+fn skill_bot(bot: &Value) -> Option<SkillBot> {
+    let text = |key: &str| bot[key].as_str().map(str::to_owned);
+    Some(SkillBot {
+        id: text("id")?,
+        thread_id: text("threadId")?,
+        name: text("name").unwrap_or_default(),
+        color: text("color"),
+        description: text("description"),
+        soul: text("soul"),
+        section: text("section"),
+        cwd: text("cwd").filter(|cwd| !cwd.is_empty()),
+        instance_id: bot["modelSelection"]["instanceId"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned(),
+        assigned_skills: bot["assignedSkills"].as_array().map(|names| {
+            names
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        }),
+        created_at: bot["createdAt"].as_f64(),
+    })
 }
 
 fn flag(config: &Value, key: &str) -> Option<bool> {
@@ -70,9 +103,6 @@ impl WorkspaceSkills {
     pub(super) fn unported_for(&self, id: &str, thread: Option<&str>) -> Option<&'static str> {
         let bot = self.raw_bot(id)?;
         let config = self.config();
-        if flag(&config, "skillsLibrary") == Some(true) {
-            return Some(LIBRARY);
-        }
         let instance = bot["modelSelection"]["instanceId"]
             .as_str()
             .unwrap_or_default();
@@ -109,6 +139,40 @@ impl WorkspaceSkills {
         drives.then_some(DRIVE)
     }
 
+    /// `store.patchBot(id, { assignedSkills })`: saved in the bot's record under the workspace's writer, shown and announced as a
+    /// change of the bot.
+    fn save_assigned(&self, bot_id: &str, assigned: &[String]) -> std::io::Result<()> {
+        let closing = || std::io::Error::other("the workspace is not writable");
+        let workspace = self.workspace.upgrade().ok_or_else(closing)?;
+        let writes = workspace.writes.get().ok_or_else(closing)?;
+        let held = writes.writable.lease.blocking_lock();
+        let thread = self
+            .raw_bot(bot_id)
+            .and_then(|bot| bot["threadId"].as_str().map(str::to_owned))
+            .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "no such bot"))?;
+        let names = json!(assigned);
+        registry::patch_bot_fields(
+            &held,
+            bot_id,
+            &thread,
+            &[("assignedSkills", Some(names.clone()))],
+        )?;
+        let mut patch = serde_json::Map::new();
+        patch.insert("assignedSkills".into(), names);
+        if let Some(mut stored) = writes.writable.stored() {
+            stored.profile(bot_id, &patch);
+        }
+        let mut state = workspace.state.lock().expect("workspace lock");
+        let shown = state.snapshot["bots"]
+            .as_array()
+            .and_then(|bots| bots.iter().find(|bot| bot["id"] == bot_id))
+            .cloned();
+        if let Some(changed) = shown {
+            workspace.publish(&mut state, crate::workspace::writable::settings(&changed));
+        }
+        Ok(())
+    }
+
     /// `sharedMembership` with the sign-in list in `config.json` or the environment.
     fn shared_membership(&self, config: &Value) -> bool {
         let named = std::env::var("OMB_SIGNIN_MEMBER_EMAILS")
@@ -133,30 +197,44 @@ impl WorkspaceSkills {
 
 impl SkillsSource for WorkspaceSkills {
     fn bot(&self, id: &str) -> Option<SkillBot> {
-        let bot = self.raw_bot(id)?;
-        let text = |key: &str| bot[key].as_str().map(str::to_owned);
-        Some(SkillBot {
-            id: id.to_owned(),
-            thread_id: text("threadId")?,
-            name: text("name").unwrap_or_default(),
-            color: text("color"),
-            description: text("description"),
-            soul: text("soul"),
-            section: text("section"),
-            cwd: text("cwd").filter(|cwd| !cwd.is_empty()),
-            instance_id: bot["modelSelection"]["instanceId"]
-                .as_str()
-                .unwrap_or_default()
-                .to_owned(),
-            assigned_skills: bot["assignedSkills"].as_array().map(|names| {
-                names
-                    .iter()
-                    .filter_map(Value::as_str)
-                    .map(str::to_owned)
-                    .collect()
-            }),
-            created_at: bot["createdAt"].as_f64(),
-        })
+        skill_bot(&self.raw_bot(id)?)
+    }
+
+    fn bots(&self) -> Option<Vec<SkillBot>> {
+        let bots = registry::read_part(&self.directory, Part::Bots).ok()?;
+        Some(bots.as_array()?.iter().filter_map(skill_bot).collect())
+    }
+
+    fn patch_assigned(&self, bot_id: &str, assigned: Vec<String>) {
+        if let Err(cause) = self.save_assigned(bot_id, &assigned) {
+            eprintln!("[skills-library] could not save the skills assigned to a bot: {cause}");
+        }
+    }
+
+    fn department_keys(&self) -> Vec<(String, String)> {
+        let file = departments::read(&self.directory);
+        file.sections()
+            .into_iter()
+            .filter_map(|name| {
+                let key = file.memory_keys.get(&name)?.as_str()?.to_owned();
+                Some((name, key)).filter(|(_, key)| !key.is_empty())
+            })
+            .collect()
+    }
+
+    fn sections(&self) -> Option<Vec<String>> {
+        Some(departments::read(&self.directory).sections())
+    }
+
+    fn ensure_department_key(&self, name: &str) -> bool {
+        let Some(workspace) = self.workspace.upgrade() else {
+            return false;
+        };
+        let Some(writes) = workspace.writes.get() else {
+            return false;
+        };
+        let held = writes.writable.lease.blocking_lock();
+        held.ensure_current().is_ok() && departments::ensure_key(&self.directory, name)
     }
 
     fn task(&self, bot_id: &str, thread_id: &str) -> Option<TaskPlace> {
@@ -222,34 +300,152 @@ impl SkillsSource for WorkspaceSkills {
     fn env(&self, key: &str) -> Option<String> {
         std::env::var(key).ok()
     }
+
+    fn skill_burger(&self) -> bool {
+        flag(&self.config(), "skillBurger") != Some(false)
+    }
+}
+
+struct Departments<'a>(&'a WorkspaceSkills);
+
+impl DepartmentSource for Departments<'_> {
+    fn department_keys(&self) -> Vec<(String, String)> {
+        SkillsSource::department_keys(self.0)
+    }
+
+    fn sections(&self) -> Option<Vec<String>> {
+        SkillsSource::sections(self.0)
+    }
+
+    fn ensure_department_key(&self, name: &str) -> bool {
+        SkillsSource::ensure_department_key(self.0, name)
+    }
+}
+
+/// Node's boot: a pending rename is replayed, then the library's sweep runs when it is on and the rollback sweep when it is
+/// off. Nothing runs when the bots cannot be read, and a failure is logged and never stops the start.
+pub(crate) fn startup_sweeps(skills: &WorkspaceSkills) {
+    let Some(bots) = skills.bots() else {
+        return;
+    };
+    let library = Library::new(skills.directory.clone());
+    let own = OwnSkills::new(skills.directory.clone());
+    let on = skills.skills_library();
+    let sweepers: Vec<SweepBot> = bots
+        .iter()
+        .map(|bot| SweepBot {
+            id: bot.id.clone(),
+            section: bot.section.clone(),
+            assigned_skills: bot.assigned_skills.clone(),
+        })
+        .collect();
+    if on || library.recovery_pending() {
+        let renamable: Vec<RenameBot> = bots
+            .into_iter()
+            .map(|bot| RenameBot {
+                id: bot.id,
+                created_at: bot.created_at,
+                assigned_skills: bot.assigned_skills,
+            })
+            .collect();
+        let patch = |id: &str, names: Vec<String>| skills.patch_assigned(id, names);
+        let swept = library
+            .recover_rename(Some(&renamable), Some(&patch))
+            .map_err(|(why, _)| why)
+            .and_then(|_| {
+                if !on {
+                    return Ok(None);
+                }
+                let save = |id: &str, names: &[String]| skills.patch_assigned(id, names.to_vec());
+                boot_sweep(&own, &library, &sweepers, Some(&save)).map(Some)
+            });
+        match swept {
+            Ok(Some(report)) => {
+                let outcomes = report["outcomes"].as_array().map_or(&[][..], Vec::as_slice);
+                let applied = outcomes
+                    .iter()
+                    .filter(|row| row["outcome"] != "skipped")
+                    .count();
+                if !outcomes.is_empty() {
+                    eprintln!(
+                        "[skills-library] boot sweep: {applied} skill(s) migrated or deduplicated, {} skipped",
+                        outcomes.len() - applied
+                    );
+                }
+            }
+            Ok(None) => {}
+            Err(why) => eprintln!("[skills-library] boot sweep failed: {why}"),
+        }
+    }
+    if !on {
+        let report = rollback_sweep(
+            &own,
+            &library,
+            &sweepers,
+            &library.departments(&Departments(skills)),
+        );
+        let outcomes = report["outcomes"].as_array().map_or(&[][..], Vec::as_slice);
+        let restored = outcomes
+            .iter()
+            .filter(|row| row["outcome"] == "restored")
+            .count();
+        if !outcomes.is_empty() {
+            eprintln!(
+                "[skills-library] rollback: {restored} skill copy(ies) restored, {} skipped",
+                outcomes.len() - restored
+            );
+        }
+    }
 }
 
 enum Class {
     List,
     Named,
+    Template,
+    Library,
     NoRoute,
 }
 
+fn id_segment(text: &str) -> bool {
+    !text.is_empty()
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+}
+
+fn skill_name(text: &str) -> bool {
+    !text.is_empty()
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+}
+
 fn classify(method: &Method, path: &str) -> (Option<String>, Class) {
+    let verb = method.as_str();
+    if let Some(name) = path.strip_prefix("/api/skills-library") {
+        let named = name.strip_prefix('/').filter(|name| skill_name(name));
+        return match (name, named, verb) {
+            ("", _, "GET" | "POST") | (_, Some(_), "GET" | "PATCH") => (None, Class::Library),
+            _ => (None, Class::NoRoute),
+        };
+    }
     let rest = path.strip_prefix("/api/bots/");
     let Some((bot, tail)) = rest.and_then(|rest| rest.split_once('/')) else {
         return (None, Class::NoRoute);
     };
-    let bot = (!bot.is_empty()
-        && bot
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-')))
-    .then(|| bot.to_owned());
-    let name = tail.strip_prefix("skills/").filter(|name| {
-        !name.is_empty()
-            && name
-                .bytes()
-                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
-    });
-    let class = match (bot.is_some(), tail, name, method.as_str()) {
-        (false, ..) => Class::NoRoute,
-        (_, "skills", _, "GET" | "POST") => Class::List,
-        (_, _, Some(_), "GET" | "PATCH" | "DELETE") => Class::Named,
+    if !id_segment(bot) {
+        return (None, Class::NoRoute);
+    }
+    let bot = Some(bot.to_owned());
+    let named = |prefix: &str| tail.strip_prefix(prefix).filter(|name| skill_name(name));
+    let class = match (tail, verb) {
+        ("skills", "GET" | "POST") => Class::List,
+        ("skills-library", "PUT") => Class::Library,
+        ("skill-template", "POST") => Class::Template,
+        _ if named("skills/").is_some() && matches!(verb, "GET" | "PATCH" | "DELETE") => {
+            Class::Named
+        }
+        _ if named("skills-library/").is_some() && verb == "DELETE" => Class::Library,
         _ => Class::NoRoute,
     };
     (bot, class)
@@ -257,18 +453,20 @@ fn classify(method: &Method, path: &str) -> (Option<String>, Class) {
 
 /// Pinned Node's `requiredScope` and `companion/src/routes.ts` for the skill routes.
 fn rule(method: &Method, path: &str) -> (Scope, bool) {
-    let tail = path.rsplit('/').next().unwrap_or_default();
-    let named = path.contains("/skills/");
-    let companion = match method.as_str() {
-        "GET" | "POST" => !named && tail == "skills",
-        "PATCH" | "DELETE" => {
-            named
-                && tail
-                    .bytes()
-                    .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
-        }
-        _ => false,
-    };
+    let rest = path.strip_prefix("/api/bots/");
+    let companion = rest
+        .and_then(|rest| rest.split_once('/'))
+        .is_some_and(|(bot, tail)| {
+            id_segment(bot)
+                && match (method.as_str(), tail) {
+                    ("GET" | "POST", "skills") | ("PUT", "skills-library") => true,
+                    ("POST", "skill-template") => true,
+                    ("PATCH" | "DELETE", tail) => {
+                        tail.strip_prefix("skills/").is_some_and(id_segment)
+                    }
+                    _ => false,
+                }
+        });
     (Scope::Admin, companion)
 }
 
@@ -322,7 +520,10 @@ async fn serve(State(front): State<Arc<Front>>, request: Request) -> Response {
         };
     }
     let (bot, class) = classify(&method, &path);
-    let (Some(bot), Class::List | Class::Named) = (bot, class) else {
+    if matches!(class, Class::Library) {
+        return forward(&front, request).await;
+    }
+    let (Some(bot), Class::List | Class::Named | Class::Template) = (bot, class) else {
         return no_route(&method, &path);
     };
     let thread = query_value(&request, "threadId");
@@ -331,19 +532,24 @@ async fn serve(State(front): State<Arc<Front>>, request: Request) -> Response {
     }
     let listing = method == Method::GET && !path.contains("/skills/");
     if listing
+        && !front.skills.skills_library()
         && thread.as_deref().is_some_and(|thread| !thread.is_empty())
         && front.skills.directory.join("skills-library").exists()
     {
         return unported("the saved Skill Burgers in the skills listing");
     }
-    let response = match front.inner.clone().oneshot(request).await {
-        Ok(response) => response,
-        Err(never) => match never {},
-    };
+    let response = forward(&front, request).await;
     if !listing || response.status() != StatusCode::OK {
         return response;
     }
     offer_all_bots(&front.skills, &bot, response).await
+}
+
+async fn forward(front: &Front, request: Request) -> Response {
+    match front.inner.clone().oneshot(request).await {
+        Ok(response) => response,
+        Err(never) => match never {},
+    }
 }
 
 /// `withAllBotsOffer`: each of the bot's own skills that is on carries the mark that lets the page offer it to every bot.
@@ -381,16 +587,79 @@ async fn offer_all_bots(skills: &WorkspaceSkills, bot: &str, response: Response)
     response
 }
 
+/// The Share buttons of a learned skill.
+struct Share {
+    skills: BotSkills,
+    cards: WorkspaceCards,
+    source: WorkspaceSkills,
+}
+
+impl ShareRoutes for Share {
+    fn skills(&self) -> &BotSkills {
+        &self.skills
+    }
+
+    fn cards(&self) -> &dyn SkillCards {
+        &self.cards
+    }
+
+    fn bot_exists(&self, bot_id: &str) -> bool {
+        self.source.raw_bot(bot_id).is_some()
+    }
+
+    /// Past the gate the caller is the owner or an admin session, whom `cardAnswerRefusal` never refuses; Rust has no
+    /// service-trust loopback.
+    fn card_refusal(&self, _: &HeaderMap, _: &str, _: &str) -> Option<String> {
+        None
+    }
+}
+
+async fn english_only(
+    State(skills): State<WorkspaceSkills>,
+    request: Request,
+    next: Next,
+) -> Response {
+    if speaks_other_than_english(&skills) {
+        return unported("skill lines in a language other than English");
+    }
+    next.run(request).await
+}
+
+fn skills_share_router(skills: &WorkspaceSkills) -> Router {
+    let share = Arc::new(Share {
+        skills: BotSkills::new(skills.directory.clone(), skills.clone()),
+        cards: WorkspaceCards {
+            workspace: skills.workspace.clone(),
+            skills: skills.clone(),
+        },
+        source: skills.clone(),
+    });
+    omb_backend::skills::share_routes::router(share).layer(axum::middleware::from_fn_with_state(
+        skills.clone(),
+        english_only,
+    ))
+}
+
 /// The Skills page's routes behind the workspace's gate.
 pub(crate) fn skills_router(desktop: Arc<Desktop>, skills: WorkspaceSkills) -> Router {
     let inner = BotSkills::new(skills.directory.clone(), skills.clone()).router();
-    let front = Arc::new(Front { inner, skills });
+    let share = skills_share_router(&skills);
+    let front = Arc::new(Front {
+        inner,
+        skills: skills.clone(),
+    });
     let rule: Rule = rule;
     Router::new()
         .route("/api/skills", any(serve))
         .route("/api/bots/{id}/skills", any(serve))
         .route("/api/bots/{id}/skills/{name}", any(serve))
+        .route("/api/bots/{id}/skill-template", any(serve))
+        .route("/api/skills-library", any(serve))
+        .route("/api/skills-library/{name}", any(serve))
+        .route("/api/bots/{id}/skills-library", any(serve))
+        .route("/api/bots/{id}/skills-library/{name}", any(serve))
         .with_state(front)
+        .merge(share)
         .layer(axum::middleware::from_fn_with_state(
             Gate { desktop, rule },
             gate,

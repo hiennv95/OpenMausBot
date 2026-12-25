@@ -392,7 +392,7 @@ pub(super) fn publish_suggested_link(
     true
 }
 
-pub(super) fn settings(bot: &Value) -> Value {
+pub(in crate::workspace) fn settings(bot: &Value) -> Value {
     let mut shown = limit_messages(bot, 0);
     let fields = shown.as_object_mut().expect("projected bot");
     for field in ["messages", "hasMore", "activeLeafId"] {
