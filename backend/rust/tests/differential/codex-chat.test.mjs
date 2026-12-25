@@ -163,10 +163,10 @@ for (const format of [2, 3]) {
 }
 
 // Controls: a person answers (or stops) a turn the fake app-server holds open on a request.
-const openCard = async (place) => {
+const openCard = async (place, after) => {
   let card;
   await waitFor(async () => {
-    card = (await place.messages()).find((row) => row.card?.requestId && !row.card.answered)?.card;
+    card = (await place.messages()).find((row) => row.card?.requestId && row.card.requestId !== after?.requestId && !row.card.answered)?.card;
     return Boolean(card);
   }, 30_000);
   return card;
@@ -215,17 +215,18 @@ equalToNode("queued follow-up", async ({ place, send, answers }) => {
   const card = await openCard(place);
   await send("Then say goodbye.", { followUp: "queue" });
   answers.push(await answerCard(place, card, { behavior: "allow" }));
-  answers.push(await answerCard(place, await openCard(place), { behavior: "allow" }));
+  answers.push(await answerCard(place, await openCard(place, card), { behavior: "allow" }));
 }, { fake: held });
 equalToNode("edit and resend", async ({ place, send, answers }) => {
   await send("Say hello");
-  answers.push(await answerCard(place, await openCard(place), { behavior: "allow" }));
+  const first = await openCard(place);
+  answers.push(await answerCard(place, first, { behavior: "allow" }));
   await settledMessages(place);
   const edit = await request(place.url, `/api/bots/${place.bot()}/messages/${answers[0].body.message.id}/edit`, {
     method: "POST", headers: place.json, body: JSON.stringify({ threadId: place.thread(), text: "Say hi instead.", sendId: randomUUID() }),
   });
   answers.push(edit);
-  answers.push(await answerCard(place, await openCard(place), { behavior: "allow" }));
+  answers.push(await answerCard(place, await openCard(place, first), { behavior: "allow" }));
 }, { fake: held });
 
 for (const [name, body] of [["allowed", { behavior: "allow" }], ["denied", { behavior: "deny" }]]) {

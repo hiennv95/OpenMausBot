@@ -1,11 +1,10 @@
-# Codex chat: plain chat on the Rust server (slice 1 of 4)
+# Codex chat on the Rust server (slices 1 to 4)
 
 Status: **a bot whose model selection names a Codex instance can be chatted with on the Rust
-server (with `OMB_CLAUDE_DISPATCH=1`) for plain sends, resumed sends, signed-out (partly),
-usage limit, retries and crashes, and every refused approval level.** Controls (approval,
-question and form cards, Stop, steer, queue, edit), lifetime (leftover process, shutdown,
-restart, lost session, image attachment, Claude -> Codex -> Claude switching) and the
-OpenMausBot tools through the dispatch are **not verified** (see "Not done").
+server (with `OMB_CLAUDE_DISPATCH=1`): plain and resumed sends, usage limit, retries and crashes,
+approval, question and form cards answered by the person, Stop, steer, queued follow-up, edit and
+resend, every refused approval level, leftover app-server ended at start, shutdown settle, and a
+real tool call through each OpenMausBot mount.** Gaps are listed under "Deviations and gaps".
 
 ## What is built
 
@@ -22,7 +21,8 @@ OpenMausBot tools through the dispatch are **not verified** (see "Not done").
   Codex turn. Others are refused before preparation, with Claude's words and status (the send
   is accepted, 202, then settles as the `error: Could not start Claude.` row).
   An explicit `approvalMode: "ask"` wins over a legacy `autoApprove: true`, as in Node.
-  No code path answers a Codex approval; no request is handled in this slice at all.
+  No code path answers a Codex approval: a card is opened for the person and only their reply (HTTP respond)
+  reaches the driver. A request that cannot get a card is refused to the engine (Deny), never allowed.
 
 ## Evidence (all against pinned Node, fake app-server, own temp HOME and data dir)
 
@@ -66,39 +66,86 @@ activity rows carrying a `turnId`, same item id in two turns.
    `scripts/control-omb.ts` passes that variable through.
 9. Thread-level and room-level inherited levels are decided by the same code but have no scenario.
 
-## Not done (slices 2-4)
+## Slices 2 to 4
 
-Controls: Stop while streaming / with a card open, steer, queued follow-up, edit and resend,
-approval cards (allowed, denied, remembered), question card, elicitation card.
-Lifetime: leftover Codex process at next start, shutdown settle, restart mid-turn, lost
-session rebuilt from the chat (only the driver-level rebuild is covered), image attachment,
-Claude -> Codex -> Claude. Tools: mounts are wired and equal in argv/env but no tool call is
-exercised through a conversation. Because approval requests are not handled, a Codex turn
-that asks for approval is not supported yet.
+- Cards (`asks.rs` `codex_open`/`codex_resolved`): Node's card shape for command and app approval,
+  question, MCP form and MCP tool elicitation; answered allowed, denied, denied in words, answered,
+  allowed and remembered (`rememberCommand`, saved allowlist file compared), denied with the box ticked.
+  A declinable question card also accepts a deny (as Node: outcome `rejected`).
+- Controls: Stop while streaming, with each card kind open, and before the app-server answered;
+  steer (`Steering::deliver`, shared with Claude), queued follow-up, edit and resend. A stopped turn
+  carries the engine's completion (`LiveOutcome::Interrupted`) so the digest lists tools and usage as Node's.
+- Lifetime (`codex-chat-lifetime.test.mjs`, Rust only: Node resumes a turn cut by a restart, a registered
+  deviation): SIGTERM mid-turn settles it as interrupted with the restart notice and leaves no app-server;
+  after SIGKILL the app-server survives and is ended at the next start through the runner record
+  (`RunnerGroup::leader`). A lost session rebuilt from the chat is the "second send resuming" scenario.
+- Tools (`codex-chat-tools.test.mjs`): the mounts command/args/env are read from the running app-server
+  and spoken to over stdio; `agents.list_bots`, `data.data_describe`, `openmausbot_phone.status` answer
+  as Node does, and no token is in the app-server's arguments. The fake's own MCP start
+  (`FAKE_CODEX_MCP_START`) lists every mount's tools: equal.
+
+Red first: the card, Stop, steer, queue, edit and mount scenarios were written before the code; they
+failed on the missing cards (turn hung or ended `ok:false`), `lost live reply ownership` for a card row
+without turnId, the stop digest (tools, usage, `requestMessageId`), `deny` on a question card
+(`unavailable`) and a Stop racing the second tool row (test fixed to wait for both rows).
+The review-fix scenarios (credentials in tool input and error text) were not run red.
+
+## Deviations and gaps (all)
+
+1. Signed-out: `todo` (Node marks the request unsent and writes a sign-in notice).
+2. Mount command/args differ (Node `node` + `.ts`; Rust `<backend> mcp agents|data|phone`); env names equal.
+3. `data` mount only in `--features data` builds.
+4. Pictures sentence assumes a plain signed-in login unless access is api/custom or the model has `::`.
+5. Not ported: live-step tail, delta merging, warm reuse/compaction, strictResume/handoff/unseen context.
+6. Remembered for the session: the driver never offers it, so there is no Codex equivalent; only the
+   saved command allowlist is supported. Node's automatic approvals from saved grants and the bot's own
+   files are deliberately not ported: nothing answers an approval but the person.
+7. Failure rows: Node writes one per `runtime.error`; Rust writes one at settle with the latest error, and
+   drops it when the turn then completes. A `runtime.error` after the person's Stop writes no row; no fake
+   mode produces that sequence, so it is unproven.
+8. Image attachments (`<attached-image>` tags) are not turned into native input (todo scenario;
+   registered gap `blockedBy images`).
+9. Seeded Claude cursor (todo): pinned Node runs such a seeded thread in the data folder with a null task
+   folder; Rust gives it its task folder. Switching the model of a conversation has no write route on the
+   Rust server, so Claude -> Codex -> Claude could only be checked as "Codex send after a Claude cursor".
+10. Node mounts agents with `default_tools_approval_mode="approve"` and Rust copies it: Codex itself
+    skips approval for the agents tools, as in Node.
+11. Refusal wording `Could not start Claude.` is Claude's, by instruction.
+12. Rig: `OMB_CODEX_SESSION_KEEP=0` on both sides.
+13. Thread- and room-level inherited levels use the same decision code but have no scenario.
+14. A stop before the app-server answers: rows equal; the 20 s run time is the server waiting for the
+    delayed `initialize` to be abandoned.
 
 ## Files touched outside the new code
 
-`workspace/history.rs` (Completion gains `context_window`/`previewed`; failure row facts;
-`complete_tool` scoped by turn; unscoped `turnId` dropped), `workspace/claude_turn.rs` and
-`history/model_tests.rs` (constructors), `registry/write/bots.rs` (`note_bot_thread_usage_in`,
-`confirm_bot_turn_cursor` public), `engine/claude_invocation/*` (public helpers),
-`engine/prompt*` (images section, layout/roster), `scripts/control-omb.ts` (one env name),
-`codex/instructions.rs` (a clippy fix).
+`workspace/history.rs` (Completion `context_window`/`previewed`; failure row facts; bounded `complete_tool`
+and `previewed_tools`; `LiveOutcome::Interrupted`; `pending_turn`/`settle_turn` accept a turnId-less card row;
+digest `requestMessageId` with tools), `workspace/fixture_turn/{live,room}.rs` (match arms),
+`workspace/claude_dispatch/{steer,control,asks}.rs`, `engine/probe_process.rs` (`RunnerGroup::leader`),
+`workspace/claude_turn.rs`, `history/model_tests.rs`, `registry/write/bots.rs`, `engine/claude_invocation/*`,
+`engine/prompt*`, `scripts/control-omb.ts`, `codex/instructions.rs`. `main.rs` untouched.
 
 ## Counts
 
-- `codex-chat.test.mjs` (data-feature binary), five runs: 28 tests, 26 pass, 0 fail, 2 todo
-  (signed-out, formats 2 and 3), every run.
-- Other differentials (default-feature binary): conversation-writes 112 tests / 107 pass / 0 fail /
-  2 todo (+ skipped, as before); history 22/22; agents-tools 20/20; every coordinate-*.test.mjs that
-  uses `coordinate-edge-rig` (busy 4, capacity 6, chain 2, consult 4, faults 4, files-cleanup 7,
-  files-returned and the rest, held 4, levels 6, limits 2, restart 10, rework 10, status 8, stop 8)
-  all pass; handoff-run 22, -edges 9, -files 6, -stop 16 all pass; codex-driver 162/162.
-- task-writes: **not verified**. 12 tests fail to start (`spawn .../target/contract-fixture/release/omb-backend
-  ENOENT`): they need the contract-fixture release build, which was not built here. No test ran
-  and failed on an assertion.
-- Rust: `cargo test --locked` through `verification/with-upstream.mjs`: lib 401 passed, 0 failed,
-  4 ignored; bin 362 passed; all integration test binaries ok. (Without the wrapper 31 upstream-needing
-  tests fail by design.)
-- clippy `--all-targets -D warnings`: default, `--all-features`, `--no-default-features`,
-  `--features data` clean; oxlint `--deny-warnings .` clean; `cargo fmt --check` clean.
+Commands: node tests as in `docs/verification/README.md` (`node verification/with-upstream.mjs node --test <file>`
+with the default-feature binary; the three Codex files with a `--features data` binary); cargo through
+`with-upstream.mjs cargo-slot.sh cargo test --locked`.
+
+- `codex-chat.test.mjs` + `codex-chat-lifetime.test.mjs` + `codex-chat-tools.test.mjs`, five full runs
+  (formats 2 and 3): each run 84 tests, 78 pass, 0 fail, 6 todo (signed-out, image attachment, seeded Claude
+  cursor; each on both formats). An earlier run had 2 failures from a test race (queued follow-up answered an
+  already-answered card); fixed in the test (second card chosen by id), then 5/5 clean.
+- conversation-writes 112 / 107 pass / 0 fail / 2 todo; history 22/22; agents-tools 20/20; every
+  coordinate-*.test.mjs using `coordinate-edge-rig` (busy 4, capacity 6, chain 2, consult 4, faults 4,
+  files-cleanup 7, files-returned 6, gone 4, held 4, levels 6, limits 2, restart 10, rework 10, status 8, stop 8)
+  all pass; handoff-run 22, -edges 9, -files 6, -stop 16 pass; codex-driver 162/162.
+- task-writes (contract-fixture release binary built): 78 tests, 57 pass, **4 fail**. Three are format-2 tests
+  that exit with `task writes require workspace format 3`; they fail identically with an older fixture binary
+  from the main checkout, so they do not come from this branch. The fourth (journal retention) passes alone and
+  failed once under load. Not claimed green.
+- Rust: `cargo test --locked` through the wrapper: 66 test binaries finished (lib 403 pass, bin 362 pass, rest ok):
+  913 passed, 0 failed, 15 ignored. The run then sat for over 30 minutes inside `tests/workspace_backup_stage.rs`
+  (two tests "running for over 60 seconds", one finished ok) and was not seen to end, so the last binaries
+  after it are **not verified**.
+- clippy `--all-targets -D warnings` for default, `--all-features`, `--no-default-features`, `--features data`:
+  clean; oxlint `--deny-warnings .` clean; `cargo fmt --check` clean.
