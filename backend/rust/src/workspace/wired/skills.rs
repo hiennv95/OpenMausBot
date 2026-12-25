@@ -3,7 +3,7 @@ use std::sync::{Arc, Weak};
 
 use axum::Router;
 use axum::extract::{Request, State};
-use axum::http::{Method, StatusCode, header};
+use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
 use omb_backend::registry::{self, Part};
@@ -183,6 +183,13 @@ impl SkillsSource for WorkspaceSkills {
 
     fn skills_library(&self) -> bool {
         flag(&self.config(), "skillsLibrary") == Some(true)
+    }
+
+    /// Node's `fromPairedDevice`: the mark only narrows, so anyone may set it.
+    fn paired_device(&self, headers: &HeaderMap) -> bool {
+        headers
+            .get("x-openmausbot-companion")
+            .is_some_and(|mark| mark == "1")
     }
 
     fn device_ids(&self, bot: &SkillBot) -> Vec<String> {
