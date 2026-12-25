@@ -79,6 +79,28 @@ const REPLY_TARGETS = { widgets: {
 } };
 const CONTAINED_FENCES = ["> a quote\n```\nopen after it", "- an item\n  ```\n  open in it"];
 
+const BOT_LINKS = {
+  report: "Here is [the report](out/report.md), ![chart](out/chart.png), [a clip](out/clip.mp3), [the folder](out/folder) and [a key](out/.openmausbot-secrets/key.txt).",
+  escape: "[up](../../config.json) [hosts](/etc/hosts) [web](https://example.test/out/report.md)",
+  code: "`out/report.md`\n\n```\n[x](out/report.md)\n```\n\n    ![y](out/chart.png)",
+  reference: "[the report][d] ![chart][c]\n\n[d]: out/report.md\n[c]: <out/chart.png>",
+  html: "<div>\n[x](out/report.md)\n</div>",
+  plain: "Saved to out/report.md and <outside>/note.txt.",
+  outside: "[note](<outside>/note.txt) [hidden](<outside>/.hidden) [missing](<outside>/gone.txt)",
+  large: "y".repeat(100 * 1024) + "\n\n[r](out/report.md)",
+};
+
+function plantBotFiles(dir, bot) {
+  const out = join(dir, "workspaces", bot, "out");
+  mkdirSync(join(out, "folder"), { recursive: true });
+  mkdirSync(join(out, ".openmausbot-secrets"), { recursive: true });
+  writeFileSync(join(out, "report.md"), "# Report\n");
+  writeFileSync(join(out, "chart.png"), PNG);
+  writeFileSync(join(out, "clip.mp3"), SOUND);
+  writeFileSync(join(out, "folder", "a.txt"), "a");
+  writeFileSync(join(out, ".openmausbot-secrets", "key.txt"), "secret");
+}
+
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=", "base64");
 
 const TIME_KEYS = new Set(["at", "createdAt", "updatedAt"]);
@@ -155,6 +177,13 @@ const seedModule = (bot) => `
   for (const [at, text] of ${JSON.stringify(FENCES)}.entries()) say(fences.threadId, at % 2 ? "bot" : "user", text);
   const contained = store.createTask(bot.id, "Contained fences", false);
   for (const text of ${JSON.stringify(CONTAINED_FENCES)}) say(contained.threadId, "bot", text);
+  const links = store.createTask(bot.id, "Bot links", false);
+  const linked = {};
+  for (const [key, text] of Object.entries(${JSON.stringify(BOT_LINKS)})) linked[key] = say(links.threadId, "bot", text.replaceAll("<outside>", process.env.OMB_OUTSIDE)).id;
+  say(links.threadId, "bot", "sent it", { attachments: [{ kind: "file", path: "${NOTE_NAME}", name: "delivered.txt", bytes: 100, mime: "text/plain" }] });
+  linked.delivered = say(links.threadId, "bot", "[again](out/delivered.txt)").id;
+  linked.roomFrom = say(room.threadId, "bot", "[r](out/report.md)", { from: { botId: bot.id, name: bot.name } }).id;
+  linked.roomNobody = say(room.threadId, "bot", "[r](out/report.md)").id;
   const long = store.createTask(bot.id, "Long thread", false);
   const longLines = [];
   for (let at = 0; at < 14; at++) {
@@ -164,11 +193,15 @@ const seedModule = (bot) => `
   closeThreadRows();
   closeMessageDb();
   lease.release();
-  console.log(JSON.stringify({ planted, sharedMessage: shared.id, cardMessage: card.id, other: other.id, otherThread: other.threadId, otherMessage: mine.id, room: room.id, roomThread: room.threadId, roomSide: roomSide.threadId, roomLines, longThread: long.threadId, longLines, replyThreads, replyTargets, fenceThread: fences.threadId, containedThread: contained.threadId, mainThread: bot.threadId }));
+  console.log(JSON.stringify({ planted, sharedMessage: shared.id, cardMessage: card.id, other: other.id, otherThread: other.threadId, otherMessage: mine.id, room: room.id, roomThread: room.threadId, roomSide: roomSide.threadId, roomLines, longThread: long.threadId, longLines, replyThreads, replyTargets, fenceThread: fences.threadId, containedThread: contained.threadId, links: links.threadId, linked, mainThread: bot.threadId }));
 `;
 
 async function seed(root, format) {
-  const env = { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off", PATH: process.env.PATH };
+  const outside = `${root}-outside`;
+  mkdirSync(outside, { recursive: true });
+  writeFileSync(join(outside, "note.txt"), "outside the workspace");
+  writeFileSync(join(outside, ".hidden"), "hidden outside");
+  const env = { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off", OMB_OUTSIDE: outside, PATH: process.env.PATH };
   const last = ({ stdout }) => JSON.parse(stdout.trim().split("\n").at(-1));
   const base = last(await run(process.execPath, [
     upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), root, format === 2 ? "seed-history-inline" : "seed-history", randomUUID(),
@@ -180,7 +213,8 @@ async function seed(root, format) {
   await writeFile(join(attachments, SOUND_NAME), SOUND);
   await writeFile(join(attachments, OTHER_NAME), "belongs to the other bot");
   plant(root);
-  return { ...base, ...extra };
+  plantBotFiles(root, base.bot);
+  return { ...base, ...extra, outside };
 }
 
 async function rig(t, { format = 3, signIn, dispatch = true, hold, prompts }) {
@@ -192,6 +226,7 @@ async function rig(t, { format = 3, signIn, dispatch = true, hold, prompts }) {
     for (const node of live.nodes ?? []) await node.close();
     await removeTempDir(tools);
     await removeTempDir(root);
+    await removeTempDir(`${root}-outside`);
   });
   const seeded = await seed(root, format);
   await writeFile(join(root, "environment-id"), randomUUID());
@@ -212,6 +247,7 @@ async function rig(t, { format = 3, signIn, dispatch = true, hold, prompts }) {
         mkdirSync(join(copy, "attachments"), { recursive: true });
         for (const name of [NOTE_NAME, SOUND_NAME, OTHER_NAME]) copyFileSync(join(source, "attachments", name), join(copy, "attachments", name));
         plant(copy);
+        plantBotFiles(copy, seeded.bot);
       }, { starter: seeded.bot, members: [seeded.bot, seeded.other] });
     live.nodes.push(node);
     return { url: node.info.url, dir: node.info.dataDir, close: () => node.close() };
@@ -590,6 +626,72 @@ for (const format of [3, 2]) {
 }
 
 for (const format of [3, 2]) {
+  test(`a file a bot message links opens, previews and plays like pinned Node on format ${format}`, {
+    skip: process.platform === "win32", timeout: 400_000,
+  }, async (t) => {
+    const rigged = await rig(t, { format });
+    const { seeded } = rigged;
+    const phones = { admin: await pair(rigged, ["admin", "client"], "Admin phone"), client: await pair(rigged, ["client"], "Chat phone") };
+    const callers = actors(rigged, phones);
+    const route = (thread, message) => `/api/threads/${thread}/messages/${message}/file`;
+    const { links, linked, outside } = seeded;
+    const opened = new Set();
+    for (const name of ["owner", "admin", "client"]) {
+      who = name;
+      const actor = callers[name];
+      const post = (key, body, thread = links) => both(rigged, actor, "POST", route(thread, linked[key]), { body });
+      for (const path of ["out/report.md", "out/chart.png", "out/clip.mp3", "out/folder", "out/.openmausbot-secrets/key.txt", "out/missing.md",
+        "report.md", "./out/report.md", "out/../out/report.md", "OUT/report.md", "out/report.md#top", "out/report.md?x=1"]) {
+        if (agree(await post("report", { path })).status === 200) opened.add(path);
+        agree(await post("report", { path, listFolder: true }));
+      }
+      agree(await post("report", { path: "out/folder", entry: "a.txt" }));
+      agree(await post("report", { path: "out/folder", entry: "../report.md" }));
+      for (const [key, paths] of Object.entries({
+        escape: ["../../config.json", "/etc/hosts", "https://example.test/out/report.md"],
+        code: ["out/report.md", "out/chart.png"],
+        reference: ["out/report.md", "out/chart.png"],
+        html: ["out/report.md"],
+        plain: ["out/report.md", `${outside}/note.txt`],
+        outside: [`${outside}/note.txt`, `${outside}/.hidden`, `${outside}/gone.txt`],
+        delivered: ["out/delivered.txt"],
+      })) {
+        for (const path of paths) {
+          agree(await post(key, { path }));
+          agree(await post(key, { path, allowOutsideWorkspace: true }));
+          agree(await post(key, { path, allowOutsideWorkspace: true, listFolder: true }));
+        }
+      }
+      agree(await post("roomFrom", { path: "out/report.md" }, seeded.roomThread));
+      agree(await post("roomNobody", { path: "out/report.md" }, seeded.roomThread));
+      for (const [key, text] of [["report", BOT_LINKS.report], ["reference", BOT_LINKS.reference], ["code", BOT_LINKS.code]]) {
+        const refs = [text.indexOf("![chart"), text.indexOf("![y"), text.indexOf("[the report"), 0, text.length + 5].filter((at) => at >= 0).map(String);
+        for (const ref of [...refs, "abc", "", "1e3", "-1"]) {
+          agree(await both(rigged, actor, "GET", `${route(links, linked[key])}?preview=1&ref=${ref}`));
+        }
+      }
+      agree(await both(rigged, actor, "GET", `${route(links, linked.report)}?preview=1`));
+      const media = await both(rigged, actor, "POST", route(links, linked.report), { body: { path: "out/clip.mp3", media: true } });
+      const withoutUrl = (side) => ({ ...side, body: side.body && typeof side.body === "object" ? { ...side.body, url: typeof side.body.url } : side.body });
+      agree({ ...media, node: withoutUrl(media.node), rust: withoutUrl(media.rust) });
+      if (media.node.status === 200 && media.rust.status === 200) {
+        const played = await Promise.all(sidesOf(rigged).map((side, index) =>
+          request(side.url, (index ? media.rust : media.node).body.url, { headers: { ...actor(index), range: "bytes=0-9" } })));
+        assert.deepEqual(timeless(played[1]), timeless(played[0]), `${name}: the linked clip plays differently`);
+      }
+      agree(await post("report", { path: "out/report.md", media: true }));
+    }
+    noDivergence();
+    assert.ok(opened.has("out/report.md"), "a linked file in the bot's workspace opens");
+    who = "owner";
+    const large = await both(rigged, callers.owner, "POST", route(links, linked.large), { body: { path: "out/report.md" } });
+    assert.equal(large.node.status, 200);
+    assert.deepEqual([large.rust.status, large.rust.body], [403, { error: "that bot message does not link to this file" }],
+      "Rust reads no link out of a message over its Markdown limits (deviation registry)");
+  });
+}
+
+for (const format of [3, 2]) {
   test(`a Markdown export closes a reply's unfinished code fence like pinned Node on format ${format}`, {
     skip: process.platform === "win32", timeout: 240_000,
   }, async (t) => {
@@ -602,9 +704,9 @@ for (const format of [3, 2]) {
       if (query !== "?format=json") assert.match(answer.body, /const answer = 42;\n```\n/);
     }
     noDivergence();
-    const contained = await both(rigged, owner, "GET", `/api/threads/${seeded.containedThread}/export`);
-    assert.equal(contained.node.status, 200);
-    assert.equal(contained.rust.status, 501, "a fence inside a quote or a list still needs Node's Markdown parser");
+    const contained = agree(await both(rigged, owner, "GET", `/api/threads/${seeded.containedThread}/export`), 200);
+    assert.match(contained.body, /open after it\n```\n/);
+    noDivergence();
   });
 }
 
