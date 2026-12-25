@@ -37,6 +37,15 @@ impl ReadGrant {
         false
     }
 
+    #[cfg(feature = "companion-direct")]
+    pub(super) fn cookie_session(&self) -> bool {
+        #[cfg(unix)]
+        if let Self::Session(session) = self {
+            return session.via_cookie();
+        }
+        false
+    }
+
     pub(super) fn live(&self) -> bool {
         #[cfg(unix)]
         if let Self::Session(session) = self {

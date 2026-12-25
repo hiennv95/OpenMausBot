@@ -53,8 +53,9 @@ export async function startPair(t, { seed = "seed-http", extra = [], rustEnv = {
   ]);
   assert.match(announced, /^openmausbot server on http:\/\/127\.0\.0\.1:[1-9]\d*$/);
   const servers = [];
+  const stops = { node: () => upstream.close(), rust: () => waitForExit(child, { signal: "SIGTERM" }) };
   for (const [name, url, dataDir] of [["node", upstream.info.url, upstream.info.dataDir], ["rust", announced.split(" ").at(-1), root]]) {
-    const server = { name, url, owner, dataDir };
+    const server = { name, url, owner, dataDir, stop: stops[name] };
     const snapshot = await (await fetch(url + snapshotPath)).json();
     server.botId = snapshot.bots[0].id;
     server.epoch = snapshot.cursor.split(":")[0];
@@ -165,4 +166,21 @@ export async function stall(server, since) {
       });
     },
   };
+}
+
+const desktopHeaders = (server) => ({ origin: server.url, "x-openmausbot-desktop-owner": server.owner, "content-type": "application/json" });
+const remote = { "x-forwarded-for": "192.0.2.42", "content-type": "application/json" };
+
+/** A paired session: `cookie` is the browser's, `token` the phone's bearer, `id` the session's. */
+export async function pairSession(server, scopes, { cookie = true } = {}) {
+  const invite = await fetch(`${server.url}/api/auth/pairing`, { method: "POST", headers: desktopHeaders(server), body: JSON.stringify({ scopes }) });
+  assert.equal(invite.status, 200, await invite.clone().text());
+  const paired = await fetch(`${server.url}/api/auth/pair`, {
+    method: "POST", headers: remote,
+    body: JSON.stringify({ code: (await invite.json()).code, label: "Socket probe", cookie, attemptId: randomUUID() }),
+  });
+  assert.equal(paired.status, 200, await paired.clone().text());
+  const body = await paired.json();
+  const set = paired.headers.getSetCookie().map((line) => line.split(";")[0]);
+  return { cookie: set.join("; "), token: body.token, id: body.session?.id ?? body.id, body };
 }
