@@ -17,7 +17,6 @@ use super::gate::{Gate, Rule, Scope, gate};
 use crate::desktop::Desktop;
 use crate::workspace::Workspace;
 
-const LIBRARY: &str = "the skills library";
 const ENGINE: &str = "an engine instance that config.json does not define";
 const OTHER_COMPUTER: &str = "a bot that runs on another computer";
 const DRIVE: &str = "a folder on a drive macOS asks about first";
@@ -291,6 +290,7 @@ impl SkillsSource for WorkspaceSkills {
 enum Class {
     List,
     Named,
+    Template,
     Library,
     NoRoute,
 }
@@ -330,6 +330,7 @@ fn classify(method: &Method, path: &str) -> (Option<String>, Class) {
     let class = match (tail, verb) {
         ("skills", "GET" | "POST") => Class::List,
         ("skills-library", "PUT") => Class::Library,
+        ("skill-template", "POST") => Class::Template,
         _ if named("skills/").is_some() && matches!(verb, "GET" | "PATCH" | "DELETE") => {
             Class::Named
         }
@@ -421,18 +422,16 @@ async fn serve(State(front): State<Arc<Front>>, mut request: Request) -> Respons
     if matches!(class, Class::Library) {
         return forward(&front, request).await;
     }
-    let (Some(bot), Class::List | Class::Named) = (bot, class) else {
+    let (Some(bot), Class::List | Class::Named | Class::Template) = (bot, class) else {
         return no_route(&method, &path);
     };
-    if front.skills.skills_library() {
-        return unported(LIBRARY);
-    }
     let thread = query_value(&request, "threadId");
     if let Some(what) = front.skills.unported_for(&bot, thread.as_deref()) {
         return unported(what);
     }
     let listing = method == Method::GET && !path.contains("/skills/");
     if listing
+        && !front.skills.skills_library()
         && thread.as_deref().is_some_and(|thread| !thread.is_empty())
         && front.skills.directory.join("skills-library").exists()
     {
@@ -496,6 +495,7 @@ pub(crate) fn skills_router(desktop: Arc<Desktop>, skills: WorkspaceSkills) -> R
         .route("/api/skills", any(serve))
         .route("/api/bots/{id}/skills", any(serve))
         .route("/api/bots/{id}/skills/{name}", any(serve))
+        .route("/api/bots/{id}/skill-template", any(serve))
         .route("/api/skills-library", any(serve))
         .route("/api/skills-library/{name}", any(serve))
         .route("/api/bots/{id}/skills-library", any(serve))

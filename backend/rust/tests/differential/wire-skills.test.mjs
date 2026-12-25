@@ -57,14 +57,15 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
       ["DELETE", `${base}/beta`], ["DELETE", `${base}/beta`], ["DELETE", `${base}/none`], ["DELETE", `/api/bots/nobody/skills/alpha`],
       ["GET", base], ["GET", `/api/bots/${found.live.ids.two}/skills`],
       ["POST", `${base}?from=folder`, json({ files: [] })], ["POST", base, "{}"],
+      ["POST", `/api/bots/${bot}/skill-template`, "{}"], ["GET", "/api/skills-library"], ["POST", "/api/skills-library", "{}"],
+      ["GET", "/api/skills-library/alpha"], ["PATCH", "/api/skills-library/alpha", "{}"], ["PUT", `/api/bots/${bot}/skills-library`, "{}"],
+      ["DELETE", `/api/bots/${bot}/skills-library/alpha`, undefined],
       ["PUT", base, "{}"], ["DELETE", base], ["POST", `${base}/alpha`, "{}"], ["PUT", `${base}/alpha`, "{}"],
     ];
     // The first two are in the Skills routes' own mount, so they say 501; the rest are routes this server does not serve at all.
     const UNPORTED = [
       ["POST", base, json({ source: "owner/repo" })],
-      ["POST", `/api/bots/${bot}/skill-template`, "{}"], ["GET", "/api/skills-library"], ["POST", "/api/skills-library", "{}"],
-      ["GET", "/api/skills-library/alpha"], ["PATCH", "/api/skills-library/alpha", "{}"], ["PUT", `/api/bots/${bot}/skills-library`, "{}"],
-      ["DELETE", `/api/bots/${bot}/skills-library/alpha`, undefined], ["POST", `${base}/alpha/all-bots`, "{}"], ["DELETE", `${base}/alpha/all-bots`],
+      ["POST", `${base}/alpha/all-bots`, "{}"], ["DELETE", `${base}/alpha/all-bots`],
       ["POST", `${base}/alpha/share`, "{}"], ["GET", "/api/workspace-skills"], ["POST", "/api/workspace-skills/create", "{}"],
       ["POST", `/api/threads/${main}/share-skill`, "{}"],
     ];

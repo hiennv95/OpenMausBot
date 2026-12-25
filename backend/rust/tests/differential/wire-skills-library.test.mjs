@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { upstreamPath } from "../../../../verification/upstream-source.mjs";
 import { fixture, request } from "./bot-move-rest-harness.mjs";
-import { dirless } from "./cloud-send-callers.mjs";
+import { SERVERS, callers, dirless, fetchBoth, view } from "./cloud-send-callers.mjs";
 
 const json = (value) => JSON.stringify(value);
 const sha256 = (text) => createHash("sha256").update(text).digest("hex");
@@ -34,7 +34,7 @@ const ARRANGE = `
 
 /** A folder set aside is named after its skill and a random id. */
 const ARCHIVE_ID = /\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\//;
-const CLOCK = /"(importedAt|updatedAt|at|createdAt|enabledAt|disabledAt|archivedAt|renamedAt|startedAt)":("[^"]*"|\d+)/g;
+const CLOCK = /"(importedAt|updatedAt|at|createdAt|enabledAt|disabledAt|archivedAt|renamedAt|startedAt)":\s?("[^"]*"|\d+)/g;
 
 /** Every file under the library and the bots' skill state of a data folder, with the moments in it replaced. */
 async function onDisk(dir) {
@@ -138,5 +138,74 @@ for (const format of [2, 3]) {
       assert.equal((await both(method, path, body)).answer.status, 409, `${method} ${path}`);
     }
     assert.deepEqual(await assigned(live.live.rust.dir), frozen, "a frozen server writes nothing");
+  });
+}
+
+const skillMd = (name, description) => `---\nname: ${name}\ndescription: ${description}\n---\n# ${name}\nBody of ${name}\n`;
+const clockless = (value) => JSON.parse(JSON.stringify(value).replace(CLOCK, '"$1":"<x>"'));
+const DELTA = skillMd("delta", "Delta, imported later");
+const TEMPLATE = { name: "tpl-one", description: "From a template", warnings: [], source: "template", text: skillMd("tpl-one", "From a template"), enabled: true };
+
+for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVERS)) {
+  test(`skills library routes, format ${format}, ${server}: every caller is answered as pinned Node answers it`, { timeout: 900_000 }, async (t) => {
+    const found = await callers(t, format, { names: ["one", "two"], config: (ids) => ({ ...config(ids), ...LIBRARY }), arrange: ARRANGE, rustEnv: { HOME } });
+    const [node, rust] = found.sides;
+    const [bot, other] = [found.live.ids.one, found.live.ids.two];
+    const listed = (await found.ask(node, 0, "owner", "GET", "/api/bots?messages=0")).body;
+    const record = (listed.bots ?? listed).find((one) => one.id === bot);
+    const [main, side] = [record.threadId, record.tasks.find((task) => task.threadId !== record.threadId).threadId];
+    const base = `/api/bots/${bot}/skills`;
+    const text = (name) => readFile(join(node.dir, "skills-library", "skills", name, "SKILL.md"), "utf8");
+    const SERVED = [
+      ["GET", base], ["GET", `${base}?threadId=${main}`], ["GET", `${base}?threadId=${side}`], ["GET", `${base}?threadId=nothing`],
+      ["GET", `${base}/alpha`], ["GET", `${base}/gamma`], ["GET", `${base}/none`], ["GET", `/api/bots/nobody/skills`], ["GET", `/api/bots/nobody/skills/alpha`],
+      ["GET", "/api/skills-library"], ["GET", "/api/skills-library/alpha"], ["GET", "/api/skills-library/none"], ["GET", "/api/skills-library/Alpha"],
+      ["POST", "/api/skills-library", json({ text: DELTA })], ["POST", "/api/skills-library", json({ text: DELTA })], ["POST", "/api/skills-library", "{}"],
+      ["POST", "/api/skills-library", json({ text: "no front matter" })], ["POST", "/api/skills-library", "["],
+      ["PATCH", "/api/skills-library/delta", json({ enabled: true })], ["PATCH", "/api/skills-library/delta", json({ enabled: false })],
+      ["PATCH", "/api/skills-library/delta", json({ everyBot: true })], ["PATCH", "/api/skills-library/delta", json({ everyBot: false })],
+      ["PATCH", "/api/skills-library/delta", json({ departments: ["Sales"] })], ["PATCH", "/api/skills-library/delta", json({ departments: ["Nowhere"] })],
+      ["PATCH", "/api/skills-library/delta", json({ departments: [] })], ["PATCH", "/api/skills-library/delta", "{}"],
+      ["PATCH", "/api/skills-library/delta", json({ enabled: true, everyBot: true })], ["PATCH", "/api/skills-library/delta", "["],
+      ["PATCH", "/api/skills-library/none", json({ enabled: true })], ["PATCH", "/api/skills-library/delta", json({ rename: "delta-two" })],
+      ["PATCH", "/api/skills-library/delta", json({ rename: "delta-two", sha256: sha256(DELTA) })],
+      ["PATCH", "/api/skills-library/delta-two", json({ rename: "alpha", sha256: sha256(DELTA) })],
+      ["PUT", `/api/bots/${bot}/skills-library`, json({ skills: ["alpha", "beta"] })], ["GET", base], ["GET", `${base}?threadId=${side}`],
+      ["PUT", `/api/bots/${other}/skills-library`, json({ skills: ["gamma"] })], ["PUT", `/api/bots/${bot}/skills-library`, json({ skills: ["nothing"] })],
+      ["PUT", `/api/bots/${bot}/skills-library`, json({ skills: "alpha" })], ["PUT", "/api/bots/nobody/skills-library", json({ skills: [] })],
+      ["PUT", `/api/bots/${bot}/skills-library`, "{}"], ["GET", base],
+      ["DELETE", `/api/bots/${bot}/skills-library/beta`], ["DELETE", `/api/bots/${bot}/skills-library/beta`], ["DELETE", "/api/bots/nobody/skills-library/alpha"],
+      ["DELETE", `/api/bots/${bot}/skills-library/Beta`], ["GET", base],
+      ["POST", `/api/bots/${bot}/skill-template`, json(TEMPLATE)], ["POST", `/api/bots/${bot}/skill-template`, json({ ...TEMPLATE, name: "other" })],
+      ["POST", `/api/bots/${bot}/skill-template`, json({ ...TEMPLATE, enabled: "yes" })], ["POST", `/api/bots/nobody/skill-template`, json(TEMPLATE)],
+      ["POST", `/api/bots/${bot}/skill-template`, "{}"], ["GET", base],
+      ["PATCH", `${base}/tpl-one`, json({ enabled: false })], ["PATCH", `${base}/alpha`, json({ enabled: false })], ["PATCH", `${base}/alpha`, json({ enabled: true })],
+      ["DELETE", `${base}/tpl-one`], ["DELETE", `${base}/alpha`], ["DELETE", `${base}/alpha`], ["GET", base], ["GET", "/api/skills-library"],
+      ["PUT", `/api/skills-library`, "{}"], ["DELETE", `/api/skills-library/alpha`], ["POST", `/api/skills-library/alpha`, "{}"],
+      ["GET", `/api/bots/${bot}/skills-library`], ["POST", `/api/bots/${bot}/skills-library`, "{}"], ["PATCH", `/api/bots/${bot}/skills-library/alpha`, "{}"],
+      ["GET", `/api/bots/${bot}/skill-template`], ["PUT", `/api/bots/${bot}/skill-template`, "{}"],
+    ];
+    let compared = 0;
+    let refusals = 0;
+    const served = [];
+    for (const caller of found.who) {
+      for (const [method, path, body] of SERVED) {
+        const [theirs, ours] = await fetchBoth(found, caller, method, path, body);
+        if (caller === "owner") served.push(theirs.status);
+        assert.deepEqual(clockless(view(rust, ours)), clockless(view(node, theirs)), `${caller} ${method} ${path} ${body ?? ""}`);
+        compared++;
+        if (theirs.status === 401 || theirs.status === 403) refusals++;
+      }
+    }
+    assert.ok(compared > 600 && refusals > 100, `${compared} compared, ${refusals} refused`);
+    assert.ok(served.filter((status) => status >= 200 && status < 300).length >= 25, `the owner was served: ${served}`);
+    assert.equal(served.includes(501), false, "nothing Node answers is refused with 501");
+    assert.deepEqual(await onDisk(rust.dir), await onDisk(node.dir), "the same files");
+    const before = await onDisk(rust.dir);
+    const fetched = await found.ask(rust, 1, "owner", "POST", base, json({ source: "owner/repo" }));
+    assert.equal(fetched.status, 501, "an import from the network is refused");
+    assert.deepEqual(await onDisk(rust.dir), before, "and writes nothing");
+    assert.deepEqual(await assigned(rust.dir), await assigned(node.dir), "the same assignments");
+    assert.ok((await text("alpha")).length > 0);
   });
 }
