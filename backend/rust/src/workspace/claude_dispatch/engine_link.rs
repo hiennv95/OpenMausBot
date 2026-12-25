@@ -1,7 +1,7 @@
 //! The engine a conversation's turn runs on when it isn't Claude: Codex's app-server, one of the engines that speak ACP,
-//! or Pi. Each is started, asked, stopped and waited for in its own words, and its events come out in one shape.
+//! Pi, or a provider's HTTP API. Each is started, asked, stopped and waited for in its own words, and its events come out in one shape.
 use omb_backend::{
-    acp,
+    acp, chat_api,
     codex::{self, Decision, Respond, SteerOutcome},
     engine::{claude_invocation::Entries, probe_process::RunnerGroup},
 };
@@ -10,11 +10,19 @@ use std::{
     future::Future,
     io,
     pin::Pin,
-    sync::{Arc, Mutex},
+    sync::{Arc, LazyLock, Mutex},
 };
 use tokio::sync::mpsc;
 
 type Pending<T> = Pin<Box<dyn Future<Output = T> + Send>>;
+
+/// The API engines' conversations live in their drivers, so those last as long as the process.
+static API: LazyLock<chat_api::Drivers> = LazyLock::new(chat_api::Drivers::default);
+
+/// Drops what deleted conversations sent their API engines.
+pub(super) fn forget(threads: &[String]) {
+    API.forget(threads);
+}
 
 /// What a turn is launched with.
 pub(super) enum Launch {
@@ -27,6 +35,11 @@ pub(super) enum Launch {
         host: acp::Host,
         config: acp::Config,
     },
+    Api {
+        engine: chat_api::Engine,
+        host: chat_api::Host,
+        config: chat_api::Config,
+    },
 }
 
 impl Launch {
@@ -35,6 +48,7 @@ impl Launch {
         match self {
             Self::Codex { .. } => "codex",
             Self::Acp { engine, .. } => engine.kind(),
+            Self::Api { engine, .. } => engine.kind(),
         }
     }
 
@@ -42,6 +56,7 @@ impl Launch {
         match self {
             Self::Codex { .. } => "Codex",
             Self::Acp { engine, .. } => engine.name(),
+            Self::Api { engine, .. } => engine.name(),
         }
     }
 
@@ -49,6 +64,7 @@ impl Launch {
         match self {
             Self::Codex { host, .. } => &host.env,
             Self::Acp { host, .. } => &host.env,
+            Self::Api { host, .. } => &host.env,
         }
     }
 
@@ -88,6 +104,24 @@ impl Launch {
                     .send_turn(turn, sink)
                     .await
                     .map(|handle| Running::Acp(handle, names))
+                    .map_err(io::Error::other)
+            }
+            Self::Api {
+                engine,
+                host,
+                config,
+            } => {
+                let turn = chat_api::Turn::parse(text).map_err(io::Error::other)?;
+                let names = Names(uuid::Uuid::new_v4().simple().to_string());
+                let shaper = Mutex::new(names.scoped());
+                let sink: chat_api::Sink = Arc::new(move |event| {
+                    let mut shape = shaper.lock().expect("engine events");
+                    let _ = events.send(shape(event));
+                });
+                API.driver(host, engine, config)
+                    .send_turn(turn, sink)
+                    .await
+                    .map(|handle| Running::Api(handle, names))
                     .map_err(io::Error::other)
             }
         }
@@ -144,6 +178,7 @@ impl Names {
 pub(super) enum Running {
     Codex(codex::Handle),
     Acp(acp::Handle, Names),
+    Api(chat_api::Handle, Names),
 }
 
 impl Running {
@@ -151,6 +186,7 @@ impl Running {
         let pid = match self {
             Self::Codex(handle) => handle.pid(),
             Self::Acp(handle, _) => handle.pid(),
+            Self::Api(..) => None,
         }?;
         RunnerGroup::leader(pid as i32)
     }
@@ -159,6 +195,7 @@ impl Running {
         match self {
             Self::Codex(handle) => Box::pin(handle.interrupt()),
             Self::Acp(handle, _) => Box::pin(handle.interrupt()),
+            Self::Api(handle, _) => Box::pin(handle.interrupt()),
         }
     }
 
@@ -173,14 +210,18 @@ impl Running {
             Self::Acp(handle, names) => {
                 Box::pin(handle.respond(names.driver_request(request), decision, message))
             }
+            Self::Api(handle, names) => {
+                Box::pin(handle.respond(names.driver_request(request), decision, message))
+            }
         }
     }
 
-    /// Only Codex takes words into a running turn; for any other engine the message waits its turn.
+    /// Codex and the API engines take words into a running turn; for any other engine the message waits its turn.
     pub(super) async fn steer(&self, prompt: &str) -> SteerOutcome {
         match self {
             Self::Codex(handle) => handle.steer(prompt).await,
             Self::Acp(..) => SteerOutcome::Refused,
+            Self::Api(handle, _) => handle.steer(prompt).await,
         }
     }
 
@@ -188,6 +229,7 @@ impl Running {
         match self {
             Self::Codex(handle) => handle.join().await,
             Self::Acp(handle, _) => handle.join().await,
+            Self::Api(handle, _) => handle.join().await,
         }
     }
 }

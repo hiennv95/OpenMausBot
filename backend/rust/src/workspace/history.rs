@@ -2007,6 +2007,9 @@ pub(in crate::workspace) fn failure_tool(public_cause: &str, facts: &Value) -> V
             tool[flag] = json!(true);
         }
     }
+    if facts["startRefused"] == true {
+        tool["unsent"] = json!(true);
+    }
     if let Some(at) = facts["limitResetsAt"].as_u64().filter(|at| *at > 0) {
         tool["limitResetsAt"] = json!(at);
     }

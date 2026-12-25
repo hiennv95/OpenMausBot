@@ -15,7 +15,6 @@ use uuid::Uuid;
 mod bots;
 mod departments;
 mod inline;
-pub use bots::confirm_bot_turn_cursor;
 pub(crate) use bots::recover_inline_append;
 pub use bots::{
     ApprovalSuggestion, BotDraft, CreatedBot, DraftPicture, FilePackage, ModelChoice, RequiredApp,
@@ -28,6 +27,7 @@ pub use bots::{
     recover_pending_bot_append, save_bot_resume_cursor, select_bot_thread, select_room_task,
     set_bot_main_thread,
 };
+pub use bots::{confirm_bot_turn_cursor, note_bot_turn_dispatched};
 pub use bots::{
     delete_bot, delete_room, leave_room, leave_rooms, patch_bot_fields, patch_room,
     patch_room_task, pick_bot_thread_model, prune_bot_from_group, reorder_rooms, set_fields,

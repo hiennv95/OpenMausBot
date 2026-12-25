@@ -3,7 +3,7 @@ use crate::workspace::{
     writable::ConversationWrites,
 };
 use omb_backend::{
-    acp,
+    acp, chat_api,
     engine::{
         claude_invocation::{
             ApprovalMode, BotRecord, ClaudeInstance, DATA_TOKEN_PLACEHOLDER, Entries, Host,
@@ -256,8 +256,11 @@ fn build(
     let acp = selected_engine
         .as_ref()
         .and_then(|(_, driver)| acp::Engine::from_kind(driver));
+    let api = selected_engine
+        .as_ref()
+        .and_then(|(_, driver)| chat_api::Engine::from_kind(driver));
     let engine = selected_engine
-        .filter(|(_, driver)| driver == "codex" || acp.is_some())
+        .filter(|(_, driver)| driver == "codex" || acp.is_some() || api.is_some())
         .map(|(id, _)| id);
     if engine.is_some() && !asks_for_everything(&bot, &thread, host.default_approval) {
         return Err(io::Error::new(
@@ -298,20 +301,22 @@ fn build(
             .unwrap_or(24_000),
     )?;
     let prompt = text.prompt();
-    let (prompt, pictures) =
-        if engine.is_some() && acp.as_ref().is_none_or(|engine| engine.takes_pictures()) {
-            let found = super::codex_images::extract(
-                &prompt,
-                &lease.configured_directory().join("attachments"),
-            )
-            .map_err(|words| io::Error::new(io::ErrorKind::InvalidInput, words))?;
-            (found.text, found.images)
-        } else {
-            (prompt.into_owned(), Vec::new())
-        };
+    let (prompt, pictures) = if engine.is_some()
+        && api.is_none()
+        && acp.as_ref().is_none_or(|engine| engine.takes_pictures())
+    {
+        let found = super::codex_images::extract(
+            &prompt,
+            &lease.configured_directory().join("attachments"),
+        )
+        .map_err(|words| io::Error::new(io::ErrorKind::InvalidInput, words))?;
+        (found.text, found.images)
+    } else {
+        (prompt.into_owned(), Vec::new())
+    };
     let transcript = history.transcript.clone();
     // A Codex turn that rebuilds the chat in words carries its earlier pictures again.
-    let pictures = match engine.as_deref().filter(|_| acp.is_none()) {
+    let pictures = match engine.as_deref().filter(|_| acp.is_none() && api.is_none()) {
         Some(instance) => {
             let (fresh, external) =
                 thread.replay_reasons(instance, history.has_prior_user_message());
@@ -351,7 +356,7 @@ fn build(
         data_guide,
         engine_images: engine
             .as_deref()
-            .filter(|_| acp.is_none())
+            .filter(|_| acp.is_none() && api.is_none())
             .is_some_and(|instance| engine_makes_pictures(&config, instance, bot_row)),
     };
     if let Some(instance_id) = engine {
@@ -365,6 +370,7 @@ fn build(
             thread: &thread,
             instance_id,
             acp,
+            api,
             transcript,
             private_folder: places.private_folder,
             pictures,

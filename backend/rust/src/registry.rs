@@ -3,8 +3,6 @@
 #[cfg(unix)]
 mod write;
 #[cfg(unix)]
-pub use write::confirm_bot_turn_cursor;
-#[cfg(unix)]
 pub use write::{
     ApprovalSuggestion, BotDraft, BotReadChange, BotThreadMetadata, CreatedBot, DesktopSendId,
     DraftPicture, FilePackage, MessagePin, ModelChoice, RequiredApp, RoomDraft, RoomResponder,
@@ -22,6 +20,8 @@ pub use write::{
     select_room_task, set_bot_main_thread, set_fields, suggest_bot_thread_link,
     validate_task_workspace,
 };
+#[cfg(unix)]
+pub use write::{confirm_bot_turn_cursor, note_bot_turn_dispatched};
 #[cfg(unix)]
 pub use write::{
     delete_bot, delete_room, leave_room, leave_rooms, patch_bot_fields, patch_room,

@@ -14,7 +14,7 @@ use crate::workspace::{
     history::{Completion, TurnUsage},
 };
 use omb_backend::{
-    acp,
+    acp, chat_api,
     codex::{self, Decision, Respond, SteerOutcome},
     engine::{
         claude_invocation::{
@@ -22,10 +22,13 @@ use omb_backend::{
             PHONE_TOKEN_PLACEHOLDER, StdioMount, ThreadRecord, model_selection, resume_cursor,
         },
         droid_catalog::usage_data_on,
-        prompt::{PromptWorkspace, TurnInput, build_for_claude, recovery_text},
+        prompt::{
+            PromptWorkspace, Role, TranscriptLine, TurnInput, build, build_for_claude,
+            recovery_text,
+        },
     },
     harness_mcp::Kind,
-    registry::confirm_bot_turn_cursor,
+    registry::{confirm_bot_turn_cursor, note_bot_turn_dispatched},
     template_privacy::redact_credentials,
     thread_link::{ThreadLink, last_change_request},
     workspace_lease::WorkspaceLease,
@@ -94,6 +97,7 @@ pub(super) struct Inputs<'a> {
     pub thread: &'a ThreadRecord,
     pub instance_id: String,
     pub acp: Option<acp::Engine>,
+    pub api: Option<chat_api::Engine>,
     pub transcript: Vec<omb_backend::engine::prompt::TranscriptLine>,
     pub private_folder: &'a str,
     pub pictures: Vec<Value>,
@@ -134,6 +138,30 @@ fn acp_turn(mut turn: Value, bot: &str) -> Value {
     turn
 }
 
+/// The turn as the API drivers take it: the ACP shape, with the conversation so far as messages and no session.
+fn api_turn(turn: Value, bot: &str, history: &[TranscriptLine], variant: Option<&str>) -> Value {
+    let mut turn = acp_turn(turn, bot);
+    let fields = turn.as_object_mut().expect("turn object");
+    for unused in ["effort", "resumeCursor", "recoveryText"] {
+        fields.shift_remove(unused);
+    }
+    let transcript: Vec<_> = history
+        .iter()
+        .map(|line| {
+            let role = match line.role {
+                Role::User => "user",
+                Role::Assistant => "assistant",
+            };
+            json!({"role": role, "text": line.text})
+        })
+        .collect();
+    fields.insert("transcript".into(), Value::Array(transcript));
+    if let Some(variant) = variant {
+        fields.insert("variant".into(), json!(variant));
+    }
+    turn
+}
+
 pub(super) fn prepare(inputs: Inputs<'_>) -> io::Result<Built> {
     let Inputs {
         lease,
@@ -145,13 +173,18 @@ pub(super) fn prepare(inputs: Inputs<'_>) -> io::Result<Built> {
         thread,
         instance_id,
         acp,
+        api,
         transcript,
         private_folder,
         pictures,
         mounts,
     } = inputs;
-    let prompt =
-        build_for_claude(workspace, input, thread, &instance_id, true).map_err(io::Error::other)?;
+    // An API engine is sent the conversation as messages, so none of it is put in the turn's words.
+    let prompt = match api {
+        Some(_) => build(workspace, input),
+        None => build_for_claude(workspace, input, thread, &instance_id, true),
+    }
+    .map_err(io::Error::other)?;
     let selection = model_selection(bot, thread).map_err(io::Error::other)?;
     let (fresh, external) =
         thread.replay_reasons(&instance_id, input.history.has_prior_user_message());
@@ -228,6 +261,33 @@ pub(super) fn prepare(inputs: Inputs<'_>) -> io::Result<Built> {
     let version =
         crate::environment::version_for(host.env.get("OMB_APP_VERSION").map(String::as_str));
     let launch = match acp {
+        None if api.is_some() => {
+            let engine = api.expect("an API engine");
+            let chosen = match &thread.model_selection {
+                Some(selection) if !selection.is_null() => Some(selection),
+                _ => bot.model_selection.as_ref(),
+            };
+            turn = api_turn(
+                turn,
+                input.bot_id,
+                &input.history.transcript,
+                chosen.and_then(|selection| selection["variant"].as_str()),
+            );
+            Launch::Api {
+                engine,
+                host: chat_api::Host {
+                    instance_id: instance_id.clone(),
+                    home: PathBuf::from(&host.home),
+                    env: host.env.clone(),
+                    instance_env,
+                    augmented_path: host.augmented_path.clone(),
+                    max_turn_tool_calls: config["maxTurnToolCalls"]
+                        .as_u64()
+                        .and_then(|calls| usize::try_from(calls).ok()),
+                },
+                config: chat_api::Config::parse(&settings).map_err(io::Error::other)?,
+            }
+        }
         Some(engine) => {
             turn = acp_turn(turn, input.bot_id);
             Launch::Acp {
@@ -544,7 +604,8 @@ pub(super) async fn run(
     ),
     stop: &mut (impl std::future::Future<Output = ()> + Unpin),
 ) -> Finished {
-    let _ = turn.driver.set(prepared.launch.kind());
+    let provider_kind = prepared.launch.kind();
+    let _ = turn.driver.set(provider_kind);
     let engine_name = prepared.launch.name();
     if matches!(prepared.launch, Launch::Codex { .. }) {
         LAUNCHED_UNDER.lock().expect("kept settings lock").insert(
@@ -627,6 +688,20 @@ pub(super) async fn run(
     };
     let handle = match sent {
         Ok(handle) => handle,
+        // Node's row for an API engine that refused the turn before any request: its words, on an unsent message.
+        Err(cause) if chat_api::Engine::from_kind(provider_kind).is_some() => {
+            drop(ended);
+            let held: Vec<&str> = held.iter().map(String::as_str).collect();
+            *turn.reason.lock().expect("turn reason") = Some((
+                redact_credentials(&cause.to_string(), &held),
+                json!({"unsent": true, "startRefused": true}),
+            ));
+            return Finished {
+                end: Err(cause),
+                ran: true,
+                link: None,
+            };
+        }
         Err(cause) => {
             drop(ended);
             return Finished {
@@ -1031,6 +1106,26 @@ async fn observe(
                 })
                 .await
                 .map_err(io::Error::other)??;
+            } else if turn
+                .driver
+                .get()
+                .is_some_and(|kind| chat_api::Engine::from_kind(kind).is_some())
+            {
+                // An API engine has no session to name, yet the conversation is now its engine's.
+                let owner = turn.clone();
+                let provider = provider.to_owned();
+                tokio::task::spawn_blocking(move || {
+                    let held = owner.conversations.writable.lease.blocking_lock();
+                    note_bot_turn_dispatched(
+                        &held,
+                        &owner.target.bot_id,
+                        &owner.target.thread,
+                        &provider,
+                        rewound,
+                    )
+                })
+                .await
+                .map_err(io::Error::other)??;
             }
             turn.runtime(provider, &turn.created_at, event);
         }
@@ -1371,5 +1466,25 @@ mod acp_tests {
         assert_eq!(parsed.system.as_deref(), Some("SV"));
         assert_eq!(parsed.bot_id.as_deref(), Some("b"));
         assert_eq!(parsed.mcp.len(), 1);
+    }
+
+    #[test]
+    fn the_api_drivers_take_the_turn_they_are_handed_at_ask_only() {
+        let mut full = turn();
+        for key in ["effort", "resumeCursor", "recoveryText", "cwd", "model"] {
+            full[key] = json!("x");
+        }
+        let history = [TranscriptLine {
+            role: Role::User,
+            text: "earlier".into(),
+        }];
+        let shaped = api_turn(full, "b", &history, None);
+        assert_eq!(shaped["approvalMode"], "ask");
+        assert_eq!(
+            shaped["transcript"],
+            json!([{"role": "user", "text": "earlier"}])
+        );
+        assert!(shaped["integrations"].get("phone").is_none());
+        chat_api::Turn::parse(&shaped.to_string()).unwrap();
     }
 }

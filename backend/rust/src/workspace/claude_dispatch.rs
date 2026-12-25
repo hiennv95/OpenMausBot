@@ -205,6 +205,7 @@ impl Dispatch {
             stopped &= control::confirmed_stop(settled).await;
         }
         codex_turn::close_kept(Some(threads)).await;
+        engine_link::forget(threads);
         stopped
     }
 

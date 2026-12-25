@@ -351,7 +351,7 @@ pub fn save_bot_resume_cursor(
     instance: &str,
     session: &str,
 ) -> io::Result<()> {
-    save_resume_cursor(lease, bot, thread, instance, session, None, |_| {})
+    save_resume_cursor(lease, bot, thread, instance, Some(session), None, |_| {})
 }
 
 pub fn confirm_bot_turn_cursor(
@@ -362,7 +362,27 @@ pub fn confirm_bot_turn_cursor(
     session: &str,
     rewound: bool,
 ) -> io::Result<()> {
-    save_resume_cursor(lease, bot, thread, instance, session, Some(rewound), |_| {})
+    save_resume_cursor(
+        lease,
+        bot,
+        thread,
+        instance,
+        Some(session),
+        Some(rewound),
+        |_| {},
+    )
+}
+
+/// Node's `markTaskDispatched` for an engine that keeps no session: the conversation is now this instance's, so no
+/// other engine resumes a session that lacks what was said here.
+pub fn note_bot_turn_dispatched(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    instance: &str,
+    rewound: bool,
+) -> io::Result<()> {
+    save_resume_cursor(lease, bot, thread, instance, None, Some(rewound), |_| {})
 }
 
 fn save_resume_cursor(
@@ -370,11 +390,11 @@ fn save_resume_cursor(
     bot: &str,
     thread: &str,
     instance: &str,
-    session: &str,
+    session: Option<&str>,
     expected_rewind: Option<bool>,
     checkpoint: impl Fn(Phase),
 ) -> io::Result<()> {
-    if instance.is_empty() || session.is_empty() {
+    if instance.is_empty() || session.is_some_and(str::is_empty) {
         return Err(invalid("missing engine session identity"));
     }
     update_bot_turn_record(lease, bot, thread, checkpoint, |task, replacement| {
@@ -390,8 +410,10 @@ fn save_resume_cursor(
             .is_some_and(|id| id.starts_with("__openmaus_external_context__:"));
         if !consumed_rewind
             && (external_context || task["lastInstanceId"] == instance)
-            && task["resumeCursors"][instance] == session
-            && (!mirrored || replacement["resumeCursors"][instance] == session)
+            && session.is_none_or(|session| {
+                task["resumeCursors"][instance] == session
+                    && (!mirrored || replacement["resumeCursors"][instance] == session)
+            })
         {
             return Ok(false);
         }
@@ -411,7 +433,9 @@ fn save_resume_cursor(
             let cursors = cursors
                 .as_object_mut()
                 .ok_or_else(|| invalid("invalid resume cursors"))?;
-            cursors.insert(instance.to_owned(), json!(session));
+            if let Some(session) = session {
+                cursors.insert(instance.to_owned(), json!(session));
+            }
         }
         Ok(true)
     })
@@ -2237,6 +2261,21 @@ mod tests {
     }
 
     #[test]
+    fn a_turn_with_no_session_takes_the_conversation_from_the_engine_that_had_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let task = json!({"threadId": "thread", "resumeCursors": {"codex": "held"}, "lastInstanceId": "codex"});
+        let roster = json!([{"id": "bot", "threadId": "thread", "tasks": [task]}]);
+        std::fs::write(dir.path().join("bots.json"), roster.to_string()).unwrap();
+        std::fs::write(dir.path().join("data-format.json"), r#"{"format":2}"#).unwrap();
+        let lease = WorkspaceLease::acquire(dir.path()).unwrap();
+        note_bot_turn_dispatched(&lease, "bot", "thread", "grok", false).unwrap();
+        let (_, task) =
+            super::super::inline::read_turn_records(lease.directory(), "bot", "thread").unwrap();
+        assert_eq!(task["lastInstanceId"], "grok");
+        assert_eq!(task["resumeCursors"], json!({"codex": "held"}));
+    }
+
+    #[test]
     fn confirmed_rewind_replaces_cursors_in_the_task_and_selected_bot() {
         let dir = tempfile::tempdir().unwrap();
         let seed = node(dir.path(), "seed", "");
@@ -2928,7 +2967,7 @@ mod tests {
                 bot["id"].as_str().unwrap(),
                 bot["threadId"].as_str().unwrap(),
                 "crash-instance",
-                "crash-session",
+                Some("crash-session"),
                 None,
                 checkpoint,
             )
