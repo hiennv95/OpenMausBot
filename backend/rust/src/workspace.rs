@@ -73,6 +73,8 @@ mod first_bot;
 #[cfg(unix)]
 pub(super) mod maintenance;
 #[cfg(unix)]
+mod routines;
+#[cfg(unix)]
 mod shell_reads;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod task_writes;
@@ -1243,7 +1245,8 @@ pub(super) async fn owned_reads(
             desktop.clone(),
             directory.to_path_buf(),
         ))
-        .merge(admin_routes::router(desktop.clone()));
+        .merge(admin_routes::router(desktop.clone()))
+        .merge(routines::router(desktop.clone(), lease.clone()));
     let mut present = false;
     for name in [
         "data-format.json",
