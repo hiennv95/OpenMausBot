@@ -35,7 +35,7 @@ fn strings(value: &Value) -> bool {
 }
 
 /// `skillManifestEntrySchema`: the entry in the schema's key order, unknown keys dropped; None when it does not parse.
-fn normalize_entry(entry: &Value) -> Option<Map<String, Value>> {
+pub(crate) fn normalize_entry(entry: &Value) -> Option<Map<String, Value>> {
     static INSTALL: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"\A[a-f0-9]{32}\z").expect("install id"));
     static COMMIT: LazyLock<Regex> =
@@ -409,6 +409,17 @@ impl OwnSkills {
 
     fn manifest_path(&self, bot_id: &str) -> PathBuf {
         self.state_dir(bot_id).join("skills.json")
+    }
+
+    /// `ensureSkillsRoot`.
+    pub(crate) fn ensure_skills_root(&self, bot_id: &str) -> Option<PathBuf> {
+        let root = self.skills_dir(bot_id);
+        match directory_state(&root) {
+            EntryState::Unsafe => return None,
+            EntryState::Missing => make_private_dir(&root).ok()?,
+            EntryState::Directory => {}
+        }
+        (directory_state(&root) == EntryState::Directory).then_some(root)
     }
 
     /// `manifestIfReadable`: None when the protected manifest exists but can't be read, where `manifest` answers empty.

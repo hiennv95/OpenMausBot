@@ -32,8 +32,12 @@
 /api/bots/{id}/queue/{queue}/steer
 /api/bots/{id}/read
 /api/bots/{id}/respond
+/api/bots/{id}/skill-template
 /api/bots/{id}/skills
+/api/bots/{id}/skills-library
+/api/bots/{id}/skills-library/{name}
 /api/bots/{id}/skills/{name}
+/api/bots/{id}/skills/{name}/share
 /api/bots/{id}/tasks
 /api/bots/{id}/tasks/{thread}
 /api/bots/{id}/tasks/{thread}/forks
@@ -79,6 +83,8 @@
 /api/share/import
 /api/share/{id}/save
 /api/skills
+/api/skills-library
+/api/skills-library/{name}
 /api/stop-line
 /api/team-library/catalog
 /api/team-library/teams/{slug}
@@ -86,6 +92,7 @@
 /api/themes/{*rest}
 /api/threads/{id}/messages/{message_id}/file
 /api/threads/{id}/respond
+/api/threads/{thread}/share-skill
 /api/time-zone
 /api/usage/caps
 /api/workspace-backup/{*rest}

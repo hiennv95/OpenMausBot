@@ -1,5 +1,5 @@
-//! The bot's side of running Skill Burgers (`skill-burger/runs.ts` of pinned Node): the run and resume behind the
-//! run_workflow tool. Each step shows in the chat as it starts and ends, and each run's outcome goes in the burger's
+//! The bot's side of running and changing Skill Burgers (`skill-burger/runs.ts` of pinned Node): the run and resume
+//! behind the run_workflow tool, and the edit and its Undo behind workflow_edit. Each step shows in the chat as it starts and ends, and each run's outcome goes in the burger's
 //! history.
 
 use std::collections::{HashMap, HashSet};
@@ -9,13 +9,21 @@ use std::sync::{Arc, Mutex};
 use serde_json::{Value, json};
 
 use crate::data::js_len;
+use crate::skill_burger::edit::{EditUndo, apply_edit, parse_edit};
 use crate::skill_burger::runner::{self, RunDeps, StepEvents, StepExecutors, Stop};
 use crate::skill_burger::state::{RunHistory, RunStates};
-use crate::skill_burger::store::{find_workflow_skill, library_root, workflow_skill_listed};
+use crate::skill_burger::store::{
+    Refused, find_workflow_skill, replace_workflow_skill, workflow_skill_listed,
+};
+use crate::skills::library::Library;
 use crate::skills::own::OwnSkills;
 
 pub const RUN_PATH: &str = "/api/internal/skill-burgers/run";
 pub const RESUME_PATH: &str = "/api/internal/skill-burgers/resume";
+pub const EDIT_PATH: &str = "/api/internal/skill-burgers/edit";
+pub const UNDO_PATH: &str = "/api/internal/skill-burgers/undo";
+const CANT_EDIT: &str =
+    "On a Team Cloud a bot can't change a saved Skill Burger: whoever saved it, or an admin, can.";
 const RUN_STEP_MARK: &str = "skillBurgerRun";
 const DETAIL_MAX: usize = 6_000;
 
@@ -26,11 +34,15 @@ pub trait BurgerTurn: Send + Sync {
     fn executors(&self) -> Arc<dyn StepExecutors>;
     /// A chat tool event: `{type: "item.started" | "item.completed", itemId, title?, input?, ok?, output?}`.
     fn publish(&self, event: Value);
+    /// Whether this bot's turn may change a saved burger: not on a Team Cloud, where only whoever saved it, or an admin,
+    /// does.
+    fn may_edit_burgers(&self) -> bool;
 }
 
 pub struct SkillBurgerRuns {
     own: OwnSkills,
-    root: PathBuf,
+    library: Library,
+    undo: EditUndo,
     states: RunStates,
     history: RunHistory,
     open: Mutex<HashMap<String, HashSet<String>>>,
@@ -137,7 +149,8 @@ impl SkillBurgerRuns {
         let (for_states, for_history) = (now.clone(), now.clone());
         Self {
             own: OwnSkills::new(data_dir.clone()),
-            root: library_root(&data_dir),
+            library: Library::new(data_dir.clone()),
+            undo: EditUndo::default(),
             states: RunStates::new(runs.clone(), move || for_states()),
             history: RunHistory::new(runs, move || for_history()),
             open: Mutex::new(HashMap::new()),
@@ -195,7 +208,8 @@ impl SkillBurgerRuns {
             return error(400, "run_workflow needs the Skill Burger's name.".into());
         };
         let name = parsed["name"].as_str().unwrap_or_default();
-        let Some(found) = find_workflow_skill(&self.own, &turn.bot_id(), name, &self.root) else {
+        let Some(found) = find_workflow_skill(&self.own, &self.library, &turn.bot_id(), name)
+        else {
             return error(
                 404,
                 format!(
@@ -252,8 +266,8 @@ impl SkillBurgerRuns {
             return error(404, "That run can't be resumed: it finished, was resumed already, or is too old (a day, or a week when it stopped at a failed step).".into());
         };
         let name = state["name"].as_str().unwrap_or_default().to_owned();
-        if find_workflow_skill(&self.own, &bot_id, &name, &self.root).is_none() {
-            if workflow_skill_listed(&self.own, &bot_id, &name, &self.root) == Some(false) {
+        if find_workflow_skill(&self.own, &self.library, &bot_id, &name).is_none() {
+            if workflow_skill_listed(&self.own, &self.library, &bot_id, &name) == Some(false) {
                 return error(
                     404,
                     format!(
@@ -273,6 +287,79 @@ impl SkillBurgerRuns {
         let response = parsed["response"].as_str().unwrap_or_default();
         let envelope = self.with_deps(turn, stop, |deps| runner::resume_run(state, response, deps));
         self.finished(turn, &name, envelope)
+    }
+
+    /// POST /api/internal/skill-burgers/edit: workflow_edit's change, applied at once with an Undo.
+    pub fn edit(&self, turn: &dyn BurgerTurn, body: &Value) -> (u16, Value) {
+        let raw = body.as_object().cloned().unwrap_or_default();
+        let name = raw
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let mut rest = raw.clone();
+        rest.shift_remove("name");
+        let edit = parse_edit(&rest);
+        if name.is_empty() || edit.is_err() {
+            let why = edit.err().unwrap_or_else(|| "name".to_owned());
+            return error(400, format!("workflow_edit needs name and a change: {why}"));
+        }
+        let edit = edit.expect("checked");
+        let Some(found) = find_workflow_skill(&self.own, &self.library, &turn.bot_id(), &name)
+        else {
+            return error(404, format!("No Skill Burger named \"{name}\" here."));
+        };
+        if !turn.may_edit_burgers() {
+            return error(403, CANT_EDIT.into());
+        }
+        let next = match apply_edit(&found.workflow, &edit) {
+            Ok(next) => next,
+            Err(why) => return (422, json!({ "error": why })),
+        };
+        match replace_workflow_skill(&self.library, &name, &next, &found.sha256) {
+            Err(Refused::Stale) => error(
+                409,
+                "The Skill Burger changed meanwhile; read it again and retry.".into(),
+            ),
+            Err(Refused::Error(why)) => (422, json!({ "error": crate::data::js_slice(&why, 300) })),
+            Ok(saved) => {
+                let undo = self.undo.keep(
+                    &name,
+                    found.workflow,
+                    saved["sha256"].as_str().unwrap_or_default(),
+                    (self.now)(),
+                );
+                (200, json!({ "skill": saved, "undo": undo }))
+            }
+        }
+    }
+
+    /// POST /api/internal/skill-burgers/undo: puts back the copy a change replaced, while nothing changed it since.
+    pub fn undo(&self, turn: &dyn BurgerTurn, body: &Value) -> (u16, Value) {
+        let kept = body
+            .as_object()
+            .filter(|body| body.keys().all(|key| key == "undo"))
+            .and_then(|body| body.get("undo"))
+            .and_then(Value::as_str)
+            .filter(|id| (1..=64).contains(&js_len(id)))
+            .and_then(|id| self.undo.take(id));
+        let Some(kept) = kept else {
+            return error(404, "There is nothing to undo with that id.".into());
+        };
+        if find_workflow_skill(&self.own, &self.library, &turn.bot_id(), &kept.name).is_none() {
+            return error(404, "That Skill Burger is gone.".into());
+        }
+        if !turn.may_edit_burgers() {
+            return error(403, CANT_EDIT.into());
+        }
+        match replace_workflow_skill(&self.library, &kept.name, &kept.previous, &kept.sha256) {
+            Err(Refused::Stale) => error(
+                409,
+                "The Skill Burger changed since; undo isn't safe now.".into(),
+            ),
+            Err(Refused::Error(why)) => (422, json!({ "error": crate::data::js_slice(&why, 300) })),
+            Ok(restored) => (200, json!({ "skill": restored })),
+        }
     }
 
     /// `waitingNote`: for a turn the teammates' replies resume, the line that sends it back into the run it paused for them.

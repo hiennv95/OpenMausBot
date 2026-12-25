@@ -11,7 +11,12 @@ use serde_json::{Map, Value, json};
 use super::bot::{BotSkills, SkillBot};
 use super::files::sha256_hex;
 use super::learned::{File, LearnedSkills, STAGED_GIST_MAX, WriteInput, squeeze};
+use super::library::RenameBot;
 use super::md::{parse_skill_md, read_frontmatter};
+use super::share::{
+    Refused, Share, ShareBot, SharedUndo, SharedUpdate, audience_within, share_learned_skill,
+    shared_skill_editable, undo_shared_learned_skill, update_shared_learned_skill,
+};
 use crate::template_privacy::redact_credentials;
 
 /// What a skill change needs of the conversation: its cards, its owner's rule and its language.
@@ -34,6 +39,40 @@ pub trait SkillCards: Send + Sync {
         english_line(key).replace("{name}", name)
     }
     fn note_skill_change(&self, _bot_id: &str, _thread_id: &str) {}
+    /// `serverLine(language, key, params)` for a line with named numbers in it.
+    fn line_with(&self, _language: Option<&str>, key: &str, params: &[(&str, usize)]) -> String {
+        fill(english_line(key), params)
+    }
+    /// `shareLearnedSkillsMode`: "off" while the library is off, else `features.shareLearnedSkills` ("ask" by default).
+    fn share_mode(&self) -> &'static str {
+        "off"
+    }
+    /// Every bot as a share sees it: its department, assigned skills and audience.
+    fn share_bots(&self) -> Vec<ShareBot> {
+        Vec::new()
+    }
+    /// Every bot as a library rename moves its assignments; None when the roster could not be read.
+    fn rename_bots(&self) -> Option<Vec<RenameBot>> {
+        None
+    }
+    fn patch_assigned(&self, _bot_id: &str, _assigned: &[String]) {}
+    /// `sourceAudience`: the bot's audience, narrowed to the room's (its bots and its floor) when `thread_id` is a room.
+    fn source_audience(&self, bot: &ShareBot, _thread_id: Option<&str>) -> Option<Value> {
+        bot.visibility.clone()
+    }
+    /// The conversation's messages, oldest first, each with its `id`.
+    fn messages(&self, _thread_id: &str) -> Vec<Value> {
+        Vec::new()
+    }
+}
+
+/// A line's `{name}`s filled in.
+pub fn fill(template: &str, params: &[(&str, usize)]) -> String {
+    params
+        .iter()
+        .fold(template.to_owned(), |text, (name, value)| {
+            text.replace(&format!("{{{name}}}"), &value.to_string())
+        })
 }
 
 /// The English of `src/locales/en.json` for the lines a skill switch writes.
@@ -52,6 +91,13 @@ pub fn english_line(key: &str) -> &'static str {
             "Removes this skill and all its files from the bot for good. Its SKILL.md is shown below, with any secrets hidden."
         }
         "server.skillSwitch.delete.done" => "Skill \"{name}\" deleted",
+        "server.skillBatch.title" => "Apply {count} skill changes?",
+        "server.skillBatch.body" => {
+            "{count} learned skills. Review each item; approved skills apply individually and rejected ones stay untouched."
+        }
+        "server.skillBatch.progress" => {
+            "Skill batch: {applied} applied, {rejected} rejected, {failed} failed"
+        }
         _ => "",
     }
 }
@@ -454,7 +500,14 @@ impl SkillManage<'_> {
             return self.switch(turn, &action, &received, direct);
         }
         if action == "rename" {
-            return not_ported("renaming a skill shared through the team library");
+            let direct = self.level(&turn.from.id, turn.thread_id);
+            return self.harness_rename(
+                turn,
+                &trimmed(&received, "skill_name"),
+                &trimmed(&received, "new_name"),
+                received.get("base_revision"),
+                direct,
+            );
         }
         if action == "import" {
             return not_ported("importing a skill from GitHub, skills.sh or an MCP server");
@@ -463,7 +516,7 @@ impl SkillManage<'_> {
             return failed(401, crate::harness_mcp::TURN_ENDED_REFUSAL);
         }
         if action == "batch" {
-            return not_ported("a batch of skill writes");
+            return self.batch(turn, &received);
         }
         let direct = self.level(&turn.from.id, turn.thread_id).unwrap_or("level");
         if let Err(refused) = self.persistence(turn, false) {
@@ -495,6 +548,23 @@ impl SkillManage<'_> {
             Ok(references) => references,
             Err(error) => return failed(400, error),
         };
+        if action == "update" && self.editable(&turn.from.id, &target) {
+            if !references.is_empty() {
+                return failed(
+                    400,
+                    "A skill shared through the team library cannot keep reference files yet; put that guidance in SKILL.md.",
+                );
+            }
+            let level = self.level(&turn.from.id, turn.thread_id);
+            return self.harness_update(
+                turn,
+                &target,
+                &skill_md,
+                received.get("gist"),
+                received.get("base_revision"),
+                level,
+            );
+        }
         let mut files = vec![("SKILL.md".to_owned(), skill_md)];
         files.extend(references);
         let store = learned(self.skills);
@@ -515,22 +585,9 @@ impl SkillManage<'_> {
             Ok(staged) => staged,
             Err(error) => return failed(422, error),
         };
-        let previous = self.previous_version(&turn.from.id, &staged);
-        let mut record = |_: &Value| -> Result<(), String> {
-            let (request_id, summary) = self.receipt(turn, &staged, previous.clone())?;
-            self.decide(json!({
-                "threadId": turn.thread_id, "requestId": request_id, "botId": turn.from.id, "botName": turn.from.name,
-                "tool": "stage_skill", "summary": summary, "decision": "auto-approved", "source": direct,
-            }));
-            Ok(())
-        };
-        let applied = store.apply_with_receipt(&turn.from.id, &staged, &mut record);
-        let applied = match applied {
+        let applied = match self.apply_own(turn, &staged, direct) {
             Ok(applied) => applied,
-            Err(error) => {
-                let _ = store.reject(&turn.from.id, staged["id"].as_str().unwrap_or_default());
-                return (422, json!({ "state": "failed", "error": error }));
-            }
+            Err(error) => return (422, json!({ "state": "failed", "error": error })),
         };
         let name = staged["name"].as_str().unwrap_or_default();
         let mut answer = json!({
@@ -580,6 +637,54 @@ impl SkillManage<'_> {
         Some(Value::Object(previous))
     }
 
+    /// `skillRequestData`: what a card holds of a staged write.
+    fn request_data(
+        bot_id: &str,
+        thread_id: &str,
+        request_id: &str,
+        staged: &Map<String, Value>,
+    ) -> Map<String, Value> {
+        let mut payload = Map::new();
+        payload.insert("version".into(), json!(1));
+        payload.insert("requestId".into(), json!(request_id));
+        payload.insert("botId".into(), json!(bot_id));
+        payload.insert("threadId".into(), json!(thread_id));
+        payload.insert("stagedId".into(), staged["id"].clone());
+        payload.insert("action".into(), staged["action"].clone());
+        payload.insert("name".into(), staged["name"].clone());
+        if let Some(from) = staged
+            .get("from")
+            .filter(|from| from.as_str().is_some_and(|from| !from.is_empty()))
+        {
+            payload.insert("from".into(), from.clone());
+        }
+        payload.insert("gist".into(), staged["gist"].clone());
+        payload.insert("source".into(), staged["source"].clone());
+        let preview = staged["files"]
+            .as_array()
+            .and_then(|files| files.iter().find(|file| file["path"] == "SKILL.md"))
+            .map_or(json!(""), |file| file["content"].clone());
+        payload.insert("preview".into(), preview);
+        payload.insert("sha256".into(), staged["sha256"].clone());
+        if let Some(references_sha) = staged.get("referencesSha256") {
+            let files: Vec<Value> = staged["files"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|file| file["path"] != "SKILL.md")
+                .cloned()
+                .collect();
+            payload.insert("references".into(), Value::Array(files));
+            payload.insert("referencesSha256".into(), references_sha.clone());
+        }
+        payload.insert("warnings".into(), staged["warnings"].clone());
+        payload.insert(
+            "createdAt".into(),
+            json!(jiff::Timestamp::now().as_millisecond()),
+        );
+        payload
+    }
+
     /// `appendSkillRequestCard(…, applied: true)`: the receipt of a write that applied on its own.
     fn receipt(
         &self,
@@ -587,9 +692,42 @@ impl SkillManage<'_> {
         staged: &Map<String, Value>,
         previous: Option<Value>,
     ) -> Result<(String, String), String> {
+        self.receipt_shared(turn, staged, previous, None)
+    }
+
+    /// The receipt, with the team share a shared skill's update made.
+    fn receipt_shared(
+        &self,
+        turn: &Turn,
+        staged: &Map<String, Value>,
+        previous: Option<Value>,
+        shared: Option<Value>,
+    ) -> Result<(String, String), String> {
         let name = staged["name"].as_str().unwrap_or_default();
         let gist = staged["gist"].as_str().unwrap_or_default();
         let create = staged["action"] == "create";
+        if staged["action"] == "rename" {
+            let from = staged["from"].as_str().unwrap_or_default();
+            let request_id = uuid::Uuid::new_v4().to_string();
+            let payload = Self::request_data(&turn.from.id, turn.thread_id, &request_id, staged);
+            self.cards.note_skill_change(&turn.from.id, turn.thread_id);
+            self.cards.append(
+                turn.thread_id,
+                json!({
+                    "role": "bot", "kind": "options", "from": Self::from_json(turn.from),
+                    "card": {
+                        "title": format!("Skill \"{from}\" renamed to \"{name}\""),
+                        "subtitle": format!("{gist}\n\nAssignments, sharing and its files move with it."),
+                        "options": [], "answered": "allow", "autoApplied": true,
+                        "requestId": request_id, "tool": "stage_skill", "skillRequest": Value::Object(payload),
+                    },
+                }),
+            )?;
+            return Ok((
+                request_id,
+                format!("Renamed skill \"{from}\" to \"{name}\"."),
+            ));
+        }
         let references = staged["files"].as_array().map_or(0, |files| {
             files
                 .iter()
@@ -614,40 +752,12 @@ impl SkillManage<'_> {
             if gist.is_empty() { name } else { gist }
         );
         let request_id = uuid::Uuid::new_v4().to_string();
-        let mut payload = Map::new();
-        payload.insert("version".into(), json!(1));
-        payload.insert("requestId".into(), json!(request_id));
-        payload.insert("botId".into(), json!(turn.from.id));
-        payload.insert("threadId".into(), json!(turn.thread_id));
-        payload.insert("stagedId".into(), staged["id"].clone());
-        payload.insert("action".into(), staged["action"].clone());
-        payload.insert("name".into(), json!(name));
-        payload.insert("gist".into(), json!(gist));
-        payload.insert("source".into(), staged["source"].clone());
-        let preview = staged["files"]
-            .as_array()
-            .and_then(|files| files.iter().find(|file| file["path"] == "SKILL.md"))
-            .map_or(json!(""), |file| file["content"].clone());
-        payload.insert("preview".into(), preview);
-        payload.insert("sha256".into(), staged["sha256"].clone());
-        if let Some(references_sha) = staged.get("referencesSha256") {
-            let files: Vec<Value> = staged["files"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter(|file| file["path"] != "SKILL.md")
-                .cloned()
-                .collect();
-            payload.insert("references".into(), Value::Array(files));
-            payload.insert("referencesSha256".into(), references_sha.clone());
-        }
-        payload.insert("warnings".into(), staged["warnings"].clone());
-        payload.insert(
-            "createdAt".into(),
-            json!(jiff::Timestamp::now().as_millisecond()),
-        );
+        let mut payload = Self::request_data(&turn.from.id, turn.thread_id, &request_id, staged);
         if let Some(previous) = previous {
             payload.insert("previous".into(), previous);
+        }
+        if let Some(shared) = shared {
+            payload.insert("shared".into(), shared);
         }
         self.cards.note_skill_change(&turn.from.id, turn.thread_id);
         let done = format!(
@@ -1099,11 +1209,14 @@ impl SkillManage<'_> {
         if request.get("allBots").is_some() {
             return not_ported("a skill on all of the person's bots");
         }
-        if request.get("shared").is_some() {
-            return not_ported("a skill shared through the team library");
-        }
         let name = request["name"].as_str().unwrap_or_default();
         let action = request["action"].as_str().unwrap_or_default();
+        if action == "rename" {
+            return self.undo_rename(bot_id, thread_id, message_id, card);
+        }
+        if request.get("shared").is_some() && !matches!(action, "enable" | "disable" | "delete") {
+            return self.undo_receipt(bot_id, thread_id, message_id, card);
+        }
         let undone: Result<bool, String> = if matches!(action, "enable" | "disable" | "delete") {
             let Some(bot) = self.skills.source().bot(bot_id) else {
                 return failed(400, "this change has no valid owner");
@@ -1279,4 +1392,1248 @@ fn files_of(value: &Value) -> Vec<File> {
             )
         })
         .collect()
+}
+
+/// The person's answer on a batch card: one decision for every item, or one per item.
+pub struct BatchAnswer<'a> {
+    pub bot_id: &'a str,
+    pub bot_name: Option<String>,
+    pub thread_id: &'a str,
+    pub request_id: &'a str,
+    pub behavior: &'a str,
+    pub decisions: Option<Map<String, Value>>,
+    pub reviewed_sha256_by_stage: Option<Map<String, Value>>,
+}
+
+const BATCH_SETTLEMENT: &str = "Skill changes applied. Recording their outcomes could not finish; do not approve this batch again.";
+
+fn count(batch: &Value, status: &str) -> usize {
+    batch["items"].as_array().map_or(0, |items| {
+        items.iter().filter(|item| item["status"] == status).count()
+    })
+}
+
+/// `skillBatchSummary`: (complete, text, outcome).
+pub fn batch_summary(batch: &Value) -> (bool, String, &'static str) {
+    let parts = format!(
+        "{} applied, {} rejected, {} failed, {} pending",
+        count(batch, "applied"),
+        count(batch, "rejected"),
+        count(batch, "failed"),
+        count(batch, "pending")
+    );
+    let complete = count(batch, "pending") == 0;
+    let items = batch["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|item| {
+            let error = item["error"]
+                .as_str()
+                .filter(|error| !error.is_empty())
+                .map(|error| format!(" — {error}"))
+                .unwrap_or_default();
+            format!(
+                "- {}: {}{error}",
+                item["name"].as_str().unwrap_or_default(),
+                item["status"].as_str().unwrap_or_default()
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let settlement = batch["settlementMessage"]
+        .as_str()
+        .filter(|text| !text.is_empty())
+        .map(|text| format!("\n{text}"))
+        .unwrap_or_default();
+    let ending = if complete {
+        "\nContinue the original request; verify the applied skills and report partial completion or failures plainly."
+    } else {
+        ""
+    };
+    let text = format!(
+        "Skill batch {}: {parts}.\n{items}{settlement}{ending}",
+        batch["batchId"].as_str().unwrap_or_default()
+    );
+    let undecided = batch["items"].as_array().is_none_or(|items| {
+        items
+            .iter()
+            .all(|item| item.get("decision").is_none_or(Value::is_null))
+    });
+    let allowed = batch["items"]
+        .as_array()
+        .is_some_and(|items| items.iter().any(|item| item["decision"] == "allow"))
+        || (undecided && count(batch, "applied") + count(batch, "failed") > 0);
+    (
+        complete,
+        text,
+        if allowed { "allowed-once" } else { "rejected" },
+    )
+}
+
+fn truthy(value: Option<&Value>) -> bool {
+    match value {
+        None | Some(Value::Null) | Some(Value::Bool(false)) => false,
+        Some(Value::String(text)) => !text.is_empty(),
+        Some(Value::Number(number)) => number.as_f64().is_some_and(|n| n != 0.0),
+        Some(_) => true,
+    }
+}
+
+impl SkillManage<'_> {
+    /// `makeSkillBatch`.
+    fn make_batch(bot_id: &str, thread_id: &str, staged: &[Map<String, Value>]) -> Value {
+        let batch_id = uuid::Uuid::new_v4().to_string();
+        let items: Vec<Value> = staged
+            .iter()
+            .map(|entry| {
+                let request_id = format!("{batch_id}:{}", entry["id"].as_str().unwrap_or_default());
+                let mut item = Self::request_data(bot_id, thread_id, &request_id, entry);
+                item.insert("status".into(), json!("pending"));
+                Value::Object(item)
+            })
+            .collect();
+        json!({
+            "version": 1, "batchId": batch_id, "botId": bot_id, "threadId": thread_id, "items": items,
+            "decisionVersion": 0, "createdAt": jiff::Timestamp::now().as_millisecond(),
+        })
+    }
+
+    /// The batch card's `appendCard`: (request id, summary).
+    fn append_batch_card(&self, turn: &Turn, batch: &Value) -> Result<(String, String), String> {
+        let language = self.cards.language(turn.thread_id);
+        let items = batch["items"].as_array().map_or(0, Vec::len);
+        let title = self.cards.line_with(
+            language.as_deref(),
+            "server.skillBatch.title",
+            &[("count", items)],
+        );
+        let subtitle = self.cards.line_with(
+            language.as_deref(),
+            "server.skillBatch.body",
+            &[("count", items)],
+        );
+        let request_id = batch["batchId"].as_str().unwrap_or_default().to_owned();
+        self.cards.append(
+            turn.thread_id,
+            json!({
+                "role": "bot", "kind": "options", "from": Self::from_json(turn.from),
+                "card": { "title": title, "subtitle": subtitle, "options": ["Apply", "Deny"], "requestId": request_id, "tool": "stage_skill", "skillBatch": batch },
+            }),
+        )?;
+        self.cards.note_skill_change(&turn.from.id, turn.thread_id);
+        self.decide(json!({
+            "threadId": turn.thread_id, "requestId": request_id, "botId": turn.from.id, "botName": turn.from.name,
+            "tool": "stage_skill", "summary": subtitle, "decision": "card-shown", "source": "skill",
+        }));
+        Ok((request_id, title))
+    }
+
+    /// `applyOwnStagedSkill`: the write applied with its receipt card and decision row.
+    fn apply_own(
+        &self,
+        turn: &Turn,
+        staged: &Map<String, Value>,
+        direct: &str,
+    ) -> Result<Value, String> {
+        let store = learned(self.skills);
+        let previous = self.previous_version(&turn.from.id, staged);
+        let mut record = |_: &Value| -> Result<(), String> {
+            let (request_id, summary) = self.receipt(turn, staged, previous.clone())?;
+            self.decide(json!({
+                "threadId": turn.thread_id, "requestId": request_id, "botId": turn.from.id, "botName": turn.from.name,
+                "tool": "stage_skill", "summary": summary, "decision": "auto-approved", "source": direct,
+            }));
+            Ok(())
+        };
+        let applied = store.apply_with_receipt(&turn.from.id, staged, &mut record);
+        if applied.is_err() {
+            let _ = store.reject(&turn.from.id, staged["id"].as_str().unwrap_or_default());
+        }
+        applied.map(|applied| self.after_own_apply(&turn.from.id, turn.thread_id, staged, applied))
+    }
+
+    /// `stageSkillBatch`: 2 to 20 writes staged together, each applied with its receipt, or held on one card for the
+    /// person when the conversation does not apply writes on its own.
+    fn batch(&self, turn: &Turn, received: &Map<String, Value>) -> Reply {
+        if truthy(received.get("all_bots")) || truthy(received.get("changes")) {
+            return failed(400, "batch cannot be combined with all_bots or teammates");
+        }
+        let value = received.get("skills").cloned().unwrap_or(Value::Null);
+        let Some(items) = value
+            .as_array()
+            .filter(|items| (2..=20).contains(&items.len()) && items.iter().all(Value::is_object))
+        else {
+            return failed(400, "skill_manage batch needs 2 to 20 skill objects");
+        };
+        let mut prepared: Vec<Map<String, Value>> = Vec::new();
+        for item in items {
+            let body = match self.write_request(turn.from, item.as_object().expect("checked")) {
+                Ok(body) => body,
+                Err(error) => return failed(422, error),
+            };
+            let action = body
+                .get("action")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            if action == "import" {
+                return not_ported("importing a skill from GitHub, skills.sh or an MCP server");
+            }
+            if action != "create" && action != "update" {
+                return failed(400, "batch items support create, update or import only");
+            }
+            if !body
+                .get("skill_md")
+                .and_then(Value::as_str)
+                .is_some_and(|text| !crate::js_data::trim(text).is_empty())
+            {
+                return failed(400, "every batch item needs its full skill_md");
+            }
+            if !body
+                .get("source")
+                .and_then(Value::as_str)
+                .is_some_and(|text| !crate::js_data::trim(text).is_empty())
+            {
+                return failed(400, "every batch item needs source");
+            }
+            if action == "update" && trimmed(&body, "skill_name").is_empty() {
+                return failed(400, "skill_name is required for every batch update");
+            }
+            if action == "update" && self.editable(&turn.from.id, &trimmed(&body, "skill_name")) {
+                return failed(
+                    409,
+                    format!(
+                        "shared library skill \"{}\" must be updated on its own, not in a batch",
+                        trimmed(&body, "skill_name")
+                    ),
+                );
+            }
+            prepared.push(body);
+        }
+        let store = learned(self.skills);
+        let release = |staged: &[Map<String, Value>]| {
+            for entry in staged {
+                let _ = store.reject(&turn.from.id, entry["id"].as_str().unwrap_or_default());
+            }
+        };
+        let mut staged: Vec<Map<String, Value>> = Vec::new();
+        for body in &prepared {
+            let references = match parse_references(body.get("references")) {
+                Ok(references) => references,
+                Err(error) => {
+                    release(&staged);
+                    return failed(400, error);
+                }
+            };
+            let target = trimmed(body, "skill_name");
+            let action = body["action"].as_str().unwrap_or_default().to_owned();
+            if action == "update"
+                && !target.is_empty()
+                && let Some(base) = body.get("base_sha256").and_then(Value::as_str)
+                && self
+                    .skills
+                    .own
+                    .manifest(&turn.from.id)
+                    .get(&target)
+                    .and_then(|entry| entry["sha256"].as_str())
+                    != Some(base)
+            {
+                release(&staged);
+                return failed(
+                    409,
+                    format!(
+                        "skill \"{target}\" changed while this batch was being prepared — propose it again"
+                    ),
+                );
+            }
+            let mut files = vec![(
+                "SKILL.md".to_owned(),
+                body["skill_md"].as_str().unwrap_or_default().to_owned(),
+            )];
+            files.extend(references);
+            match store.stage(
+                &turn.from.id,
+                WriteInput {
+                    action,
+                    target_name: (!target.is_empty()).then_some(target),
+                    files,
+                    gist: body.get("gist").and_then(Value::as_str).map(str::to_owned),
+                    source: Some(learn_source(&trimmed(body, "source"))),
+                    keep_references: true,
+                },
+            ) {
+                Ok(entry) => staged.push(entry),
+                Err(error) => {
+                    release(&staged);
+                    return failed(422, error);
+                }
+            }
+        }
+        let listed = |batch: &Value| -> Value {
+            Value::Array(batch["items"].as_array().into_iter().flatten().map(|item| json!({ "stagedId": item["stagedId"], "name": item["name"], "action": item["action"], "status": item["status"] })).collect())
+        };
+        let mut settlement: Option<String> = None;
+        let mut pending_settlement = false;
+        let mut results: Vec<Value> = Vec::new();
+        let mut deferred: Vec<Map<String, Value>> = Vec::new();
+        for entry in &staged {
+            if !deferred.is_empty() {
+                deferred.push(entry.clone());
+                continue;
+            }
+            let Some(now) = self.level(&turn.from.id, turn.thread_id) else {
+                deferred.push(entry.clone());
+                continue;
+            };
+            let applied = self.apply_own(turn, entry, now);
+            let error = applied.as_ref().err().cloned();
+            if let Ok(applied) = &applied
+                && applied["settlementPending"] == true
+            {
+                pending_settlement = true;
+                if settlement.is_none() {
+                    settlement = applied["message"].as_str().map(str::to_owned);
+                }
+            }
+            let mut row = json!({ "stagedId": entry["id"], "name": entry["name"], "action": entry["action"], "status": if error.is_some() { "failed" } else { "applied" } });
+            if let Some(error) = error {
+                row["error"] = json!(error);
+            }
+            results.push(row);
+        }
+        let settled = |body: &mut Value| {
+            if pending_settlement {
+                body["settlementPending"] = json!(true);
+                if let Some(message) = &settlement {
+                    body["message"] = json!(message);
+                }
+            }
+        };
+        if !deferred.is_empty() {
+            let batch = Self::make_batch(&turn.from.id, turn.thread_id, &deferred);
+            match self.append_batch_card(turn, &batch) {
+                Ok((_, summary)) => {
+                    let mut body = json!({ "state": "pending", "batchId": batch["batchId"], "summary": summary, "results": results, "items": listed(&batch) });
+                    settled(&mut body);
+                    return (201, body);
+                }
+                Err(reason) => {
+                    for entry in &deferred {
+                        let released = store
+                            .reject(&turn.from.id, entry["id"].as_str().unwrap_or_default())
+                            .is_ok();
+                        let error = if released {
+                            format!("could not be sent for review: {reason}")
+                        } else {
+                            format!(
+                                "could not be sent for review: {reason}; its staged files could not be released"
+                            )
+                        };
+                        results.push(json!({ "stagedId": entry["id"], "name": entry["name"], "action": entry["action"], "status": "failed", "error": error }));
+                    }
+                    let mut body = json!({ "state": "partial", "results": results });
+                    settled(&mut body);
+                    return (422, body);
+                }
+            }
+        }
+        let failed_any = results.iter().any(|row| row.get("error").is_some());
+        let all_applied = results.iter().all(|row| row["status"] == "applied");
+        let mut body =
+            json!({ "state": if all_applied { "applied" } else { "partial" }, "results": results });
+        settled(&mut body);
+        (if failed_any { 422 } else { 201 }, body)
+    }
+
+    /// `batchCard`: the card with the batch's progress.
+    fn batch_card(&self, card: &Value, batch: &Value, thread_id: &str) -> Value {
+        let (complete, _, outcome) = batch_summary(batch);
+        let language = self.cards.language(thread_id);
+        let mut out = card.as_object().cloned().unwrap_or_default();
+        out.insert(
+            "title".into(),
+            json!(self.cards.line_with(
+                language.as_deref(),
+                "server.skillBatch.progress",
+                &[
+                    ("applied", count(batch, "applied")),
+                    ("rejected", count(batch, "rejected")),
+                    ("failed", count(batch, "failed"))
+                ]
+            )),
+        );
+        out.insert(
+            "options".into(),
+            if complete {
+                json!([])
+            } else {
+                card["options"].clone()
+            },
+        );
+        if complete {
+            let answered = if outcome == "allowed-once" {
+                "allow"
+            } else {
+                "deny"
+            };
+            out.insert("answered".into(), json!(answered));
+            out.insert("dismissed".into(), json!(answered == "deny"));
+        }
+        out.insert("skillBatch".into(), batch.clone());
+        Value::Object(out)
+    }
+
+    /// `settleSkillBatch`: every decision recorded before the first write, then each item applied or released.
+    fn settle_batch(
+        &self,
+        current: &Value,
+        decisions: &[(String, String)],
+        commit: &mut dyn FnMut(&Value) -> Result<(), String>,
+    ) -> (Value, Option<String>) {
+        let bot_id = current["botId"].as_str().unwrap_or_default().to_owned();
+        let store = learned(self.skills);
+        let mut batch = current.clone();
+        let version = current["decisionVersion"].as_i64().unwrap_or(0);
+        let mut commit_message: Option<String> = None;
+        let decision_of = |id: &str| {
+            decisions
+                .iter()
+                .find(|(staged, _)| staged == id)
+                .map(|(_, decision)| decision.clone())
+        };
+        let ids: Vec<String> = batch["items"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|item| item["stagedId"].as_str().unwrap_or_default().to_owned())
+            .collect();
+        for (index, id) in ids.iter().enumerate() {
+            if batch["items"][index]["status"] == "pending"
+                && let Some(decision) = decision_of(id)
+            {
+                batch["items"][index]["decision"] = json!(decision);
+            }
+        }
+        let mut save = |batch: &mut Value, commit_message: &mut Option<String>| {
+            batch["decisionVersion"] = json!(version + 1);
+            if let Err(error) = commit(batch)
+                && commit_message.is_none()
+            {
+                *commit_message = Some(error);
+            }
+        };
+        save(&mut batch, &mut commit_message);
+        for (index, id) in ids.iter().enumerate() {
+            let Some(decision) = decision_of(id) else {
+                continue;
+            };
+            if batch["items"][index]["status"] != "pending" {
+                continue;
+            }
+            if decision == "deny" {
+                match store.reject(&bot_id, id) {
+                    Ok(true) => batch["items"][index]["status"] = json!("applied"),
+                    Ok(false) => batch["items"][index]["status"] = json!("rejected"),
+                    Err(error) if error == "no such staged skill" => {
+                        batch["items"][index]["status"] = json!("rejected")
+                    }
+                    Err(error) => {
+                        batch["items"][index]["status"] = json!("failed");
+                        batch["items"][index]["error"] = json!(error);
+                    }
+                }
+                save(&mut batch, &mut commit_message);
+                continue;
+            }
+            let item = batch["items"][index].clone();
+            let sha = item["sha256"]
+                .as_str()
+                .filter(|sha| !sha.is_empty())
+                .map(str::to_owned);
+            let applied = match &sha {
+                None => Err(format!(
+                    "skill \"{}\" has no reviewed content to apply",
+                    item["name"].as_str().unwrap_or_default()
+                )),
+                Some(sha) => {
+                    let references = item.get("referencesSha256").and_then(Value::as_str);
+                    store.apply(&bot_id, id, Some(sha), Some(references), &mut |_| Ok(()))
+                }
+            };
+            match applied {
+                Ok(_) => batch["items"][index]["status"] = json!("applied"),
+                Err(error) => {
+                    batch["items"][index]["status"] = json!("failed");
+                    batch["items"][index]["error"] = json!(error);
+                    let _ = store.reject(&bot_id, id);
+                }
+            }
+            save(&mut batch, &mut commit_message);
+        }
+        (batch, commit_message)
+    }
+
+    /// `resolveSkillBatch` and the batch host's `resolve`: the person's answer on a batch card.
+    pub fn resolve_batch(&self, answer: &BatchAnswer, message_id: &str, card: &Value) -> Reply {
+        let current = &card["skillBatch"];
+        if !current.is_object()
+            || current["botId"] != answer.bot_id
+            || current["batchId"] != answer.request_id
+        {
+            return failed(
+                403,
+                "this skill batch belongs to a different bot or request",
+            );
+        }
+        let mut latest = card.clone();
+        let thread_id = answer.thread_id.to_owned();
+        let persist = |batch: &Value, latest: &mut Value| -> Result<(), String> {
+            let next = self.batch_card(latest, batch, &thread_id);
+            if !self.cards.patch_card(&thread_id, message_id, next.clone()) {
+                return Err("the learned-skill approval card is no longer available".into());
+            }
+            *latest = next;
+            Ok(())
+        };
+        let pending: Vec<String> = current["items"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|item| item["status"] == "pending")
+            .map(|item| item["stagedId"].as_str().unwrap_or_default().to_owned())
+            .collect();
+        if truthy(card.get("answered")) || truthy(card.get("dismissed")) {
+            if truthy(card.get("dismissed")) && !pending.is_empty() {
+                let decisions: Vec<(String, String)> = pending
+                    .iter()
+                    .map(|id| (id.clone(), "deny".to_owned()))
+                    .collect();
+                let mut commit = |batch: &Value| persist(batch, &mut latest);
+                let (denied, _) = self.settle_batch(current, &decisions, &mut commit);
+                let _ = persist(&denied, &mut latest);
+            }
+            let outcome = if card["answered"] == "allow" {
+                "allowed-once"
+            } else {
+                "rejected"
+            };
+            return (200, json!({ "outcome": outcome, "alreadySettled": true }));
+        }
+        if answer.behavior == "answer" {
+            return failed(400, "a skill batch needs allow or deny decisions");
+        }
+        let (mut settled, commit_message) = if pending.is_empty() {
+            (current.clone(), None)
+        } else {
+            match self.decided_batch(answer, current, &pending) {
+                Err(reply) => return reply,
+                Ok(decisions) => {
+                    let mut commit = |batch: &Value| persist(batch, &mut latest);
+                    self.settle_batch(current, &decisions, &mut commit)
+                }
+            }
+        };
+        let pending_settlement = commit_message.clone();
+        if pending_settlement.is_some() {
+            settled["settlementMessage"] = json!(
+                commit_message
+                    .clone()
+                    .unwrap_or_else(|| BATCH_SETTLEMENT.to_owned())
+            );
+        }
+        let (_, _, outcome) = batch_summary(&settled);
+        if persist(&settled, &mut latest).is_err() {
+            return (
+                200,
+                json!({ "outcome": outcome, "settlementPending": true, "message": commit_message.unwrap_or_else(|| BATCH_SETTLEMENT.to_owned()) }),
+            );
+        }
+        self.decide(json!({
+            "threadId": answer.thread_id, "requestId": answer.request_id, "botId": answer.bot_id, "botName": answer.bot_name,
+            "tool": card["tool"], "summary": card["subtitle"],
+            "decision": if outcome == "allowed-once" { "user-approved" } else { "user-denied" }, "source": "user",
+        }));
+        let mut body = json!({ "outcome": outcome });
+        if let Some(message) = pending_settlement {
+            body["settlementPending"] = json!(true);
+            body["message"] = json!(message);
+        }
+        (200, body)
+    }
+
+    /// `resolveSkillBatch`'s checks: each pending item's decision, every approved one bound to the copy reviewed.
+    fn decided_batch(
+        &self,
+        answer: &BatchAnswer,
+        current: &Value,
+        pending: &[String],
+    ) -> Result<Vec<(String, String)>, Reply> {
+        let failed = |status: u16, error: String| Err(failed(status, error));
+        let ids: Vec<String> = current["items"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|item| item["stagedId"].as_str().unwrap_or_default().to_owned())
+            .collect();
+        if let Some(decisions) = &answer.decisions {
+            if decisions.keys().any(|id| !ids.contains(id)) {
+                return failed(
+                    400,
+                    "skillDecisions names a skill outside this batch".into(),
+                );
+            }
+            if decisions
+                .values()
+                .any(|decision| decision != "allow" && decision != "deny")
+            {
+                return failed(400, "each skill decision must be allow or deny".into());
+            }
+        }
+        let decisions: Vec<(String, String)> = pending
+            .iter()
+            .filter_map(|id| {
+                let decision = match &answer.decisions {
+                    Some(decisions) => decisions.get(id)?.as_str()?.to_owned(),
+                    None => if answer.behavior == "allow" {
+                        "allow"
+                    } else {
+                        "deny"
+                    }
+                    .to_owned(),
+                };
+                Some((id.clone(), decision))
+            })
+            .collect();
+        if answer.behavior == "deny"
+            && answer
+                .decisions
+                .as_ref()
+                .is_some_and(|given| given.values().any(|decision| decision == "allow"))
+        {
+            return failed(400, "a deny-all response cannot approve an item".into());
+        }
+        for item in current["items"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|item| item["status"] == "pending")
+        {
+            let id = item["stagedId"].as_str().unwrap_or_default();
+            if !decisions
+                .iter()
+                .any(|(staged, decision)| staged == id && decision == "allow")
+            {
+                continue;
+            }
+            let name = item["name"].as_str().unwrap_or_default();
+            let (Some(preview), Some(sha)) = (item["preview"].as_str(), item["sha256"].as_str())
+            else {
+                return failed(
+                    409,
+                    format!(
+                        "skill \"{name}\" was proposed by an older build — deny it and ask for a new proposal"
+                    ),
+                );
+            };
+            let references: Vec<(String, String)> = item["references"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|file| {
+                    (
+                        file["path"].as_str().unwrap_or_default().to_owned(),
+                        file["content"].as_str().unwrap_or_default().to_owned(),
+                    )
+                })
+                .collect();
+            let references_sha = super::own::references_sha256(
+                &references
+                    .iter()
+                    .map(|(path, content)| (path.clone(), content.as_bytes().to_vec()))
+                    .collect::<Vec<_>>(),
+            );
+            if sha256_hex(preview.as_bytes()) != sha
+                || references_sha.as_deref() != item.get("referencesSha256").and_then(Value::as_str)
+            {
+                return failed(
+                    422,
+                    format!("skill \"{name}\" changed after review — deny and recreate it"),
+                );
+            }
+            let reviewed = answer
+                .reviewed_sha256_by_stage
+                .as_ref()
+                .and_then(|reviewed| reviewed.get(id))
+                .and_then(Value::as_str);
+            if reviewed != Some(sha) {
+                return failed(
+                    409,
+                    format!("reviewedSha256 must match every approved skill ({name})"),
+                );
+            }
+        }
+        Ok(decisions)
+    }
+
+    /// `releaseStoppedBatch`: Stop closed the card, so its pending items no longer keep their names blocked.
+    pub fn release_stopped_batch(&self, thread_id: &str, message_id: &str, card: &Value) {
+        let batch = &card["skillBatch"];
+        if !batch["items"]
+            .as_array()
+            .is_some_and(|items| items.iter().any(|item| item["status"] == "pending"))
+        {
+            return;
+        }
+        let store = learned(self.skills);
+        let bot_id = batch["botId"].as_str().unwrap_or_default();
+        let mut released = batch.clone();
+        for item in released["items"].as_array_mut().into_iter().flatten() {
+            if item["status"] != "pending" {
+                continue;
+            }
+            let id = item["stagedId"].as_str().unwrap_or_default().to_owned();
+            match store.reject(bot_id, &id) {
+                Ok(true) => item["status"] = json!("applied"),
+                Err(error) if error != "no such staged skill" => {
+                    item["status"] = json!("failed");
+                    item["error"] = json!(error);
+                }
+                _ => item["status"] = json!("rejected"),
+            }
+        }
+        released["decisionVersion"] = json!(batch["decisionVersion"].as_i64().unwrap_or(0) + 1);
+        let mut next = card.clone();
+        next["skillBatch"] = released;
+        let _ = self.cards.patch_card(thread_id, message_id, next);
+    }
+}
+
+/// `summaryLine`: who a share reached, and who it skipped and why.
+pub fn share_summary(share: &Value) -> String {
+    let names = |key: &str| -> Vec<&Value> {
+        share[key]
+            .as_array()
+            .map(|rows| rows.iter().collect())
+            .unwrap_or_default()
+    };
+    let mates: Vec<&str> = names("assigned")
+        .iter()
+        .filter_map(|bot| bot["name"].as_str())
+        .collect();
+    let skipped: Vec<String> = names("skipped")
+        .iter()
+        .map(|bot| {
+            format!(
+                "{} ({})",
+                bot["name"].as_str().unwrap_or_default(),
+                bot["reason"].as_str().unwrap_or_default()
+            )
+        })
+        .collect();
+    let first = if mates.is_empty() {
+        "No teammate needed it assigned.".to_owned()
+    } else {
+        format!("Shared with {}.", mates.join(", "))
+    };
+    if skipped.is_empty() {
+        first
+    } else {
+        format!("{first} Not shared with {}.", skipped.join(", "))
+    }
+}
+
+fn now_ms() -> i64 {
+    jiff::Timestamp::now().as_millisecond()
+}
+
+/// What a receipt Share button names: the conversation, the receipt's message, and the version it applied.
+pub struct Receipt<'a> {
+    pub thread_id: &'a str,
+    pub message_id: &'a str,
+    pub expect_sha256: Option<&'a str>,
+}
+
+impl SkillManage<'_> {
+    fn assigned_of(&self, bot_id: &str) -> Option<Vec<String>> {
+        self.cards
+            .share_bots()
+            .into_iter()
+            .find(|bot| bot.id == bot_id)
+            .and_then(|bot| bot.assigned_skills)
+    }
+
+    /// `editable`: a shared learned library skill this bot may rewrite, while sharing is on.
+    pub fn editable(&self, bot_id: &str, name: &str) -> bool {
+        self.cards.share_mode() != "off"
+            && shared_skill_editable(
+                &self.skills.own,
+                &self.skills.library,
+                bot_id,
+                self.assigned_of(bot_id).as_deref(),
+                name,
+            )
+    }
+
+    /// `harnessListing`: an editable shared skill is listed editable, with the revision a rewrite must name.
+    pub fn harness_listing(&self, bot_id: &str, skills: Vec<Value>) -> Vec<Value> {
+        if self.cards.share_mode() == "off" {
+            return skills;
+        }
+        skills
+            .into_iter()
+            .map(|mut skill| {
+                let name = skill["name"].as_str().unwrap_or_default().to_owned();
+                if skill["editable"] != true && self.editable(bot_id, &name) {
+                    let revision = crate::data::js_slice(
+                        skill["sha256"].as_str().unwrap_or_default(),
+                        super::share::SHARED_REVISION_CHARS,
+                    );
+                    skill["editable"] = json!(true);
+                    skill["revision"] = json!(revision);
+                }
+                skill
+            })
+            .collect()
+    }
+
+    /// `shareFromBot`: shares `name` from the bot; with a receipt, the receipt records the share or why it failed.
+    pub fn share_from_bot(
+        &self,
+        bot_id: &str,
+        name: &str,
+        receipt: Option<Receipt>,
+    ) -> Result<Value, Refused> {
+        let bots = self.cards.share_bots();
+        let Some(author) = bots.iter().find(|bot| bot.id == bot_id).cloned() else {
+            return Err(Refused {
+                error: "unknown bot".into(),
+                stale: false,
+            });
+        };
+        let audience = self
+            .cards
+            .source_audience(&author, receipt.as_ref().map(|receipt| receipt.thread_id));
+        let patch = |bot: &str, names: &[String]| self.cards.patch_assigned(bot, names);
+        let shared = share_learned_skill(
+            &self.skills.own,
+            &self.skills.library,
+            Share {
+                author: &author,
+                bots: &bots,
+                name,
+                patch: &patch,
+                expect_sha256: receipt.as_ref().and_then(|receipt| receipt.expect_sha256),
+                audience: Some(audience.as_ref()),
+                now: now_ms(),
+            },
+        );
+        if let Some(receipt) = &receipt
+            && !matches!(&shared, Err(refused) if refused.stale)
+            && let Some(message) = self
+                .cards
+                .messages(receipt.thread_id)
+                .into_iter()
+                .find(|message| message["id"] == receipt.message_id)
+            && message["card"]["skillRequest"].is_object()
+        {
+            let mut card = message["card"].clone();
+            let request = card["skillRequest"].as_object_mut().expect("checked");
+            match &shared {
+                Err(refused) => {
+                    request.insert("shareError".into(), json!(refused.error));
+                }
+                Ok(record) => {
+                    request.shift_remove("shareError");
+                    request.insert("shared".into(), record.clone());
+                }
+            }
+            self.cards
+                .patch_card(receipt.thread_id, receipt.message_id, card);
+        }
+        shared
+    }
+
+    /// `afterOwnApply`: in `auto` mode a learned skill that applied is shared with the team at once.
+    fn after_own_apply(
+        &self,
+        bot_id: &str,
+        thread_id: &str,
+        staged: &Map<String, Value>,
+        mut applied: Value,
+    ) -> Value {
+        if self.cards.share_mode() != "auto" || applied["settlementPending"] == true {
+            return applied;
+        }
+        let receipt = self
+            .cards
+            .messages(thread_id)
+            .into_iter()
+            .rev()
+            .find(|message| message["card"]["skillRequest"]["stagedId"] == staged["id"]);
+        let message_id = receipt
+            .as_ref()
+            .and_then(|message| message["id"].as_str())
+            .map(str::to_owned);
+        let shared = self.share_from_bot(
+            bot_id,
+            staged["name"].as_str().unwrap_or_default(),
+            message_id.as_deref().map(|message_id| Receipt {
+                thread_id,
+                message_id,
+                expect_sha256: None,
+            }),
+        );
+        match shared {
+            Err(refused) => applied["shareError"] = json!(refused.error),
+            Ok(record) => applied["shared"] = json!(share_summary(&record)),
+        }
+        applied
+    }
+
+    /// `shareFromReceipt`: the receipt's Share button.
+    pub fn share_from_receipt(&self, thread_id: &str, request_id: &str) -> Reply {
+        if self.cards.share_mode() == "off" {
+            return failed(404, "sharing learned skills is not enabled");
+        }
+        let Some(message) = self
+            .cards
+            .messages(thread_id)
+            .into_iter()
+            .find(|message| message["card"]["requestId"] == request_id)
+        else {
+            return failed(404, "this skill is no longer in the conversation");
+        };
+        let card = &message["card"];
+        let request = &card["skillRequest"];
+        if !request.is_object() {
+            return failed(404, "this skill is no longer in the conversation");
+        }
+        if card["autoApplied"] != true
+            || card["answered"] != "allow"
+            || card["undone"] == true
+            || matches!(
+                request["action"].as_str(),
+                Some("enable" | "disable" | "delete")
+            )
+        {
+            return failed(
+                409,
+                "only a new or updated skill that applied and was not undone can be shared",
+            );
+        }
+        if request["shared"].is_object() {
+            return (200, json!({ "ok": true, "shared": request["shared"] }));
+        }
+        let bot_id = message["from"]["botId"].as_str().map(str::to_owned);
+        if bot_id.as_deref().is_none_or(|bot| request["botId"] != bot) {
+            return failed(403, "this skill belongs to a different bot");
+        }
+        let shared = self.share_from_bot(
+            bot_id.as_deref().unwrap_or_default(),
+            request["name"].as_str().unwrap_or_default(),
+            Some(Receipt {
+                thread_id,
+                message_id: message["id"].as_str().unwrap_or_default(),
+                expect_sha256: request["sha256"].as_str(),
+            }),
+        );
+        match shared {
+            Ok(record) => (200, json!({ "ok": true, "shared": record })),
+            Err(refused) if refused.stale => failed(409, refused.error),
+            Err(refused) => failed(422, refused.error),
+        }
+    }
+
+    /// `POST /api/bots/{id}/skills/{name}/share` once the bot is known.
+    pub fn share_route(&self, bot_id: &str, name: &str) -> Reply {
+        if self.cards.share_mode() == "off" {
+            return failed(404, "sharing learned skills is not enabled");
+        }
+        match self.share_from_bot(bot_id, name, None) {
+            Ok(record) => (200, json!({ "ok": true, "shared": record })),
+            Err(refused) => failed(422, refused.error),
+        }
+    }
+
+    /// `harnessUpdate`: skill_manage update of a shared library skill, applied with its receipt.
+    fn harness_update(
+        &self,
+        turn: &Turn,
+        name: &str,
+        skill_md: &str,
+        gist: Option<&Value>,
+        base: Option<&Value>,
+        direct: Option<&'static str>,
+    ) -> Reply {
+        let failed_with = |error: String| (422, json!({ "state": "failed", "error": error }));
+        let Some(direct) = direct else {
+            return failed_with("this conversation cannot update a shared team skill".into());
+        };
+        let bots = self.cards.share_bots();
+        let Some(me) = bots.iter().find(|bot| bot.id == turn.from.id).cloned() else {
+            return failed_with("unknown bot".into());
+        };
+        let Some(expect) = base.and_then(Value::as_str) else {
+            return failed_with(format!(
+                "skill \"{name}\" is shared with your team: call skills_list, read the skill, and pass the revision it lists as base_revision"
+            ));
+        };
+        let audience = self.cards.source_audience(&me, Some(turn.thread_id));
+        let patch = |bot: &str, names: &[String]| self.cards.patch_assigned(bot, names);
+        let updated = update_shared_learned_skill(
+            &self.skills.own,
+            &self.skills.library,
+            SharedUpdate {
+                bot: &me,
+                bots: &bots,
+                name,
+                skill_md,
+                expect_sha256: expect,
+                patch: &patch,
+                assign_onward: self.cards.share_mode() == "auto",
+                audience: Some(audience.as_ref()),
+                now: now_ms(),
+            },
+        );
+        let updated = match updated {
+            Ok(updated) => updated,
+            Err(error) => return failed_with(error),
+        };
+        let description = updated["description"].as_str().unwrap_or_default();
+        let given = crate::data::js_slice(
+            &squeeze(&redact(gist.and_then(Value::as_str).unwrap_or_default())),
+            240,
+        );
+        let gist = if given.is_empty() {
+            crate::data::js_slice(description, 240)
+        } else {
+            given
+        };
+        let mut staged = Map::new();
+        staged.insert("id".into(), json!(uuid::Uuid::new_v4().to_string()));
+        staged.insert("action".into(), json!("update"));
+        staged.insert("name".into(), json!(name));
+        staged.insert("gist".into(), json!(gist));
+        staged.insert("source".into(), updated["previous"]["source"].clone());
+        staged.insert(
+            "files".into(),
+            json!([{ "path": "SKILL.md", "content": updated["content"] }]),
+        );
+        staged.insert("sha256".into(), updated["sha256"].clone());
+        staged.insert("warnings".into(), updated["warnings"].clone());
+        let previous = json!({ "preview": updated["previous"]["skillMd"], "source": updated["previous"]["source"] });
+        let (request_id, summary) = match self.receipt_shared(
+            turn,
+            &staged,
+            Some(previous),
+            Some(updated["share"].clone()),
+        ) {
+            Ok(receipt) => receipt,
+            Err(error) => return failed_with(error),
+        };
+        self.decide(json!({
+            "threadId": turn.thread_id, "requestId": request_id, "botId": turn.from.id, "botName": turn.from.name,
+            "tool": "stage_skill", "summary": summary, "decision": "auto-approved", "source": direct,
+        }));
+        (
+            201,
+            json!({ "state": "applied", "name": name, "action": "update", "summary": format!("Shared skill {name} updated."), "shared": share_summary(&updated["share"]) }),
+        )
+    }
+
+    /// The bots with `entry` on that more people can see than can see this conversation.
+    fn wider_than(
+        &self,
+        me: &ShareBot,
+        bots: &[ShareBot],
+        entry: &Value,
+        audience: Option<&Value>,
+    ) -> Vec<String> {
+        let departments = self.skills.library.departments(&self.skills.departments());
+        bots.iter()
+            .filter(|other| {
+                let grant = self.skills.library.grant_for(
+                    &super::library::LibraryBot {
+                        id: other.id.clone(),
+                        section: other.section.clone(),
+                    },
+                    &other.assigned_skills.clone().unwrap_or_default(),
+                    &departments,
+                );
+                other.id != me.id
+                    && grant(entry).is_some()
+                    && !audience_within(other.visibility.as_ref(), audience)
+            })
+            .map(|other| other.name.clone())
+            .collect()
+    }
+
+    fn rename_library(&self, from: &str, to: &str, expect: &str) -> Result<Option<Value>, String> {
+        let bots = self.cards.rename_bots();
+        let patch = |bot: &str, names: Vec<String>| self.cards.patch_assigned(bot, &names);
+        self.skills
+            .library
+            .rename(from, to, expect, bots.as_deref(), &patch)
+    }
+
+    /// `harnessRename`: skill_manage rename of a shared library skill.
+    fn harness_rename(
+        &self,
+        turn: &Turn,
+        name: &str,
+        to: &str,
+        base: Option<&Value>,
+        direct: Option<&'static str>,
+    ) -> Reply {
+        let failed_with = |error: String| (422, json!({ "state": "failed", "error": error }));
+        let Some(direct) = direct else {
+            return failed_with("this conversation cannot rename a shared team skill".into());
+        };
+        let bots = self.cards.share_bots();
+        let me = bots.iter().find(|bot| bot.id == turn.from.id).cloned();
+        let index = self.skills.library.index();
+        let (Some(me), Some(entry)) = (
+            me.filter(|me| {
+                me.assigned_skills
+                    .as_ref()
+                    .is_some_and(|names| names.iter().any(|one| one == name))
+            }),
+            index.get(name),
+        ) else {
+            return failed_with(format!("no shared skill named \"{name}\""));
+        };
+        let source = entry["source"].as_str().unwrap_or_default().to_owned();
+        if !source.starts_with(super::own::LEARN_SOURCE_PREFIX) {
+            return failed_with(format!(
+                "skill \"{name}\" was imported — it cannot be renamed from here"
+            ));
+        }
+        if entry["reviewState"] != "approved" {
+            return failed_with(format!("the library's \"{name}\" is switched off"));
+        }
+        let audience = self.cards.source_audience(&me, Some(turn.thread_id));
+        let wider = self.wider_than(&me, &bots, entry, audience.as_ref());
+        if !wider.is_empty() {
+            return failed_with(format!(
+                "skill \"{name}\" is also on for {}, which more people can see than can see this conversation — it is not renamed from here",
+                wider.join(", ")
+            ));
+        }
+        let read =
+            crate::js_data::trim(base.and_then(Value::as_str).unwrap_or_default()).to_lowercase();
+        let sha = entry["sha256"].as_str().unwrap_or_default().to_owned();
+        let changed = format!("skill \"{name}\" changed since it was read — read it again first");
+        if read.encode_utf16().count() < super::share::SHARED_REVISION_CHARS
+            || !sha.starts_with(&read)
+        {
+            return failed_with(changed);
+        }
+        if self.skills.library.read_file(name).is_none() {
+            return failed_with("stored SKILL.md changed after review — restore or remove it before proposing a rename".into());
+        }
+        let renamed = match self.rename_library(name, to, &sha) {
+            Ok(Some(renamed)) => renamed,
+            Ok(None) => return failed_with(changed),
+            Err(error) => return failed_with(error),
+        };
+        let preview = self.skills.library.read_file(to).unwrap_or_default();
+        let mut staged = Map::new();
+        staged.insert("id".into(), json!(uuid::Uuid::new_v4().to_string()));
+        staged.insert("action".into(), json!("rename"));
+        staged.insert("name".into(), json!(to));
+        staged.insert("from".into(), json!(name));
+        staged.insert(
+            "gist".into(),
+            json!(crate::data::js_slice(&squeeze(&redact(to)), 240)),
+        );
+        staged.insert("source".into(), json!(source));
+        staged.insert(
+            "files".into(),
+            json!([{ "path": "SKILL.md", "content": preview }]),
+        );
+        staged.insert("sha256".into(), renamed["sha256"].clone());
+        staged.insert("warnings".into(), renamed["warnings"].clone());
+        let (request_id, summary) = match self.receipt_shared(turn, &staged, None, None) {
+            Ok(receipt) => receipt,
+            Err(error) => return failed_with(error),
+        };
+        self.decide(json!({
+            "threadId": turn.thread_id, "requestId": request_id, "botId": turn.from.id, "botName": turn.from.name,
+            "tool": "stage_skill", "summary": summary, "decision": "auto-approved", "source": direct,
+        }));
+        (
+            201,
+            json!({ "state": "applied", "name": to, "action": "rename", "summary": format!("Renamed skill {name} to {to}.") }),
+        )
+    }
+
+    fn mark_undone(&self, thread_id: &str, message_id: &str, card: &Value) -> Reply {
+        let mut next = card.clone();
+        next["undone"] = json!(true);
+        self.cards.patch_card(thread_id, message_id, next);
+        (200, json!({ "state": "undone" }))
+    }
+
+    /// `undoReceipt`: Undo of a write that was shared with the team.
+    fn undo_receipt(&self, bot_id: &str, thread_id: &str, message_id: &str, card: &Value) -> Reply {
+        let request = &card["skillRequest"];
+        let previous = request["previous"].is_object().then(|| json!({ "skillMd": request["previous"]["preview"], "source": request["previous"]["source"] }));
+        let bots = self.cards.share_bots();
+        let patch = |bot: &str, names: &[String]| self.cards.patch_assigned(bot, names);
+        let undone = undo_shared_learned_skill(
+            &self.skills.library,
+            SharedUndo {
+                author_id: bot_id,
+                name: request["name"].as_str().unwrap_or_default(),
+                action: request["action"].as_str().unwrap_or_default(),
+                share: &request["shared"],
+                previous: previous.as_ref(),
+                bots: &bots,
+                patch: &patch,
+            },
+        );
+        match undone {
+            Ok(true) => self.mark_undone(thread_id, message_id, card),
+            Ok(false) => (409, json!({ "error": UNDO_STALE, "stale": true })),
+            Err(error) => failed(409, error),
+        }
+    }
+
+    /// `undoRename`: the rename undone, refused where the forward rename would be.
+    fn undo_rename(&self, bot_id: &str, thread_id: &str, message_id: &str, card: &Value) -> Reply {
+        let request = &card["skillRequest"];
+        let Some(from) = request["from"].as_str() else {
+            return failed(409, "This change can't be undone here.");
+        };
+        let name = request["name"].as_str().unwrap_or_default();
+        let sha = request["sha256"].as_str().unwrap_or_default();
+        let index = self.skills.library.index();
+        let stale = || (409, json!({ "error": UNDO_STALE, "stale": true }));
+        let Some(entry) = index.get(name).filter(|entry| entry["sha256"] == sha) else {
+            return stale();
+        };
+        if self.skills.library.read_file(name).is_none() {
+            return stale();
+        }
+        let bots = self.cards.share_bots();
+        let Some(me) = bots.iter().find(|bot| bot.id == bot_id).cloned() else {
+            return failed(409, format!("no shared skill named \"{name}\""));
+        };
+        let audience = self.cards.source_audience(&me, Some(thread_id));
+        let wider = self.wider_than(&me, &bots, entry, audience.as_ref());
+        if !wider.is_empty() {
+            return failed(
+                409,
+                format!(
+                    "skill \"{name}\" is also on for {}, which more people can see than can see this conversation — it is not renamed from here",
+                    wider.join(", ")
+                ),
+            );
+        }
+        match self.rename_library(name, from, sha) {
+            Ok(Some(_)) => self.mark_undone(thread_id, message_id, card),
+            Ok(None) => stale(),
+            Err(error) => failed(409, error),
+        }
+    }
 }

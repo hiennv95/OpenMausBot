@@ -148,6 +148,14 @@ impl SkillsSource for WorkspaceSkills {
                 .as_str()
                 .unwrap_or_default()
                 .to_owned(),
+            assigned_skills: bot["assignedSkills"].as_array().map(|names| {
+                names
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            }),
+            created_at: bot["createdAt"].as_f64(),
         })
     }
 
