@@ -11,8 +11,6 @@ use std::{path::PathBuf, sync::Arc};
 
 type Body = fn(&Shell) -> Value;
 
-const CATALOG: &str = include_str!("shell_reads/connectors-catalog.json");
-
 #[derive(Clone)]
 struct Shell {
     desktop: Arc<Desktop>,
@@ -20,7 +18,7 @@ struct Shell {
 }
 
 pub(super) fn router(desktop: Arc<Desktop>, directory: PathBuf) -> Router {
-    let reads: [(&str, Body); 10] = [
+    let reads: [(&str, Body); 7] = [
         ("/api/brand", |shell| {
             let configured = std::env::var("OMB_BRAND_FILE").ok();
             omb_backend::brand::brand_status(&omb_backend::brand::brand_file(
@@ -32,14 +30,6 @@ pub(super) fn router(desktop: Arc<Desktop>, directory: PathBuf) -> Router {
             "/api/app-triggers",
             |_| json!({ "triggers": [], "attempts": [], "service": { "available": false, "reason": "unavailable" } }),
         ),
-        (
-            "/api/connectors/connected",
-            |_| json!({ "configured": false, "credentialStore": "ok", "services": {} }),
-        ),
-        ("/api/connectors/catalog", |_| {
-            serde_json::from_str(CATALOG).expect("bundled connector catalog")
-        }),
-        ("/api/published-apps", |_| json!({ "apps": [] })),
         ("/api/phones", |_| json!({ "phones": [] })),
         (
             "/api/setup-import",

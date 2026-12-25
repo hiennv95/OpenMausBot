@@ -53,6 +53,11 @@ pub fn unseal(key: &[u8; 32], sealed: &str) -> Option<String> {
     let data = base64::engine::general_purpose::STANDARD
         .decode(sealed.trim())
         .ok()?;
+    String::from_utf8(open(key, &data)?).ok()
+}
+
+/// Nonce, ciphertext and tag as raw bytes, as Node's `encryptBrowserState` writes the Vault.
+pub fn open(key: &[u8; 32], data: &[u8]) -> Option<Vec<u8>> {
     if data.len() < 28 {
         return None;
     }
@@ -63,7 +68,7 @@ pub fn unseal(key: &[u8; 32], sealed: &str) -> Option<String> {
     }
     let mut plain = body.to_vec();
     apply(key, &nonce, &mut plain);
-    String::from_utf8(plain).ok()
+    Some(plain)
 }
 
 #[cfg(test)]

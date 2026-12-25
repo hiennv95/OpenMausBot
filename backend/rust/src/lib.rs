@@ -9,19 +9,28 @@ pub mod companion;
 pub mod data;
 #[cfg(unix)]
 pub mod devices;
+pub mod email;
 pub mod engine;
 pub mod events;
 pub mod harness_mcp;
+#[cfg(unix)]
+pub mod icloud_calendar;
 pub mod js_data;
 pub mod json_input;
 #[cfg(unix)]
 pub mod launch_timings;
 pub mod markdown_links;
+#[cfg(unix)]
+pub mod mcp_oauth;
 pub mod memory;
+#[cfg(unix)]
+pub mod pages;
 #[cfg(unix)]
 pub mod phone_push;
 #[cfg(unix)]
 pub mod phone_relay;
+#[cfg(unix)]
+pub mod postiz;
 pub mod registry;
 pub mod routines;
 pub mod runtime_record;
@@ -46,6 +55,8 @@ pub mod workspace_backup;
 pub mod workspace_lease;
 #[cfg(feature = "companion-direct")]
 pub mod write_deadline;
+#[cfg(unix)]
+pub mod x_connector;
 
 #[cfg(test)]
 mod test_upstream;

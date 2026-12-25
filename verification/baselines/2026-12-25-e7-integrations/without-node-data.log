@@ -1,0 +1,1604 @@
+   Compiling omb-backend v0.1.0 (<repo>/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 38s
+     Running unittests src/lib.rs (target/debug/build/omb-backend/6145ac1787730637/out/omb_backend-6145ac1787730637)
+     Running unittests src/main.rs (target/debug/build/omb-backend/05df6f31fffdc8d7/out/omb_backend-05df6f31fffdc8d7)
+     Running tests/agents_roster.rs (target/debug/build/omb-backend/e3021fe2ff7aa516/out/agents_roster-e3021fe2ff7aa516)
+     Running tests/bot_move_files.rs (target/debug/build/omb-backend/2a3a50f5781a64a7/out/bot_move_files-2a3a50f5781a64a7)
+     Running tests/bot_skills.rs (target/debug/build/omb-backend/9bd8bc48d3ea2295/out/bot_skills-9bd8bc48d3ea2295)
+     Running tests/brand_theme_assets.rs (target/debug/build/omb-backend/f66729d26c47b412/out/brand_theme_assets-f66729d26c47b412)
+     Running tests/claude_hook.rs (target/debug/build/omb-backend/e0ec339be79bc2db/out/claude_hook-e0ec339be79bc2db)
+     Running tests/claude_invocation.rs (target/debug/build/omb-backend/4b60b25e1c18c41b/out/claude_invocation-4b60b25e1c18c41b)
+     Running tests/codex_catalog.rs (target/debug/build/omb-backend/c21572108c1cc465/out/codex_catalog-c21572108c1cc465)
+     Running tests/codex_login.rs (target/debug/build/omb-backend/21693bf99253ccf2/out/codex_login-21693bf99253ccf2)
+     Running tests/companion_direct.rs (target/debug/build/omb-backend/821c490e1697285e/out/companion_direct-821c490e1697285e)
+     Running tests/companion_noise.rs (target/debug/build/omb-backend/4f16e1d3f99d82d2/out/companion_noise-4f16e1d3f99d82d2)
+     Running tests/data_charts.rs (target/debug/build/omb-backend/e3b33f9b50d5cd02/out/data_charts-e3b33f9b50d5cd02)
+     Running tests/data_load.rs (target/debug/build/omb-backend/da4effc120434104/out/data_load-da4effc120434104)
+     Running tests/data_mcp.rs (target/debug/build/omb-backend/1b0887781ae6c0f5/out/data_mcp-1b0887781ae6c0f5)
+     Running tests/data_routes.rs (target/debug/build/omb-backend/0efe959dd7244fe0/out/data_routes-0efe959dd7244fe0)
+     Running tests/device_store.rs (target/debug/build/omb-backend/ce1b0555c3c466ce/out/device_store-ce1b0555c3c466ce)
+     Running tests/engine_member_view.rs (target/debug/build/omb-backend/018dfffc9e2eda80/out/engine_member_view-018dfffc9e2eda80)
+     Running tests/engine_status.rs (target/debug/build/omb-backend/5180c9fe83072692/out/engine_status-5180c9fe83072692)
+     Running tests/harness_mcp.rs (target/debug/build/omb-backend/dc7820fd039034c5/out/harness_mcp-dc7820fd039034c5)
+     Running tests/hermes_startup.rs (target/debug/build/omb-backend/374a607b80cf526c/out/hermes_startup-374a607b80cf526c)
+     Running tests/json_input.rs (target/debug/build/omb-backend/8d3626187a39c6a2/out/json_input-8d3626187a39c6a2)
+     Running tests/json_numbers.rs (target/debug/build/omb-backend/54259871a89cce9b/out/json_numbers-54259871a89cce9b)
+     Running tests/launch_timings.rs (target/debug/build/omb-backend/8ff9da25d01409cd/out/launch_timings-8ff9da25d01409cd)
+     Running tests/lease_crash.rs (target/debug/build/omb-backend/a6f8ebc0c57bff7f/out/lease_crash-a6f8ebc0c57bff7f)
+     Running tests/lease_model.rs (target/debug/build/omb-backend/c1acd3ced4764be7/out/lease_model-c1acd3ced4764be7)
+     Running tests/memory_routes.rs (target/debug/build/omb-backend/88f637cdd1db9a6b/out/memory_routes-88f637cdd1db9a6b)
+     Running tests/memory_search.rs (target/debug/build/omb-backend/7d30310c92ffa705/out/memory_search-7d30310c92ffa705)
+     Running tests/memory_update.rs (target/debug/build/omb-backend/c909ea9ff7e9fea6/out/memory_update-c909ea9ff7e9fea6)
+     Running tests/merge_property.rs (target/debug/build/omb-backend/f471000f039d796f/out/merge_property-f471000f039d796f)
+     Running tests/outside_json.rs (target/debug/build/omb-backend/bc3e45c7dbddcc46/out/outside_json-bc3e45c7dbddcc46)
+     Running tests/phone_discovery.rs (target/debug/build/omb-backend/1cbc1de9c9f933fd/out/phone_discovery-1cbc1de9c9f933fd)
+     Running tests/pi_catalog.rs (target/debug/build/omb-backend/aafda3119b468e6b/out/pi_catalog-aafda3119b468e6b)
+     Running tests/prompt.rs (target/debug/build/omb-backend/9641b976c6e3cd4d/out/prompt-9641b976c6e3cd4d)
+     Running tests/provider_fleet.rs (target/debug/build/omb-backend/6068ce9de3e25b86/out/provider_fleet-6068ce9de3e25b86)
+     Running tests/registry.rs (target/debug/build/omb-backend/786cd8f4d9730aab/out/registry-786cd8f4d9730aab)
+     Running tests/secret_properties.rs (target/debug/build/omb-backend/b077d5911903793f/out/secret_properties-b077d5911903793f)
+     Running tests/settings_credentials.rs (target/debug/build/omb-backend/9af81b43bf8de8f3/out/settings_credentials-9af81b43bf8de8f3)
+     Running tests/settings_status.rs (target/debug/build/omb-backend/02f396d4de47c31e/out/settings_status-02f396d4de47c31e)
+     Running tests/skill_batch.rs (target/debug/build/omb-backend/bbf6faca17d9855f/out/skill_batch-bbf6faca17d9855f)
+     Running tests/skill_burger.rs (target/debug/build/omb-backend/1abcb7b14ca5f9d2/out/skill_burger-1abcb7b14ca5f9d2)
+     Running tests/skill_burger_edit.rs (target/debug/build/omb-backend/0ffd460267781fa8/out/skill_burger_edit-0ffd460267781fa8)
+     Running tests/skill_burger_executors.rs (target/debug/build/omb-backend/17a0f45170764026/out/skill_burger_executors-17a0f45170764026)
+     Running tests/skill_burger_kill.rs (target/debug/build/omb-backend/12d78f4b08cd3896/out/skill_burger_kill-12d78f4b08cd3896)
+     Running tests/skill_manage.rs (target/debug/build/omb-backend/8ebc0c2ab90a0d09/out/skill_manage-8ebc0c2ab90a0d09)
+     Running tests/skill_share.rs (target/debug/build/omb-backend/2b6ce98b9cc4f972/out/skill_share-2b6ce98b9cc4f972)
+     Running tests/skill_share_host.rs (target/debug/build/omb-backend/e9e89b3b84eedfb9/out/skill_share_host-e9e89b3b84eedfb9)
+     Running tests/skills_library.rs (target/debug/build/omb-backend/a111da3c2fb19bc9/out/skills_library-a111da3c2fb19bc9)
+     Running tests/skills_library_migration.rs (target/debug/build/omb-backend/c09175ee5191278b/out/skills_library_migration-c09175ee5191278b)
+     Running tests/skills_list.rs (target/debug/build/omb-backend/c6954422f7d33ca4/out/skills_list-c6954422f7d33ca4)
+     Running tests/sqlite_version.rs (target/debug/build/omb-backend/99d69599b9053016/out/sqlite_version-99d69599b9053016)
+     Running tests/sse_replay.rs (target/debug/build/omb-backend/03cdf2365c388935/out/sse_replay-03cdf2365c388935)
+     Running tests/startup_catalog.rs (target/debug/build/omb-backend/5c4edc04904b4ea1/out/startup_catalog-5c4edc04904b4ea1)
+     Running tests/task_rollback.rs (target/debug/build/omb-backend/c7f9d493bd967712/out/task_rollback-c7f9d493bd967712)
+     Running tests/template_privacy.rs (target/debug/build/omb-backend/7931dac347e663ac/out/template_privacy-7931dac347e663ac)
+     Running tests/themes.rs (target/debug/build/omb-backend/d18c09de51a295c3/out/themes-d18c09de51a295c3)
+     Running tests/unsafe_sites.rs (target/debug/build/omb-backend/cef564d6caf87e00/out/unsafe_sites-cef564d6caf87e00)
+     Running tests/upstream_redaction_gaps.rs (target/debug/build/omb-backend/eff64c2db3a8f9de/out/upstream_redaction_gaps-eff64c2db3a8f9de)
+     Running tests/usage.rs (target/debug/build/omb-backend/f4bc439dd9418ba9/out/usage-f4bc439dd9418ba9)
+     Running tests/wal_properties.rs (target/debug/build/omb-backend/10c37196b6c7c87a/out/wal_properties-10c37196b6c7c87a)
+     Running tests/wire_properties.rs (target/debug/build/omb-backend/a23765fb89afdea3/out/wire_properties-a23765fb89afdea3)
+     Running tests/workspace_backup_container.rs (target/debug/build/omb-backend/2f4c44641cd5f889/out/workspace_backup_container-2f4c44641cd5f889)
+     Running tests/workspace_backup_export.rs (target/debug/build/omb-backend/f5f5a508c3e93dd1/out/workspace_backup_export-f5f5a508c3e93dd1)
+     Running tests/workspace_backup_stage.rs (target/debug/build/omb-backend/386253ddbea3256c/out/workspace_backup_stage-386253ddbea3256c)
+     Running tests/workspace_lease.rs (target/debug/build/omb-backend/4b058bbeb00a20b9/out/workspace_lease-4b058bbeb00a20b9)
+     Running tests/workspace_restore_apply.rs (target/debug/build/omb-backend/d055fee23c9db606/out/workspace_restore_apply-d055fee23c9db606)
+     Running tests/write_routes.rs (target/debug/build/omb-backend/6d275a4667c62ed0/out/write_routes-6d275a4667c62ed0)
+   Doc-tests omb_backend
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
+     Running unittests src/lib.rs (target/debug/build/omb-backend/6145ac1787730637/out/omb_backend-6145ac1787730637)
+
+running 549 tests
+test announcements::tests::route_pass_405_and_disabled_body ... ok
+test announcements::tests::now_constant_matches_node ... ok
+test announcements::tests::urls_images_versions_and_localized ... ok
+test announcements::tests::prompts_vectors ... ok
+test announcements::tests::card_vectors ... ok
+test announcements::tests::releases_vectors ... ok
+test announcements::tests::feed_skips_bad_duplicate_and_expired_keeps_good ... ok
+test announcements::tests::feed_outer_and_limits ... ok
+test announcements::tests::route_enabled_body ... ok
+test bot_link::dial::tests::an_answer_is_strict_and_the_address_is_plain_http ... ok
+test bot_link::run::tests::a_place_that_names_itself_is_kept_to_plain_words ... ok
+test bot_link::run::tests::the_summary_is_one_short_line ... ok
+test bot_link::tests::a_name_is_measured_in_code_points ... ok
+test bot_link::spool::tests::names_never_carry_a_path ... ok
+test bot_link::tests::a_record_is_read_by_node_s_schema ... ok
+test bot_link::tests::a_switch_is_one_strict_shape ... ok
+test bot_link::tests::ended_links_are_ten_at_most_and_expire ... ok
+test bot_link::tests::origins_follow_the_network ... ok
+test bot_link::dial::tests::tls::an_address_is_never_asked_over_plain_http_when_it_says_https ... ok
+test bot_link::tests::pairing_and_unpairing_keep_one_record ... ok
+test caches::tests::any_state_shape_reads_as_counters_never_an_error ... ok
+test caches::tests::clear_off_maps_to_409_with_exact_node_message ... ok
+test caches::tests::post_is_a_dry_run_unless_body_says_dry_run_false ... ok
+test caches::tests::routes_pass_when_unavailable_and_dispatch_when_available ... ok
+test bot_link::tests::a_place_this_one_asks_keeps_its_own_record_and_the_sign_in_never_prints ... ok
+test caches::tests::cap_is_smaller_of_10gib_and_15_percent_unless_overridden ... ok
+test caches::tests::standalone_availability_is_always_off ... ok
+test caches::tests::switch_is_on_only_on_a_cloud_home_that_sets_it ... ok
+test cloud_send::arrived::tests::a_link_or_a_folder_in_its_place_is_refused ... ok
+test cloud_send::audience::tests::a_domain_covers_its_addresses_and_an_intersection_keeps_the_narrower ... ok
+test cloud_send::audience::tests::a_stored_value_is_read_as_node_reads_it ... ok
+test cloud_send::audience::tests::an_address_is_what_node_s_pattern_takes ... ok
+test cloud_send::bodies::tests::a_check_holds_to_the_limits_of_the_schema ... ok
+test cloud_send::bodies::tests::a_part_query_reads_numbers_as_javascript_does_and_keeps_the_last_of_a_name ... ok
+test cloud_send::bodies::tests::ids_are_counted_in_utf16_length ... ok
+test cloud_send::bodies::tests::names_take_at_most_two_thousand_strings ... ok
+test cloud_send::changes::tests::a_mention_starts_at_a_boundary_and_ends_before_a_letter ... ok
+test cloud_send::arrived::tests::a_webhook_that_would_be_told_is_refused_and_nothing_is_written_or_removed ... ok
+test cloud_send::arrived::tests::the_first_arrival_is_written_and_a_second_keeps_its_time ... ok
+test cloud_send::chats::tests::only_the_owners_own_lines_and_window_answers_carry_the_owner ... ok
+test cloud_send::changes::tests::an_address_is_here_where_only_this_network_reaches_it ... ok
+test cloud_send::copied::tests::the_schema_takes_what_node_takes ... ok
+test cloud_send::copied::tests::a_file_that_cannot_be_read_is_nothing_and_a_link_is_not_followed ... ok
+test cloud_send::copied::tests::a_copy_is_noted_once_and_a_known_place_only_moves_its_time ... ok
+test cloud_send::file_writes::tests::a_bot_coming_back_sets_its_old_file_aside ... ok
+test cloud_send::file_writes::tests::a_file_comes_in_parts_and_lands_whole_or_not_at_all ... ok
+test cloud_send::file_writes::tests::a_partial_that_is_a_link_is_never_followed ... ok
+test cloud_send::file_writes::tests::a_file_that_is_there_is_never_written_over_unless_it_is_the_one_expected ... ok
+test cloud_send::file_writes::tests::a_wrong_hash_removes_the_partial_and_a_wrong_offset_says_where_to_go_on ... ok
+test cloud_send::file_writes::tests::nothing_is_written_through_a_link ... ok
+test cloud_send::file_writes::tests::what_is_not_a_bot_file_or_has_no_bot_is_refused_before_a_byte_is_kept ... ok
+test cloud_send::files::tests::only_old_partial_files_go_and_never_through_a_link ... ok
+test cloud_send::kinds::tests::a_bot_record_is_the_fields_a_move_carries_that_are_set ... ok
+test cloud_send::kinds::tests::a_key_names_a_kind_and_an_id ... ok
+test cloud_send::kinds::tests::a_nonce_is_long_enough_and_plain ... ok
+test cloud_send::files::tests::names_come_in_utf16_order_and_links_are_never_walked ... ok
+test cloud_send::kinds::tests::credentials_may_be_held_where_a_vault_or_a_key_setting_is ... ok
+test cloud_send::made::tests::a_department_name_is_cut_by_utf16_units ... ok
+test cloud_send::made::tests::a_room_keeps_its_members_here_and_registers_a_new_department_once ... ok
+test cloud_send::made::tests::the_responder_is_what_the_members_allow ... ok
+test cloud_send::made::tests::a_sent_task_replaces_the_first_one_key_by_key ... ok
+test cloud_send::manifest::tests::a_picture_is_a_stored_image_by_its_plain_name ... ok
+test cloud_send::manifest::tests::numbers_are_written_as_javascript_writes_them ... ok
+test cloud_send::memory::tests::a_front_matter_closes_on_the_first_line_of_three_dashes ... ok
+test cloud_send::memory::tests::a_learned_fact_keeps_the_fields_the_schema_names_in_its_order ... ok
+test cloud_send::memory::tests::a_merge_is_read_as_the_schema_reads_it ... ok
+test cloud_send::manifest::tests::a_part_is_hashed_over_its_sorted_fields_without_the_empty_ones ... ok
+test cloud_send::files::tests::a_part_is_read_through_no_link ... ok
+test cloud_send::moves::tests::a_lease_is_one_computers_until_it_runs_out_or_is_let_go ... ok
+test cloud_send::moves::tests::only_eight_scopes_are_kept_and_the_oldest_goes_first ... ok
+test cloud_send::moves::tests::the_schemas_take_what_node_takes ... ok
+test cloud_send::restore::tests::a_tag_on_its_own_between_blank_lines_or_after_text_moves_and_one_in_a_block_with_text_does_not ... ok
+test cloud_send::restore::tests::a_text_whose_lines_are_not_all_read_is_refused_only_when_a_tag_would_move ... ok
+test cloud_send::restore::tests::a_windows_folder_folds_case_and_reads_both_separators ... ok
+test cloud_send::restore::tests::a_windows_folder_is_read_as_the_pinned_pattern_reads_it ... ok
+test cloud_send::memory::tests::the_same_fact_is_one_piece_whatever_its_marks ... ok
+test cloud_send::memory::tests::a_note_is_merged_with_the_pieces_it_lacks_added_after_its_own ... ok
+test cloud_send::rows::tests::a_page_never_ends_before_a_row_the_active_path_reaches_ahead_to ... ok
+test cloud_send::rows::tests::a_page_goes_whole_rows_oldest_first_and_restarts_when_its_cursor_row_is_gone ... ok
+test cloud_send::rows::tests::a_row_without_a_parent_follows_the_row_before_it ... ok
+test cloud_send::sends::tests::a_carried_task_keeps_what_the_sender_names_and_nothing_of_its_turns ... ok
+test cloud_send::sends::tests::a_busy_thread_and_a_direct_room_wait ... ok
+test cloud_send::sends::tests::a_room_whose_turn_is_running_waits ... ok
+test cloud_send::sends::tests::a_room_that_lists_conversations_takes_rows_where_the_folder_keeps_thread_rows ... ok
+test cloud_send::sends::tests::a_row_or_a_conversation_named_twice_is_refused_before_anything_is_written ... ok
+test cloud_send::sends::tests::a_conversation_not_yet_here_adds_only_with_a_task ... ok
+test cloud_send::sends::tests::rows_held_are_taken_and_a_new_one_adds ... ok
+test cloud_send::sends::tests::the_schema_takes_what_node_takes ... ok
+test cloud_send::settings::tests::a_room_takes_a_time_limit_it_lacks_and_a_floor_that_narrows_it ... ok
+test cloud_send::settings::tests::the_schema_takes_what_node_takes ... ok
+test cloud_send::stores::tests::a_team_holds_something_only_where_a_context_or_a_memory_is_kept ... ok
+test cloud_send::settings::tests::a_setting_the_task_lacks_is_adopted_and_one_it_has_is_not ... ok
+test cloud_send::settings::tests::edits_needs_a_driver_that_has_it ... ok
+test cloud_send::stores::tests::skills_are_held_where_any_of_their_places_exists ... ok
+test cloud_send::stores::tests::an_automation_store_holds_something_when_a_list_of_it_is_not_empty ... ok
+test cloud_send::stores::tests::the_vault_is_held_where_a_file_of_it_exists ... ok
+test cloud_send::transcript::tests::a_stored_name_has_a_short_name_and_extension ... ok
+test cloud_send::transcript::tests::a_row_names_only_files_directly_under_the_attachments_folder ... ok
+test codex::elicitation::tests::a_form_outside_what_a_card_can_collect_is_refused ... ok
+test codex::elicitation::tests::answers_become_typed_content_inside_the_limits ... ok
+test codex::elicitation::tests::numbers_read_as_javascript_reads_them ... ok
+test codex::elicitation::tests::only_ordinary_once_choices_approve_app_access ... ok
+test cloud_send::transcript::tests::tags_in_fences_and_html_blocks_name_nothing ... ok
+test cloud_send::transcript::tests::images_come_before_files ... ok
+test codex::elicitation::tests::only_patterns_both_engines_read_alike_are_kept ... ok
+test codex::home::tests::a_login_kept_in_the_keyring_keeps_the_persons_home ... ok
+test codex::home::tests::auth_json_is_linked_never_copied_and_chats_stay_apart ... ok
+test codex::home::tests::a_home_of_its_own_keeps_what_it_holds_and_replaces_what_is_stale ... ok
+test codex::home::tests::a_home_with_a_login_of_its_own_is_not_the_persons ... ok
+test codex::home::tests::the_home_is_the_variable_or_dot_codex_and_always_absolute ... ok
+test codex::login::tests::a_rewritten_login_file_changes_its_stamp_and_is_never_opened ... ok
+test codex::home::tests::nested_homes_are_never_linked ... ok
+test codex::login::tests::what_codex_says_about_the_account_is_read_as_it_is ... ok
+test codex::mcp::tests::shell_exclusions_extend_one_representation_and_refuse_a_mixed_one ... ok
+test codex::mcp::tests::config_toml_names_are_read_by_table_header_or_the_turn_is_refused ... ok
+test codex::mcp::tests::values_go_to_the_environment_and_only_names_to_the_thread ... ok
+test codex::progress::tests::a_patch_reports_its_size_its_file_and_whether_it_is_new ... ok
+test codex::mcp::tests::startup_waits_for_every_mount_to_settle_and_old_servers_are_not_waited_for ... ok
+test codex::home::tests::chats_go_to_a_home_in_the_data_folder_only_for_a_stored_login ... ok
+test codex::recovery::tests::only_the_measured_route_gets_the_larger_instruction_limit ... ok
+test codex::recovery::tests::the_chat_replaces_the_message_only_when_it_says_more ... ok
+test codex::rollout::tests::a_replaced_file_is_read_from_the_top_and_a_link_is_not_read ... ok
+test codex::skills::tests::only_skill_files_that_exist_are_switched_off_by_absolute_path ... ok
+test codex::tests::a_finished_turn_reports_its_text_and_usage ... ok
+test codex::recovery::tests::only_a_refused_resume_with_a_chat_to_rebuild_from_is_rebuilt ... ok
+test codex::tests::a_looser_resolved_sandbox_is_refused ... ok
+test codex::tests::a_permission_request_is_opened_and_never_answered_by_the_driver ... ok
+test codex::tests::a_login_rewritten_since_launch_is_retried_once_and_not_reported ... ok
+test codex::tests::a_refused_login_that_did_not_change_is_reported_as_expired ... ok
+test codex::tests::a_request_the_driver_does_not_know_fails_closed ... ok
+test codex::tests::a_turn_names_its_own_stdio_servers_or_is_refused ... ok
+test codex::tests::a_reset_time_that_javascript_would_roll_over_is_not_read ... ok
+test codex::rollout::tests::only_the_refusals_since_the_mark_are_noticed_each_once ... ok
+test codex::tests::approval_levels_map_to_codex_policies_and_custom_is_refused ... ok
+test codex::tests::a_usage_limit_message_names_when_it_resets ... ok
+test codex::tests::lines_that_are_not_messages_are_ignored ... ok
+test codex::tests::providers_outside_the_known_three_are_refused ... ok
+test codex::tests::the_last_attempt_is_never_retried_for_a_login_race ... ok
+test codex::tests::the_settings_refuse_other_sign_in_modes ... ok
+test codex::tests::the_turn_refuses_what_this_driver_does_not_honor ... ok
+test codex::tests::errors_are_classified_as_node_does ... ok
+test companion::direct::origin::tests::a_lost_pairing_receipt_expires_and_closes_only_its_own_sessions ... ok
+test companion::direct::origin::tests::a_response_stalled_without_yamux_credit_resets_its_pipe ... ok
+test companion::direct::origin::tests::an_early_http_refusal_is_drained_after_the_origin_stops_reading ... ok
+test companion::direct::origin::tests::attachment_paths_match_the_pinned_companion_allowlist ... ok
+test companion::direct::origin::tests::compat_routes_reach_the_fixture_through_noise ... ok
+test bot_link::dial::tests::tls::a_handshake_that_never_finishes_ends_and_sends_nothing ... ok
+test bot_link::run::tests::only_bots_that_may_be_run_are_told ... ok
+test companion::direct::tests::only_the_expected_pong_clears_the_deadline_and_preserves_ping_cadence ... ok
+test companion::direct::origin::tests::upload_forward_streams_before_eof_and_refuses_revocation ... ok
+test companion::tests::client_json_matches_utf16_and_canonical_conn_rules ... ok
+test companion::yamux::tests::control_frames_and_bad_opens_are_refused ... ok
+test companion::yamux::tests::draining_refuses_new_streams_and_consuming_cannot_mint_credit ... ok
+test companion::yamux::tests::write_credit_and_half_closes_are_independent_per_stream ... ok
+test data::chart::tests::column_types_fall_into_the_four_classes ... ok
+test data::chart::tests::whole_numbers_get_thousands_separators ... ok
+test data::engine::tests::close_names_rank_prefixes_then_distance ... ok
+test data::engine::tests::temporal_text_matches_duckdb ... ok
+test data::explore::tests::numbers_read_as_javascript_writes_them ... ok
+test companion::direct::origin::tests::upload_routes_reach_the_fixture_as_uploads ... ok
+test companion::direct::tests::pairing_replay_expires_without_another_request ... ok
+test data::sql::tests::a_query_relation_drops_the_terminator ... ok
+test data::sql::tests::reads_creates_and_refusals_are_judged_like_pinned_node ... ok
+test data::sql::tests::table_identifiers_accept_names_and_refuse_expressions ... ok
+test bot_link::dial::tests::tls::a_certificate_that_is_right_is_answered_and_every_other_gets_no_sign_in ... ok
+test bot_link::dial::tests::tls::a_certificate_past_its_date_gets_no_sign_in ... ok
+test data::tools::tests::result_names_are_plain_lower_case_identifiers ... ok
+test data::tools::tests::arguments_are_checked_against_the_advertised_schema ... ok
+test devices::tests::labels_are_cleaned_and_truncated ... ok
+test devices::tests::dropping_the_owner_unlocks_even_with_an_inherited_descriptor ... ok
+test email::discover::tests::a_domain_that_is_no_host_name_asks_nobody ... ok
+test data::sheet::tests::a_missing_or_misshapen_sheet_starts_empty ... ok
+test email::discover::tests::a_well_known_provider_is_found_by_its_domain_and_keeps_its_sign_in_rule ... ok
+test email::discover::tests::an_empty_or_bad_file_adds_nothing ... ok
+test email::discover::tests::the_three_files_are_asked_for_over_https_and_the_usual_names_come_last ... ok
+test email::rules::tests::a_summary_says_what_answered_first_then_who_was_silent ... ok
+test devices::tests::store_guards_reject_bad_files_and_times ... ok
+test data::sheet::tests::result_names_continue_after_the_highest_card_and_survive_a_reload ... ok
+test email::rules::tests::decoding_a_path_part_throws_where_node_does ... ok
+test email::rules::tests::guesses_and_providers_come_from_the_domain ... ok
+test email::rules::tests::the_connect_schema_is_strict_trims_and_counts_like_zod ... ok
+test email::rules::tests::the_view_never_carries_a_password_and_names_what_does_not_send ... ok
+test email::rules::tests::typed_ports_mean_one_way_or_both ... ok
+test email::service::tests::a_failed_check_keeps_a_working_server_and_a_lasting_send_failure_is_kept ... ok
+test email::rules::tests::an_autoconfig_file_gives_tls_servers_only ... ok
+test email::rules::tests::addresses_and_hosts_follow_the_node_patterns ... ok
+test email::service::tests::a_mailbox_with_no_typed_server_is_looked_for_in_the_domains_autoconfig_files_first ... ok
+test email::service::tests::a_typed_mailbox_connects_reads_and_finds_its_sending_server ... ok
+test email::store::tests::a_debug_print_never_shows_a_password ... ok
+test email::service::tests::typed_servers_ask_nobody ... ok
+test email::store::tests::parsing_drops_unknown_keys_refuses_wrong_types_and_drops_a_read_only_problem ... ok
+test email::store::tests::put_replaces_by_address_ignoring_case_and_marks_follow_the_failed_password_only ... ok
+test email::service::tests::a_refused_password_goes_nowhere_else_and_nothing_is_saved ... ok
+test email::store::tests::the_key_file_is_sixty_four_hex_digits ... ok
+test email::tools::tests::a_draft_goes_to_the_marked_folder_first ... ok
+test email::tools::tests::inline_images_are_real_pngs_with_safe_ids ... ok
+test email::tools::tests::recipients_are_one_line_each_and_fifty_at_most ... ok
+test email::wire::tests::a_composed_message_is_dot_stuffed_and_names_its_id ... ok
+test email::wire::tests::a_fetch_response_with_a_literal_parses_into_its_envelope_and_header ... ok
+test email::wire::tests::a_line_announces_its_literal ... ok
+test email::store::tests::a_sealed_file_opens_with_its_key_and_keeps_the_schema_order ... ok
+test email::wire::tests::a_port_that_upgrades_but_offers_no_starttls_gets_no_password ... ok
+test email::wire::tests::a_closed_port_is_silence_and_plain_text_on_a_tls_port_is_the_wrong_way ... ok
+test devices::tests::authentication_and_updates_roundtrip ... ok
+test email::wire::tests::credentials_are_quoted_or_sent_as_literals ... ok
+test email::wire::tests::the_sent_folder_is_the_one_marked_sent ... ok
+test engine::claude_invocation::hook_tests::windows_hook_passes_the_subcommand_without_shell_quoting ... ok
+test engine::claude_invocation::provider::tests::chooses_the_same_instance_as_turn_preparation ... ok
+test engine::claude_invocation::sdk::tests::values_that_start_with_a_dash_keep_the_equals_form ... ok
+test email::discover::tests::a_domains_own_file_comes_before_its_well_known_file_the_provider_list_and_the_guesses ... ok
+test engine::claude_invocation::settings::tests::reads_project_home_and_managed_policy_with_conservative_errors ... ok
+test engine::claude_invocation::tools::tests::autocompact_windows ... ok
+test engine::claude_invocation::tools::tests::deny_rules_that_may_reach_ask_user ... ok
+test engine::claude_invocation::tools::tests::tool_search_follows_claude_code_readings ... ok
+test engine::default_selection::tests::a_claude_account_ranks_before_a_chatgpt_plan_and_ties_keep_their_order ... ok
+test engine::default_selection::tests::a_custom_endpoint_and_free_fallback_follow_native_plans ... ok
+test engine::default_selection::tests::a_signed_out_engine_yields_to_a_ready_one_and_is_never_picked_alone ... ok
+test engine::default_selection::tests::an_unavailable_unverified_disabled_or_modelless_engine_is_never_picked ... ok
+test engine::droid_catalog::tests::an_engine_that_signs_in_with_a_key_keeps_only_droids ... ok
+test engine::claude_invocation::settings::tests::tool_search_reads_main_checkout_then_launch_folder_then_home ... ok
+test engine::droid_catalog::tests::javascript_prints_numbers_in_a_model_name ... ok
+test engine::droid_catalog::tests::usage_data_follows_the_choice_and_what_forces_it_off ... ok
+test engine::hermes_catalog::tests::a_command_line_splits_into_words ... ok
+test engine::hermes_catalog::tests::a_config_never_panics_the_reader ... ok
+test engine::hermes_catalog::tests::a_hosted_key_counts_only_with_a_value ... ok
+test engine::hermes_catalog::tests::plain_scalars_are_typed_like_the_core_schema ... ok
+test engine::hermes_catalog::tests::what_hermes_reads_differently_is_left_alone ... ok
+test engine::droid_catalog::tests::generated::a_help_never_lists_an_id_twice ... ok
+test engine::probe_process::tests::a_command_counts_the_processes_its_engine_started_since_it_began ... ok
+test engine::probe_process::tests::a_group_id_that_names_more_than_one_engine_is_refused ... ok
+test codex::tests::a_turn_whose_handle_was_dropped_still_retries_and_ends ... ok
+test engine::probe_process::tests::a_proc_stat_line_reads_cpu_ticks_parent_and_start ... ok
+test engine::probe_process::tests::a_ps_table_reads_into_rows_started_that_long_ago ... ok
+test engine::probe_process::tests::a_ps_that_fails_leaves_the_group_running ... ok
+test codex::tests::two_turns_sent_at_once_on_one_thread_do_not_both_start ... ok
+test engine::probe_process::tests::an_engine_is_not_recorded_without_both_identity_fields ... ok
+test engine::probe_process::tests::a_recorded_group_is_ended_only_while_its_leader_is_the_same_process ... ok
+test engine::probe_process::tests::exited_leader_with_no_descendants_preserves_the_exit_status ... ok
+test engine::probe_process::tests::observing_exit_reserves_the_group_leader_until_cleanup ... ok
+test engine::probe_process::tests::only_the_recorded_boot_is_the_same_boot ... ok
+test engine::probe_process::tests::ps_cpu_and_elapsed_times_read_like_pinned_node ... ok
+test engine::prompt::memory::tests::expired_entries_hide_their_continuations_but_struck_entries_stay ... ok
+test engine::prompt::memory::tests::node_memory_notes_include_core_and_topic_metadata ... ok
+test engine::prompt::memory::tests::topic_headers_match_pinned_node ... ok
+test engine::prompt::replay_bound_keeps_the_latest_line_and_shortens_at_utf8_boundaries ... ok
+test engine::prompt::tests::arbitrary_records_never_panic ... ok
+test engine::prompt::tests::clip_counts_utf16_like_node ... ok
+test engine::prompt::tests::turn_clock_matches_pinned_node ... ok
+test engine::provider_view::tests::a_model_with_a_newer_one_in_its_line_is_older_unless_it_is_the_default ... ok
+test engine::seatbelt::tests::a_missing_directory_is_refused_before_launch ... ok
+test email::wire::tests::an_imap_port_that_agrees_to_starttls_but_stays_plain_gets_no_password ... ok
+test email::wire::tests::an_imap_port_that_offers_no_starttls_gets_no_password ... ok
+test engine::seatbelt::tests::a_profile_the_kernel_refuses_runs_nothing ... ok
+test email::wire::tests::an_smtp_port_that_agrees_to_starttls_but_stays_plain_gets_no_password ... ok
+test engine::seatbelt::tests::a_subprocess_is_confined_like_its_parent ... ok
+test engine::seatbelt::tests::a_symlink_out_of_the_workspace_is_denied ... ok
+test engine::seatbelt::tests::the_engine_cannot_open_a_network_connection ... ok
+test engine::seatbelt::tests::the_bot_reads_and_writes_its_own_workspace_home_and_temp ... ok
+test engine::seatbelt::tests::the_engine_inherits_no_environment_but_its_home_and_temp ... ok
+test events::tests::a_connected_stream_may_fall_behind_by_as_many_bytes_as_node_buffers ... ok
+test events::tests::eviction_keeps_the_upstream_frame_and_char_budgets ... ok
+test events::tests::person_frames_reach_only_that_persons_streams ... ok
+test harness_mcp::agents::tests::a_bound_counts_as_stated_only_where_it_stands_alone ... ok
+test harness_mcp::agents::tests::burst_is_the_old_name_of_swarm ... ok
+test engine::seatbelt::tests::another_bots_files_and_another_projects_history_are_denied ... ok
+test events::tests::a_connected_stream_may_fall_behind_by_size_not_by_frame_count ... ok
+test harness_mcp::agents_call::skill_batch_tests::skill_manage_batch_says_what_pinned_node_says ... ok
+test harness_mcp::agents_call::skills_list_tests::skills_list_says_what_pinned_node_says ... ok
+test harness_mcp::agents_call::tests::a_line_follows_the_pinned_template ... ok
+test harness_mcp::agents_call::skill_manage_tests::skill_manage_says_what_pinned_node_says ... ok
+test harness_mcp::agents_call::tests::a_long_result_that_cannot_be_saved_keeps_its_first_sixteen_thousand_units_and_says_so ... ok
+test harness_mcp::bounds::tests::a_negative_offset_is_refused_in_words_and_other_calls_pass ... ok
+test harness_mcp::capability::tests::a_record_past_its_orphan_lifetime_is_refused_and_dropped ... ok
+test harness_mcp::capability::tests::a_turn_cannot_mint_for_a_generation_that_is_not_live ... ok
+test harness_mcp::agents_call::run_workflow_tests::run_workflow_says_what_pinned_node_says ... ok
+test harness_mcp::files::tests::a_call_says_who_got_the_files_and_who_did_not ... ok
+test harness_mcp::files::tests::attributes_are_escaped_in_the_pinned_order ... ok
+test harness_mcp::files::tests::sizes_round_as_the_pinned_server_does ... ok
+test harness_mcp::files::tests::the_note_names_the_sender_and_says_the_files_are_data ... ok
+test harness_mcp::agents_call::workflow_edit_tests::workflow_edit_says_what_pinned_node_says ... ok
+test harness_mcp::roster::tests::a_bot_that_is_shared_or_owned_makes_the_list_unsupported ... ok
+test harness_mcp::roster::tests::a_hidden_bot_and_the_asker_are_not_listed_and_own_department_comes_first ... ok
+test harness_mcp::roster::tests::closed_departments_keep_bots_apart_unless_a_chief_is_in_charge ... ok
+test harness_mcp::roster::tests::status_follows_activity_then_busy ... ok
+test harness_mcp::roster::tests::with_a_coordinator_two_bots_that_are_not_chiefs_do_not_see_each_other ... ok
+test harness_mcp::session::tests::a_peer_is_named_by_the_opening_of_its_message ... ok
+test harness_mcp::session::tests::a_query_is_every_content_word_as_a_quoted_phrase ... ok
+test harness_mcp::session::tests::a_snippet_loses_its_marks_and_extra_space ... ok
+test harness_mcp::session::tests::spans_and_epoch_times_read_as_pinned_node_reads_them ... ok
+test harness_mcp::stdio::tests::a_listed_tool_is_refused_as_not_ported_and_an_unlisted_one_as_unknown ... ok
+test harness_mcp::stdio::tests::an_oversized_frame_ends_the_session ... ok
+test harness_mcp::tool_results::tests::a_page_counts_utf16_units_and_never_starts_inside_a_pair ... ok
+test harness_mcp::proxy::tests::the_stdio_server_forwards_each_call_with_the_turns_capability ... ok
+test harness_mcp::tool_results::tests::only_the_owning_bot_and_conversation_reads_a_result_until_it_expires ... ok
+test engine::probe_process::tests::a_busy_command_gains_cpu_time_and_an_idle_or_gone_one_reads_nothing ... ok
+test icloud_calendar::gcm::tests::decrypt_verifies_and_a_flipped_bit_does_not ... ok
+test icloud_calendar::gcm::tests::mcgrew_viega_test_13_empty ... ok
+test icloud_calendar::gcm::tests::mcgrew_viega_test_14_one_zero_block ... ok
+test icloud_calendar::gcm::tests::mcgrew_viega_test_15_four_blocks ... ok
+test harness_mcp::tool_results::tests::text_past_the_limit_is_cut_and_flagged ... ok
+test icloud_calendar::gcm::tests::mcgrew_viega_test_16_partial_block_with_aad_in_every_chunking ... ok
+test icloud_calendar::gcm::tests::refuses_past_the_gcm_length_limit ... ok
+test icloud_calendar::tests::a_sealed_account_opens_with_its_key_and_not_another ... ok
+test icloud_calendar::tests::key_files_are_64_lowercase_hex_after_trimming ... ok
+test icloud_calendar::tests::the_connect_body_is_strict_and_counts_utf16_units ... ok
+test markdown_links::tests::a_drive_destination_keeps_its_separators ... ok
+test icloud_calendar::tests::apple_ids_are_emails_or_phone_numbers ... ok
+test markdown_links::tests::an_escape_opening_a_text_node_stays_in_front_of_a_plain_path ... ok
+test markdown_links::tests::an_image_is_found_by_its_utf16_offset ... ok
+test markdown_links::tests::code_and_html_hold_no_links ... ok
+test harness_mcp::coordinate::tests::what_the_tool_sends_is_what_the_route_reads_for_mutated_inputs ... ok
+test markdown_links::tests::links_images_and_used_definitions_are_targets ... ok
+test markdown_links::tests::only_standalone_html_is_reported ... ok
+test markdown_links::tests::plain_paths_in_prose_and_backticks_are_links ... ok
+test markdown_links::tests::a_path_longer_than_the_cap_gives_no_shorter_link ... ok
+test markdown_links::tests::unfinished_fences_close_wherever_the_block_starts ... ok
+test mcp_oauth::disk::tests::a_google_service_is_not_kept_here ... ok
+test mcp_oauth::disk::tests::a_locked_folder_keeps_no_secret ... ok
+test markdown_links::tests::large_dense_or_deep_input_is_refused_before_parsing ... ok
+test mcp_oauth::disk::tests::a_plain_file_moves_into_the_sealed_one ... ok
+test mcp_oauth::disk::tests::an_unreadable_plain_file_reads_as_empty ... ok
+test mcp_oauth::disk::tests::a_seal_another_key_wrote_is_set_aside_not_overwritten ... ok
+test mcp_oauth::disk::tests::the_plain_file_is_owner_only_and_read_through ... ok
+test mcp_oauth::form::tests::a_post_client_sends_its_id_and_secret_in_the_form ... ok
+test mcp_oauth::disk::tests::sign_out_forgets_here_even_with_nothing_to_revoke ... ok
+test mcp_oauth::form::tests::an_endpoint_off_this_computer_over_http_is_never_asked ... ok
+test mcp_oauth::form::tests::answers_are_read_as_node_reads_them ... ok
+test mcp_oauth::form::tests::basic_credentials_are_form_encoded_first ... ok
+test mcp_oauth::form::tests::tokens_keep_the_earlier_refresh_token ... ok
+test mcp_oauth::gcm::tests::mcgrew_viega_test_13_empty ... ok
+test mcp_oauth::gcm::tests::mcgrew_viega_test_14_one_zero_block ... ok
+test mcp_oauth::gcm::tests::mcgrew_viega_test_15_four_blocks ... ok
+test mcp_oauth::gcm::tests::mcgrew_viega_test_16_partial_block_with_aad_in_every_chunking ... ok
+test mcp_oauth::gcm::tests::refuses_past_the_gcm_length_limit ... ok
+test mcp_oauth::gcm::tests::decrypt_verifies_and_a_flipped_bit_does_not ... ok
+test mcp_oauth::refresh::tests::a_connection_that_never_opened_presented_nothing ... ok
+test mcp_oauth::refresh::tests::a_busy_server_leaves_the_token_presentable ... ok
+test mcp_oauth::refresh::tests::a_kept_refresh_token_is_no_longer_spent ... ok
+test mcp_oauth::refresh::tests::a_lost_answer_keeps_the_token_spent_and_the_next_try_ends_it ... ok
+test mcp_oauth::refresh::tests::a_new_token_is_kept_and_the_rotated_one_stays_spent ... ok
+test mcp_oauth::refresh::tests::a_vault_secret_changes_nothing ... ok
+test mcp_oauth::refresh::tests::nothing_to_refresh_with_ends_an_expired_sign_in ... ok
+test mcp_oauth::refresh::tests::invalid_grant_ends_the_sign_in ... ok
+test mcp_oauth::sealed::tests::the_key_is_32_bytes_of_base64 ... ok
+test mcp_oauth::sealed::tests::the_plain_record_wins_only_when_newer ... ok
+test mcp_oauth::tests::a_document_reads_and_writes_as_node_does ... ok
+test mcp_oauth::sealed::tests::a_seal_opens_with_its_key_and_name_only ... ok
+test mcp_oauth::tests::index_keys_come_first_as_in_javascript ... ok
+test mcp_oauth::tests::endpoints_are_https_or_this_computer ... ok
+test mcp_oauth::tests::removing_keeps_the_order_of_the_rest ... ok
+test mcp_oauth::tests::one_bad_record_makes_the_document_unreadable ... ok
+test mcp_oauth::tests::the_client_proof_comes_from_the_record_or_the_configured_app ... ok
+test mcp_oauth::tests::the_redirect_port_matches_node ... ok
+test memory::adopt::tests::a_line_learned_from_chats_is_known_by_its_fact ... ok
+test memory::adopt::tests::a_line_that_would_pass_the_limit_is_refused_and_nothing_is_kept ... ok
+test memory::adopt::tests::a_fact_is_added_to_about_me_once_and_never_after_the_person_removed_it ... ok
+test memory::journal::tests::a_diff_has_context_and_counts ... ok
+test memory::adopt::tests::journal_rows_arrive_once_in_time_order_and_cannot_be_reverted ... ok
+test memory::journal::tests::undo_keeps_a_later_change_elsewhere_and_refuses_one_on_the_same_lines ... ok
+test memory::store::tests::the_capacity_cuts_lines_then_bytes ... ok
+test memory::update::tests::a_passage_matches_whole_words_only ... ok
+test memory::update::tests::dated_entries_carry_their_marks ... ok
+test pages::netlify::tests::a_netlify_site_url_is_https_on_one_netlify_app_name ... ok
+test pages::netlify::tests::a_record_is_forgotten_only_inside_the_folders_and_while_it_names_the_site ... ok
+test pages::netlify::tests::a_record_shows_only_https_addresses_and_the_account_page_only_on_netlifys_host ... ok
+test pages::netlify::tests::a_stand_in_address_is_shown_while_it_replaces_netlify ... ok
+test pages::netlify::tests::a_text_field_too_long_or_not_text_is_dropped_but_keeps_the_record ... ok
+test pages::netlify::tests::an_included_app_needs_no_address_and_has_no_account_page ... ok
+test pages::netlify::tests::dates_read_as_node_reads_the_forms_a_record_writes ... ok
+test pages::netlify::tests::netlifys_answer_to_a_delete_is_read_as_node_reads_it ... ok
+test pages::netlify::tests::only_a_stand_in_on_127_0_0_1_replaces_netlify ... ok
+test pages::netlify::tests::the_scan_skips_hidden_folders_links_the_home_and_a_second_record_of_one_site ... ok
+test pages::owner_files::tests::a_page_reads_its_own_files_only_and_never_through_a_link ... ok
+test pages::owner_files::tests::a_save_cut_off_between_its_renames_is_put_back_on_the_next_read ... ok
+test pages::owner_links::tests::a_code_opens_the_page_once_and_leaves_a_cookie_for_its_path ... ok
+test pages::owner_links::tests::a_token_folder_serves_files_reads_back_to_the_sandbox_and_sends_a_page_open_back ... ok
+test pages::owner_links::tests::the_csp_is_node_s_for_the_same_origin ... ok
+test pages::owner_links::tests::the_page_is_served_with_a_base_at_the_viewers_token_folder ... ok
+test pages::owner_links::tests::the_page_route_matches_node_s_pattern ... ok
+test pages::owner_links::tests::the_preamble_goes_and_an_unterminated_comment_swallows_the_rest ... ok
+test pages::store::tests::a_file_that_is_not_version_1_with_pages_reads_as_no_pages ... ok
+test pages::store::tests::a_page_is_forgotten_from_the_public_file_first ... ok
+test pages::store::tests::records_without_a_page_id_url_or_bot_are_dropped_and_the_rest_kept_whole ... ok
+test pages::store::tests::the_reserved_raw_value_key_is_refused ... ok
+test pages::tests::a_page_file_path_is_decoded_segment_by_segment_and_refuses_what_leaves_the_page ... ok
+test pages::tests::card_text_says_what_each_card_says ... ok
+test pages::tests::encode_component_keeps_what_javascript_keeps ... ok
+test pages::tests::page_ids_are_one_dns_label_of_20_to_63_lowercase_letters_and_digits ... ok
+test pages::tests::the_extension_is_the_last_dot_of_the_file_name ... ok
+test pages::vault_token::tests::a_members_own_secret_and_a_reference_only_secret_are_never_used ... ok
+test pages::vault_token::tests::a_secret_kept_to_the_bot_comes_before_one_for_every_bot_then_the_newest ... ok
+test pages::vault_token::tests::one_secret_the_schema_refuses_empties_the_vault ... ok
+test pages::vault_token::tests::the_name_key_folds_case_width_and_punctuation ... ok
+test perf_diagnostics::tests::bots_answers_report_or_null_and_passes_post ... ok
+test perf_diagnostics::tests::launch_posts_answer_or_404_and_passes_get ... ok
+test perf_diagnostics::tests::performance_answers_text_and_passes_every_other_request ... ok
+test perf_diagnostics::tests::storage_answers_report_or_null_without_now_dependency ... ok
+test perf_diagnostics::tests::storage_carries_now_measure_and_server_only_beside_a_report ... ok
+test perf_diagnostics::tests::storage_measure_posts_answer_or_404_fallback ... ok
+test phone_push::tests::a_file_node_would_refuse_reads_as_none ... ok
+test phone_push::tests::a_finished_reply_gives_way_near_the_hourly_cap ... ok
+test phone_push::tests::a_registration_is_strict_and_normalized ... ok
+test harness_mcp::tool_results::tests::an_owner_keeps_sixteen_results_and_two_mebibytes_and_loses_the_oldest_first ... ok
+test phone_push::tests::access_comes_from_env_or_the_tunnel_file ... ok
+test phone_push::tests::failures_retry_pause_throttle_and_forget ... ok
+test phone_push::tests::offers_go_to_phones_that_are_away_and_coalesce ... ok
+test phone_push::tests::registrations_round_trip_in_nodes_format ... ok
+test phone_push::tests::the_push_says_names_and_never_the_body ... ok
+test phone_push::tests::the_service_registers_sends_and_registers_again_an_unknown_device ... ok
+test phone_push::tests::validators_follow_the_protocol ... ok
+test phone_relay::tests::creates_the_key_once_with_mode_0600_and_reuses_it ... ok
+test phone_relay::tests::leaves_a_file_that_is_not_a_key_as_it_is ... ok
+test phone_relay::tests::reads_phone_ids_as_node_does ... ok
+test phone_relay::tests::writes_what_node_writes_and_prunes_gone_sessions ... ok
+test postiz::tests::addresses_follow_node ... ok
+test postiz::tests::entries_the_card_did_not_set_up_are_taken ... ok
+test postiz::tests::key_check_bodies ... ok
+test postiz::tests::only_an_origin_on_127_0_0_1_replaces_postiz_cloud ... ok
+test postiz::tests::status_reads_the_sign_in_and_the_key ... ok
+test engine::seatbelt::tests::odd_directory_names_keep_the_boundary ... ok
+test registry::write::bots::inline_batch::tests::a_failed_preparation_writes_nothing ... ok
+test memory::store::tests::only_four_path_shapes_are_memory_files ... ok
+test registry::write::bots::inline_batch::tests::a_file_another_backend_wrote_after_the_stop_is_kept ... ok
+test registry::write::bots::inline_batch::tests::a_personal_bot_needs_no_room_or_department ... ok
+test phone_push::tests::a_token_moves_to_the_phone_that_paired_again_and_the_cap_holds ... ok
+test registry::write::bots::inline_batch::tests::an_unreadable_journal_stops_the_workspace_from_opening ... ok
+test registry::write::bots::inline_batch::tests::a_team_is_written_in_node_order_and_asks_before_acting ... ok
+test registry::write::bots::inline_batch::tests::only_a_chief_in_charge_of_every_department_gets_the_new_one ... ok
+test registry::write::bots::lifecycle::tests::deleting_a_bot_leaves_it_in_no_room_of_an_inline_workspace ... ok
+test registry::write::bots::tests::crash_bot_append ... ignored, fixture subprocess
+test engine::probe_process::tests::cleanup_waits_for_the_zombies_of_its_group_to_be_reaped ... ok
+test registry::write::bots::tests::validator_edges_match_the_batch_rules ... ok
+test registry::write::bots::tests::inline_turn_records_usage_context_and_node_field_order ... ok
+test registry::write::departments::tests::catalog_guards_reject_bad_files ... ok
+test registry::write::departments::tests::invalid_departments_and_names_fail ... ok
+test registry::write::departments::tests::registration_roundtrip_and_conflicts ... ok
+test registry::write::bots::inline_batch::tests::a_stop_at_every_step_rolls_back_unless_every_file_was_written ... ok
+test registry::write::inline::mirror::tests::a_shadow_write_failure_keeps_json_authoritative_and_the_next_save_retries ... ok
+test registry::write::inline::mirror::tests::flipped_and_unknown_shadow_schemas_are_never_written ... ok
+test registry::write::tests::compensation_removes_only_the_failed_save_and_advances_generation ... ok
+test registry::write::tests::created_task_exposes_its_creation_key ... ok
+test registry::write::tests::desktop_send_id_bounds_match_the_wire_rule ... ok
+test registry::write::tests::roster_guards_reject_duplicates_and_mismatches ... ok
+test registry::write::tests::ask_task_create_retry_and_guards ... ok
+test routines::input::tests::push_lines_and_foreign_paths_follow_node ... ok
+test routines::store::tests::a_created_routine_is_saved_and_listed_with_nodes_key_order ... ok
+test routines::store::tests::an_update_keeps_places_and_refuses_like_node ... ok
+test routines::store::tests::the_ledger_counts_one_line_per_change_and_keeps_its_mark ... ok
+test routines::store::tests::the_owner_record_reads_a_damaged_file_as_none ... ok
+test registry::write::tests::settled_workspace_guards_reject_bad_states ... ok
+test runtime_record::runtime::tests::a_restart_ends_every_live_row_with_the_reason_and_resumes_none ... ok
+test runtime_record::runtime::tests::a_runtime_db_of_a_version_this_build_does_not_know_is_refused_and_left_alone ... ok
+test runtime_record::runtime::tests::a_queued_row_the_caller_cannot_run_stays_queued ... ok
+test runtime_record::runtime::tests::a_write_that_fails_part_way_leaves_the_previous_state ... ok
+test runtime_record::runtime::tests::the_persons_stop_holds_for_a_day_and_not_longer ... ok
+test runtime_record::runtime::tests::what_a_status_read_shows_is_the_row_its_hand_offs_and_what_woke_the_asker ... ok
+test runtime_record::schema::tests::a_row_of_another_version_or_without_a_thread_is_refused ... ok
+test runtime_record::schema::tests::a_row_read_is_the_row_read_again_and_loses_what_the_schema_does_not_name ... ok
+test sentinel::detect::tests::timeout_reasons_follow_node_pattern ... ok
+test sentinel::normalize::tests::origins_and_lines ... ok
+test sentinel::normalize::tests::shell_failures_group_by_class_and_exit_code ... ok
+test sentinel::normalize::tests::signature_text_matches_node_normalization ... ok
+test sentinel::tests::a_damaged_state_or_issue_line_starts_over_without_failing ... ok
+test sentinel::tests::a_scan_counts_each_occurrence_once_across_rescans_and_restarts ... ok
+test sentinel::tests::a_waiting_assignment_rescans_once_it_crosses_the_threshold_without_a_file_change ... ok
+test sentinel::tests::the_command_line_refuses_like_node ... ok
+test settings_status::linux_threads::tests::a_cgroup1_path_without_both_limits_falls_back_to_the_global_controller ... ok
+test settings_status::linux_threads::tests::a_container_limit_reads_like_container_limited ... ok
+test settings_status::linux_threads::tests::cgroup1_reads_only_a_line_whose_first_colon_starts_memory ... ok
+test settings_status::linux_threads::tests::cgroup2_reads_its_own_path_and_takes_the_lower_of_high_and_max ... ok
+test settings_status::linux_threads::tests::rlimits_bound_the_constrained_memory ... ok
+test settings_status::linux_threads::tests::the_gate_and_rounding_follow_gate_host_and_default_bot_threads ... ok
+test settings_status::linux_threads::tests::the_v1_page_rounded_maximum_counts_as_no_limit ... ok
+test settings_status::linux_threads::tests::this_machines_v1_cgroup_reads_like_node_and_libuv ... ok
+test settings_status::linux_threads::tests::total_memory_falls_back_to_sysinfo_and_box_memory_keeps_a_limit_below_it ... ok
+test settings_status::linux_threads::tests::values_read_like_glibc_scanf_and_libuv_slurp ... ok
+test settings_status::video::tests::video_connections_fall_back_without_exposing_keys ... ok
+test settings_status::video::tests::video_provider_choice_uses_its_own_connection ... ok
+test template_privacy::credentials::tests::a_credential_shape_or_secret_name_is_recognised_on_its_own ... ok
+test template_privacy::credentials::tests::pins_the_jwt_glued_google_and_key_lead_boundaries ... ok
+test template_privacy::credentials::tests::removes_secrets_outside_the_publication_patterns ... ok
+test runtime_record::runtime::tests::two_writers_cannot_both_take_one_queued_row ... ok
+test template_privacy::tests::publication_fields_remove_credentials_and_count_repeated_people_once ... ok
+test template_privacy::tests::windows_user_is_removed_even_if_prose_looks_like_a_second_name ... ok
+test webhooks::js_json::tests::numbers_and_layout_follow_javascript ... ok
+test webhooks::seal::tests::a_sealed_secret_opens_with_its_key_only ... ok
+test webhooks::tests::a_webhook_is_made_rotated_read_back_and_deleted ... ok
+test webhooks::tests::deliveries_are_captured_ignored_deduplicated_and_limited ... ok
+test webhooks::validate::tests::messages_follow_zod ... ok
+test workspace_backup::gcm::tests::decrypt_verifies_and_a_flipped_bit_does_not ... ok
+test workspace_backup::gcm::tests::mcgrew_viega_test_13_empty ... ok
+test workspace_backup::gcm::tests::mcgrew_viega_test_14_one_zero_block ... ok
+test workspace_backup::gcm::tests::mcgrew_viega_test_15_four_blocks ... ok
+test workspace_backup::gcm::tests::mcgrew_viega_test_16_partial_block_with_aad_in_every_chunking ... ok
+test workspace_backup::gcm::tests::refuses_past_the_gcm_length_limit ... ok
+test workspace_backup::js_json::tests::integer_keys_come_first_in_ascending_order ... ok
+test workspace_backup::js_json::tests::numbers_print_as_v8_prints_them ... ok
+test workspace_backup::paths::tests::a_tag_inside_html_that_blank_lines_do_not_end_stays_as_pinned_node_leaves_it ... ok
+test workspace_backup::scrypt::tests::refuses_what_scrypt_does_not_define ... ok
+test workspace_backup::scrypt::tests::rfc_7914_empty ... ok
+test engine::probe_process::tests::a_group_nobody_here_can_signal_counts_as_gone ... ok
+test template_privacy::credentials::tests::scales_on_the_inputs_that_used_to_stall_the_node_server ... ok
+test workspace_backup::stage::tests::a_size_near_the_largest_number_is_refused ... ok
+test markdown_links::tests::the_costliest_text_allowed_is_read_without_overflow ... ok
+test workspace_backup::stage::tests::manifests_of_every_wrong_shape_are_refused ... ok
+test workspace_backup::stage::tests::noise_and_damaged_tars_never_panic_and_are_refused ... ok
+test workspace_lease::crash::a_candidate_orphaned_by_a_crash_does_not_stop_the_next_starter ... ok
+test workspace_lease::crash::a_child_whose_parent_stays_is_admitted ... ok
+test workspace_lease::crash::a_live_process_with_other_start_ticks_loses_the_lease_only_on_linux ... ok
+test workspace_lease::crash::a_live_unrelated_process_at_the_recorded_pid_keeps_the_lease_busy_where_ticks_are_absent ... ok
+test workspace_lease::crash::a_new_owner_killed_right_after_taking_over_is_recovered_in_turn ... ok
+test workspace_lease::crash::a_parent_replaced_by_a_live_owner_while_its_child_is_starting_stops_the_child ... ok
+test registry::write::bots::inline_batch::tests::a_large_journal_is_still_read_after_a_stop ... ok
+test workspace_lease::crash::a_parent_that_releases_while_its_child_is_starting_leaves_no_child_holder ... ok
+test workspace_backup::scrypt::tests::rfc_7914_password_nacl ... ok
+test workspace_lease::crash::a_reaper_killed_after_removing_the_stale_record_leaves_no_lease_to_wait_for ... ok
+test workspace_lease::crash::a_reaper_killed_after_winning_the_election_does_not_block_the_next_starter ... ok
+test workspace_lease::crash::a_reaper_never_removes_a_lease_that_a_live_owner_linked_after_its_election ... ok
+test workspace_lease::crash::a_reaper_that_is_still_running_keeps_the_stale_record_in_place ... ok
+test workspace_lease::crash::a_reused_pid_is_a_dead_owner_on_linux_only_when_the_start_ticks_differ ... ok
+test workspace_lease::crash::a_reaper_killed_before_it_prepared_anything_leaves_the_stale_record_alone ... ok
+test workspace_lease::crash::killed_claimant ... ignored, fixture subprocess
+test workspace_lease::crash::start_ticks_are_ignored_off_linux_and_not_read_for_an_absent_pid ... ok
+test workspace_lease::smt::prove_dead_matches_the_smt_model ... ignored, needs z3
+test workspace_lease::smt::validate_parent_matches_the_smt_model ... ignored, needs z3
+test workspace_lease::tests::a_claim_that_fails_its_post_link_check_removes_its_own_record ... ok
+test workspace_lease::tests::concurrent_child_slot_recovery_uses_claim_because_acquire_delegated_requires_a_live_parent_and_leaves_a_single_replacement_owner ... ok
+test workspace_lease::tests::dead_owner_is_retired_and_live_owner_is_not ... ok
+test workspace_lease::tests::delegated_and_invalid_records_are_refused ... ok
+test workspace_lease::tests::delegation_requires_canonical_pid_and_token ... ok
+test workspace_lease::tests::identity_helpers_match_their_rules ... ok
+test workspace_lease::tests::lease_roundtrip_and_live_owner_refusal ... ok
+test workspace_lease::tests::record_bytes_reject_directories_and_symlinks ... ok
+test workspace_lease::tests::record_validation_matrix ... ok
+test workspace_lease::tests::recovery_continues_past_a_reaper_that_crashed ... ok
+test workspace_lease::crash::a_reaper_killed_with_only_its_candidate_written_leaves_the_directory_recoverable ... ok
+test workspace_lease::tests::recovery_waits_for_a_live_reaper ... ok
+test workspace_lease::tests::release_only_unlinks_within_the_original_directory ... ok
+test workspace_lease::tests::root_acquisition_refuses_while_a_live_child_slot_record_exists ... ok
+test write_deadline::tests::a_partial_write_renews_the_deadline ... ok
+test x_connector::tests::status_keys_follow_node ... ok
+test x_connector::tests::usage_is_read_as_node_reads_it ... ok
+test workspace_lease::crash::an_owner_killed_between_linking_and_its_last_check_is_recovered ... ok
+test workspace_lease::tests::recovery_stops_at_the_generation_limit_without_touching_the_stale_record ... ok
+test registry::write::bots::inline_batch::tests::large_rosters_install_and_open_again_or_are_refused_untouched ... ok
+test workspace_backup::scrypt::tests::rfc_7914_pleaseletmein ... ok
+test workspace_backup::stage::tests::a_tar_of_too_many_entries_is_refused_and_a_full_one_is_judged_quickly ... ok
+test bot_link::dial::tests::tls::plain_http_on_the_secure_port_gets_no_sign_in ... ok
+test registry::write::departments::tests::non_regular_catalog_and_stage_limit_fail ... ok
+
+test result: ok. 545 passed; 0 failed; 4 ignored; 0 measured; 31 filtered out; finished in 56.01s
+
+     Running unittests src/main.rs (target/debug/build/omb-backend/05df6f31fffdc8d7/out/omb_backend-05df6f31fffdc8d7)
+
+running 392 tests
+test botmrr::export::tests::crc32_matches_the_ieee_check_value ... ok
+test banner_check::tests::format_and_size_refusals_come_first ... ok
+test banner_check::tests::jpeg_drops_metadata_segments_and_reads_the_frame ... ok
+test banner_check::tests::png_keeps_picture_chunks_and_drops_text ... ok
+test banner_check::tests::webp_reads_lossless_size_and_drops_metadata ... ok
+test botmrr::frontmatter::tests::block_extraction_requires_both_fences ... ok
+test botmrr::frontmatter::tests::a_key_serde_json_reserves_is_refused ... ok
+test botmrr::frontmatter::tests::malformed_documents_fail ... ok
+test botmrr::frontmatter::tests::scalars_sequences_and_nested_maps_convert ... ok
+test botmrr::install::tests::legacy_json_and_mascot_fallbacks ... ok
+test botmrr::install::tests::personal_manifest_parses_to_one_draft ... ok
+test botmrr::install::tests::personal_routines_stay_without_rooms ... ok
+test botmrr::install::tests::routine_goal_membership_and_continuity_guards ... ok
+test botmrr::install::tests::routines_validate_before_any_write ... ok
+test botmrr::install::tests::team_manifest_builds_rooms_and_leader ... ok
+test botmrr::install::tests::legacy_markdown_installs_as_a_department ... ok
+test botmrr::install::tests::version_and_identity_guards ... ok
+test botmrr::skill_files::tests::only_plain_paths_inside_the_skill_are_read ... ok
+test botmrr::install::tests::skills_install_ungranted_with_validated_documents ... ok
+test botmrr::install::tests::legacy_markdown_guards ... ok
+test botmrr::skill_files::tests::seed_notes_are_memory_files_within_the_limits ... ok
+test botmrr::tests::id_and_text_bounds_hold ... ok
+test botmrr::tests::deep_frontmatter_hits_the_node_budget ... ok
+test botmrr::tests::legacy_markdown_and_json_packages_preview ... ok
+test botmrr::tests::malformed_uploads_fail_without_panicking ... ok
+test botmrr::tests::bot_preview_carries_soul_avatar_and_rejects_bad_assets ... ok
+test botmrr::tests::oversized_brief_and_skill_fail ... ok
+test botmrr::tests::prefixed_folder_and_legacy_manifests_preview ... ok
+test botmrr::tests::safe_path_rejects_escapes ... ok
+test botmrr::tests::skill_fields_unquote_like_yaml ... ok
+test botmrr::tests::skill_sidecars_are_screened ... ok
+test botmrr::tests::team_preview_expands_skills_routines_rooms_and_apps ... ok
+test botmrr::tests::team_preview_rejects_broken_references ... ok
+test botmrr::tests::legacy_packages_reject_broken_definitions ... ok
+test botmrr::tests::valid_bot_previews ... ok
+test botmrr::tests::upload_key_flood_fails ... ok
+test community_catalog::manifests::tests::manifest_guards_reject_bad_teams ... ok
+test community_catalog::manifests::tests::preview_refuses_unknown_unavailable_and_symlinked_teams ... ok
+test community_catalog::manifests::tests::retained_http_payloads_count_toward_the_preview_limit ... ok
+test community_catalog::manifests::tests::v1_manifest_requires_and_wires_a_room ... ok
+test community_catalog::manifests::tests::v2_manifest_wires_members_and_details ... ok
+test community_catalog::tests::helper_bounds_match_their_rules ... ok
+test community_catalog::tests::invalid_optional_fields_fail_or_drop ... ok
+test community_catalog::tests::pictures_need_magic_bytes_and_bounds ... ok
+test community_catalog::tests::rich_entries_carry_every_optional_field ... ok
+test community_catalog::tests::valid_catalog_opens ... ok
+test companion_host::tests::lan_admission_uses_only_pinned_ipv4_ranges ... ok
+test desktop::tests::browsers_need_the_desktop_owner_on_their_own_page ... ok
+test desktop::tests::desktop_settings_validate_the_environment_identity ... ok
+test desktop::tests::loopback_without_origin_reads ... ok
+test desktop::tests::only_a_true_from_the_desktop_lets_another_place_run_commands ... ok
+test desktop::tests::refusal_matrix_matches_the_differential_oracle ... ok
+test desktop::tests::refusal_wire_matrix_is_stable ... ok
+test desktop::tests::token_and_authority_shapes_are_strict ... ok
+test environment::tests::descriptor_matches_the_desktop_contract ... ok
+test environment::tests::label_version_and_platform_fallbacks ... ok
+test protocol::tests::catalog_route_serves_an_open_catalog ... ok
+test protocol::tests::environment_descriptor_is_public_and_desktop_shaped ... ok
+test protocol::tests::fallback_stays_inside_the_static_root_after_index_replacement ... ok
+test protocol::tests::health_session_and_edition_match_the_desktop_contract ... ok
+test protocol::tests::large_static_body_yields_bounded_chunks ... ok
+test protocol::tests::only_api_json_is_private_and_untyped_guesses_are_refused ... ok
+test protocol::tests::route_guards_and_banner_refusals_match ... ok
+test community_catalog::tests::malformed_catalogs_fail_without_panicking ... ok
+test protocol::tests::router_serves_the_desktop_surface_over_a_real_socket ... ok
+test protocol::tests::standalone_pairing_redeems_lists_and_revokes ... ok
+test protocol::tests::static_helpers_match_the_node_rules ... ok
+test protocol::tests::static_responses_carry_the_upstream_cache_headers ... ok
+test protocol::tests::stop_line_answers_and_refuses_like_the_node_route ... ok
+test protocol::tests::team_preview_without_a_catalog_is_unavailable ... ok
+test protocol::tests::template_preview_answers_and_refuses ... ok
+test protocol::tests::time_zone_keeps_the_computer_zone_like_the_node_route ... ok
+test protocol::tests::standalone_pairing_served_over_a_real_socket ... ok
+test seats::tests::counts_people_once_each_like_the_node_oracle ... ok
+test seats::tests::paired_owner_counts_once_unless_known_by_address ... ok
+test botmrr::skill_files::tests::contents_and_sizes_are_limited ... ok
+test seats::tests::properties_never_count_domains_tokens_or_duplicates ... ok
+test protocol::tests::workspace_banner_roundtrips_through_the_route ... ok
+test botmrr::tests::oversized_asset_fails ... ok
+test botmrr::export::tests::invalid_packages_and_oversized_sources_fail ... ok
+test botmrr::export::tests::duplicate_apps_prefer_the_required_copy ... ok
+test botmrr::export::tests::export_builds_a_reopenable_draft_and_zip ... ok
+test standalone_sessions::tests::existing_session_fields_survive_and_keep_their_restrictions ... ok
+test standalone_sessions::tests::expired_sessions_do_not_authenticate ... ok
+test botmrr::export::tests::long_titles_truncate_and_empty_ones_fall_back ... ok
+test standalone_sessions::tests::loopback_mutations_require_the_desktop_owner_proof ... ok
+test standalone_sessions::tests::installation_scoped_sessions_list_under_a_group_key ... ok
+test standalone_sessions::tests::future_session_timestamps_do_not_panic_or_discard_state ... ok
+test standalone_sessions::tests::pairing_source_uses_the_verified_peer_and_ignores_forwarding_headers ... ok
+test standalone_sessions::tests::pairing_code_redeems_once_then_reports_wrong ... ok
+test standalone_sessions::tests::other_http_reads_can_renew_a_live_grant_without_changing_its_viewer ... ok
+test standalone_sessions::tests::invalid_and_revoked_bearers_finish_in_both_session_entry_points ... ok
+test standalone_sessions::tests::repeated_wrong_codes_lock_a_named_source ... ok
+test standalone_sessions::tests::refusing_admin_reads_preserves_client_expiry_and_registry_bytes ... ok
+test standalone_sessions::tests::logout_preserves_other_sessions_and_open_codes_for_the_same_installation ... ok
+test standalone_sessions::tests::account_and_scoped_sessions_are_preserved_without_local_authority ... ok
+test standalone_sessions::tests::pairing_again_rolls_back_until_the_session_store_is_published ... ok
+test standalone_sessions::tests::removing_an_installation_blocks_renewal_but_not_fresh_sign_in ... ok
+test standalone_sessions::tests::revoked_sessions_stop_authenticating_and_report_revoked ... ok
+test standalone_sessions::tests::revocation_write_failure_preserves_state_and_can_be_retried ... ok
+test standalone_sessions::tests::socket_peer_survives_the_plain_and_deadline_listeners ... ok
+test standalone_sessions::tests::stalled_pairing_body_has_a_deadline ... ok
+test standalone_sessions::tests::session_read_live_is_nonrenewing_and_tracks_authority_and_expiry ... ok
+test standalone_sessions::tests::session_identity_keeps_person_keys_and_owner_labels_stable ... ok
+test standalone_sessions::tests::session_read_preserves_credential_precedence_and_browser_boundaries ... ok
+test standalone_sessions::tests::sessions_persist_without_secrets_and_reopen ... ok
+test standalone_sessions::tests::stream_tickets_expire_and_redeeming_does_not_renew_the_session ... ok
+test standalone_sessions::tests::wrong_input_kinds_report_their_own_code ... ok
+test standalone_sessions::tests::unreadable_or_invalid_registry_is_preserved_and_refuses_open ... ok
+test stop_line::tests::everyone_tags_match_and_other_tags_do_not ... ok
+test standalone_sessions::tests::typed_code_redeems_regardless_of_dashes_and_case ... ok
+test stop_line::tests::masked_stop_words_never_stop ... ok
+test standalone_sessions::tests::session_read_notifies_committed_revocation_but_not_failed_publication ... ok
+test standalone_sessions::tests::unnamed_sources_burn_open_codes_instead_of_locking ... ok
+test stop_line::tests::plain_stop_words_match_the_node_oracle ... ok
+test time_zone::tests::current_zone_prefers_a_known_env_zone_then_the_computer_zone ... ok
+test time_zone::tests::known_zones_match_the_node_oracle ... ok
+test time_zone::tests::pattern_rejects_unknown_and_malformed_names ... ok
+test time_zone::tests::properties_reject_unsafe_or_shapeless_names_for_any_input ... ok
+test time_zone::tests::turn_clock_resolves_node_icu_aliases_and_offsets ... ok
+test stop_line::tests::localized_stop_words_match_the_node_oracle ... ok
+test standalone_sessions::tests::removing_one_persons_installation_preserves_the_other_person_and_codes ... ok
+test standalone_sessions::tests::upstream_tombstones_keep_their_reasons_timestamps_and_person_scope ... ok
+test workspace::attachments::tests::attachment_reads_refuse_linked_directories_and_bound_existing_files ... ok
+test workspace::attachments::tests::a_named_attachment_that_does_not_fit_is_refused_as_full_and_leaves_no_partial ... ok
+test workspace::attachments::tests::audio_ranges_match_the_pinned_cases ... ok
+test workspace::attachments::tests::a_named_attachment_is_kept_whole_and_never_over_what_is_there ... ok
+test workspace::attachments::tests::declared_lengths_reject_non_integers ... ok
+test stop_line::tests::sentences_with_a_stop_word_are_not_stops ... ok
+test stop_line::tests::properties_hold_over_generated_lines ... ok
+test workspace::attachments::tests::attachment_reads_and_retries_refuse_symlinks ... ok
+test workspace::attachments::tests::discards_refuse_files_named_by_a_message ... ok
+test workspace::attachments::tests::discards_require_the_uploader ... ok
+test workspace::attachments::tests::mime_tables_match_the_pinned_contract ... ok
+test stop_line::tests::arbitrary_bytes_never_panic_and_stay_deterministic ... ok
+test workspace::attachments::tests::shared_names_reject_paths_and_keep_short_extensions ... ok
+test workspace::attachments::tests::companion_devices_cannot_claim_or_discard_each_others_uploads ... ok
+test workspace::attachments::tests::upload_ids_match_the_pinned_format ... ok
+test workspace::attachments::tests::companion_uploads_belong_to_the_companion ... ok
+test workspace::attachments::tests::stored_names_never_escape_the_attachments_dir ... ok
+test workspace::attachments::tests::image_upload_round_trips_through_download_and_discard ... ok
+test workspace::attachments::tests::generic_files_keep_a_short_extension_and_streams ... ok
+test workspace::attachments::tests::upload_slots_are_bounded_and_cancelled_bodies_release_them ... ok
+test workspace::attachments::tests::upload_validation_matches_the_pinned_statuses ... ok
+test workspace::attachments::tests::upload_writes_stay_on_the_open_directory_after_replacement ... ok
+test workspace::attachments::tests::streaming_quota_includes_other_partial_uploads_and_cancellation_cleans_them ... ok
+test workspace::audit::retention::tests::a_successful_write_throttles_only_its_own_journal ... ok
+test workspace::attachments::tests::upload_ids_stay_stable_across_retries ... ok
+test workspace::attachments::tests::uploads_require_the_desktop_owner ... ok
+test workspace::attachments::tests::uploads_refuse_linked_directories_without_cleaning_or_writing_targets ... ok
+test workspace::attachments::tests::discard_waits_for_leased_message_publication ... ok
+test workspace::audit::retention::tests::idle_retention_uses_the_workspace_lease ... ok
+test workspace::audit::retention::tests::keeps_a_month_until_its_end_at_the_utc_cutoff ... ok
+test workspace::attachments::tests::voice_notes_support_byte_ranges ... ok
+test workspace::audit::thread::tests::native_journal_redacts_keys_held_values_and_inline_data_and_skips_fragments ... ok
+test workspace::bot_files::inbox::tests::parts_and_names_follow_the_pinned_rules ... ok
+test workspace::bot_files::inbox::tests::a_copy_lands_private_and_is_read_back_and_removed ... ok
+test workspace::bot_files::inbox::tests::a_folder_of_the_name_and_a_whole_inbox_that_is_a_link_are_refused ... ok
+test workspace::attachments::tests::uploads_conflict_when_the_stored_name_is_not_a_regular_file ... ok
+test workspace::bot_files::ledger::tests::a_batch_without_files_in_the_record_is_left_out_and_the_rest_is_used ... ok
+test workspace::bot_files::inbox::tests::a_link_in_the_way_refuses_the_delivery_and_the_read ... ok
+test workspace::bot_files::ledger::tests::nothing_is_placed_or_removed_through_a_link_in_the_place_of_a_conversations_folder ... ok
+test workspace::bot_files::inbox::tests::outside_paths_and_oversized_files_are_not_opened ... ok
+test workspace::bot_files::ledger::tests::taking_back_what_a_turn_was_told_finds_its_files_after_older_ones_left_the_record ... ok
+test workspace::bot_files::source::tests::a_file_in_a_root_opens_relative_or_absolute_and_others_are_refused ... ok
+test workspace::bot_files::source::tests::a_file_over_the_limit_and_a_secret_folder_are_refused_in_words ... ok
+test workspace::bot_files::store::tests::a_name_made_from_bytes_is_keyed_and_versioned ... ok
+test workspace::bot_files::store::tests::code_files_are_recognised_by_their_last_extension ... ok
+test workspace::bot_files::store::tests::display_names_drop_directories ... ok
+test workspace::bot_files::tests::a_404_names_the_first_folder_or_says_the_working_folder ... ok
+test workspace::bot_files::tests::the_roots_are_the_conversations_folder_or_the_bots_then_its_workspace ... ok
+test workspace::bot_profile::history::tests::profile_history_uses_ecmascript_whitespace ... ok
+test workspace::claude_dispatch::asks::tests::duplicate_keys_keep_first_position_and_last_value ... ok
+test workspace::claude_dispatch::asks::tests::reply_carries_only_a_valid_tool_use_id ... ok
+test workspace::audit::thread::tests::thread_log_rotation_retains_recent_whole_records_in_private_files ... ok
+test workspace::bot_profile::history::tests::literal_redaction_words_do_not_disable_exact_soul_restore ... ok
+test workspace::claude_dispatch::control::tests::dropped_guard_reports_failed_settlement_and_releases_thread ... ok
+test workspace::claude_dispatch::control::tests::stop_waits_for_exact_turn_and_leaves_other_threads_running ... ok
+test workspace::claude_dispatch::asks::tests::summary_follows_node_field_order_and_limits ... ok
+test workspace::bot_files::source::tests::a_file_saved_this_turn_outside_the_folders_opens_only_when_fresh_and_not_hidden_or_in_the_data ... ok
+test workspace::bot_files::source::tests::a_pipe_in_the_folder_is_not_a_regular_file_and_does_not_block ... ok
+test workspace::bot_files::source::tests::the_inbox_and_the_conversations_stored_files_open_from_outside_the_roots ... ok
+test workspace::bot_files::source::tests::links_directories_and_devices_stay_out ... ok
+test workspace::claude_dispatch::grants::tests::a_reading_command_keeps_every_character_the_shell_reads ... ok
+test workspace::claude_dispatch::grants::tests::a_saved_command_scope_is_exact_and_holds_no_credential ... ok
+test workspace::claude_dispatch::grants::tests::a_missing_store_grants_nothing_and_takes_the_first_rule ... ok
+test workspace::claude_dispatch::grants::tests::a_name_beginning_with_two_dots_is_outside_as_node_reads_it ... ok
+test workspace::claude_dispatch::grants::tests::a_node_saved_rule_rust_masks_grants_nothing_and_keeps_the_store_usable ... ok
+test workspace::claude_dispatch::grants::tests::only_a_bare_google_token_is_a_credential_node_saves ... ok
+test workspace::claude_dispatch::grants::tests::only_built_in_tools_that_send_nothing_have_a_grant_key ... ok
+test workspace::claude_dispatch::grants::tests::outbound_names_ask_and_reads_do_not ... ok
+test workspace::claude_dispatch::grants::tests::own_file_reads_stay_inside_the_bot_folders ... ok
+test workspace::claude_dispatch::prepare::tests::a_desktop_turn_mounts_data_beside_phone_like_pinned_node ... ok
+test workspace::claude_dispatch::prepare::tests::another_threads_first_question_keeps_the_launch_roster ... ok
+test workspace::claude_dispatch::prepare::tests::desktop_phone_mount_keeps_the_turn_token_and_refuses_unsupported_takeover ... ok
+test workspace::claude_dispatch::prepare::tests::only_the_requested_threads_cursor_can_invalidate_preparation ... ok
+test workspace::claude_dispatch::prepare::tests::phone_read_ack_preserves_launch_roster ... ok
+test workspace::claude_dispatch::prepare::tests::the_claude_host_environment_leaves_out_the_dispatch_switch_and_tags_the_run ... ok
+test workspace::claude_dispatch::prepare::tests::what_other_messages_note_keeps_the_launch_roster_and_a_changed_right_does_not ... ok
+test workspace::claude_dispatch::questions::tests::answers_are_read_back_by_question_text ... ok
+test workspace::claude_dispatch::floor::tests::readings_match_the_recorded_pinned_node_corpus ... ok
+test workspace::claude_dispatch::grants::tests::a_store_node_would_refuse_still_grants_nothing_and_is_never_overwritten ... ok
+
+running 1 test
+test workspace::claude_dispatch::grants::tests::a_store_node_reads_as_unreadable_is_damaged_in_rust_too ... ok
+test workspace::claude_dispatch::asks::tests::the_floor_knows_the_home_directory_without_the_variable ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 399 filtered out; finished in 0.01s
+
+test workspace::claude_dispatch::asks::tests::the_floor_knows_the_home_directory_without_the_variable ... ok
+test workspace::claude_dispatch::grants::tests::each_bot_keeps_at_most_200_rules ... ok
+test workspace::claude_dispatch::reply::properties::a_saved_reply_shows_no_part_of_overlapping_held_credentials ... ok
+test workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published ... ok
+test workspace::claude_dispatch::reply::tests::a_long_provider_candidate_stays_masked_until_its_delimiter ... ok
+test workspace::claude_dispatch::reply::tests::a_valid_fixed_key_does_not_hide_adjacent_long_prose ... ok
+test workspace::claude_dispatch::reply::tests::ambiguous_suffix_is_released_on_mismatch_and_discarded_at_item_boundary ... ok
+test workspace::claude_dispatch::reply::tests::finished_replies_hide_private_envelopes_and_credentials ... ok
+test workspace::claude_dispatch::reply::tests::fragments_and_overlaps_do_not_reach_live_replies ... ok
+test workspace::claude_dispatch::reply::tests::independent_live_keys_receive_independent_masks ... ok
+test workspace::claude_dispatch::reply::tests::live_replies_skip_split_envelopes_and_keep_surrounding_text ... ok
+test workspace::claude_dispatch::reply::tests::ordinary_words_and_near_misses_remain_visible ... ok
+test workspace::claude_dispatch::reply::tests::overlapping_held_and_provider_credentials_are_masked_together ... ok
+test workspace::claude_dispatch::reply::tests::overlong_impossible_exact_tokens_stay_visible ... ok
+test workspace::claude_dispatch::reply::tests::oversized_gitlab_key_with_a_dot_at_the_cap_stays_masked ... ok
+test workspace::claude_dispatch::reply::tests::provider_keys_and_jwts_are_redacted_across_every_split ... ok
+test workspace::claude_dispatch::reply::tests::repeated_prefix_retains_a_bounded_suffix ... ok
+test workspace::claude_dispatch::user_skills::tests::user_skills_link_the_persons_folder_leave_out_shadowed_names_and_go_when_off ... ok
+test workspace::claude_turn::tests::a_12_mib_tool_result_echo_is_streamed_past_under_a_fixed_heap_bound ... ok
+test workspace::claude_turn::tests::a_capped_line_never_grows_past_its_allowance ... ok
+test workspace::claude_turn::tests::a_command_cpu_read_renews_only_when_it_changed_since_the_last_read_of_that_command ... ok
+test workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published ... ok
+test workspace::claude_turn::tests::a_large_final_message_completes_the_turn_like_pinned_node ... ok
+test workspace::claude_turn::tests::a_skipped_frame_is_a_replay_only_by_its_own_marks ... ok
+test workspace::claude_turn::tests::a_skipped_replay_over_its_allowance_acknowledges_its_steer ... ok
+test workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_is_skipped_without_being_held ... ok
+test workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published ... ok
+test workspace::claude_turn::tests::claude_production_limits_match_the_pinned_node_watchdog ... ok
+test workspace::claude_turn::tests::claude_runner_classifies_signed_out_only_before_model_activity ... ok
+test workspace::claude_turn::tests::claude_runner_closes_input_after_the_final_result ... ok
+test workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published ... ok
+test workspace::claude_turn::tests::a_frame_the_runner_must_read_fails_the_turn_past_the_line_limit ... ok
+test workspace::claude_turn::tests::claude_runner_stops_while_a_delta_observer_is_pending ... ok
+test workspace::claude_turn::tests::claude_runner_stops_while_waiting_for_the_workspace_lock ... ok
+test workspace::claude_turn::tests::claude_runner_withholds_reply_on_session_persistence_failure ... ok
+test workspace::claude_turn::tests::interrupt_preserves_the_cli_zero_cost_result ... ok
+test workspace::claude_turn::tests::only_a_tool_with_a_command_is_a_running_command ... ok
+test workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published ... ok
+test workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_still_ends_its_tool ... ok
+test workspace::connectors::tests::a_project_key_means_composio_is_configured ... ok
+test workspace::connectors::tests::the_bundled_lists_parse ... ok
+test workspace::first_bot::tests::written_by_is_the_package_version ... ok
+test workspace::folder::tests::read_guards_reject_non_files_symlinks_and_overflow ... ok
+test workspace::folder::tests::selection_matrix_matches_the_picker_rules ... ok
+test workspace::github_sign_in::tests::a_release_build_asks_github_whatever_stand_in_it_is_given ... ok
+test workspace::github_sign_in::tests::the_token_check_goes_to_the_user_endpoint ... ok
+test workspace::github_sign_in::vault::tests::a_sealed_document_opens_with_its_key_only ... ok
+test workspace::github_sign_in::vault::tests::the_token_slot_is_replaced_and_removed ... ok
+test workspace::google_mcp::config_save::tests::a_file_that_is_not_a_settings_file_is_left_as_it_is_and_the_save_refused ... ok
+test workspace::google_mcp::config_save::tests::a_missing_file_is_created_without_a_copy ... ok
+test workspace::google_mcp::config_save::tests::a_save_replaces_the_section_keeps_the_rest_and_leaves_a_dated_copy ... ok
+test workspace::google_mcp::services::tests::names_and_scopes_are_nodes ... ok
+test workspace::google_mcp::stored::tests::a_remote_entry_node_reads_is_plain_and_the_rest_is_taken ... ok
+test workspace::history::active_branch_follows_the_selected_leaf_instead_of_row_order ... ok
+test workspace::history::bot_link_sync::tests::what_waits_belongs_to_one_workspace_and_is_bounded ... ok
+test workspace::history::card_records::tests::a_card_reads_as_records_with_its_markers_defused ... ok
+test workspace::history::coordinator_record::tests::only_the_threads_own_cut_turns_that_handed_out_nothing_end ... ok
+test workspace::history::coordinator_wake::evidence::tests::a_commit_a_push_or_a_payment_in_a_shell_is_outward ... ok
+test workspace::history::coordinator_wake::evidence::tests::counts_the_tools_that_ran_and_names_the_first_line_of_what_failed ... ok
+test workspace::history::message_file::folder::tests::names_sort_as_node_sorts_them_with_locale_compare ... ok
+test workspace::history::message_file::linked::tests::a_copy_is_found_by_source_then_by_one_name ... ok
+test workspace::history::message_file::linked::tests::a_reply_without_an_author_finds_the_copy_its_parent_delivered ... ok
+test workspace::history::message_file::linked::tests::hidden_key_like_and_store_paths_are_refused ... ok
+test workspace::history::message_file::linked::tests::the_roots_follow_the_conversation_then_the_sender ... ok
+test workspace::history::message_file::media::tests::ranges_follow_node_and_are_capped ... ok
+test workspace::history::message_file::reference::tests::a_bot_message_names_a_file_only_through_a_rendered_link ... ok
+test workspace::history::message_file::reference::tests::links_decode_once_and_only_local_schemes_pass ... ok
+test workspace::history::message_file::reference::tests::only_a_standalone_tag_grants_its_path ... ok
+test workspace::history::move_freeze::tests::a_freeze_is_kept_in_one_private_file_and_read_back_on_restart ... ok
+test workspace::history::move_freeze::tests::a_frozen_marker_that_is_a_link_or_unreadable_still_freezes_and_names_nothing ... ok
+test workspace::history::move_freeze::tests::a_frozen_server_refuses_every_change_but_the_moves_own ... ok
+test workspace::history::move_freeze::tests::busy_names_the_first_bot_then_the_first_room ... ok
+test workspace::history::move_freeze::tests::busy_work_stops_a_freeze_and_writes_nothing ... ok
+test workspace::history::move_hold::tests::a_hold_lapses_only_while_moving_and_only_with_a_time ... ok
+test workspace::history::move_hold::tests::a_hold_that_waits_for_a_manager_is_not_ready_to_release ... ok
+test workspace::history::move_hold::tests::a_moving_bot_says_where_it_is_going ... ok
+test workspace::history::move_hold::tests::automations_of_a_bot_are_found_but_not_their_history ... ok
+test workspace::history::move_hold::tests::no_turn_starts_in_a_folder_whose_bots_moved_away ... ok
+test workspace::history::move_mcp::tests::a_command_is_measured_in_code_points ... ok
+test workspace::history::move_mcp::tests::a_server_that_node_would_skip_is_not_mounted ... ok
+test workspace::history::move_mcp::tests::only_the_servers_the_bot_did_not_use_before_are_new ... ok
+test workspace::history::move_size::tests::excluded_entries_count_toward_the_scan_limit ... ok
+test workspace::history::prompt_branch_tests::claude_replays_the_selected_ancestry_without_loading_large_sibling_branches ... ok
+test workspace::history::properties::concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused ... ok
+test workspace::history::queue::tests::a_cancelled_followup_leaves_the_queue_once ... ok
+test workspace::history::queue::tests::a_rejected_queue_batch_leaves_every_receipt_pending ... ok
+test workspace::history::queue::tests::only_a_definite_steer_refusal_returns_the_batch_to_the_queue ... ok
+test workspace::history::queue::tests::queued_chips_keep_row_validation_and_order_without_rendering_prompts ... ok
+test workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published ... ok
+test workspace::history::quote::an_excerpt_counts_utf16_units_and_keeps_whole_characters ... ok
+test workspace::history::records::tests::a_gone_bot_or_thread_is_named_and_work_from_another_place_is_not_judged ... ok
+test workspace::history::replay_digest_renders_structured_activity_in_node_order ... ok
+test workspace::history::quote::a_reply_to_a_widget_or_an_app_is_led_as_pinned_node_leads_it ... ok
+test workspace::history::replay_starts_after_the_latest_fresh_divider_on_the_selected_branch ... ok
+test workspace::history::search::tests::limits_follow_javascript_number_coercion ... ok
+test workspace::history::search::tests::active_path_chains_rows_without_parents_and_skips_other_branches ... ok
+test workspace::history::search::tests::query_text_never_reaches_the_sql_as_syntax ... ok
+test workspace::history::search::tests::patterns_longer_than_sqlite_allows_fail_like_node ... ok
+test workspace::history::search::tests::scoped_search_filters_hidden_threads_before_the_result_limit ... ok
+test workspace::history::search::tests::snippets_count_javascript_string_indices ... ok
+test workspace::history::search::tests::the_first_owner_of_a_thread_names_the_hit ... ok
+test workspace::icloud_calendar::tests::connected_at_reads_as_node_prints_it ... ok
+test workspace::inbox::js::tests::clip_counts_utf16_units_and_never_splits_a_pair ... ok
+test workspace::inbox::js::tests::values_follow_javascript_truthiness_and_arithmetic ... ok
+test workspace::inbox::person_wait::tests::a_direct_question_is_passed_once_the_person_writes_after_it ... ok
+test workspace::inbox::person_wait::tests::a_room_question_is_passed_only_by_a_reply_a_mention_or_that_bot_speaking_later ... ok
+test workspace::inbox::person_wait::tests::a_routine_question_rests_until_a_later_report_or_the_person_settles_it ... ok
+test workspace::inbox::person_wait::tests::waits_follow_each_card_kind_and_its_settlement ... ok
+test workspace::inbox::tests::cards_left_open_rest_on_the_person_within_the_window ... ok
+test workspace::inbox::tests::durable_lines_keep_guests_out_and_settle_by_tab ... ok
+test workspace::inbox::tests::open_questions_follow_the_conversation_and_its_owner ... ok
+test workspace::inbox::tests::the_view_keeps_active_rows_first_and_stops_at_its_limit ... ok
+test workspace::inbox::tests::titles_fall_back_from_room_to_task_to_bot_and_text_is_clipped ... ok
+test workspace::integration_http::tests::a_refusal_is_an_answer_and_a_redirect_is_not_followed ... ok
+test workspace::integration_http::tests::a_silent_place_times_out_and_a_closed_port_is_unreachable ... ok
+test workspace::integration_http::tests::an_answer_over_the_limit_is_refused_declared_or_not ... ok
+test workspace::integration_http::tests::https_never_falls_back_to_plain_http_and_odd_addresses_are_refused ... ok
+test workspace::limit_resets::tests::zero_account_checks_cache_and_refresh_at_the_pinned_intervals ... ok
+test workspace::maintenance::tests::a_prepared_restore_keeps_every_writer_out ... ok
+test workspace::maintenance::tests::a_request_being_answered_is_waited_for ... ok
+test workspace::maintenance::tests::a_running_operation_refuses_the_rest_and_opens_the_workspace_when_it_ends ... ok
+test workspace::maintenance::tests::the_reasons_name_working_bots_and_rooms ... ok
+test workspace::mcp_sign_in::tests::names_and_flows_follow_node_route_patterns ... ok
+test workspace::mcp_sign_in::tests::only_a_url_server_run_here_can_sign_in ... ok
+test workspace::postiz::config_save::tests::a_file_that_is_not_a_settings_file_is_left_as_it_is_and_the_save_refused ... ok
+test workspace::postiz::config_save::tests::a_missing_file_is_created_without_a_copy ... ok
+test workspace::postiz::config_save::tests::a_save_replaces_the_section_keeps_the_rest_and_leaves_a_dated_copy ... ok
+test workspace::projection::startup::tests::a_pending_elevation_is_revoked_and_unknown_levels_fall_back ... ok
+test workspace::projection::startup::tests::a_running_turn_stays_shown_as_running_when_its_bot_is_rebuilt ... ok
+test workspace::projection::startup::tests::main_thread_follows_the_saved_choice_then_the_latest_person_line ... ok
+test workspace::properties::a_stream_yields_exactly_the_frames_its_person_may_see ... ok
+test workspace::provider_settings::held_bots_resolves_selections_in_roster_order ... ok
+test workspace::published_pages::tests::a_page_url_is_one_label_of_mausbot_page_over_https ... ok
+test workspace::published_pages::tests::a_whole_millisecond_count_has_no_fraction ... ok
+test workspace::published_pages::tests::the_listing_shows_pages_and_sites_newest_first_each_site_once ... ok
+test workspace::read_grant::tests::duplicate_visible_holders_cannot_expose_a_hidden_first_owners_transcript ... ok
+test workspace::read_grant::tests::explicit_cross_department_rooms_keep_the_pinned_exception ... ok
+test workspace::read_grant::tests::nested_inbox_origins_spend_and_hidden_computer_help_are_filtered ... ok
+test workspace::read_grant::tests::permission_changes_invalidate_scoped_replay_without_invalidating_ordinary_edits ... ok
+test workspace::read_grant::tests::pinned_standalone_member_visibility_filters_every_owned_surface ... ok
+test workspace::read_grant::tests::restricted_bot_transitions_withdraw_old_copy_and_never_replay_hidden_words ... ok
+test workspace::share::bot_files::tests::a_link_in_the_way_is_never_followed ... ok
+test workspace::share::bot_files::tests::a_name_used_as_file_and_folder_is_left_out ... ok
+test workspace::share::bot_files::tests::files_are_private_listed_and_hashed ... ok
+test workspace::share::bot_files::tests::hidden_instructions_are_reported ... ok
+test workspace::share::bot_files::tests::seed_notes_hold_no_credential ... ok
+test workspace::share::template::tests::asset_reads_avatars_as_data_uris_and_rejects_escapes ... ok
+test workspace::share::template::tests::config_and_default_model_guards ... ok
+test workspace::share::template::tests::local_folder_open_maps_selection_errors ... ok
+test workspace::share::template::tests::package_dir_finds_each_manifest_kind ... ok
+test workspace::share::template::tests::package_dir_rejects_ambiguous_and_empty_folders ... ok
+test workspace::share::template_export::disk::tests::a_failed_index_publish_preserves_the_last_committed_generation ... ok
+test workspace::share::template_export::disk::tests::name_and_generation_rules ... ok
+test workspace::share::template_export::disk::tests::open_and_lookup_guards ... ok
+test workspace::share::template_export::disk::tests::save_to_writes_the_manifest_and_refuses_occupied_folders ... ok
+test workspace::share::template_export::tests::a_pending_download_keeps_its_slot_until_last_body_reference_drops ... ok
+test workspace::snapshot_cache::tests::benchmark_cursor_only_snapshot_encoding ... ignored, snapshot encoding benchmark
+test workspace::snapshot_cache::tests::cursor_changes_preserve_each_audience_projection ... ok
+test workspace::snapshot_cache::tests::large_snapshots_are_served_without_retaining_the_encoded_body ... ok
+test workspace::tests::a_handshake_is_refused_in_the_order_ws_checks_it ... ok
+test workspace::tests::a_snapshot_that_reads_history_waits_for_the_lease ... ok
+test workspace::tests::a_socket_message_wraps_the_frame_as_pinned_node_does ... ok
+test workspace::tests::an_empty_workspace_keeps_the_callers_lease_without_mounting_roster_reads ... ok
+test workspace::tests::companion_advances_past_private_and_unclassified_frames ... ok
+test workspace::tests::companion_delivers_scrubbed_runtime_delta ... ok
+test workspace::tests::heartbeat_intervals_match_node_timer_bounds ... ok
+test workspace::tests::owned_read_router_holds_the_lease_and_mounts_only_reads ... ok
+test workspace::history::search::tests::random_queries_scan_without_errors_and_agree_with_unicode_lowercase ... ok
+test workspace::tests::person_frames_reach_only_the_named_person ... ok
+test workspace::tests::provider_refresh_with_incomplete_status_leaves_replay_unchanged ... ok
+test workspace::tests::resume_prefers_last_event_id_and_rejects_uncovered_cursors ... ok
+test workspace::tests::resume_rejects_a_cursor_pushed_out_of_replay ... ok
+test workspace::tests::scoped_sessions_read_narrowed_snapshots_and_idle_streams_end_on_revoke ... ok
+test workspace::tests::snapshot_bytes_stay_separate_and_follow_updates ... ok
+test workspace::claude_dispatch::grants::tests::a_store_may_reach_8_mib_but_not_pass_it ... ok
+test workspace::turn_target::tests::a_body_holding_a_key_serde_json_reserves_is_refused ... ok
+test workspace::usage::tests::a_settings_file_that_cannot_be_read_is_left_as_it_is ... ok
+test workspace::wired::skill_tools::tests::a_share_from_a_workspace_that_cannot_be_read_reaches_admins_only ... ok
+test workspace::writable::task_create::tests::working_folder_is_resolved_like_node ... ok
+test workspace::writable::task_fork::tests::a_delivery_note_and_a_paste_wrapper_do_not_name_the_thread ... ok
+test workspace::writable::task_fork::tests::titles_follow_the_first_line_of_the_message ... ok
+test workspace::x_connector::tests::only_an_origin_on_127_0_0_1_is_a_relay ... ok
+test standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each ... ok
+test workspace::tests::parked_streams_wake_only_for_frames_they_may_see ... ok
+test workspace::tests::stalled_subscriber_ends_when_replay_evicts_its_cursor ... ok
+test workspace::claude_turn::tests::stop_ends_a_turn_the_cpu_watchdog_keeps_renewing_and_no_process_of_it_survives ... ok
+test workspace::claude_turn::tests::stop_interrupts_a_line_that_is_still_being_skipped ... ok
+test workspace::claude_turn::tests::claude_runner_renews_a_silent_command_only_while_its_processes_gain_cpu_time ... ok
+test workspace::claude_turn::tests::claude_runner_renews_on_every_engine_event_and_waits_longer_for_a_running_tool ... ok
+
+test result: ok. 391 passed; 0 failed; 1 ignored; 0 measured; 8 filtered out; finished in 28.18s
+
+     Running tests/agents_roster.rs (target/debug/build/omb-backend/e3021fe2ff7aa516/out/agents_roster-e3021fe2ff7aa516)
+
+running 7 tests
+test without_a_roster_source_the_route_stays_not_ported ... ok
+test an_ended_turn_is_refused ... ok
+test an_unreadable_roster_and_an_unsupported_one_give_no_list ... ok
+test a_bot_api_conversation_gets_no_list_but_may_still_reach_its_results ... ok
+test a_caller_that_names_another_bot_or_conversation_or_kind_is_refused ... ok
+test the_token_names_the_bot_and_a_hidden_bot_is_not_listed ... ok
+test the_bot_api_fence_refuses_exactly_what_pinned_nodes_fence_module_refuses ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/bot_move_files.rs (target/debug/build/omb-backend/2a3a50f5781a64a7/out/bot_move_files-2a3a50f5781a64a7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/bot_skills.rs (target/debug/build/omb-backend/9bd8bc48d3ea2295/out/bot_skills-9bd8bc48d3ea2295)
+
+running 1 test
+test a_bots_skills_list_switch_and_go_as_pinned_node_has_them ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+     Running tests/brand_theme_assets.rs (target/debug/build/omb-backend/f66729d26c47b412/out/brand_theme_assets-f66729d26c47b412)
+
+running 2 tests
+test brand_notices_match_pinned_node ... ok
+test theme_files_import_export_and_serve_like_pinned_node ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/claude_hook.rs (target/debug/build/omb-backend/e0ec339be79bc2db/out/claude_hook-e0ec339be79bc2db)
+
+running 1 test
+test hook_forwards_current_token_and_exits_with_open_stdin ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.28s
+
+     Running tests/claude_invocation.rs (target/debug/build/omb-backend/4b60b25e1c18c41b/out/claude_invocation-4b60b25e1c18c41b)
+
+running 13 tests
+test a_resumed_thread_resumes_the_first_turns_session ... ok
+test a_deny_rule_that_may_cover_ask_user_keeps_ask_user_question ... ok
+test matches_the_pinned_invocation_summary_field_by_field ... ok
+test engine_credentials_never_reach_the_cli ... ok
+test prior_provider_and_legacy_cursors_control_session_reuse ... ok
+test task_folder_pins_preserve_legacy_cursor_context ... ok
+test replay_uses_a_fresh_session_even_with_a_saved_cursor ... ok
+test invocation_delivers_the_pinned_startup_stream_to_a_child ... ok
+test reproduces_the_pinned_node_invocations ... ok
+test workspace_replay_reaches_claude_startup_input ... ok
+test prepared_claude_launch_checks_the_discovered_executable ... ok
+test claude_probe_reads_flags_and_rejects_a_replaced_executable ... ok
+test arbitrary_records_never_panic_the_builder ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.41s
+
+     Running tests/codex_catalog.rs (target/debug/build/omb-backend/c21572108c1cc465/out/codex_catalog-c21572108c1cc465)
+
+running 3 tests
+test installed_codex_matches_the_pinned_model_discovery ... ignored, requires an installed Codex CLI and a network-denied test environment
+test cancelling_model_discovery_stops_the_child_and_its_process_group ... ok
+test exhausted_read_and_output_budgets_stop_the_probe ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 1 filtered out; finished in 0.06s
+
+     Running tests/codex_login.rs (target/debug/build/omb-backend/21693bf99253ccf2/out/codex_login-21693bf99253ccf2)
+
+running 1 test
+test installed_codex_login_matches_pinned_node_in_isolated_homes ... ignored, requires an installed Codex CLI and a network-denied test environment
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/companion_direct.rs (target/debug/build/omb-backend/821c490e1697285e/out/companion_direct-821c490e1697285e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/companion_noise.rs (target/debug/build/omb-backend/4f16e1d3f99d82d2/out/companion_noise-4f16e1d3f99d82d2)
+
+running 1 test
+test unreadable_host_identity_does_not_rotate_or_follow_links ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/data_charts.rs (target/debug/build/omb-backend/e3b33f9b50d5cd02/out/data_charts-e3b33f9b50d5cd02)
+
+running 6 tests
+test compiled_charts_match_pinned_node ... ok
+test an_idle_database_is_closed_and_opens_again_on_its_next_statement ... ok
+test an_export_never_writes_outside_its_folders_even_through_a_link ... ok
+test raw_specs_pictures_and_xlsx_are_refused_and_change_nothing ... ok
+test a_full_budget_closes_the_least_recently_used_idle_database_or_waits_then_refuses ... ok
+test shows_exports_and_routes_match_pinned_node ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
+
+     Running tests/data_load.rs (target/debug/build/omb-backend/da4effc120434104/out/data_load-da4effc120434104)
+
+running 8 tests
+test without_known_folders_nothing_is_loaded ... ok
+test names_with_glob_characters_load_only_themselves ... ok
+test a_loaded_table_and_its_source_are_there_after_a_restart ... ok
+test another_conversation_of_the_bot_reads_its_own_folders ... ok
+test sources_outside_the_conversation_are_refused_and_write_nothing ... ok
+test statements_read_files_only_inside_the_conversation ... ok
+test local_loads_and_refusals_match_pinned_node ... ok
+test a_statement_larger_than_memory_still_spills_to_its_own_folder ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.82s
+
+     Running tests/data_mcp.rs (target/debug/build/omb-backend/1b0887781ae6c0f5/out/data_mcp-1b0887781ae6c0f5)
+
+running 2 tests
+test data_reads_and_refusals_match_pinned_node ... ok
+test a_turn_that_ends_mid_statement_interrupts_it_and_gets_no_result ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests/data_routes.rs (target/debug/build/omb-backend/0efe959dd7244fe0/out/data_routes-0efe959dd7244fe0)
+
+running 10 tests
+test reading_the_sheet_writes_nothing_and_other_bots_are_not_found ... ok
+test raw_vega_lite_and_exports_without_folders_are_refused_and_change_nothing ... ok
+test a_persons_sql_reads_no_file_outside_the_bots_folders ... ok
+test cards_survive_a_restart_and_a_cut_run_is_failed ... ok
+test the_tab_answers_while_the_bot_runs_a_long_statement ... ok
+test cancelling_and_deleting_end_a_cards_run ... ok
+test a_newer_live_edit_and_a_closed_request_end_the_older_statement ... ok
+test a_call_that_gives_up_waiting_leaves_the_running_statement_alone ... ok
+test every_answer_matches_pinned_node ... ok
+test the_oldest_card_that_is_not_pinned_makes_room ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.73s
+
+     Running tests/device_store.rs (target/debug/build/omb-backend/ce1b0555c3c466ce/out/device_store-ce1b0555c3c466ce)
+
+running 2 tests
+test corrupt_and_oversized_device_stores_are_refused_and_left_intact ... ok
+test device_trust_matches_every_reachable_ratchet_transition ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.15s
+
+     Running tests/engine_member_view.rs (target/debug/build/omb-backend/018dfffc9e2eda80/out/engine_member_view-018dfffc9e2eda80)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/engine_status.rs (target/debug/build/omb-backend/5180c9fe83072692/out/engine_status-5180c9fe83072692)
+
+running 1 test
+test saved_status_refuses_linked_provider_paths_and_oversized_files ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.03s
+
+     Running tests/harness_mcp.rs (target/debug/build/omb-backend/dc7820fd039034c5/out/harness_mcp-dc7820fd039034c5)
+
+running 2 tests
+test the_release_binary_serves_the_ask_turn_agents_list ... ok
+test native_claude_hook_requires_the_turns_hook_capability ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.95s
+
+     Running tests/hermes_startup.rs (target/debug/build/omb-backend/374a607b80cf526c/out/hermes_startup-374a607b80cf526c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/json_input.rs (target/debug/build/omb-backend/8d3626187a39c6a2/out/json_input-8d3626187a39c6a2)
+
+running 2 tests
+test serde_json_reads_the_reserved_key_as_raw_json ... ok
+test outside_json_holding_the_reserved_key_is_refused ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/json_numbers.rs (target/debug/build/omb-backend/54259871a89cce9b/out/json_numbers-54259871a89cce9b)
+
+running 1 test
+test a_number_node_wrote_is_written_back_unchanged ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/launch_timings.rs (target/debug/build/omb-backend/8ff9da25d01409cd/out/launch_timings-8ff9da25d01409cd)
+
+running 1 test
+test launch_records_match_pinned_node ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/lease_crash.rs (target/debug/build/omb-backend/a6f8ebc0c57bff7f/out/lease_crash-a6f8ebc0c57bff7f)
+
+running 7 tests
+test handoff_child ... ignored, fixture subprocess
+test handoff_parent ... ignored, fixture subprocess
+test recovering_contender ... ignored, fixture subprocess
+test a_child_started_after_its_parent_released_is_refused ... ok
+test a_child_that_finished_its_start_before_the_parent_released_holds_and_leaves_cleanly ... ok
+test contenders_killed_at_any_moment_of_recovery_never_leave_two_holders_or_a_dead_directory ... ok
+test a_parent_that_releases_or_dies_at_any_moment_of_its_childs_start_never_leaves_two_holders ... ok
+
+test result: ok. 4 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.30s
+
+     Running tests/lease_model.rs (target/debug/build/omb-backend/c1acd3ced4764be7/out/lease_model-c1acd3ced4764be7)
+
+running 1 test
+test model_lease_worker ... ignored, fixture subprocess
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/memory_routes.rs (target/debug/build/omb-backend/88f637cdd1db9a6b/out/memory_routes-88f637cdd1db9a6b)
+
+running 2 tests
+test one_bot_never_reads_or_undoes_another_bots_memory ... ok
+test every_memory_answer_matches_pinned_node ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/memory_search.rs (target/debug/build/omb-backend/7d30310c92ffa705/out/memory_search-7d30310c92ffa705)
+
+running 1 test
+test memory_search_finds_what_pinned_node_finds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/memory_update.rs (target/debug/build/omb-backend/c909ea9ff7e9fea6/out/memory_update-c909ea9ff7e9fea6)
+
+running 1 test
+test every_memory_update_matches_pinned_node ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests/merge_property.rs (target/debug/build/omb-backend/f471000f039d796f/out/merge_property-f471000f039d796f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/outside_json.rs (target/debug/build/omb-backend/bc3e45c7dbddcc46/out/outside_json-bc3e45c7dbddcc46)
+
+running 1 test
+test request_bodies_are_parsed_with_json_input ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/phone_discovery.rs (target/debug/build/omb-backend/1cbc1de9c9f933fd/out/phone_discovery-1cbc1de9c9f933fd)
+
+running 1 test
+test authenticated_phone_status_never_runs_adb_after_revocation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.30s
+
+     Running tests/pi_catalog.rs (target/debug/build/omb-backend/aafda3119b468e6b/out/pi_catalog-aafda3119b468e6b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/prompt.rs (target/debug/build/omb-backend/9641b976c6e3cd4d/out/prompt-9641b976c6e3cd4d)
+
+running 2 tests
+test provider_switch_replays_transcript_even_with_a_claude_cursor ... ok
+test prompts_match_pinned_node_goldens ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/provider_fleet.rs (target/debug/build/omb-backend/6068ce9de3e25b86/out/provider_fleet-6068ce9de3e25b86)
+
+running 1 test
+test malformed_explicit_fleet_does_not_select_default_codex ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/registry.rs (target/debug/build/omb-backend/786cd8f4d9730aab/out/registry-786cd8f4d9730aab)
+
+running 1 test
+test inline_workspace_refuses_ambiguous_or_incomplete_layouts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.02s
+
+     Running tests/secret_properties.rs (target/debug/build/omb-backend/b077d5911903793f/out/secret_properties-b077d5911903793f)
+
+running 5 tests
+test a_bearer_token_holding_a_key_is_one_mask ... ok
+test a_bearer_token_after_a_flag_is_one_mask ... ok
+test a_secret_that_starts_inside_a_bearer_token_is_masked_whole ... ok
+test no_key_survives_inside_a_dotted_run_of_keys ... ok
+test a_provider_key_never_survives_redaction ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 3.11s
+
+     Running tests/settings_credentials.rs (target/debug/build/omb-backend/9af81b43bf8de8f3/out/settings_credentials-9af81b43bf8de8f3)
+
+running 1 test
+test presence_and_owner_hint_boundaries ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/settings_status.rs (target/debug/build/omb-backend/02f396d4de47c31e/out/settings_status-02f396d4de47c31e)
+
+running 1 test
+test workspace_tts_status_omits_inline_endpoint_credentials ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.01s
+
+     Running tests/skill_batch.rs (target/debug/build/omb-backend/bbf6faca17d9855f/out/skill_batch-bbf6faca17d9855f)
+
+running 1 test
+test skill_manage_batch_stages_and_settles_as_pinned_node_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/skill_burger.rs (target/debug/build/omb-backend/1abcb7b14ca5f9d2/out/skill_burger-1abcb7b14ca5f9d2)
+
+running 1 test
+test skill_burger_runs_match_pinned_node ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.62s
+
+     Running tests/skill_burger_edit.rs (target/debug/build/omb-backend/0ffd460267781fa8/out/skill_burger_edit-0ffd460267781fa8)
+
+running 1 test
+test workflow_edit_and_its_undo_change_saved_burgers_as_pinned_node_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+
+     Running tests/skill_burger_executors.rs (target/debug/build/omb-backend/17a0f45170764026/out/skill_burger_executors-17a0f45170764026)
+
+running 1 test
+test file_and_page_steps_run_as_pinned_node_runs_them ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/skill_burger_kill.rs (target/debug/build/omb-backend/12d78f4b08cd3896/out/skill_burger_kill-12d78f4b08cd3896)
+
+running 4 tests
+test child_process ... ok
+test run_workflow_routes_run_and_resume_a_burger ... ok
+
+running 1 test
+
+running 1 test
+test child_process ... test child_process ... 
+running 1 test
+test child_process ... 
+running 1 test
+test child_process ... test a_run_killed_with_sigkill_resumes_once_and_never_replays_a_step ... ok
+
+running 1 test
+test child_process ... 
+running 1 test
+test child_process ... 
+running 1 test
+test child_process ... test saves_cut_off_by_sigkill_leave_only_whole_files ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.89s
+
+     Running tests/skill_manage.rs (target/debug/build/omb-backend/8ebc0c2ab90a0d09/out/skill_manage-8ebc0c2ab90a0d09)
+
+running 1 test
+test skill_manage_changes_skills_as_pinned_node_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+     Running tests/skill_share.rs (target/debug/build/omb-backend/2b6ce98b9cc4f972/out/skill_share-2b6ce98b9cc4f972)
+
+running 1 test
+test learned_skills_are_shared_as_pinned_node_shares_them ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+
+     Running tests/skill_share_host.rs (target/debug/build/omb-backend/e9e89b3b84eedfb9/out/skill_share_host-e9e89b3b84eedfb9)
+
+running 1 test
+test the_share_glue_around_skill_manage_matches_pinned_node ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/skills_library.rs (target/debug/build/omb-backend/a111da3c2fb19bc9/out/skills_library-a111da3c2fb19bc9)
+
+running 1 test
+test the_skills_library_folders_and_templates_answer_as_pinned_node_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+
+     Running tests/skills_library_migration.rs (target/debug/build/omb-backend/c09175ee5191278b/out/skills_library_migration-c09175ee5191278b)
+
+running 1 test
+test the_library_moves_and_puts_back_skills_as_pinned_node_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+
+     Running tests/skills_list.rs (target/debug/build/omb-backend/c6954422f7d33ca4/out/skills_list-c6954422f7d33ca4)
+
+running 1 test
+test skills_list_answers_and_refuses_as_pinned_node_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/sqlite_version.rs (target/debug/build/omb-backend/99d69599b9053016/out/sqlite_version-99d69599b9053016)
+
+running 3 tests
+test linked_sqlite_includes_the_wal_page_cache_fix ... ok
+test linked_sqlite_has_the_full_text_search_pinned_node_creates ... ok
+test the_backend_binary_reports_the_sqlite_it_links ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/sse_replay.rs (target/debug/build/omb-backend/03cdf2365c388935/out/sse_replay-03cdf2365c388935)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/startup_catalog.rs (target/debug/build/omb-backend/5c4edc04904b4ea1/out/startup_catalog-5c4edc04904b4ea1)
+
+running 2 tests
+test cancelled_official_publication_unlinks_stage_and_preserves_previous_catalog ... ok
+test unsafe_paths_and_failed_replacement_preserve_other_data ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/task_rollback.rs (target/debug/build/omb-backend/c7f9d493bd967712/out/task_rollback-c7f9d493bd967712)
+
+running 1 test
+test task_writer_before_abrupt_exit ... ignored, fixture subprocess
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/template_privacy.rs (target/debug/build/omb-backend/7931dac347e663ac/out/template_privacy-7931dac347e663ac)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/themes.rs (target/debug/build/omb-backend/d18c09de51a295c3/out/themes-d18c09de51a295c3)
+
+running 2 tests
+test a_theme_saved_by_pinned_node_is_read_and_worn ... ok
+test theme_routes_answer_like_pinned_node_and_survive_a_restart ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/unsafe_sites.rs (target/debug/build/omb-backend/cef564d6caf87e00/out/unsafe_sites-cef564d6caf87e00)
+
+running 1 test
+test unsafe_code_stays_in_audited_sites ... FAILED
+
+failures:
+
+---- unsafe_code_stays_in_audited_sites stdout ----
+
+thread 'unsafe_code_stays_in_audited_sites' (7034503) panicked at tests/unsafe_sites.rs:48:5:
+assertion `left == right` failed
+  left: {"src/engine/probe_process.rs": 1, "src/main.rs": 1, "src/mcp_oauth/sealed.rs": 2, "src/workspace/claude_turn.rs": 5}
+ right: {"src/engine/probe_process.rs": 1, "src/main.rs": 1, "src/workspace/claude_turn.rs": 5}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    unsafe_code_stays_in_audited_sites
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+error: test failed, to rerun pass `--test unsafe_sites`
+     Running tests/upstream_redaction_gaps.rs (target/debug/build/omb-backend/eff64c2db3a8f9de/out/upstream_redaction_gaps-eff64c2db3a8f9de)
+
+running 3 tests
+test a_prefix_in_a_basic_value_or_a_slashed_password_goes_with_its_token ... ok
+test a_google_access_token_holding_another_key_is_masked_whole ... ok
+test a_google_access_token_behind_another_key_is_masked ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.09s
+
+     Running tests/usage.rs (target/debug/build/omb-backend/f4bc439dd9418ba9/out/usage-f4bc439dd9418ba9)
+
+running 3 tests
+test saved_caps_are_read_back_from_config_after_a_restart ... ok
+test usage_routes_answer_like_pinned_node ... ok
+test zone_names_are_the_ones_intl_gives ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/wal_properties.rs (target/debug/build/omb-backend/10c37196b6c7c87a/out/wal_properties-10c37196b6c7c87a)
+
+running 1 test
+test a_registry_read_sees_wal_rows_without_checkpointing_them ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.33s
+
+     Running tests/wire_properties.rs (target/debug/build/omb-backend/a23765fb89afdea3/out/wire_properties-a23765fb89afdea3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/workspace_backup_container.rs (target/debug/build/omb-backend/2f4c44641cd5f889/out/workspace_backup_container-2f4c44641cd5f889)
+
+running 1 test
+test a_backup_that_cannot_be_trusted_is_refused_and_leaves_no_plaintext has been running for over 60 seconds
+test a_backup_that_cannot_be_trusted_is_refused_and_leaves_no_plaintext ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 70.96s
+
+     Running tests/workspace_backup_export.rs (target/debug/build/omb-backend/f5f5a508c3e93dd1/out/workspace_backup_export-f5f5a508c3e93dd1)
+
+running 1 test
+test what_a_rust_export_cannot_carry_is_refused_and_leaves_the_workspace_alone ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.07s
+
+     Running tests/workspace_backup_stage.rs (target/debug/build/omb-backend/386253ddbea3256c/out/workspace_backup_stage-386253ddbea3256c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/workspace_lease.rs (target/debug/build/omb-backend/4b058bbeb00a20b9/out/workspace_lease-4b058bbeb00a20b9)
+
+running 5 tests
+test delegated_lease_worker ... ignored, fixture subprocess
+test electron_can_delegate_directly_but_not_through_the_node_utility_process ... ignored, requires OMB_TEST_ELECTRON_BINARY and a desktop session
+test lease_crash_worker ... ignored, fixture subprocess
+test release_preserves_a_changed_owner_record ... ok
+test corrupt_and_delegated_leases_are_never_claimed_by_rust ... ok
+
+test result: ok. 2 passed; 0 failed; 3 ignored; 0 measured; 9 filtered out; finished in 0.02s
+
+     Running tests/workspace_restore_apply.rs (target/debug/build/omb-backend/d055fee23c9db606/out/workspace_restore_apply-d055fee23c9db606)
+
+running 2 tests
+test child_that_commits_a_restore ... ok
+test child_that_applies_a_restore_and_dies ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests/write_routes.rs (target/debug/build/omb-backend/6d275a4667c62ed0/out/write_routes-6d275a4667c62ed0)
+
+running 1 test
+test every_route_that_changes_something_is_in_the_list_the_freeze_test_walks ... FAILED
+
+failures:
+
+---- every_route_that_changes_something_is_in_the_list_the_freeze_test_walks stdout ----
+
+thread 'every_route_that_changes_something_is_in_the_list_the_freeze_test_walks' (7035335) panicked at tests/write_routes.rs:57:5:
+assertion `left == right` failed
+  left: ["/.well-known/openmausbot/environment", "/api/attachments", "/api/attachments/{name}", "/api/auth/logout", "/api/auth/pair", "/api/auth/pairing", "/api/auth/pairing/{id}", "/api/auth/session", "/api/auth/sessions", "/api/auth/sessions/{id}", "/api/auth/stream-ticket", "/api/bot-link", "/api/bot-link/{*rest}", "/api/bot-moves/{id}", "/api/bot-moves/{id}/size", "/api/bots", "/api/bots/{id}", "/api/bots/{id}/active-branch", "/api/bots/{id}/bot-api", "/api/bots/{id}/bot-api/{action}", "/api/bots/{id}/context", "/api/bots/{id}/data", "/api/bots/{id}/data/", "/api/bots/{id}/data/{*rest}", "/api/bots/{id}/interrupt", "/api/bots/{id}/memory", "/api/bots/{id}/memory/{*rest}", "/api/bots/{id}/messages", "/api/bots/{id}/messages/{message}/edit", "/api/bots/{id}/profile", "/api/bots/{id}/queue/{queue}", "/api/bots/{id}/queue/{queue}/steer", "/api/bots/{id}/read", "/api/bots/{id}/respond", "/api/bots/{id}/skill-template", "/api/bots/{id}/skills", "/api/bots/{id}/skills-library", "/api/bots/{id}/skills-library/{name}", "/api/bots/{id}/skills/{name}", "/api/bots/{id}/skills/{name}/share", "/api/bots/{id}/tasks", "/api/bots/{id}/tasks/{thread}", "/api/bots/{id}/tasks/{thread}/forks", "/api/cloud-send", "/api/cloud-send/", "/api/cloud-send/{*rest}", "/api/companion/devices/{id}", "/api/companion/pairing", "/api/config", "/api/diagnostics/launch", "/api/diagnostics/storage/measure", "/api/edition", "/api/email", "/api/email/{*rest}", "/api/files", "/api/github/sign-in/", "/api/github/sign-in/{*action}", "/api/groups/{id}/interrupt", "/api/groups/{id}/messages", "/api/groups/{id}/queue/{queue}", "/api/groups/{id}/queue/{queue}/steer", "/api/groups/{id}/tasks", "/api/groups/{id}/tasks/{thread}", "/api/groups/{id}/tasks/{thread}/forks", "/api/health", "/api/icloud-calendar", "/api/inbox/read-all", "/api/inbox/{id}/{action}", "/api/instances", "/api/internal/{*rest}", "/api/limit-resets", "/api/limit-resets/after-reset", "/api/limit-resets/continue", "/api/limit-resets/release", "/api/live/call", "/api/live/call/end", "/api/live/session", "/api/mcp/google", "/api/mcp/google/check", "/api/mcp/servers/{name}/sign-in", "/api/mcp/servers/{name}/sign-in/{flow}", "/api/mcp/servers/{name}/sign-out", "/api/mcp/servers/{name}/sign-out/{flow}", "/api/move/freeze", "/api/notifications/clear", "/api/notifications/read-all", "/api/notifications/{id}/read", "/api/owner-page-files/{*rest}", "/api/pair", "/api/postiz", "/api/postiz/{*rest}", "/api/presence/active", "/api/profile/learned", "/api/profile/learned/{*rest}", "/api/published-apps", "/api/published-apps/{*rest}", "/api/published-pages/{*rest}", "/api/push/activity", "/api/push/device", "/api/push/presence", "/api/routines", "/api/routines/{*rest}", "/api/seats", "/api/share/export", "/api/share/import", "/api/share/{id}/save", "/api/skills", "/api/skills-library", "/api/skills-library/{name}", "/api/stop-line", "/api/team-library/catalog", "/api/team-library/teams/{slug}", "/api/themes", "/api/themes/{*rest}", "/api/threads/{id}/messages/{message_id}/file", "/api/threads/{id}/respond", "/api/threads/{thread}/share-skill", "/api/time-zone", "/api/usage/caps", "/api/webhooks", "/api/webhooks/{*rest}", "/api/workspace-backup/{*rest}", "/api/workspace/banner", "/api/x/status", "/v1/e2e"]
+ right: ["/.well-known/openmausbot/environment", "/api/attachments", "/api/attachments/{name}", "/api/auth/logout", "/api/auth/pair", "/api/auth/pairing", "/api/auth/pairing/{id}", "/api/auth/session", "/api/auth/sessions", "/api/auth/sessions/{id}", "/api/auth/stream-ticket", "/api/bot-link", "/api/bot-link/{*rest}", "/api/bot-moves/{id}", "/api/bot-moves/{id}/size", "/api/bots", "/api/bots/{id}", "/api/bots/{id}/active-branch", "/api/bots/{id}/bot-api", "/api/bots/{id}/bot-api/{action}", "/api/bots/{id}/context", "/api/bots/{id}/data", "/api/bots/{id}/data/", "/api/bots/{id}/data/{*rest}", "/api/bots/{id}/interrupt", "/api/bots/{id}/memory", "/api/bots/{id}/memory/{*rest}", "/api/bots/{id}/messages", "/api/bots/{id}/messages/{message}/edit", "/api/bots/{id}/profile", "/api/bots/{id}/queue/{queue}", "/api/bots/{id}/queue/{queue}/steer", "/api/bots/{id}/read", "/api/bots/{id}/respond", "/api/bots/{id}/skill-template", "/api/bots/{id}/skills", "/api/bots/{id}/skills-library", "/api/bots/{id}/skills-library/{name}", "/api/bots/{id}/skills/{name}", "/api/bots/{id}/skills/{name}/share", "/api/bots/{id}/tasks", "/api/bots/{id}/tasks/{thread}", "/api/bots/{id}/tasks/{thread}/forks", "/api/cloud-send", "/api/cloud-send/", "/api/cloud-send/{*rest}", "/api/companion/devices/{id}", "/api/companion/pairing", "/api/config", "/api/diagnostics/launch", "/api/diagnostics/storage/measure", "/api/edition", "/api/files", "/api/groups/{id}/interrupt", "/api/groups/{id}/messages", "/api/groups/{id}/queue/{queue}", "/api/groups/{id}/queue/{queue}/steer", "/api/groups/{id}/tasks", "/api/groups/{id}/tasks/{thread}", "/api/groups/{id}/tasks/{thread}/forks", "/api/health", "/api/inbox/read-all", "/api/inbox/{id}/{action}", "/api/instances", "/api/internal/{*rest}", "/api/limit-resets", "/api/limit-resets/after-reset", "/api/limit-resets/continue", "/api/limit-resets/release", "/api/live/call", "/api/live/call/end", "/api/live/session", "/api/move/freeze", "/api/notifications/clear", "/api/notifications/read-all", "/api/notifications/{id}/read", "/api/pair", "/api/presence/active", "/api/profile/learned", "/api/profile/learned/{*rest}", "/api/push/activity", "/api/push/device", "/api/push/presence", "/api/routines", "/api/routines/{*rest}", "/api/seats", "/api/share/export", "/api/share/import", "/api/share/{id}/save", "/api/skills", "/api/skills-library", "/api/skills-library/{name}", "/api/stop-line", "/api/team-library/catalog", "/api/team-library/teams/{slug}", "/api/themes", "/api/themes/{*rest}", "/api/threads/{id}/messages/{message_id}/file", "/api/threads/{id}/respond", "/api/threads/{thread}/share-skill", "/api/time-zone", "/api/usage/caps", "/api/webhooks", "/api/webhooks/{*rest}", "/api/workspace-backup/{*rest}", "/api/workspace/banner", "/v1/e2e"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_route_that_changes_something_is_in_the_list_the_freeze_test_walks
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `--test write_routes`
+   Doc-tests omb_backend
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 2 targets failed:
+    `--test unsafe_sites`
+    `--test write_routes`
+exit=101
