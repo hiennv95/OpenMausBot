@@ -19,6 +19,7 @@ use std::io;
 use std::path::PathBuf;
 
 mod attachment;
+pub(super) mod automations;
 mod changes;
 mod config_save;
 mod kind_bot;
@@ -1059,11 +1060,22 @@ async fn kind_get(reads: &Reads, uri: &Uri) -> Response {
             }
         },
         kinds::Kind::ImportedSkill => unserved(),
-        kind => match names_in_stores(reads, kind, &key.id).await {
-            Ok(true) => unserved(),
-            Ok(false) => kind_not_here(),
-            Err(cause) => io_failed("automations", &cause),
-        },
+        kinds::Kind::Routine | kinds::Kind::Webhook => {
+            let webhook = key.kind == kinds::Kind::Webhook;
+            match automations::get(reads, webhook, &key.id).await {
+                Some(response) => response,
+                None => refused_if_named(reads, key.kind, &key.id).await,
+            }
+        }
+        kind => refused_if_named(reads, kind, &key.id).await,
+    }
+}
+
+async fn refused_if_named(reads: &Reads, kind: kinds::Kind, id: &str) -> Response {
+    match names_in_stores(reads, kind, id).await {
+        Ok(true) => unserved(),
+        Ok(false) => kind_not_here(),
+        Err(cause) => io_failed("automations", &cause),
     }
 }
 
@@ -1113,6 +1125,12 @@ async fn kind_put(reads: &Reads, caller: &Caller, body: Body) -> Response {
         Some(key) if key.kind == kinds::Kind::Bot => kind_bot::put(reads, key.id, &sent).await,
         Some(key) if key.kind == kinds::Kind::LibrarySkill => {
             kind_library::put(reads, key.id, &sent).await
+        }
+        Some(key) if key.kind == kinds::Kind::Routine => {
+            automations::put(reads, false, key.id, &sent).await
+        }
+        Some(key) if key.kind == kinds::Kind::Webhook => {
+            automations::put(reads, true, key.id, &sent).await
         }
         Some(_) => unserved(),
     }

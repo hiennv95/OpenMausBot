@@ -70,6 +70,24 @@ The names of connections in the summary and the `connections` item list are unch
 
 Not run yet (left to the final run): clippy, other differentials touching the route.
 
+## Slice 5: routines and webhooks of a moved bot
+
+The `routine:` and `webhook:` keys of `GET`/`PUT /api/cloud-send/kind`, their rows in the move summary, manifest and switches, and the switching in
+`/api/bot-moves` (held: off with the key kept first; released or arrived: routines on again, webhooks left off; into a team: routines removed).
+Only the forms the Rust stores load. A store holding anything else (event routes, runs, room or cloud routines, unreadable rows) refuses the reads
+whole (501) and stops a move of a bot it names; app events and waits stay refused; calls are refused when a store holds the id.
+
+Refused where Node takes it (501, nothing written): a routine arriving with finished runs, checks, access or a delivery, or that the Rust store
+would read back differently; a webhook with a field that is not text where Node expects it, or set to run in the cloud. Differs: a move that would
+switch on a once routine whose time has passed answers 503; a routine or webhook label is cut by characters, not UTF-16 units.
+
+Ran: `move-routines.test.mjs` once on a debug build before the write-first rule: 20 of 26 passed. The 6 that failed were the reads tests, at a
+wrong assertion of the test itself (the bot list), after every caller's reads had matched Node; the assertion is fixed, not rerun. The code has
+changed since (unloadable stores). **Đã viết, chưa so với Node.**
+
+Final run: `move-routines`, `bot-move-rest`, `bot-move-states`, `bot-move-lapse`, `move-kinds`, `move-manifest`, `move-summary`, `move-changes`,
+`move-kind-bot`, `move-kind-bot-writes`, `move-freeze`, `desktop-readiness`.
+
 ## Not done in this branch
 
 Slice 4 (file tags in quotes/lists/HTML, `scope`/`lease`/`home` cases that depend on them, the waiting note and `closesAt`) and slice 5

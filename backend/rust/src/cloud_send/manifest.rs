@@ -283,6 +283,8 @@ pub struct Sources<'a> {
     pub picture: &'a dyn Fn(&str) -> String,
     pub profile: Option<&'a Value>,
     pub language: Option<&'a Value>,
+    /// The routines and webhooks of this server, as a move compares them.
+    pub automations: &'a [super::automations::Listed],
 }
 
 #[derive(Default)]
@@ -327,6 +329,7 @@ fn text(value: Option<&Value>) -> String {
 /// skills, logins, 1Password, saved secrets or automations, so none is listed; the route refuses where its files hold one.
 pub fn summary(sources: &Sources<'_>, options: &Options) -> Value {
     let mut items: Vec<Value> = Vec::new();
+    let mut carried: HashSet<String> = HashSet::new();
     for bot in sources.bots {
         let id = text(bot.get("id"));
         if options.bot.as_ref().is_some_and(|only| *only != id)
@@ -350,11 +353,12 @@ pub fn summary(sources: &Sources<'_>, options: &Options) -> Value {
                 own.len(),
                 (sources.greeting_only)(&text(bot.get("threadId")), &name),
                 (sources.in_room)(&id),
-                false,
+                options.move_ && sources.automations.iter().any(|row| row.bots.contains(&id)),
             )
         {
             continue;
         }
+        carried.insert(id.clone());
         let picture = bot
             .get("avatarUrl")
             .and_then(Value::as_str)
@@ -383,6 +387,13 @@ pub fn summary(sources: &Sources<'_>, options: &Options) -> Value {
         }
     }
     if let (Some(only), true) = (&options.bot, options.move_) {
+        items.extend(
+            sources
+                .automations
+                .iter()
+                .filter(|row| row.routine && row.bots == [only.as_str()])
+                .map(|row| row.item.clone()),
+        );
         let uses: HashSet<&str> = sources
             .bots
             .iter()
@@ -409,6 +420,13 @@ pub fn summary(sources: &Sources<'_>, options: &Options) -> Value {
             "parts": {"value": part_hash(sources.language)}}),
         );
         if options.move_ {
+            items.extend(
+                sources
+                    .automations
+                    .iter()
+                    .filter(|row| row.bots.iter().all(|bot| carried.contains(bot)))
+                    .map(|row| row.item.clone()),
+            );
             items.extend(sources.library.iter().map(library_item));
         }
     }

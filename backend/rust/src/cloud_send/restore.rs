@@ -21,6 +21,8 @@ const PATH_KEYS: [&str; 12] = [
     "localPath",
 ];
 const FIELDS: [&str; 5] = ["attachments", "images", "fileAttachments", "file", "card"];
+/// JavaScript's `\s`.
+const JS_SPACE: &str = r"\t\n\x0B\x0C\r \x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}";
 const DEVICES: [&str; 4] = ["con", "prn", "aux", "nul"];
 
 /// Why a row's paths cannot be moved here exactly as Node moves them.
@@ -183,7 +185,7 @@ impl Paths {
         }
     }
 
-    fn fields(&self, value: &mut Value) {
+    pub fn fields(&self, value: &mut Value) {
         match value {
             Value::Array(items) => items.iter_mut().for_each(|item| self.fields(item)),
             Value::Object(object) => {
@@ -199,6 +201,58 @@ impl Paths {
             }
             _ => {}
         }
+    }
+
+    /// `text` of the same function: the sender's folder named in prose, with what follows it, becomes this one's.
+    pub fn text(&self, value: &str) -> Result<String, Unsupported> {
+        let separators = if self.folded { r"[\\/]+" } else { "/+" };
+        let name = if self.folded {
+            format!(r#"[^{JS_SPACE}"'`<>|\\/]+"#)
+        } else {
+            format!(r#"[^{JS_SPACE}"'`<>|/]+"#)
+        };
+        let root = self
+            .root
+            .split('/')
+            .map(regex::escape)
+            .collect::<Vec<_>>()
+            .join(separators);
+        let case = if self.folded { "(?i)" } else { "" };
+        let pattern = format!(
+            r#"{case}{root}((?:{separators}{name})*(?:{separators})?)([.,;:!?)\]}}]*)([{JS_SPACE}"'`<>|]|$)"#
+        );
+        let (Ok(mention), Ok(runs)) = (Regex::new(&pattern), Regex::new(separators)) else {
+            return Err(Unsupported);
+        };
+        let mut out = String::new();
+        let (mut done, mut at) = (0, 0);
+        while at <= value.len() {
+            let Some(found) = mention.captures_at(value, at) else {
+                break;
+            };
+            let whole = found.get(0).expect("whole match");
+            let after_word = value[..whole.start()]
+                .chars()
+                .next_back()
+                .is_some_and(|before| before.is_ascii_alphanumeric() || "_.\\/-".contains(before));
+            if after_word || whole.is_empty() {
+                at = whole.start()
+                    + value[whole.start()..]
+                        .chars()
+                        .next()
+                        .map_or(1, char::len_utf8);
+                continue;
+            }
+            out.push_str(&value[done..whole.start()]);
+            out.push_str(&self.destination);
+            out.push_str(&runs.replace_all(&found[1], "/"));
+            out.push_str(&found[2]);
+            out.push_str(&found[3]);
+            done = whole.end();
+            at = whole.end();
+        }
+        out.push_str(&value[done..]);
+        Ok(out)
     }
 
     /// The text of a message with the paths of its attachment tags moved, as Node's `message` moves those that its Markdown
@@ -342,6 +396,25 @@ mod tests {
         assert_eq!(
             moved(&format!("> quote\n\n{outside}")).unwrap(),
             format!("> quote\n\n{outside}")
+        );
+    }
+
+    #[test]
+    fn a_folder_named_in_prose_moves_where_it_stands_alone() {
+        let paths = Paths::new("/from/data", "/to/data").unwrap().unwrap();
+        assert_eq!(
+            paths
+                .text("Read /from/data/a.txt, /from/data//b and (/from/data).")
+                .unwrap(),
+            "Read /to/data/a.txt, /to/data/b and (/to/data)."
+        );
+        for kept in ["x/from/data/a", "/from/database", "./from/data"] {
+            assert_eq!(paths.text(kept).unwrap(), kept);
+        }
+        let windows = Paths::new(r"C:\Me", "/to/data").unwrap().unwrap();
+        assert_eq!(
+            windows.text(r"see c:\ME\a.txt").unwrap(),
+            "see /to/data/a.txt"
         );
     }
 

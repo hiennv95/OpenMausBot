@@ -20,6 +20,7 @@ use serde_json::{Value, json};
 use std::fs::File;
 use std::io::{self, Write};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::sync::Mutex;
 
 const MAX_BODY: usize = 1_000_000;
@@ -31,6 +32,7 @@ struct RoutineRoutes {
     desktop: Arc<Desktop>,
     lease: Arc<Mutex<WorkspaceLease>>,
     held: Arc<Mutex<Option<Result<Routines, Refused>>>>,
+    seen: Arc<AtomicU64>,
 }
 
 pub(super) fn router(desktop: Arc<Desktop>, lease: Arc<Mutex<WorkspaceLease>>) -> Router {
@@ -41,6 +43,7 @@ pub(super) fn router(desktop: Arc<Desktop>, lease: Arc<Mutex<WorkspaceLease>>) -
             desktop,
             lease,
             held: Arc::new(Mutex::new(None)),
+            seen: Arc::new(AtomicU64::new(0)),
         })
 }
 
@@ -81,7 +84,7 @@ fn now_ms() -> f64 {
         .map_or(0.0, |elapsed| elapsed.as_millis() as f64)
 }
 
-fn read_text(root: &File, name: &str, limit: usize) -> io::Result<Option<String>> {
+pub(super) fn read_text(root: &File, name: &str, limit: usize) -> io::Result<Option<String>> {
     match folder::read(root, name, limit) {
         Ok(bytes) => String::from_utf8(bytes)
             .map(Some)
@@ -148,7 +151,7 @@ fn adopt_existing(root: &File, lease: &WorkspaceLease, routines: &Routines) -> i
     save_owners(lease, &records)
 }
 
-fn bot_present(lease: &WorkspaceLease) -> io::Result<impl Fn(&str) -> bool> {
+pub(super) fn bot_present(lease: &WorkspaceLease) -> io::Result<impl Fn(&str) -> bool> {
     let bots = read_leased_part(lease, Part::Bots).map_err(|_| io::Error::other("roster"))?;
     let present: Vec<String> = bots
         .as_array()
@@ -161,7 +164,12 @@ fn bot_present(lease: &WorkspaceLease) -> io::Result<impl Fn(&str) -> bool> {
 }
 
 /// One save as Node makes it: routines.json whole, then the ledger when the routines' fingerprint moved.
-fn save(lease: &WorkspaceLease, routines: &Routines, before: &str, now: f64) -> io::Result<()> {
+pub(super) fn save(
+    lease: &WorkspaceLease,
+    routines: &Routines,
+    before: &str,
+    now: f64,
+) -> io::Result<()> {
     let root = lease.open_root()?;
     folder::write_private_atomic(
         &root,
@@ -337,6 +345,10 @@ async fn serve(
             .map(|(key, value)| (key.into_owned(), value.into_owned()))
             .collect();
     let mut held = routes.held.lock().await;
+    let stamped = omb_backend::cloud_send::automations::stamped();
+    if routes.seen.swap(stamped, Ordering::SeqCst) != stamped {
+        *held = None;
+    }
     let lease = routes.lease.lock().await;
     let now = now_ms();
     if held.is_none() {

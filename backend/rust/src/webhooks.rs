@@ -743,6 +743,83 @@ impl Webhooks {
         })
     }
 
+    /// `WebhookManager.adopt`: another server's webhook under its own id. A new one gets an address and secret of its
+    /// own here and starts switched off; one already here keeps its address, secret and switch and takes the rest.
+    pub fn adopt(
+        &mut self,
+        record: &Value,
+        now: f64,
+        present: &dyn Fn(&str) -> bool,
+        keys: &mut dyn Keys,
+    ) -> Result<Value, Refused> {
+        self.writable()?;
+        let id = record["id"].as_str().unwrap_or_default();
+        let held = self.find(id);
+        if held.is_some_and(|at| self.hooks[at].get("automationId") != record.get("automationId")) {
+            return Err(fail(409, "Different webhook action"));
+        }
+        let enabled =
+            held.is_some_and(|at| self.hooks[at].get("enabled") == Some(&Value::Bool(true)));
+        let clean = clean_input(&|key| match key {
+            "enabled" => Some(Value::Bool(enabled)),
+            "verificationPending" => None,
+            _ => record.get(key).cloned(),
+        })?;
+        match clean.get("runOn").and_then(Value::as_str) {
+            Some("maus") => {}
+            Some("cloud") => return Err(Refused::Unsupported("a run on Cloud")),
+            _ => return Err(fail(400, "Choose where this webhook runs")),
+        }
+        if !present(&text_field(&clean, "botId")) {
+            return Err(fail(409, "Its bot is not on this server yet"));
+        }
+        let mut definition = clean;
+        if truthy(record.get("resultsThreadId")) {
+            definition.set("resultsThreadId", record.get("resultsThreadId").cloned());
+        }
+        let hook = if let Some(at) = held {
+            let mut hook = self.hooks[at].clone();
+            let pending = hook.get("verificationPending").cloned();
+            for key in [
+                "delivery",
+                "groupId",
+                "eventTypes",
+                "payloadFilter",
+                "maxPendingRuns",
+                "sameConversation",
+                "resultsThreadId",
+            ] {
+                hook.delete(key);
+            }
+            hook.assign(&definition);
+            hook.set("verificationPending", pending);
+            hook.set("updatedAt", Some(number(now)));
+            self.hooks[at] = hook.clone();
+            hook
+        } else {
+            let mut secret = [0u8; 32];
+            keys.random(&mut secret);
+            let secret = format!("whsec_{}", base64url(&secret));
+            let mut endpoint = [0u8; 12];
+            keys.random(&mut endpoint);
+            let mut hook = JsObject::default();
+            hook.set("id", Some(id.into()));
+            hook.set(
+                "endpointId",
+                Some(format!("wh_{}", base64url(&endpoint)).into()),
+            );
+            hook.assign(&definition);
+            hook.set("secretHash", Some(hash_secret(&secret).into()));
+            hook.set("sealedSecret", Some(sealed(keys, &secret).into()));
+            hook.set("createdAt", record.get("createdAt").cloned());
+            hook.set("updatedAt", Some(number(now)));
+            hook.set("deliveryCount", Some(json!(0)));
+            self.hooks.insert(0, hook.clone());
+            hook
+        };
+        Ok(public(&hook))
+    }
+
     pub fn update(
         &mut self,
         id: &str,

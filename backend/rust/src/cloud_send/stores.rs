@@ -34,9 +34,9 @@ fn lists_nothing(root: &File, name: &str) -> io::Result<bool> {
     }))
 }
 
-/// Whether a routine, call, webhook or app event is kept, or a finished run of a routine.
+/// Whether a call or an app event is kept, which this server does not run: its routines and webhooks are read by the move.
 pub fn automations_held(root: &File) -> io::Result<bool> {
-    for kind in [Kind::Routine, Kind::Call, Kind::Webhook, Kind::AppEvent] {
+    for kind in [Kind::Call, Kind::AppEvent] {
         for name in store_files(kind) {
             if !lists_nothing(root, name)? {
                 return Ok(true);
@@ -126,18 +126,16 @@ mod tests {
         let (dir, root) = folder();
         assert!(!automations_held(&root).unwrap());
         let write = |name: &str, text: &str| std::fs::write(dir.path().join(name), text).unwrap();
-        write("routines.json", r#"{"version":1,"routines":[],"runs":[]}"#);
-        assert!(!automations_held(&root).unwrap());
-        write(
-            "routines.json",
-            r#"{"version":1,"routines":[],"runs":[{}]}"#,
+        write("routines.json", r#"{"routines":[{}]}"#);
+        assert!(
+            !automations_held(&root).unwrap(),
+            "routines are read by the move"
         );
+        write("app-triggers.json", r#"{"triggers":[]}"#);
+        assert!(!automations_held(&root).unwrap());
+        write("app-triggers.json", "not json");
         assert!(automations_held(&root).unwrap());
-        write("routines.json", "not json");
-        assert!(automations_held(&root).unwrap());
-        write("routines.json", "[]");
-        assert!(automations_held(&root).unwrap());
-        std::fs::remove_file(dir.path().join("routines.json")).unwrap();
+        std::fs::remove_file(dir.path().join("app-triggers.json")).unwrap();
         write("calendar-calls.json", r#"{"calls":[1]}"#);
         assert!(automations_held(&root).unwrap());
     }

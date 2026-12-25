@@ -2,6 +2,7 @@
 
 pub mod arrived;
 pub mod audience;
+pub mod automations;
 pub mod bodies;
 pub mod bot_fields;
 pub mod changes;

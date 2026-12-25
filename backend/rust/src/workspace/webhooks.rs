@@ -17,6 +17,7 @@ use serde_json::{Map, Value, json};
 use std::fs::File;
 use std::io;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::sync::Mutex;
 
 const MAX_REQUEST_BODY: usize = 1_000_000;
@@ -46,6 +47,7 @@ struct Hooks {
     desktop: Arc<Desktop>,
     lease: Arc<Mutex<WorkspaceLease>>,
     held: Arc<Mutex<Option<Result<Webhooks, Refused>>>>,
+    seen: Arc<AtomicU64>,
     ingress: Arc<std::sync::Mutex<Ingress>>,
 }
 
@@ -56,6 +58,7 @@ pub(super) fn router(desktop: Arc<Desktop>, lease: Arc<Mutex<WorkspaceLease>>) -
         desktop,
         lease,
         held: Arc::new(Mutex::new(None)),
+        seen: Arc::new(AtomicU64::new(0)),
         ingress: Arc::new(std::sync::Mutex::new(Ingress {
             available: false,
             base_url: String::new(),
@@ -198,7 +201,7 @@ fn now_ms() -> f64 {
         .map_or(0.0, |elapsed| elapsed.as_millis() as f64)
 }
 
-fn read_text(root: &File, name: &str) -> io::Result<Option<String>> {
+pub(super) fn read_text(root: &File, name: &str) -> io::Result<Option<String>> {
     match folder::read(root, name, MAX_FILE) {
         Ok(bytes) => Ok(Some(String::from_utf8_lossy(&bytes).into_owned())),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
@@ -206,9 +209,9 @@ fn read_text(root: &File, name: &str) -> io::Result<Option<String>> {
     }
 }
 
-struct FileKeys<'a> {
-    root: &'a File,
-    failed: bool,
+pub(super) struct FileKeys<'a> {
+    pub(super) root: &'a File,
+    pub(super) failed: bool,
 }
 
 impl Keys for FileKeys<'_> {
@@ -231,7 +234,7 @@ impl Keys for FileKeys<'_> {
     }
 }
 
-fn present(lease: &WorkspaceLease) -> io::Result<impl Fn(&str) -> bool> {
+pub(super) fn present(lease: &WorkspaceLease) -> io::Result<impl Fn(&str) -> bool> {
     let bots = read_leased_part(lease, Part::Bots).map_err(|_| io::Error::other("roster"))?;
     let ids: Vec<String> = bots
         .as_array()
@@ -243,7 +246,7 @@ fn present(lease: &WorkspaceLease) -> io::Result<impl Fn(&str) -> bool> {
     Ok(move |id: &str| ids.iter().any(|bot| bot == id))
 }
 
-fn save(root: &File, hooks: &Webhooks) -> io::Result<()> {
+pub(super) fn save(root: &File, hooks: &Webhooks) -> io::Result<()> {
     match hooks.file_text() {
         Some(text) => {
             folder::write_private_atomic(root, WEBHOOKS_FILE, ".webhooks.json.", text.as_bytes())
@@ -363,6 +366,10 @@ async fn serve(
         json!({ "webhook": webhook, "ingress": ingress.status(), "credential": credential(&ingress.base_url, &endpoint, secret) })
     };
     let mut held = state.held.lock().await;
+    let stamped = omb_backend::cloud_send::automations::stamped();
+    if state.seen.swap(stamped, Ordering::SeqCst) != stamped {
+        *held = None;
+    }
     let lease = state.lease.lock().await;
     let hooks = match loaded(&mut held, &lease).await {
         Ok(hooks) => hooks,
@@ -638,6 +645,10 @@ async fn receive(
         },
     };
     let mut held = state.held.lock().await;
+    let stamped = omb_backend::cloud_send::automations::stamped();
+    if state.seen.swap(stamped, Ordering::SeqCst) != stamped {
+        *held = None;
+    }
     let lease = state.lease.lock().await;
     let hooks = match loaded(&mut held, &lease).await {
         Ok(hooks) => hooks,

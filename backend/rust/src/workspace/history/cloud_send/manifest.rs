@@ -198,6 +198,7 @@ pub(super) struct Gathered {
     pub(super) rooms: Vec<Value>,
     pub(super) dir: String,
     pub(super) root: File,
+    pub(super) automations: Option<super::automations::Held>,
 }
 
 pub(super) struct Asked {
@@ -237,6 +238,21 @@ pub(super) fn gather(
     if held {
         return Err(Box::new(unserved()));
     }
+    let automations = if asked.move_ {
+        match super::automations::read(&root).map_err(|cause| failed(&cause))? {
+            Some(held) => Some(held),
+            None => return Err(Box::new(unserved())),
+        }
+    } else {
+        None
+    };
+    let listed = match &automations {
+        Some(held) => match super::automations::listed(held, &dir.to_string_lossy()) {
+            Some(listed) => listed,
+            None => return Err(Box::new(unserved())),
+        },
+        None => Vec::new(),
+    };
     let brought: HashSet<String> = copied::kept(&root).keys().cloned().collect();
     let folder = dir.join("attachments");
     let picture = |url: &str| picture_hash(&folder, url);
@@ -303,6 +319,7 @@ pub(super) fn gather(
         picture: &picture,
         profile: settings.profile.as_ref(),
         language: settings.language.as_ref(),
+        automations: &listed,
     };
     let summary = manifest::summary(
         &sources,
@@ -323,6 +340,7 @@ pub(super) fn gather(
         rooms: rooms.to_vec(),
         dir: dir.to_string_lossy().into_owned(),
         root,
+        automations,
     })
 }
 
@@ -389,6 +407,7 @@ fn build(
         rooms,
         dir,
         root,
+        automations,
     } = gathered;
     let only = asked.bot.as_deref();
     let items = summary["items"].as_array().cloned().unwrap_or_default();
@@ -509,7 +528,13 @@ fn build(
     if let Some(listed) = bot_files {
         manifest.insert("files".into(), json!(listed));
     }
-    manifest.insert("automations".into(), json!([]));
+    manifest.insert(
+        "automations".into(),
+        automations.as_ref().map_or_else(
+            || json!([]),
+            |held| json!(super::automations::switches(held, only)),
+        ),
+    );
     manifest.insert("runs".into(), json!([]));
     Ok(Ok(Value::Object(manifest)))
 }
