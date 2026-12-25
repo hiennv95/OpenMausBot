@@ -28,6 +28,7 @@
 /api/bots/{id}/memory/{*rest}
 /api/bots/{id}/messages
 /api/bots/{id}/messages/{message}/edit
+/api/bots/{id}/model
 /api/bots/{id}/profile
 /api/bots/{id}/queue/{queue}
 /api/bots/{id}/queue/{queue}/steer

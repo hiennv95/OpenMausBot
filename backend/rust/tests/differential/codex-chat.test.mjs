@@ -423,6 +423,29 @@ equalToNode("a command's output in the status line", async ({ send }) => { await
   },
 });
 
+const botModel = (place, body) => request(place.url, `/api/bots/${place.bot()}/model`, { method: "PATCH", headers: place.json, body: JSON.stringify(body) });
+equalToNode("bot's model changed", async ({ place, send, pick, answers }) => {
+  await pick({ modelSelection: OTHER });
+  answers.push(await botModel(place, OTHER));
+  await send("Say hello");
+}, { status: 200 });
+equalToNode("bot's model changed with a variant", async ({ place, answers }) => {
+  answers.push(await botModel(place, { ...OTHER, variant: "high" }));
+}, { status: 400 });
+equalToNode("bot's model changed with a field that is none of a model's", async ({ place, answers }) => {
+  answers.push(await botModel(place, { ...OTHER, approvalMode: "full" }));
+}, { status: 400 });
+equalToNode("model picked as the bot's new default", async ({ send, pick }) => {
+  await pick({ modelSelection: OTHER, updateBotDefault: true });
+  await send("Say hello");
+}, { status: 200 });
+equalToNode("model picked with the permissions reset to Ask", async ({ pick }) => {
+  await pick({ modelSelection: OTHER, resetApprovalToAsk: true });
+}, { status: 200 });
+equalToNode("model picked as the default with the permissions reset to Ask", async ({ pick }) => {
+  await pick({ modelSelection: OTHER, updateBotDefault: true, resetApprovalToAsk: true });
+}, { status: 200 });
+
 // The fake starts every mount the turn names over stdio, as codex-cli does, and lists its tools: a real MCP handshake with
 // each of the OpenMausBot mounts. No tool is called through them here.
 equalToNode("OpenMausBot mounts started by the engine", async ({ send }) => { await send("Say hello"); }, { fake: { FAKE_CODEX_MCP_START: "1" } });
