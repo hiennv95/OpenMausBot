@@ -125,6 +125,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `cache-administration`, `performance-diagnostics`, `announcements`
 
 - [ ] **E2 · Tự động hóa** — Chạy lịch, webhook, thông báo và Sentinel qua restart. So trạng thái bật/tắt, retry, chống lặp, quyền và kết quả khi nguồn lỗi.
+  Tiến độ 25/12: lịch, webhook và Sentinel đã quản lý được như Node ở phía chủ máy: tạo, sửa, bật tắt, xóa, kiểm tra webhook gửi đến, và Sentinel quét tiếp sau khi khởi động lại ([bằng chứng](../verification/baselines/2026-12-25-e2-automation/README.md)). Chưa chạy lượt bot nào: bộ hẹn giờ, chạy bù sau khởi động lại, chống chạy hai lần, webhook gọi bot, thông báo và `kill -9` giữa lượt còn chờ điểm vào chạy lượt từ B3, A1 và A2. Còn trả 501: lịch cron, lịch theo giới hạn dùng, app trigger, phòng, và người gọi không phải chủ máy.
 
   `routines`, `webhooks`, `notifications`, `sentinel`
 
