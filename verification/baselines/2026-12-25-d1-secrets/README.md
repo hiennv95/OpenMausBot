@@ -65,6 +65,31 @@ Chính sách theo từng bot (đội bot không cho hai bot khác quyền dùng 
 - Lỗi ném ra từ kho: Rust trả 500 `{error}` / "Internal error"; dạng trả lời của Node cần đối chiếu ở lượt so.
 - `saveSecret` trả bản ghi bị thay có thứ tự khóa hơi khác Node (`refOnly` ở cuối).
 
+## Proxy ra mạng theo từng bot (26/12, trên cloud Linux)
+
+**Trạng thái: đã viết, chưa so với Node, chưa nối vào dispatch.** Node không có sandbox nên không có gì để so; phần này chỉ có unit test.
+
+- `src/engine/egress.rs` (`cfg(unix)`): proxy HTTP `CONNECT` cho một bot, nghe trên `127.0.0.1` cổng ngẫu nhiên, token ngẫu nhiên 32 byte cho mỗi proxy (bắt buộc qua `Proxy-Authorization: Basic`, so hằng thời gian, `Debug` không in token). Chỉ mở đường hầm tới host và cổng mà quy tắc của bot liệt kê; kiểm quy tắc trước khi phân giải tên, rồi kiểm lại từng địa chỉ đã phân giải: quy tắc thường không bao giờ tới loopback, dải riêng, link-local và các địa chỉ nội bộ khác (chặn DNS rebinding), chỉ quy tắc đã đồng ý địa chỉ nội bộ mới tới được. Nối tới đúng địa chỉ đã kiểm, không phân giải lần hai. Không phục vụ HTTP thường (405), đầu request tối đa 8 KiB (431), tối đa 64 đường hầm cùng lúc, có hạn giờ đọc đầu, phân giải và kết nối.
+- `NetworkPolicy` (`isolation/network.rs`) dùng chung một hàm phân loại địa chỉ nội bộ với proxy (`egress::is_internal_address`) và cài `EgressRules`: endpoint đánh dấu `internal()` mới được tới địa chỉ nội bộ.
+- Chưa làm: `launch()` chưa khởi động proxy, Seatbelt chưa cho engine tới cổng proxy, engine chưa nhận `HTTPS_PROXY`. Nên mạng của bot vẫn chặn hết như trước.
+
+Đã chạy trước commit: `cargo fmt`; `cargo check --locked --all-features --all-targets` trên Linux; `cargo check --locked --all-targets` cho đích `aarch64-apple-darwin` (biên dịch chéo từ Linux, chỉ check, không link); 13 unit test `engine::egress` đạt trên Linux. Đã thử 5 lỗi cố ý (bỏ kiểm địa chỉ nội bộ, bỏ kiểm token, bỏ kiểm quy tắc, mất byte gửi trước trả lời, sai một dải IPv4): test bắt cả 5. Chưa chạy: unit test mới trong `isolation/network.rs` (module chỉ biên dịch trên macOS), Clippy, release.
+
+## `keyChanged` cho MCP
+
+Vẫn Gap. Node (`mcp-servers-host.ts` `keyChanged`) tăng số lần khởi động lại và kiểm lại mọi MCP server dùng khóa Vault vừa đổi. Rust chưa có theo dõi sức khỏe hay đếm khởi động lại cho MCP server (vùng của `D3`), nên không có gì để báo mà không đụng dispatch.
+
+## Fixture P0 và crate `connector/rust`
+
+Không viết code mới. Cả hai là bài so e2e với Node, để lượt cuối:
+- Ghi fixture HTTP, SSE và trạng thái SQLite từ Node mốc bằng dữ liệu giả, bắt đầu với `A1` và `B1`, rồi phát lại trong test Rust.
+- `connector/rust-interop.test.ts` (crate `omb-connector` của upstream đối với Team Cloud Node), cùng unit test của crate (`cargo test --manifest-path connector/rust/Cargo.toml --locked`).
+
+## Lượt cuối, thêm cho phần này
+
+7. Proxy ra mạng: nối vào `launch()`, cho Seatbelt mở đúng cổng proxy, chạy engine thật trong sandbox qua proxy với máy chủ giả trên loopback, và unit test của `isolation/network.rs` trên macOS.
+8. Clippy `--all-features` cho `engine::egress`.
+
 ## Ghi chú
 
 - Bảng hậu tố tên miền trong `src/login_site/trie.rs` sinh từ tldts 7.4.18 (MIT, ghi công trong file) bằng `scripts/psl_from_tldts.py`. Khi viết, Node chỉ được dùng làm oracle lúc phát triển để lấy kết quả mong đợi của test; sản phẩm không chạy Node.

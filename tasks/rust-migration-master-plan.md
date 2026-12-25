@@ -84,6 +84,7 @@ Chỗ nào trong roadmap hoặc file thực thi ghi khác thì theo phần này.
     - `E5`: hai bài đang trượt, `github-link-import` (lúc cài từ link) và một bài trong `task-writes`.
     - `E7`: test tiến trình con thật không thấy `OMB_MCP_SIGN_IN_KEY`; quyền điện thoại và admin cho Connectors, iCloud, Postiz, X và các mục `E7` ở Companion, không rộng hơn Node; các trả lời 501 còn lại (đăng xuất MCP, đăng nhập iCloud, kiểm khóa và đăng xuất Postiz, app triggers); hai file `gcm.rs` dùng chung `workspace_backup/gcm.rs`, giữ nguyên định dạng file; fuzz target chỉ viết và `cargo check`.
     - `D1`: proxy ra mạng theo danh sách của từng bot, thành module riêng, chưa nối vào dispatch; fixture `P0` HTTP/SSE/SQLite và so crate `connector/rust`; `keyChanged` cho MCP nếu làm được mà không đụng dispatch, không thì giữ Gap.
+13. **Không test e2e** (tối 25/12): không chạy test e2e hay bài so với Node, và không viết thêm bài loại đó. Mỗi mục chỉ ghi tên tình huống cần so vào danh sách cho lượt cuối trước khi phát hành. Fixture `P0` và so crate `connector/rust` chỉ làm phần cần cho code, còn lại vào danh sách đó. Vẫn giữ `cargo fmt`, `cargo check` và unit test của phần quyền, đường dẫn file, dữ liệu ghi xuống đĩa và khóa bí mật. Lượt test đầy đủ cuối vẫn bắt buộc trước khi phát hành.
 
 ### Kiến trúc tổng thể
 

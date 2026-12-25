@@ -94,7 +94,8 @@ impl std::error::Error for LaunchError {}
 /// own directories, and one variable per granted credential. Nothing comes from the backend's environment.
 ///
 /// Known open risk: Seatbelt cannot filter by host name, so the sandbox denies all network and the policy's
-/// endpoints stay unreachable until an egress proxy enforces [`network::NetworkPolicy`].
+/// endpoints stay unreachable. [`crate::engine::egress`] enforces [`network::NetworkPolicy`] per bot, but the launch
+/// does not start it or let the engine reach it yet.
 pub fn launch<S: SecretStore>(
     policy: &BotPolicy,
     layout: &BotLayout,

@@ -18,7 +18,7 @@ struct Shell {
 }
 
 pub(super) fn router(desktop: Arc<Desktop>, directory: PathBuf) -> Router {
-    let reads: [(&str, Body); 5] = [
+    let reads: [(&str, Body); 4] = [
         ("/api/brand", |shell| {
             let configured = std::env::var("OMB_BRAND_FILE").ok();
             omb_backend::brand::brand_status(&omb_backend::brand::brand_file(
@@ -31,7 +31,6 @@ pub(super) fn router(desktop: Arc<Desktop>, directory: PathBuf) -> Router {
             |_| json!({ "skills": [], "tools": [] }),
         ),
         ("/api/live/call", |_| json!({ "call": null })),
-        ("/api/auth/extension-login", |_| json!({ "requests": [] })),
         ("/api/auth/cli-login", |_| json!({ "requests": [] })),
     ];
     let shell = Shell { desktop, directory };

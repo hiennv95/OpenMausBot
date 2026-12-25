@@ -120,7 +120,8 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
 - [ ] **D1 · Cách ly bot** — Thực thi sandbox từ lúc spawn cho cả cây tiến trình. Tách HOME, temp, config, session và secret. Đạt đủ 12 tình huống trong quyết định #9726, kể cả từ chối chạy khi sandbox lỗi.
   Tiến độ 22/12: Rust loại thêm hai biến môi trường chứa khóa mà v0.1.213 mới có, test đối chiếu trực tiếp danh sách của Node. Sandbox vẫn chỉ ghi log, #9726 còn mở, dispatch Claude vẫn tắt mặc định. Launcher Seatbelt cho engine đã có trong Rust: mặc định chặn, chỉ ghi được workspace, HOME và temp của bot, không mạng, môi trường rỗng, không có đường chạy ngoài sandbox. Với engine giả, 9 test đạt gồm một property test; tắt chặn hoặc bỏ xóa môi trường thì test bắt được ([bằng chứng](../verification/baselines/2026-12-22-seatbelt-launcher/README.md)). Chưa nối vào dispatch: việc nối làm sau cùng, khi các phần khác xong, anh cung cấp tài khoản Claude thử và duyệt allowlist mạng, Keychain (quyết định 22/12).
-  Tiến độ 25/12: Vault, đăng nhập đã lưu, quy tắc lệnh, thẻ khóa bí mật và lớp cách ly từng bot: đã viết, chưa so với Node; lớp cách ly chưa nối vào lượt chạy ([bằng chứng và danh sách bài](../verification/baselines/2026-12-25-d1-secrets/README.md)). Còn: proxy ra mạng và `keyChanged`.
+  Tiến độ 25/12: Vault, đăng nhập đã lưu, quy tắc lệnh, thẻ khóa bí mật và lớp cách ly từng bot: đã viết, chưa so với Node; lớp cách ly chưa nối vào lượt chạy ([bằng chứng và danh sách bài](../verification/baselines/2026-12-25-d1-secrets/README.md)). Còn: nối lớp cách ly vào lượt chạy và `keyChanged`.
+  Tiến độ 26/12: proxy ra mạng theo danh sách của từng bot đã viết thành module riêng, chưa nối vào lượt chạy, có unit test, chưa so với Node. `keyChanged` vẫn Gap vì Rust chưa theo dõi sức khỏe MCP server. Fixture `P0` và so crate `connector/rust` là bài so e2e, để lượt cuối ([bằng chứng](../verification/baselines/2026-12-25-d1-secrets/README.md)).
 
   `credentials-and-sandbox`
 
@@ -164,6 +165,8 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `community-packages`, `community-publishing`, `org-library`
 
 - [ ] **E6 · Trình duyệt và app cục bộ** — Đối chiếu cấp và thu hồi quyền extension, browser, computer và app trong chat. Thử sai origin, đổi session và hủy thao tác.
+  Tiến độ 26/12: đăng nhập extension vào máy này và gỡ phiên theo bản cài đã viết, có unit test, chưa so với Node; các route app cục bộ, trình duyệt và máy tính trả 501 không đổi gì ([bằng chứng](../verification/baselines/2026-12-26-e6-local-apps/README.md)).
+  Tiến độ 26/12, đợt hai: xem và gỡ widget màn hình chính (`/api/home-widgets`) và đọc bằng chứng trình duyệt (danh sách bước, ảnh, `.tar`) đã viết, có unit test, chưa so với Node; ghim widget từ lượt chạy của bot còn chờ dispatch ([bằng chứng](../verification/baselines/2026-12-26-e6-local-apps/README.md)).
 
   `browser-and-computer`, `browser-extension-access`, `chat-and-local-apps`
 
@@ -174,6 +177,8 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
 - [ ] **E8 · Media và cuộc họp** — Thử ảnh, video, giọng nói, ghi chú họp, quyền tệp, hủy và mở lại kết quả từ client.
   Tiến độ 25/12: xem trước ảnh, phát video và âm thanh từ tin nhắn theo từng đoạn khớp Node trên format 2 và 3 và sau khởi động lại ([bằng chứng](../verification/baselines/2026-12-25-e8-media/README.md)). Còn: cài đặt và công cụ giọng nói, ảnh, video, và toàn bộ cuộc họp.
+  Tiến độ 26/12: router cài đặt media, client HTTP cho dịch vụ media và phần đọc thành tiếng của năm nhà cung cấp đã viết và biên dịch, có unit test, chưa so với Node; chưa có route giọng nói nào gọi tới ([bằng chứng](../verification/baselines/2026-12-25-e8-media/README.md)).
+  Tiến độ 26/12, đợt hai: `POST /api/tts/prepare`, `POST /api/tts/speak` và danh sách giọng không cần hỏi nhà cung cấp đã viết, có unit test, chưa so với Node; danh sách phải hỏi qua mạng, nghe giọng và voice memo trả 501 ([bằng chứng](../verification/baselines/2026-12-25-e8-media/README.md)).
 
   `media-and-voice`, `meetings`
 

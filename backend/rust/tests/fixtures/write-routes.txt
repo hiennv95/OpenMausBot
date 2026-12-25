@@ -5,6 +5,8 @@
 /api/attachment-storage
 /api/attachments
 /api/attachments/{name}
+/api/auth/extension-login
+/api/auth/extension-login/{*rest}
 /api/auth/logout
 /api/auth/pair
 /api/auth/pairing
@@ -83,7 +85,9 @@
 /api/groups/{id}/tasks/{thread}
 /api/groups/{id}/tasks/{thread}/forks
 /api/health
+/api/home-widgets/{id}
 /api/icloud-calendar
+/api/images/{*rest}
 /api/inbox/read-all
 /api/inbox/{id}/{action}
 /api/instances
@@ -103,6 +107,7 @@
 /api/mcp/servers/{name}/sign-in/{flow}
 /api/mcp/servers/{name}/sign-out
 /api/mcp/servers/{name}/sign-out/{flow}
+/api/media/models
 /api/move/freeze
 /api/notifications/clear
 /api/notifications/read-all
@@ -140,15 +145,20 @@
 /api/teams/import
 /api/themes
 /api/themes/{*rest}
+/api/threads/{id}/evidence
+/api/threads/{id}/evidence.tar
+/api/threads/{id}/evidence/{run}/{step}
 /api/threads/{id}/messages/{message_id}/file
 /api/threads/{id}/messages/{message_id}/reactions
 /api/threads/{id}/respond
 /api/threads/{thread}/share-skill
 /api/time-zone
+/api/tts/{*rest}
 /api/turns/stop
 /api/usage/caps
 /api/vault
 /api/vault/{*rest}
+/api/videos/{*rest}
 /api/webhooks
 /api/webhooks/{*rest}
 /api/workspace-backup/{*rest}

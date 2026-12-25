@@ -232,7 +232,8 @@ async fn serve() -> io::Result<()> {
                     .merge(workspace::wired::skills_router(
                         owner.clone(),
                         skills.clone(),
-                    ));
+                    ))
+                    .merge(workspace::wired::media_router(owner.clone(), lease.clone()));
             }
             #[cfg(all(unix, feature = "companion-direct"))]
             {

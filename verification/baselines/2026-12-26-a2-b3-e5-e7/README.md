@@ -40,7 +40,7 @@ postiz, icloud_calendar, bot_pause, provider_settings}`, `workspace::writable::d
 `workspace::history::coordinator_wake`, `acp`, `codex`, `icloud_calendar`, `mcp_oauth`, `workspace_backup`, `limit_takeover`,
 `companion::direct::origin`, và các test `write_routes`, `outside_json`, `unsafe_sites`, `hermes_startup`.
 
-Test nhà cung cấp iCloud và khóa đăng nhập trên Keychain chỉ kiểm được trên macOS.
+Phần dùng Keychain chỉ kiểm được trên macOS.
 
 ## Tình huống cho lượt cuối
 
