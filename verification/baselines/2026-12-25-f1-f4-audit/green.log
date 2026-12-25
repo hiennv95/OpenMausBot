@@ -1,0 +1,21 @@
+$ node --test verification/standalone-dependencies.test.mjs
+▶ the default Rust backend launches and contacts only what is declared
+  ✔ starts no process but the declared ones, and never Node, npm or npx by name (0.772833ms)
+  ✔ opens no socket and builds no client but the declared ones (0.120041ms)
+  ✔ listens on loopback, or on the configured private Companion address only (0.670792ms)
+  ✔ names hosted credentials only where they are stripped, refused or reported (0.129875ms)
+  ✔ pulls in no HTTP, DNS or WebSocket client crate but through the declared packages (0.845375ms)
+✔ the default Rust backend launches and contacts only what is declared (3.155083ms)
+▶ the desktop main process contacts only declared hosts
+  ✔ names no undeclared external host or Node tool (0.115625ms)
+✔ the desktop main process contacts only declared hosts (0.174125ms)
+▶ the scanner sees what it must and skips what does not ship
+  ✔ finds a launch, a socket and a host in shipped code, and none in tests or the contract fixture (7.762417ms)
+✔ the scanner sees what it must and skips what does not ship (7.878958ms)
+ℹ tests 7
+ℹ suites 3
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
