@@ -1,10 +1,13 @@
 //! A bot whose teammates all answered is woken: its turn starts in its own conversation with what came back, and ends
 //! the record of it (pinned Node server/index.ts, the coordinator host's `run` for a resumed node).
 use super::Reads;
+mod closing;
 mod evidence;
 mod files;
 mod handoff;
 pub(in crate::workspace) use handoff::reopen_handed;
+mod queued;
+mod returned;
 mod status;
 use super::bot_link_dial::Asker;
 use super::records::Records;
@@ -49,6 +52,8 @@ pub(in crate::workspace) struct Coordinator {
     /// Hand-offs whose state is shown on the asker's row and the teammate's thread until they end.
     lines: Mutex<HashMap<String, handoff::Tracked>>,
     recovered: AtomicBool,
+    /// Hand-offs whose wait is being timed for the line saying what holds them.
+    watched: Mutex<HashSet<String>>,
     /// What each running hand-off's turn was told of files, until it ends.
     told: Mutex<HashMap<String, crate::workspace::bot_files::ledger::Told>>,
     /// What travelled with hand-offs (`handoff-files.json`).
@@ -108,10 +113,12 @@ impl Coordinator {
             dispatch.on_stopping(Arc::new(move |lease, thread, reason| {
                 stopped.stopping(lease, thread, reason)
             }));
-            dispatch.on_began(Arc::new(move |began| {
-                let this = this.clone();
-                Box::pin(async move { this.began(began).await })
+            let began = this.clone();
+            dispatch.on_began(Arc::new(move |turn| {
+                let this = began.clone();
+                Box::pin(async move { this.began(turn).await })
             }));
+            this.watch_due();
         }
         self.kick();
     }
@@ -319,6 +326,16 @@ impl Coordinator {
                     this.recover(runtime, (&asked, &via, &lease), &due)?;
                 }
                 this.refresh_lines(&asked, &via, &lease, runtime);
+                for row in runtime.store().all(&Filter {
+                    non_terminal: true,
+                    ..Filter::default()
+                })? {
+                    if matches!(text(&row, "status"), "queued" | "resume")
+                        && row.get("parentId").is_some()
+                    {
+                        this.watch_queued(text(&row, "id").to_owned());
+                    }
+                }
                 Ok(due)
             });
             (lease, due)
@@ -547,7 +564,7 @@ impl Coordinator {
                 };
                 if let (Some(child), Some(parent), false) = (child, parent, already) {
                     this.report(&reads, &turns, &lease, &child, &parent);
-                    this.finish_work(&reads, &turns, &lease, &child, &parent);
+                    this.finish_work(&reads, &turns, &lease, &child, &parent, runtime);
                 }
                 this.refresh_lines(&reads, &turns, &lease, runtime);
                 Ok(())

@@ -2,6 +2,7 @@ mod bot_lifecycle;
 mod bot_link_dial;
 mod bot_link_file;
 mod bot_link_local;
+mod bot_link_returned;
 mod bot_link_run;
 pub(super) use bot_link_run::Runs;
 mod card_records;
