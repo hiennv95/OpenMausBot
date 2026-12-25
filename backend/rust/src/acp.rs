@@ -14,8 +14,11 @@ mod text;
 
 mod engines {
     pub(super) mod custom;
+    pub(super) mod droid;
     pub(super) mod gemini;
     pub(super) mod grok;
+    pub(super) mod kimi;
+    pub(super) mod qwen;
 }
 
 pub use crate::codex::{Decision, Respond};
@@ -51,10 +54,13 @@ const TURN_FIELDS: [&str; 17] = [
     "recoveryText",
 ];
 
-const ENGINES: [&Spec; 3] = [
+const ENGINES: [&Spec; 6] = [
     &engines::custom::SPEC,
+    &engines::droid::SPEC,
     &engines::gemini::SPEC,
     &engines::grok::SPEC,
+    &engines::kimi::SPEC,
+    &engines::qwen::SPEC,
 ];
 
 /// One of the engines this driver runs, named by Node's driver kind.
