@@ -34,6 +34,11 @@ impl ReadGrant {
         None
     }
 
+    /// Pinned Node's `ownerOrAdmin`: the desktop owner, a paired phone, or a session holding the admin scope.
+    pub(super) fn admin(&self) -> bool {
+        !self.member()
+    }
+
     pub(super) fn member(&self) -> bool {
         #[cfg(unix)]
         if let Self::Session(session) = self {
@@ -127,6 +132,43 @@ impl ReadGrant {
             sequence,
             cursor,
         )
+    }
+}
+
+/// Who asks on a route a paired phone and a signed-in session may both reach. `client`: pinned Node's `requiredScope` is
+/// `client` for it; `write`: it changes something, so the desktop owner shows its capability and a browser's session
+/// its own page.
+#[cfg(unix)]
+pub(super) fn caller(
+    desktop: &crate::desktop::Desktop,
+    headers: &axum::http::HeaderMap,
+    companion: bool,
+    client: bool,
+    write: bool,
+) -> Result<ReadGrant, Box<Response>> {
+    if companion {
+        return Ok(ReadGrant::Companion);
+    }
+    if let Some(sessions) = desktop.session_authority()
+        && let Some(session) = sessions.read_workspace_session(headers, !client)?
+    {
+        if client {
+            session.require_client()?;
+        }
+        if write {
+            session.require_own_page(headers)?;
+        }
+        return Ok(ReadGrant::Session(Box::new(session)));
+    }
+    let peer = if write {
+        desktop.authorize_fixture_mutation(headers)
+    } else {
+        desktop.authorize_fixture_read(headers)
+    };
+    match peer {
+        Ok(FixturePeer::Local) => Ok(ReadGrant::Owner),
+        Ok(FixturePeer::Companion) => Ok(ReadGrant::Companion),
+        Err(refusal) => Err(Box::new(crate::protocol::refusal_response(refusal))),
     }
 }
 
@@ -227,6 +269,7 @@ pub(super) struct Visibility {
     bots: HashSet<String>,
     groups: HashSet<String>,
     threads: HashSet<String>,
+    owned: HashSet<String>,
     sections: HashSet<String>,
 }
 
@@ -269,6 +312,7 @@ impl Visibility {
             bots: HashSet::new(),
             groups: HashSet::new(),
             threads: HashSet::new(),
+            owned: HashSet::new(),
             sections: HashSet::new(),
         }
     }
@@ -345,7 +389,42 @@ impl Visibility {
                 }
             }
         }
+        out.owned = owned;
         out
+    }
+
+    /// Pinned Node's `VisibleSet.everything` off a Team Cloud.
+    pub(super) fn everything(&self) -> bool {
+        !self.member || !self.restricted
+    }
+
+    /// Pinned Node's `VisibleSet.hides` off a Team Cloud: a conversation no bot or room holds is hidden from nobody.
+    pub(super) fn hides(&self, thread: &str) -> bool {
+        !self.everything() && self.owned.contains(thread) && !self.threads.contains(thread)
+    }
+
+    /// Pinned Node's `notificationListedFor` off a Team Cloud: what one caller's notification list holds and what its
+    /// read marks may change.
+    pub(super) fn listed(&self, row: &Value) -> bool {
+        (!self.member || row["kind"] != "spend")
+            && row["threadId"]
+                .as_str()
+                .filter(|thread| !thread.is_empty())
+                .is_none_or(|thread| !self.hides(thread))
+    }
+
+    /// Pinned Node's `routineVisible` off a Team Cloud.
+    pub(super) fn routine(&self, routine: &Value) -> bool {
+        if self.everything() {
+            return true;
+        }
+        match routine["groupId"]
+            .as_str()
+            .filter(|group| !group.is_empty())
+        {
+            Some(group) => self.group(group),
+            None => routine["botId"].as_str().is_some_and(|bot| self.bot(bot)),
+        }
     }
 
     fn add(&mut self, record: &Value, group: bool) {
@@ -751,6 +830,33 @@ mod tests {
                 )
                 .is_none()
         );
+    }
+
+    #[test]
+    fn notification_lists_and_routines_follow_pinned_node_off_a_team_cloud() {
+        let source = corpus();
+        let member = Visibility::member(&source, None);
+        assert!(!member.listed(&json!({"kind":"spend"})));
+        assert!(!member.listed(&json!({"kind":"status","threadId":"admin-chat"})));
+        assert!(member.listed(&json!({"kind":"status","threadId":"open-task","botId":"admin"})));
+        assert!(member.listed(&json!({"kind":"status","threadId":"deleted-chat"})));
+        assert!(member.listed(&json!({"kind":"status","threadId":""})));
+        assert!(Visibility::all().listed(&json!({"kind":"spend","threadId":"admin-chat"})));
+        assert!(member.routine(&json!({"botId":"open"})));
+        assert!(!member.routine(&json!({"botId":"admin"})));
+        assert!(!member.routine(&json!({"botId":"missing"})));
+        assert!(!member.routine(&json!({"botId":"open","groupId":"mixed-room"})));
+        assert!(member.routine(&json!({"botId":"admin","groupId":"public-room"})));
+        assert!(!member.everything());
+        let open: Map<String, Value> = serde_json::from_value(json!({
+            "bots": [{"id":"open","threadId":"open-chat"}], "groups": []
+        }))
+        .unwrap();
+        let everything = Visibility::member(&open, None);
+        assert!(everything.everything());
+        assert!(everything.routine(&json!({"botId":"missing"})));
+        assert!(!everything.hides("open-chat"));
+        assert!(!everything.listed(&json!({"kind":"spend"})));
     }
 
     #[test]

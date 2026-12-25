@@ -60,7 +60,11 @@ mod read_grant;
 mod snapshot_cache;
 use read_grant::ReadGrant;
 #[cfg(unix)]
+mod admin_caller;
+#[cfg(unix)]
 mod admin_routes;
+#[cfg(unix)]
+mod attachment_storage;
 #[cfg(unix)]
 mod attachments;
 #[cfg(unix)]
@@ -68,6 +72,8 @@ pub(super) mod backup_routes;
 #[cfg(unix)]
 pub(crate) mod bot_files;
 mod bot_lifecycle;
+#[cfg(unix)]
+mod calendar_calls;
 #[cfg(unix)]
 mod diagnostics;
 #[cfg(unix)]
@@ -1465,8 +1471,11 @@ pub(super) async fn owned_reads(
             directory.to_path_buf(),
         ))
         .merge(admin_routes::router(desktop.clone()))
+        .merge(attachment_storage::router(desktop.clone(), lease.clone()))
         .merge(routines::router(desktop.clone(), lease.clone()))
-        .merge(webhooks::router(desktop.clone(), lease.clone()));
+        .merge(webhooks::router(desktop.clone(), lease.clone()))
+        .merge(calendar_calls::router(desktop.clone(), lease.clone()))
+        .merge(shell_reads::app_triggers(desktop.clone()));
     let mut present = false;
     for name in [
         "data-format.json",
@@ -1628,7 +1637,8 @@ pub(super) async fn owned_reads(
             ))
             .merge(bot_profile::router(conversations.clone()))
             .merge(writable::task_create::router(conversations.clone()))
-            .merge(writable::task_fork::router(conversations.clone()));
+            .merge(writable::task_fork::router(conversations.clone()))
+            .merge(writable::reactions::router(conversations.clone()));
         routes = if conversation_writes {
             routes
                 .merge(turn_target::receipt_router(

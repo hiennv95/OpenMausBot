@@ -1,4 +1,5 @@
 /.well-known/openmausbot/environment
+/api/attachment-storage
 /api/attachments
 /api/attachments/{name}
 /api/auth/logout
@@ -41,6 +42,9 @@
 /api/bots/{id}/tasks
 /api/bots/{id}/tasks/{thread}
 /api/bots/{id}/tasks/{thread}/forks
+/api/bots/{id}/tasks/{thread}/title
+/api/calendar-calls
+/api/calendar-calls/{*rest}
 /api/cloud-send
 /api/cloud-send/
 /api/cloud-send/{*rest}
@@ -83,6 +87,7 @@
 /api/push/activity
 /api/push/device
 /api/push/presence
+/api/routine-runs/{*rest}
 /api/routines
 /api/routines/{*rest}
 /api/seats
@@ -98,6 +103,7 @@
 /api/themes
 /api/themes/{*rest}
 /api/threads/{id}/messages/{message_id}/file
+/api/threads/{id}/messages/{message_id}/reactions
 /api/threads/{id}/respond
 /api/threads/{thread}/share-skill
 /api/time-zone

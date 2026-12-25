@@ -162,7 +162,12 @@ async fn fork(
     if !word(&bot_id) || !word(&thread) {
         return no_route(&writes.app.desktop, &request);
     }
-    if let Err(refusal) = mutation_peer(&writes.app.desktop, request.headers()) {
+    if request
+        .extensions()
+        .get::<crate::workspace::CompanionRead>()
+        .is_none()
+        && let Err(refusal) = mutation_peer(&writes.app.desktop, request.headers())
+    {
         return *refusal;
     }
     let known = {
