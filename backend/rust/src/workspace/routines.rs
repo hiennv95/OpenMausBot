@@ -446,6 +446,9 @@ async fn serve(
                 }
                 Err(refusal) => return refused(refusal),
             };
+            if body.get("enabled") == Some(&Value::Bool(false)) {
+                next.cancel_queued(&id, true, now);
+            }
             if save(&lease, &next, &before, now).is_err() {
                 return unavailable();
             }
@@ -464,6 +467,7 @@ async fn serve(
         (&Method::DELETE, Target::One(id)) => {
             let before = routines.fingerprint();
             let mut next = routines.clone();
+            next.cancel_queued(&id, false, now);
             if !next.remove(&id) {
                 return answer(StatusCode::NOT_FOUND, json!({ "error": "no such routine" }));
             }

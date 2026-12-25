@@ -327,6 +327,20 @@ impl Routines {
         Some(run)
     }
 
+    /// `cancelUnfinishedRuns`: switching a routine off or deleting it ends its runs that have not started.
+    pub fn cancel_queued(&mut self, routine: &str, paused: bool, now: f64) {
+        for run in &mut self.runs {
+            if run["routineId"] != routine || run["status"] != "queued" {
+                continue;
+            }
+            if paused {
+                run["error"] = "The routine was paused before this run started".into();
+            }
+            run["status"] = "cancelled".into();
+            run["finishedAt"] = super::js_json_number(now);
+        }
+    }
+
     /// `rememberReport`: where the routine last reported.
     pub fn remember_report(&mut self, routine: &str, thread: &str) {
         if let Some(found) = self
@@ -383,5 +397,69 @@ impl Routines {
             }
         }
         Some(&*run)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn book() -> Routines {
+        super::super::load(None, 0.0).expect("an empty book")
+    }
+
+    #[test]
+    fn a_delivery_is_queued_once_and_its_receipt_answers_a_retry_for_a_week() {
+        let mut routines = book();
+        let asked = WebhookRun {
+            webhook: "w",
+            name: "Deploys",
+            prompt: "p",
+            bot: "b",
+            delivery: "d",
+            received_at: 1.0,
+            results_thread: None,
+            by_person: false,
+        };
+        let first = routines
+            .enqueue_webhook(&asked, "r1".into(), 10.0)
+            .expect("queued");
+        let again = routines
+            .enqueue_webhook(&asked, "r2".into(), 20.0)
+            .expect("retried");
+        assert_eq!((first.as_str(), again.as_str()), ("r1", "r1"));
+        assert_eq!((routines.runs.len(), routines.unfinished("w")), (1, 1));
+        routines.patch_run("r1", json!({"status": "completed"}));
+        assert_eq!(routines.unfinished("w"), 0);
+        assert_eq!(
+            routines
+                .receipt_of("w", "d", 10.0 + RETRY_WINDOW_MS)
+                .as_deref(),
+            Some("r1")
+        );
+        assert_eq!(routines.receipt_of("w", "d", 11.0 + RETRY_WINDOW_MS), None);
+        assert!(routines.file_text().contains("webhookRunReceipts"));
+    }
+
+    #[test]
+    fn switching_off_ends_only_the_runs_that_have_not_started() {
+        let mut routines = book();
+        routines.runs = vec![
+            json!({"id": "a", "routineId": "x", "status": "queued"}),
+            json!({"id": "b", "routineId": "x", "status": "running"}),
+        ];
+        routines.cancel_queued("x", true, 5.0);
+        assert_eq!(routines.runs[0]["status"], "cancelled");
+        assert_eq!(routines.runs[1]["status"], "running");
+    }
+
+    #[test]
+    fn an_unfinished_run_of_another_kind_is_not_taken_up() {
+        let other =
+            json!([{"id": "r", "routineId": "x", "botId": "b", "status": "queued", "unknown": 1}]);
+        assert!(load_runs(Some(&other)).is_err());
+        let over =
+            json!([{"id": "r", "routineId": "x", "botId": "b", "status": "failed", "unknown": 1}]);
+        assert_eq!(load_runs(Some(&over)).expect("kept").len(), 1);
     }
 }
