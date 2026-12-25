@@ -15,13 +15,11 @@ pub(in super::super) const SPEC: Spec = Spec {
             return Err("Mistral Vibe does not offer its \"ask\" mode; enable the \"ask\" agent in Vibe's config.toml".to_owned());
         }
         let mut steps = select_model("Mistral Vibe", launch, session, Some("agent-default"))?;
-        let mut mode = Step::new(
+        steps.push(Step::new(
             "session/set_mode",
             json!({"sessionId": session.id, "modeId": "ask"}),
             "Mistral Vibe rejected mode \"ask\" via session/set_mode",
-        );
-        mode.ignore = &[-32601];
-        steps.push(mode);
+        ));
         Ok(steps)
     },
     ..BASE

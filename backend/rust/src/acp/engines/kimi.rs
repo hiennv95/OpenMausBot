@@ -27,13 +27,12 @@ pub(in super::super) const SPEC: Spec = Spec {
     steps: |launch, session| {
         let mut steps = select_model("Kimi", launch, session, None)?;
         let mode = ask_mode(session.result).unwrap_or_else(|| "default".to_owned());
-        let mut set = Step::new(
+        // Security: a Kimi that cannot take the mode keeps its own, which may run commands without asking.
+        steps.push(Step::new(
             "session/set_mode",
             json!({"sessionId": session.id, "modeId": mode}),
             format!("Kimi rejected mode \"{mode}\" via session/set_mode"),
-        );
-        set.ignore = &[-32601];
-        steps.push(set);
+        ));
         Ok(steps)
     },
     ..BASE

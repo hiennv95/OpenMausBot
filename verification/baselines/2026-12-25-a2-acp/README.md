@@ -67,6 +67,9 @@ env giống khóa bí mật mà tiến trình engine giữ. Pi chỉ so sự ki�
   `allow_always` bị hủy (Node chọn nó).
 - Engine không tự hỏi (OMP, OpenCode, Custom, Pi) bị từ chối trừ khi `Host.unasked_commands` bật. **Chờ chủ quyết**:
   quyết định "bot luôn hỏi trước khi chạy lệnh" không cho bật.
+- Kimi và Mistral Vibe không nhận được `session/set_mode` thì lượt bị từ chối; Node bỏ qua lỗi -32601 và để engine giữ mức của
+  chính nó, mức đó có thể chạy lệnh không hỏi.
+- Devin ở mức Ask vẫn tự sửa file không hỏi, như Node (`accept-edits`); lệnh thì hỏi.
 - `fs/*` bị trả "Client file access is disabled." (mọi engine được port đều vậy ở Node), `terminal/*` và mọi method lạ
   trả -32601.
 - OpenCode: gỡ mọi `*_API_KEY` không do chính instance đặt (trừ `OPENCODE_API_KEY`), luôn tắt project config, không cấp
