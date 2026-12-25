@@ -75,6 +75,11 @@ Chỗ nào trong roadmap hoặc file thực thi ghi khác thì theo phần này.
     - Để tới lượt test đầy đủ cuối: ba cấu hình Clippy còn lại, `test-without-node.sh` bản mặc định, mẫu ngẫu nhiên số lượng lớn, fuzz. Lượt đầy đủ này vẫn bắt buộc trước khi phát hành.
     - Không được bỏ: các bài so với Node về quyền, đường dẫn file, dữ liệu ghi xuống đĩa và khóa bí mật.
     - README ghi rõ phần nào đã chạy, phần nào để tới lượt cuối; không ghi "đạt" cho phần chưa chạy.
+11. **Viết hết code trước, test để cuối** (từ chiều 25/12), thay điểm 10 và các quy tắc kiểm tra cũ ở chỗ nào khác nhau:
+    - Mỗi mục viết code, viết luôn test và bài so với Node, nhưng chưa chạy bài so. Trước khi commit chỉ cần `cargo fmt`, `cargo check --all-features --all-targets`, và unit test của module đụng tới quyền, đường dẫn file, dữ liệu ghi xuống đĩa hoặc khóa bí mật. Chưa cần Clippy, build release hay `test-without-node.sh`.
+    - Báo cáo ghi "đã viết, chưa so với Node" kèm danh sách bài cho lượt cuối. Không ghi "đạt", không đánh dấu xong mục nào. Lượt test đầy đủ cuối vẫn bắt buộc trước khi phát hành.
+    - Đạt mức trên thì push thường lên `codex/rust-backend-replay-baseline`, không force. Phần dở của `D3`, `E3`, `E4`, `E6`, `E8` được commit và push lên nhánh riêng cho từng mục.
+    - Giữ nguyên: tối đa 3 subagent, `A2` và `B3` trước, mỗi lúc một build, không cấp quyền rộng hơn Node, không bật dispatch cho người dùng, không phát hành, Node giữ 0.1.213.
 
 ### Kiến trúc tổng thể
 

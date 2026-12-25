@@ -1115,7 +1115,7 @@ fn settle_card(card: &Card, settle: Settle) -> Response {
             if !card.flag("provided")
                 && let Err(response) = card.resume()
             {
-                return response;
+                return *response;
             }
             answer(
                 StatusCode::OK,

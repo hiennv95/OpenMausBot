@@ -274,7 +274,7 @@ for (const layout of [2, 3]) {
     const botNamed = (body, name) => body.bots.find((bot) => bot.name === name);
     const make = (base, body) => call(base, "/api/share/export", owner, { method: "POST", body: JSON.stringify(body) });
     const details = (base, id) => call(base, `/api/share/${id}`, owner);
-    const shape = ({ _id, _fallback, ...rest }) => rest;
+    const shape = ({ id: _id, fallback: _fallback, ...rest }) => rest;
     const targets = [
       ["a department", () => ({ department: nodeIn.body.section }), () => ({ department: rustIn.body.section })],
       ["a bot with skills and files", () => ({ botId: botNamed(nodeIn.body, "Night lead").id }), () => ({ botId: botNamed(rustIn.body, "Night lead").id })],

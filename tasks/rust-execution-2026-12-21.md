@@ -62,6 +62,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   Tiến độ 25/12 (Codex): Rust chạy được một lượt Codex với app-server giả, khớp Node ở 40 tình huống: trả lời, hỏi quyền, câu hỏi, dừng, chen lời, thử lại, nối lại phiên và các lỗi ([bằng chứng](../verification/baselines/2026-12-25-codex-driver/README.md)). Phần thứ hai thêm 105 tình huống, tổng 145, đều khớp: nhà Codex riêng nối vào tài khoản đã đăng nhập (chỉ thử bằng tài khoản giả), MCP của người dùng, ảnh, tắt skill, biểu mẫu và quyền dùng app dạng thẻ, dựng lại phiên ([bằng chứng](../verification/baselines/2026-12-25-codex-driver-2/README.md)). Chưa nối vào hội thoại. Khi nối, chỉ nhận mức luôn hỏi trong lúc #9726 còn mở. Còn: nối vào hội thoại, công cụ của OpenMausBot trong lượt Codex, nén ngữ cảnh, giữ tiến trình ấm, thử tài khoản thật.
 
   Tiến độ 25/12 (Codex trong hội thoại): khi bật `OMB_CLAUDE_DISPATCH=1`, bot Codex ở mức Ask trò chuyện, hỏi quyền, dừng, chen tin, xếp hàng và sửa tin như Node với app-server giả ([bằng chứng](../verification/baselines/2026-12-25-codex-chat/README.md)). Còn: báo chưa đăng nhập, ảnh đính kèm, đổi model của hội thoại, dùng lại tiến trình và nén ngữ cảnh.
+  Lượt cuối cần chạy, chưa chạy trên bản gộp tối 25/12: `codex-chat`, `codex-chat-tools`, `codex-chat-lifetime`, `codex-driver`, `task-writes`, `handoff-run*`.
 
   `engine-adapters`, `model-catalog-feeds`
 
@@ -97,11 +98,13 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 - [ ] **B4 · Lịch sử** — Đối chiếu fork, chỉnh sửa, retry, rewind, leaf, tìm kiếm, tệp và phân trang. Kiểm tra đúng nhánh, quyền và receipt khi đổi hội thoại giữa lượt.
   Đợt ba 22/12: file đính kèm, xuất hội thoại, mở file đính kèm trong tin nhắn, và điện thoại sửa tin hoặc chọn phiên bản đã khớp Node ([bằng chứng](../verification/baselines/2026-12-22-history/README.md)). Tách hội thoại của bot khớp Node trên cả hai định dạng. Còn: tách từ câu hỏi phụ và trong phòng, file bot liên kết từ workspace, xem trước, đổi hội thoại giữa lượt.
   Tiến độ 25/12: rẽ nhánh hội thoại bot, phòng, câu hỏi bên lề và hội thoại dài, thư mục được chia sẻ, link phát media và xuất Markdown khớp Node trên format 2 và 3 ([bằng chứng](../verification/baselines/2026-12-25-b4-history/README.md)). Còn: file bot liên kết từ workspace và Markdown phức tạp (chờ crate `markdown`), và đổi hội thoại khi lượt đang chạy (`claude_dispatch*`).
+  Tiến độ tối 25/12: link và file bot nhắc trong tin nhắn đọc bằng crate `markdown` ([bằng chứng](../verification/baselines/2026-12-25-b4-markdown/README.md)). Sau khi gộp với phần Codex và cổng Bot API chưa chạy lại: `history`, `history-switch`, `markdown-links`, `media-file`, `desktop-readiness`, `move-freeze`.
 
   `conversation-branch`, `conversation-edit-and-retry`, `conversation-assets-and-search`
 
 - [ ] **C1 · Companion** — Tách quyền thiết bị và server. Kiểm tra pair mới/cũ, direct standalone, revoke, lọc trường, body chậm, read mark khi đang stream, chỉnh task và reconnect mã hóa.
   Tiến độ 22/12: đã có timeline T1, T2 và T3 bằng client tham chiếu. Điện thoại qua Companion của Node giờ gửi, dừng, duyệt và hủy hàng đợi được trên Rust ([bằng chứng](../verification/baselines/2026-12-21-v0.1.213-parity/README.md)). Thu hồi thiết bị khi đang stream và mất kết nối rồi nối lại khớp Node trên T1, T2, T3 bằng client tham chiếu ([bằng chứng](../verification/baselines/2026-12-22-companion-revoke-reconnect/README.md)). Còn: app phát hành trên máy thật, gồm đổi mạng thật. Trả lời một tin và trả lời muộn cho câu hỏi đã khớp Node ([bằng chứng](../verification/baselines/2026-12-22-replies/README.md)). Thẻ duyệt không còn chặn việc đọc engine ([bằng chứng](../verification/baselines/2026-12-22-open-cards/README.md)).
+  Tiến độ 25/12: các route điện thoại theo danh sách cho phép của Companion ([bằng chứng](../verification/baselines/2026-12-25-c1-companion/README.md), [route thêm](../verification/baselines/2026-12-25-phone-routes/README.md)). Route thêm: đã viết, chưa so với Node.
 
   `mobile-direct`, `mobile-standalone-pairing`, `mobile-data-boundary`
 
@@ -112,6 +115,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
 - [ ] **D1 · Cách ly bot** — Thực thi sandbox từ lúc spawn cho cả cây tiến trình. Tách HOME, temp, config, session và secret. Đạt đủ 12 tình huống trong quyết định #9726, kể cả từ chối chạy khi sandbox lỗi.
   Tiến độ 22/12: Rust loại thêm hai biến môi trường chứa khóa mà v0.1.213 mới có, test đối chiếu trực tiếp danh sách của Node. Sandbox vẫn chỉ ghi log, #9726 còn mở, dispatch Claude vẫn tắt mặc định. Launcher Seatbelt cho engine đã có trong Rust: mặc định chặn, chỉ ghi được workspace, HOME và temp của bot, không mạng, môi trường rỗng, không có đường chạy ngoài sandbox. Với engine giả, 9 test đạt gồm một property test; tắt chặn hoặc bỏ xóa môi trường thì test bắt được ([bằng chứng](../verification/baselines/2026-12-22-seatbelt-launcher/README.md)). Chưa nối vào dispatch: việc nối làm sau cùng, khi các phần khác xong, anh cung cấp tài khoản Claude thử và duyệt allowlist mạng, Keychain (quyết định 22/12).
+  Tiến độ 25/12: Vault, đăng nhập đã lưu, quy tắc lệnh, thẻ khóa bí mật và lớp cách ly từng bot: đã viết, chưa so với Node; lớp cách ly chưa nối vào lượt chạy ([bằng chứng và danh sách bài](../verification/baselines/2026-12-25-d1-secrets/README.md)). Còn: proxy ra mạng và `keyChanged`.
 
   `credentials-and-sandbox`
 
@@ -149,6 +153,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 - [ ] **E5 · Gói cộng đồng** — Kiểm tra gói lỗi trước ghi. Import cả định dạng cũ, dùng, export, nhập lại, kiểm tra thư viện tổ chức và kênh xuất bản do quản trị viên kiểm soát trong môi trường thử.
 
   Quyết định 23/12: bot cài từ gói giữ quyền `ask`, dù Node cho `full` ([quyết định](rust-migration-master-plan.md#quyết-định-của-chủ-dự-án)). Giữ khác biệt này trong test đối chiếu và ghi vào sổ khác biệt khi gộp E5.
+  Tiến độ 25/12: nguồn import, export đầy đủ, import đội và link GitHub ([bằng chứng](../verification/baselines/2026-12-25-e5-rest/README.md)). Còn lỗi: một bài `github-link-import` và một bài `task-writes`.
 
   `community-packages`, `community-publishing`, `org-library`
 
@@ -157,6 +162,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `browser-and-computer`, `browser-extension-access`, `chat-and-local-apps`
 
 - [ ] **E7 · Tích hợp ngoài** — Kết nối, dùng và thu hồi connector, email và Netlify trong tài khoản thử được phép. So lỗi khi mất mạng hoặc hết quyền, kiểm tra dữ liệu gửi đi.
+  Tiến độ 25/12: email, trang xuất bản, đăng nhập Google và GitHub, connector, iCloud, Postiz và X ([bằng chứng](../verification/baselines/2026-12-25-e7-integrations/README.md)). Phần nối tiếp: đã viết mục 1, chưa so với Node, còn mục 2 đến 5 và bài thử tiến trình con không thấy `OMB_MCP_SIGN_IN_KEY` ([danh sách](../verification/baselines/2026-12-25-e7-rest/README.md)).
 
   `connected-apps`, `netlify-publishing`, `email-integrations`
 

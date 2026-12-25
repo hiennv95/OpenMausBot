@@ -796,7 +796,7 @@ async fn login_route(request: &Request<'_>, vault: &mut Vault, body: Body) -> Re
     if path == "/api/logins" && method == Method::POST {
         let raw = match read_body(body, SMALL_BODY).await {
             Ok(raw) => raw,
-            Err(response) => return response,
+            Err(response) => return *response,
         };
         let Some(fields) = object(&raw) else {
             return error(StatusCode::BAD_REQUEST, "send the login as a JSON object");
@@ -873,7 +873,7 @@ async fn login_route(request: &Request<'_>, vault: &mut Vault, body: Body) -> Re
     }
     let raw = match read_body(body, SMALL_BODY).await {
         Ok(raw) => raw,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let Some(fields) = object(&raw) else {
         return error(StatusCode::BAD_REQUEST, "send the change as a JSON object");
