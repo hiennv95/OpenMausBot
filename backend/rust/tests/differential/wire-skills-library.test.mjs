@@ -200,12 +200,6 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
     const fetched = await found.ask(rust, 1, "owner", "POST", base, json({ source: "owner/repo" }));
     assert.equal(fetched.status, 501, "an import from the network is refused");
     assert.deepEqual(await onDisk(rust.dir), before, "and writes nothing");
-    for (const method of ["POST", "DELETE"]) {
-      const everyBot = await found.ask(rust, 1, "owner", method, `${base}/alpha/all-bots`);
-      assert.equal(everyBot.status, 501, `${method} on all of the person's bots is refused`);
-      assert.match(everyBot.body.error, /on all of a person's bots is not ported/);
-    }
-    assert.deepEqual(await onDisk(rust.dir), before, "and writes nothing");
     assert.deepEqual(await assigned(rust.dir), await assigned(node.dir), "the same assignments");
     assert.ok((await text("alpha")).length > 0);
   });

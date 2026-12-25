@@ -129,6 +129,18 @@ pub fn english_line(key: &str) -> &'static str {
         "server.skillBatch.progress" => {
             "Skill batch: {applied} applied, {rejected} rejected, {failed} failed"
         }
+        "server.allBotsSkill.create.title" => "Put skill \"{name}\" on all your bots?",
+        "server.allBotsSkill.create.done" => "Skill \"{name}\" is on all your bots",
+        "server.allBotsSkill.update.title" => "Update skill \"{name}\" on all your bots?",
+        "server.allBotsSkill.update.done" => "Skill \"{name}\" updated on all your bots",
+        "server.allBotsSkill.delete.title" => "Remove skill \"{name}\" from all your bots?",
+        "server.allBotsSkill.delete.done" => "Skill \"{name}\" removed from all your bots",
+        "server.allBotsSkill.body" => {
+            "Every bot of yours uses the same copy, including bots you add later. Turn it off for one bot on that bot's Skills page."
+        }
+        "server.allBotsSkill.deleteBody" => {
+            "It goes from every bot of yours; a bot that had it before keeps its own copy. Its SKILL.md is shown below, with any secrets hidden."
+        }
         "server.teammates.closedBy" => "Closed by @{bot}",
         "server.rooms.postedIn" => "Posted in {room}",
         _ => "",
@@ -141,7 +153,7 @@ const TEAMMATE_SKILLS_NOT_PORTED: &str = "a Chief of Staff's change to teammates
 
 pub type Reply = (u16, Value);
 
-fn failed(status: u16, error: impl Into<String>) -> Reply {
+pub(super) fn failed(status: u16, error: impl Into<String>) -> Reply {
     (status, json!({ "error": error.into() }))
 }
 
@@ -152,11 +164,11 @@ fn not_ported(what: &str) -> Reply {
     )
 }
 
-fn redact(text: &str) -> String {
+pub(super) fn redact(text: &str) -> String {
     redact_credentials(text, &[])
 }
 
-fn trimmed(body: &Map<String, Value>, key: &str) -> String {
+pub(super) fn trimmed(body: &Map<String, Value>, key: &str) -> String {
     body.get(key)
         .and_then(Value::as_str)
         .map(|text| crate::js_data::trim(text).to_owned())
@@ -365,13 +377,13 @@ impl SkillManage<'_> {
         self.skills.own.data_dir().to_path_buf()
     }
 
-    fn decide(&self, row: Value) {
+    pub(super) fn decide(&self, row: Value) {
         if let Value::Object(row) = row {
             let _ = super::decisions::append(&self.data_dir(), row);
         }
     }
 
-    fn from_json(bot: &SkillBot) -> Value {
+    pub(super) fn from_json(bot: &SkillBot) -> Value {
         let mut from = Map::new();
         from.insert("botId".into(), json!(bot.id));
         from.insert("name".into(), json!(bot.name));
@@ -383,9 +395,7 @@ impl SkillManage<'_> {
 
     /// `personRuleSkillTexts`.
     fn person_rule_texts(&self, bot_id: &str) -> Vec<String> {
-        self.skills
-            .own
-            .list(bot_id)
+        super::all_bots::own_list(self.skills, bot_id)
             .into_iter()
             .filter(|skill| {
                 skill["enabled"] == true
@@ -474,7 +484,7 @@ impl SkillManage<'_> {
     }
 
     /// `appliesDirectly`.
-    fn level(&self, bot_id: &str, thread_id: &str) -> Option<&'static str> {
+    pub(super) fn level(&self, bot_id: &str, thread_id: &str) -> Option<&'static str> {
         if self.cards.owner_must_confirm(bot_id, thread_id) {
             return None;
         }
@@ -486,7 +496,7 @@ impl SkillManage<'_> {
     }
 
     /// `skillProposalPersistence`.
-    fn persistence(&self, turn: &Turn, opens_card: bool) -> Result<(), Reply> {
+    pub(super) fn persistence(&self, turn: &Turn, opens_card: bool) -> Result<(), Reply> {
         if !turn.owns_thread {
             return Err(failed(403, "source conversation does not belong to sender"));
         }
@@ -522,11 +532,8 @@ impl SkillManage<'_> {
         if action == "teammates" {
             return not_ported(TEAMMATE_SKILLS_NOT_PORTED);
         }
-        let all_bots = received.get("all_bots") == Some(&Value::Bool(true));
-        if (matches!(action.as_str(), "create" | "import") && all_bots)
-            || (matches!(action.as_str(), "update" | "delete") && all_bots)
-        {
-            return not_ported("a skill on all of the person's bots");
+        if let Some(everywhere) = self.stage_all_bots(turn, &received) {
+            return everywhere;
         }
         if matches!(action.as_str(), "enable" | "disable" | "delete") {
             let direct = self.level(&turn.from.id, turn.thread_id);
@@ -1429,7 +1436,7 @@ impl SkillManage<'_> {
             return not_ported(TEAMMATE_SKILLS_NOT_PORTED);
         }
         if request.get("allBots").is_some() {
-            return not_ported("a skill on all of the person's bots");
+            return self.undo_all_bots(bot_id, thread_id, message_id, card);
         }
         let name = request["name"].as_str().unwrap_or_default();
         let action = request["action"].as_str().unwrap_or_default();
@@ -1594,7 +1601,7 @@ fn squeeze_end(text: &str) -> String {
 }
 
 /// `learnSource`.
-fn learn_source(request: &str) -> String {
+pub(super) fn learn_source(request: &str) -> String {
     let compact = squeeze(request);
     let body = if compact.is_empty() {
         "conversation".to_owned()
@@ -1609,7 +1616,7 @@ fn learn_source(request: &str) -> String {
 }
 
 /// `parseSkillManageReferences`.
-fn parse_references(value: Option<&Value>) -> Result<Vec<File>, String> {
+pub(super) fn parse_references(value: Option<&Value>) -> Result<Vec<File>, String> {
     let Some(value) = value else {
         return Ok(Vec::new());
     };

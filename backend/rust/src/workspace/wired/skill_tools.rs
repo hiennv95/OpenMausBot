@@ -400,7 +400,7 @@ pub(in crate::workspace) fn resolve_skill_card(
     let request = &card["skillRequest"];
     let switch =
         ["enable", "disable", "delete"].contains(&request["action"].as_str().unwrap_or_default());
-    if !batch && (truthy(request.get("teammates")) || truthy(request.get("allBots"))) {
+    if !batch && truthy(request.get("teammates")) {
         return unported("answering this skill card");
     }
     let source = WorkspaceSkills {
@@ -467,7 +467,9 @@ pub(in crate::workspace) fn resolve_skill_card(
             reviewed_sha256: answer.reviewed_sha256,
         };
         let id = row["id"].as_str().unwrap_or_default();
-        if switch {
+        if truthy(request.get("allBots")) {
+            manage.resolve_all_bots(&switched, id, card)
+        } else if switch {
             manage.resolve_switch(&switched, id, card)
         } else {
             manage.resolve_write(&switched, id, card)

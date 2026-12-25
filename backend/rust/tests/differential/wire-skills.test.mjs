@@ -67,12 +67,12 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
       ["DELETE", `/api/bots/${bot}/skills-library/alpha`, undefined],
       ["PUT", base, "{}"], ["DELETE", base], ["POST", `${base}/alpha`, "{}"], ["PUT", `${base}/alpha`, "{}"],
       ["POST", `${base}?from=folder`, json({ files: [] })], ["POST", `${base}?from=folder`, json(UPLOAD)], ["POST", `${base}?from=folder`, json(UPLOAD)],
+      ["POST", `${base}/alpha/all-bots`, "{}"], ["DELETE", `${base}/alpha/all-bots`],
       ["GET", base],
     ];
     // The first two are in the Skills routes' own mount, so they say 501; the rest are routes this server does not serve at all.
     const UNPORTED = [
       ["POST", base, json({ source: "owner/repo" })],
-      ["POST", `${base}/alpha/all-bots`, "{}"], ["DELETE", `${base}/alpha/all-bots`],
       ["GET", "/api/workspace-skills"], ["POST", "/api/workspace-skills/create", "{}"],
     ];
     let compared = 0;

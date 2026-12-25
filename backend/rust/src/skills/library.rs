@@ -365,6 +365,11 @@ impl Library {
         }
     }
 
+    /// A store in the library's format under a root of its own.
+    pub(super) fn at(root: PathBuf, data_dir: PathBuf) -> Self {
+        Self { root, data_dir }
+    }
+
     pub fn root(&self) -> &Path {
         &self.root
     }

@@ -7,6 +7,7 @@ use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
 use omb_backend::registry::{self, Part};
+use omb_backend::skills::all_bots::ReachedBot;
 use omb_backend::skills::bot::{BotSkills, SkillBot, SkillsSource, TaskPlace};
 use omb_backend::skills::library::{DepartmentSource, Library, RenameBot};
 use omb_backend::skills::manage::SkillCards;
@@ -209,6 +210,29 @@ impl SkillsSource for WorkspaceSkills {
     fn bots(&self) -> Option<Vec<SkillBot>> {
         let bots = registry::read_part(&self.directory, Part::Bots).ok()?;
         Some(bots.as_array()?.iter().filter_map(skill_bot).collect())
+    }
+
+    /// Off a team every bot that lives on this server, and none on a server that several people share.
+    fn all_bots(&self, bot_id: &str) -> Option<Vec<ReachedBot>> {
+        if self.shared_membership(&self.config()) {
+            return None;
+        }
+        let bots = registry::read_part(&self.directory, Part::Bots).ok()?;
+        let reached: Vec<ReachedBot> = bots
+            .as_array()?
+            .iter()
+            .filter(|bot| !truthy(bot.get("home")))
+            .filter_map(|bot| {
+                Some(ReachedBot {
+                    id: bot["id"].as_str()?.to_owned(),
+                    name: bot["name"].as_str().unwrap_or_default().to_owned(),
+                })
+            })
+            .collect();
+        reached
+            .iter()
+            .any(|bot| bot.id == bot_id)
+            .then_some(reached)
     }
 
     fn patch_assigned(&self, bot_id: &str, assigned: Vec<String>) {
@@ -521,12 +545,45 @@ fn query_value(request: &Request, key: &str) -> Option<String> {
         .map(|(_, value)| value.into_owned())
 }
 
-async fn all_bots(request: Request) -> Response {
-    let (method, path) = (request.method().clone(), request.uri().path().to_owned());
-    if method == Method::POST || method == Method::DELETE {
-        return unported("a skill on all of a person's bots");
+/// `POST` puts one of the bot's own skills on all of the person's bots, `DELETE` takes a shared one off them.
+async fn all_bots(
+    State(front): State<Arc<Front>>,
+    axum::extract::Path((bot, name)): axum::extract::Path<(String, String)>,
+    request: Request,
+) -> Response {
+    let method = request.method().clone();
+    if !matches!(method, Method::POST | Method::DELETE) || !skill_name(&name) {
+        return no_route(&method, request.uri().path());
     }
-    no_route(&method, &path)
+    let path = request.uri().path().to_owned();
+    let actor = super::card_answer::actor(&super::card_answer::Caller::of(request.extensions()));
+    let source = front.skills.clone();
+    tokio::task::spawn_blocking(move || {
+        let Some(bot) = SkillsSource::bot(&source, &bot) else {
+            return no_route(&method, &path);
+        };
+        let _actor = omb_backend::skills::decisions::ActorGuard::new(actor);
+        let skills = BotSkills::new(source.directory.clone(), source.clone());
+        let cards = WorkspaceCards {
+            workspace: source.workspace.clone(),
+            skills: source.clone(),
+        };
+        let manage = omb_backend::skills::manage::SkillManage {
+            skills: &skills,
+            cards: &cards,
+        };
+        let (status, body) = if method == Method::POST {
+            manage.put_on_all_bots(&bot, &name)
+        } else {
+            manage.take_off_all_bots(&bot, &name)
+        };
+        reply(
+            StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            &body,
+        )
+    })
+    .await
+    .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
 }
 
 async fn serve(State(front): State<Arc<Front>>, request: Request) -> Response {
