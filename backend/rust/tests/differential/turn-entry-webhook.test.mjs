@@ -92,7 +92,7 @@ test("a delivery starts a run once, a retry names it, and the unfinished limit r
   assert.deepEqual(node.answers.map((answer) => answer.status), [202, 202, 429, 202]);
 });
 
-async function routineRuns(kind, schedule) {
+async function routineRuns(kind, schedule, wait = 30_000) {
   const place = await startPlace(kind, 3, { reply: "Counted 42 orders." });
   try {
     const bot = place.bot("walk");
@@ -101,7 +101,7 @@ async function routineRuns(kind, schedule) {
     const id = made.body.routine.id;
     const answers = [];
     for (const count of schedule ? [1] : [1, 2]) {
-      if (schedule) { await waitFor(() => { try { return read(place, "routines.json").runs.filter((run) => run.report).length === count; } catch { return false; } }, 30_000); break; }
+      if (schedule) { await waitFor(() => { try { return read(place, "routines.json").runs.filter((run) => run.report).length === count; } catch { return false; } }, wait); break; }
       const answer = await post(`/api/routines/${id}/run`);
       answers.push({ status: answer.status, run: answer.body.run });
       await waitFor(() => { try { return read(place, "routines.json").runs.filter((run) => run.report).length === count; } catch { return false; } }, 30_000);
@@ -170,4 +170,16 @@ test("after kill -9 a run that was under way ends as interrupted and a due routi
     assert.deepEqual(after.runs.map((run) => run.routineName).sort(), ["Daily", "Once"]);
     assert.equal(after.routines.find((routine) => routine.name === "Once").enabled, false);
   } finally { await place.close(); }
+});
+
+test("a daily routine starts at its minute and waits for tomorrow's", { timeout: 300_000 }, async () => {
+  const schedule = () => {
+    const soon = new Date(Date.now() + 65_000);
+    const two = (value) => String(value).padStart(2, "0");
+    return { type: "daily", time: `${two(soon.getHours())}:${two(soon.getMinutes())}`, weekdays: [0, 1, 2, 3, 4, 5, 6] };
+  };
+  const node = await routineRuns("node", schedule, 90_000);
+  const rust = await routineRuns("rust", schedule, 90_000);
+  const untimed = ({ routines, ...seen }) => ({ ...seen, routines: routines.map(({ schedule: _, ...routine }) => routine) });
+  assert.deepEqual(untimed(rust), untimed(node));
 });
