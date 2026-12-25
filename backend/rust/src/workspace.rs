@@ -65,6 +65,8 @@ pub(super) mod backup_routes;
 pub(crate) mod bot_files;
 mod bot_lifecycle;
 #[cfg(unix)]
+mod collab_gate;
+#[cfg(unix)]
 mod diagnostics;
 #[cfg(unix)]
 mod engine_fill;
@@ -72,6 +74,8 @@ mod engine_fill;
 mod first_bot;
 #[cfg(unix)]
 pub(super) mod maintenance;
+#[cfg(unix)]
+mod room_writes;
 #[cfg(unix)]
 mod routines;
 #[cfg(unix)]
@@ -1616,6 +1620,7 @@ pub(super) async fn owned_reads(
                 Some(conversations.clone()),
             ))
             .merge(bot_profile::router(conversations.clone()))
+            .merge(room_writes::router(conversations.clone()))
             .merge(writable::task_create::router(conversations.clone()))
             .merge(writable::task_fork::router(conversations.clone()));
         routes = if conversation_writes {

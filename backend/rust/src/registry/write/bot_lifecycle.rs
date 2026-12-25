@@ -48,6 +48,15 @@ fn prune_groups(lease: &WorkspaceLease, bot: &str) -> io::Result<()> {
     edit_groups(lease, |group| prune_bot_from_group(group, bot))
 }
 
+/// One room's record edited in place; `edit` says whether it changed anything.
+pub fn patch_room(
+    lease: &WorkspaceLease,
+    room: &str,
+    mut edit: impl FnMut(&mut Value) -> bool,
+) -> io::Result<()> {
+    edit_groups(lease, |group| group["id"] == room && edit(group))
+}
+
 /// Take a bot that moved out of the rooms that go on without it. `gone` says which members have left or never leave.
 pub fn leave_rooms(
     lease: &WorkspaceLease,

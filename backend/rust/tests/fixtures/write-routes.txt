@@ -55,6 +55,7 @@
 /api/diagnostics/storage/measure
 /api/edition
 /api/files
+/api/groups/{id}/holds
 /api/groups/{id}/interrupt
 /api/groups/{id}/messages
 /api/groups/{id}/queue/{queue}
