@@ -4,7 +4,6 @@ use std::sync::{Arc, Weak};
 use axum::Router;
 use axum::extract::{Request, State};
 use axum::http::{HeaderMap, Method, StatusCode, header};
-use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
 use omb_backend::registry::{self, Part};
@@ -20,7 +19,7 @@ use tower::ServiceExt;
 
 use super::departments;
 use super::gate::{Gate, Rule, Scope, gate};
-use super::skill_tools::{WorkspaceCards, speaks_other_than_english};
+use super::skill_tools::WorkspaceCards;
 use crate::desktop::Desktop;
 use crate::workspace::Workspace;
 
@@ -81,6 +80,13 @@ impl WorkspaceSkills {
             .ok()
             .and_then(|bytes| omb_backend::json_input::from_slice(&bytes).ok())
             .unwrap_or(Value::Null)
+    }
+
+    pub(super) fn roster(&self) -> Vec<Value> {
+        registry::read_part(&self.directory, Part::Bots)
+            .ok()
+            .and_then(|bots| bots.as_array().cloned())
+            .unwrap_or_default()
     }
 
     pub(super) fn raw_bot(&self, id: &str) -> Option<Value> {
@@ -174,7 +180,7 @@ impl WorkspaceSkills {
     }
 
     /// `sharedMembership` with the sign-in list in `config.json` or the environment.
-    fn shared_membership(&self, config: &Value) -> bool {
+    pub(super) fn shared_membership(&self, config: &Value) -> bool {
         let named = std::env::var("OMB_SIGNIN_MEMBER_EMAILS")
             .map(|value| {
                 value
@@ -453,6 +459,14 @@ fn classify(method: &Method, path: &str) -> (Option<String>, Class) {
 
 /// Pinned Node's `requiredScope` and `companion/src/routes.ts` for the skill routes.
 fn rule(method: &Method, path: &str) -> (Scope, bool) {
+    if method == Method::POST
+        && path
+            .strip_prefix("/api/threads/")
+            .and_then(|rest| rest.strip_suffix("/undo"))
+            .is_some_and(id_segment)
+    {
+        return (Scope::Client, false);
+    }
     let rest = path.strip_prefix("/api/bots/");
     let companion = rest
         .and_then(|rest| rest.split_once('/'))
@@ -505,6 +519,14 @@ fn query_value(request: &Request, key: &str) -> Option<String> {
     url::form_urlencoded::parse(request.uri().query()?.as_bytes())
         .find(|(name, _)| name == key)
         .map(|(_, value)| value.into_owned())
+}
+
+async fn all_bots(request: Request) -> Response {
+    let (method, path) = (request.method().clone(), request.uri().path().to_owned());
+    if method == Method::POST || method == Method::DELETE {
+        return unported("a skill on all of a person's bots");
+    }
+    no_route(&method, &path)
 }
 
 async fn serve(State(front): State<Arc<Front>>, request: Request) -> Response {
@@ -614,17 +636,6 @@ impl ShareRoutes for Share {
     }
 }
 
-async fn english_only(
-    State(skills): State<WorkspaceSkills>,
-    request: Request,
-    next: Next,
-) -> Response {
-    if speaks_other_than_english(&skills) {
-        return unported("skill lines in a language other than English");
-    }
-    next.run(request).await
-}
-
 fn skills_share_router(skills: &WorkspaceSkills) -> Router {
     let share = Arc::new(Share {
         skills: BotSkills::new(skills.directory.clone(), skills.clone()),
@@ -634,10 +645,65 @@ fn skills_share_router(skills: &WorkspaceSkills) -> Router {
         },
         source: skills.clone(),
     });
-    omb_backend::skills::share_routes::router(share).layer(axum::middleware::from_fn_with_state(
-        skills.clone(),
-        english_only,
-    ))
+    omb_backend::skills::share_routes::router(share)
+}
+
+async fn undo(
+    State(skills): State<WorkspaceSkills>,
+    axum::extract::Path(thread): axum::extract::Path<String>,
+    request: Request,
+) -> Response {
+    let caller = super::card_answer::Caller::of(request.extensions());
+    let body = match axum::body::to_bytes(request.into_body(), 64 * 1024).await {
+        Err(_) => {
+            return reply(
+                StatusCode::PAYLOAD_TOO_LARGE,
+                &json!({ "error": "body too large" }),
+            );
+        }
+        Ok(bytes) if bytes.is_empty() => json!({}),
+        Ok(bytes) => match omb_backend::json_input::from_slice::<Value>(&bytes) {
+            Ok(body) => body,
+            Err(_) => {
+                return reply(
+                    StatusCode::BAD_REQUEST,
+                    &json!({ "error": "invalid JSON body" }),
+                );
+            }
+        },
+    };
+    let Some(request_id) = body["requestId"].as_str().filter(|id| !id.is_empty()) else {
+        return reply(
+            StatusCode::BAD_REQUEST,
+            &json!({ "error": "requestId is required" }),
+        );
+    };
+    let request_id = request_id.to_owned();
+    let Some(workspace) = skills.workspace.upgrade() else {
+        return reply(
+            StatusCode::SERVICE_UNAVAILABLE,
+            &json!({ "error": "the workspace is not available" }),
+        );
+    };
+    let directory = skills.directory.clone();
+    let Ok((status, body)) = tokio::task::spawn_blocking(move || {
+        if let Some(refused) = super::card_answer::refusal(&skills, &caller, &thread, &request_id) {
+            return (403, json!({ "error": refused }));
+        }
+        let actor = super::card_answer::actor(&caller);
+        super::skill_tools::undo_applied_change(&workspace, &directory, &thread, &request_id, actor)
+    })
+    .await
+    else {
+        return reply(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            &json!({ "error": "the undo stopped unexpectedly" }),
+        );
+    };
+    reply(
+        StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+        &body,
+    )
 }
 
 /// The Skills page's routes behind the workspace's gate.
@@ -654,12 +720,18 @@ pub(crate) fn skills_router(desktop: Arc<Desktop>, skills: WorkspaceSkills) -> R
         .route("/api/bots/{id}/skills", any(serve))
         .route("/api/bots/{id}/skills/{name}", any(serve))
         .route("/api/bots/{id}/skill-template", any(serve))
+        .route("/api/bots/{id}/skills/{name}/all-bots", any(all_bots))
         .route("/api/skills-library", any(serve))
         .route("/api/skills-library/{name}", any(serve))
         .route("/api/bots/{id}/skills-library", any(serve))
         .route("/api/bots/{id}/skills-library/{name}", any(serve))
         .with_state(front)
         .merge(share)
+        .merge(
+            Router::new()
+                .route("/api/threads/{thread}/undo", axum::routing::post(undo))
+                .with_state(skills.clone()),
+        )
         .layer(axum::middleware::from_fn_with_state(
             Gate { desktop, rule },
             gate,

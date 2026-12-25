@@ -1492,8 +1492,22 @@ impl ReadAuthority {
     }
 }
 
+#[cfg(feature = "companion-direct")]
+/// What a signed-in caller is, for whoever records or checks who answered a card.
+#[derive(Clone)]
+pub(super) struct SessionCaller {
+    pub(super) id: String,
+    pub(super) label: String,
+    pub(super) email: Option<String>,
+    pub(super) user_id: Option<String>,
+    pub(super) admin: bool,
+    pub(super) person: String,
+}
+
 #[derive(Clone)]
 pub(super) struct SessionRead {
+    #[cfg(feature = "companion-direct")]
+    label: String,
     renewal: Option<Box<HeaderValue>>,
     auth: Weak<StandaloneAuth>,
     id: String,
@@ -1558,6 +1572,23 @@ impl SessionRead {
 
     pub(super) fn person_key(&self) -> String {
         person_key(&self.id, self.email())
+    }
+
+    #[cfg(feature = "companion-direct")]
+    pub(super) fn caller(&self) -> SessionCaller {
+        SessionCaller {
+            id: self.id.clone(),
+            label: self.label.clone(),
+            email: self.email().map(str::to_owned),
+            user_id: self
+                .authority
+                .extra
+                .get("userId")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            admin: self.authority.scopes.contains(&Scope::Admin),
+            person: self.person_key(),
+        }
     }
 
     pub(super) fn live(&self) -> Option<u64> {
@@ -1815,6 +1846,8 @@ impl StandaloneAuth {
             None
         };
         Ok(Some(SessionRead {
+            #[cfg(feature = "companion-direct")]
+            label: record.label.clone(),
             renewal,
             auth: Arc::downgrade(self),
             id,

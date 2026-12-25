@@ -183,8 +183,16 @@ const normalized = () => {
   return walk;
 };
 
-test("skills_list and skill_manage: the same answers, cards and person's answer as pinned Node", { timeout: 600_000 }, async (t) => {
-  const { node, rust } = await rigBoth(t, { bots: [rigBot("asker")] }, async (rigged) => {
+const LANGUAGES = [
+  ["", {}],
+  [" in German", { config: { language: "de" } }],
+  [" in Japanese, whose pack lacks some lines", { config: { language: "ja" } }],
+  [" in Dutch, which the server has no pack for", { config: { language: "nl" } }],
+  [" in the one language the apps heard", { files: { "person-languages.json": JSON.stringify({ version: 1, people: { "this-computer": { language: "pt-br", at: 1 } } }) } }],
+];
+let englishCards;
+for (const [label, language] of LANGUAGES) test(`skills_list and skill_manage${label}: the same answers, cards and person's answer as pinned Node`, { timeout: 600_000 }, async (t) => {
+  const { node, rust } = await rigBoth(t, { bots: [rigBot("asker")], ...language }, async (rigged) => {
     const { bot, thread } = rigged.ids.asker;
     const walk = normalized();
     const out = { steps: [] };
@@ -210,21 +218,42 @@ test("skills_list and skill_manage: the same answers, cards and person's answer 
     await step("cards", messages());
     const cards = (await messages()).messages.filter((message) => message.card?.skillRequest);
     out.switches = cards.filter((message) => ["enable", "disable", "delete"].includes(message.card.skillRequest.action)).length;
-    out.created = [];
     for (const message of cards) {
       const answer = (behavior, reviewedSha256) => call(rigged.server, "POST", `/api/bots/${bot}/respond`, { requestId: message.card.requestId, behavior, reviewedSha256 }).then(({ status, body }) => ({ status, body }));
       const switched = ["enable", "disable", "delete"].includes(message.card.skillRequest.action);
       const sha = message.card.skillRequest.sha256;
       const answers = [await answer("allow", sha), await answer("deny"), await answer("allow", "0".repeat(64))];
       if (switched) await step(`answer ${message.card.skillRequest.action}`, answers);
-      else out.created.push(answers);
+      else await step(`answer ${message.card.skillRequest.action} receipt`, answers);
     }
     await step("after answer", messages());
     await step("page", call(rigged.server, "GET", `/api/bots/${bot}/skills`).then(({ status, body }) => ({ status, body })));
+    const undo = (body) => call(rigged.server, "POST", `/api/threads/${thread}/undo`, body).then(({ status, body }) => ({ status, body }));
+    const receipts = async () => (await messages()).messages.filter((message) => message.card?.skillRequest?.stagedId);
+    await step("undo without a request", undo(undefined));
+    await step("undo of nothing", undo({ requestId: "nothing" }));
+    await step("update", rigged.tools("skill_manage", { action: "update", skill_name: "weekly-report", skill_md: SKILL_MD.replace("template", "new template"), gist: "newer" }));
+    await step("patch", rigged.tools("skill_manage", { action: "patch", skill_name: "weekly-report", old_string: "new template", new_string: "patched template" }));
+    await step("patch of nothing", rigged.tools("skill_manage", { action: "patch", skill_name: "weekly-report", old_string: "absent text", new_string: "x" }));
+    const written = await receipts();
+    await step("receipts", { count: written.length, actions: written.map((message) => message.card.skillRequest.action) });
+    const [newest, older] = [written.at(-1), written.at(-2)];
+    await step("undo of an older change", undo({ requestId: older.card.requestId }));
+    await step("undo of the newest", undo({ requestId: newest.card.requestId }));
+    await step("undo again", undo({ requestId: newest.card.requestId }));
+    for (const message of written.slice(0, -2)) await step(`undo ${message.card.skillRequest.action}`, undo({ requestId: message.card.requestId }));
+    await step("after undo", Promise.all([messages(), call(rigged.server, "GET", `/api/bots/${bot}/skills`).then(({ status, body }) => ({ status, body }))]));
     return out;
   });
   assert.ok(node.switches >= 3, "three switch cards were answered");
-  for (const answers of rust.created) for (const answer of answers) assert.equal(answer.status, 501);
+  const cardsSaid = JSON.stringify(node.steps.find(([name]) => name === "cards"));
+  englishCards ??= cardsSaid;
+  if (["de", "ja", "pt-br"].includes(language.config?.language) || language.files) assert.notEqual(cardsSaid, englishCards, "the cards are in the language");
+  else assert.equal(cardsSaid, englishCards);
+  const said = (label) => node.steps.find(([name]) => name === label)[1];
+  assert.equal(said("undo of the newest").status, 200);
+  assert.equal(said("undo of an older change").status, 409);
+  assert.equal(said("undo again").body.alreadyUndone, true);
   for (const [index, [label, value]] of node.steps.entries()) assert.deepEqual(rust.steps[index], [label, value], label);
 });
 

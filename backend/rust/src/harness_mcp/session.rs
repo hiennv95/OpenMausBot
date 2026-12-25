@@ -87,6 +87,10 @@ pub trait HistorySource: Send + Sync {
     ) -> Result<Vec<Value>, Refusal> {
         Err(Refusal::Unsupported("searching memory files".into()))
     }
+    /// The accepted team notes the asker's department may search: empty while the team has none.
+    fn team_hits(&self, _bot_id: &str) -> Result<Vec<Value>, Refusal> {
+        Err(Refusal::Unsupported("searching team memory".into()))
+    }
 }
 
 pub type Reply = (u16, Value);
@@ -180,24 +184,31 @@ pub fn search(
             json!({ "hits": [], "memoryHits": [], "teamHits": [], "teamMemoryDisabled": true }),
         );
     }
-    if scope_name == "memory" {
-        let fts = fts_query(q).filter(|_| scope.memory_enabled);
-        let memory_hits = match fts {
-            None => Vec::new(),
-            Some(fts) => match source.memory_recall(from_bot, thread_id, &fts, limit) {
-                Ok(hits) => hits.into_iter().take(limit).collect(),
-                Err(refusal) => return refused(refusal),
-            },
+    let memory_hits =
+        if matches!(scope_name, "all" | "memory") && !q.is_empty() && scope.memory_enabled {
+            match fts_query(q) {
+                None => Vec::new(),
+                Some(fts) => match source.memory_recall(from_bot, thread_id, &fts, limit) {
+                    Ok(hits) => hits.into_iter().take(limit).collect(),
+                    Err(refusal) => return refused(refusal),
+                },
+            }
+        } else {
+            Vec::new()
         };
+    let team_hits = if matches!(scope_name, "all" | "team") && scope.memory_enabled {
+        match source.team_hits(from_bot) {
+            Ok(hits) => hits,
+            Err(refusal) => return refused(refusal),
+        }
+    } else {
+        Vec::new()
+    };
+    if matches!(scope_name, "memory" | "team") {
         return (
             200,
-            json!({ "hits": [], "memoryHits": memory_hits, "teamHits": [] }),
+            json!({ "hits": [], "memoryHits": memory_hits, "teamHits": team_hits }),
         );
-    }
-    if scope_name != "conversations" && scope.memory_enabled {
-        return refused(Refusal::Unsupported(format!(
-            "searching memory files and team memory (scope {scope_name}; use scope conversations for earlier conversations only)"
-        )));
     }
     let found = if q.is_empty() {
         source.recent(&scope.own_threads, range, limit)
@@ -255,7 +266,7 @@ pub fn search(
     }
     (
         200,
-        json!({ "hits": hits, "memoryHits": [], "teamHits": [] }),
+        json!({ "hits": hits, "memoryHits": memory_hits, "teamHits": team_hits }),
     )
 }
 
