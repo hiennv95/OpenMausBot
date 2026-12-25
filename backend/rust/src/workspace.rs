@@ -86,6 +86,8 @@ mod turn_text;
 #[cfg(unix)]
 mod usage;
 #[cfg(unix)]
+mod webhooks;
+#[cfg(unix)]
 mod writable;
 
 use crate::desktop::{Desktop, FixturePeer};
@@ -1246,7 +1248,8 @@ pub(super) async fn owned_reads(
             directory.to_path_buf(),
         ))
         .merge(admin_routes::router(desktop.clone()))
-        .merge(routines::router(desktop.clone(), lease.clone()));
+        .merge(routines::router(desktop.clone(), lease.clone()))
+        .merge(webhooks::router(desktop.clone(), lease.clone()));
     let mut present = false;
     for name in [
         "data-format.json",
