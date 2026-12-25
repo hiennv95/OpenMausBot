@@ -22,13 +22,13 @@ use std::collections::{HashMap, HashSet};
 use std::io;
 use std::sync::Arc;
 
-type Reply = (u16, Value);
+pub(super) type Reply = (u16, Value);
 
 const FOLDER_NAME_MAX: usize = 80;
 const RESULTS: &str = " · Results";
 const NOT_YOURS: &str = "this conversation is not one of your own threads";
 
-fn refused(status: u16, error: impl Into<String>) -> Reply {
+pub(super) fn refused(status: u16, error: impl Into<String>) -> Reply {
     (status, json!({"error": error.into()}))
 }
 
@@ -37,7 +37,7 @@ fn unsaved(cause: &io::Error) -> Reply {
     refused(500, "The change could not be saved")
 }
 
-fn now() -> u64 {
+pub(super) fn now() -> u64 {
     crate::workspace::now_ms().unwrap_or(0)
 }
 
@@ -231,12 +231,12 @@ fn wanted_folder(folders: &[Value], wanted: &str) -> Result<Option<Value>, Reply
 }
 
 /// One call, with everything it reads and writes held for its length.
-struct Work<'a> {
-    this: &'a Coordinator,
-    reads: &'a Reads,
-    turns: &'a Turns,
-    lease: &'a WorkspaceLease,
-    calling: &'a Calling,
+pub(super) struct Work<'a> {
+    pub(super) this: &'a Coordinator,
+    pub(super) reads: &'a Reads,
+    pub(super) turns: &'a Turns,
+    pub(super) lease: &'a WorkspaceLease,
+    pub(super) calling: &'a Calling,
 }
 
 impl Coordinator {
@@ -277,19 +277,22 @@ impl Work<'_> {
             ThreadCall::NewFolder => self.new_folder(&stored, body),
             ThreadCall::MoveToFolder => Ok(self.move_to_folder(&stored, body)),
             ThreadCall::Close { thread } => self.close(&stored, thread, body),
+            ThreadCall::CreateRoom => self.create_room(body),
+            ThreadCall::ManageRoom => self.manage_room(body),
+            ThreadCall::PostToRoom => self.post_to_room(body),
         }
     }
 
-    fn from(&self) -> &str {
+    pub(super) fn from(&self) -> &str {
         &self.calling.bot_id
     }
 
-    fn here(&self) -> &str {
+    pub(super) fn here(&self) -> &str {
         &self.calling.thread_id
     }
 
     /// The teammates the caller may reach, or why this server cannot tell.
-    fn roster(&self) -> Result<(Roster, Vec<String>), Reply> {
+    pub(super) fn roster(&self) -> Result<(Roster, Vec<String>), Reply> {
         let source = WorkspaceRoster {
             workspace: Arc::downgrade(&self.reads.app.workspace),
             directory: self.lease.directory().to_owned(),

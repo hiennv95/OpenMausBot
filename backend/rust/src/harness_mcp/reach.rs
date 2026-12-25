@@ -275,7 +275,7 @@ impl<'a> Rules<'a> {
     }
 }
 
-fn shared_name_choices(matches: &[&Bot]) -> String {
+pub(super) fn shared_name_choices(matches: &[&Bot]) -> String {
     let listed: Vec<String> = matches
         .iter()
         .take(CHOICES_MAX)
@@ -488,6 +488,13 @@ pub fn chief_manages(roster: &Roster, from_id: &str, opener_id: &str, owner_id: 
                     || from.in_charge_of(target.department()))
         })
     })
+}
+
+/// `chiefLevel`: whether the bot has a Chief's powers. Owned Chiefs never reach here, as for `chief_manages`.
+pub fn is_chief(roster: &Roster, id: &str) -> bool {
+    Rules::new(roster)
+        .bot(id)
+        .is_some_and(|bot| bot.coordinates())
 }
 
 /// The bots of the person's other places make a name's meaning depend on a record this backend does not read.

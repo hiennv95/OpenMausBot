@@ -112,7 +112,7 @@ fn window(range: Range, column: &str, values: &mut Vec<rusqlite::types::Value>) 
 }
 
 /// `roomSetupPending`: a marker was written, neither is set, and nothing has been said yet.
-fn setup_pending(group: &Value, db: Option<&Connection>) -> Result<bool, Refusal> {
+pub(super) fn setup_pending(group: &Value, db: Option<&Connection>) -> Result<bool, Refusal> {
     let marked = group.get("setupCompletedAt").is_some() || group.get("setupSkippedAt").is_some();
     let unset = |key: &str| group.get(key).is_none_or(Value::is_null);
     if !marked || !unset("setupCompletedAt") || !unset("setupSkippedAt") {

@@ -130,6 +130,7 @@ pub fn english_line(key: &str) -> &'static str {
             "Skill batch: {applied} applied, {rejected} rejected, {failed} failed"
         }
         "server.teammates.closedBy" => "Closed by @{bot}",
+        "server.rooms.postedIn" => "Posted in {room}",
         _ => "",
     }
 }

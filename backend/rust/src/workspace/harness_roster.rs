@@ -2,7 +2,7 @@ use std::io;
 use std::path::PathBuf;
 use std::sync::Weak;
 
-use omb_backend::harness_mcp::{Roster, RosterSource};
+use omb_backend::harness_mcp::{Roster, RosterSource, TalkRoom, Talks};
 use serde_json::{Map, Value};
 
 use super::Workspace;
@@ -113,23 +113,27 @@ impl RosterSource for WorkspaceRoster {
             .any(|task| task["threadId"] == thread_id && task["botApi"] == true)
     }
 
-    fn without_rooms(&self, bot_id: &str, thread_id: &str) -> Option<bool> {
+    fn talks(&self, bot_id: &str, thread_id: &str) -> Option<Talks> {
         let workspace = self.workspace.upgrade()?;
-        let state = workspace.state.lock().expect("workspace lock");
-        let groups = state.snapshot.get("groups").and_then(Value::as_array);
-        if groups.is_none_or(|groups| !groups.is_empty()) {
-            return None;
-        }
-        Some(
-            state
-                .snapshot
-                .get("bots")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
+        let (own, groups) = {
+            let state = workspace.state.lock().expect("workspace lock");
+            let own = state.snapshot["bots"]
+                .as_array()?
+                .iter()
                 .filter(|bot| bot["id"] == bot_id)
                 .flat_map(|bot| bot["tasks"].as_array().into_iter().flatten())
-                .any(|task| task["threadId"] == thread_id),
-        )
+                .any(|task| task["threadId"] == thread_id);
+            (own, state.snapshot["groups"].as_array()?.clone())
+        };
+        let db = super::history::open_reader(&self.directory).ok()?;
+        let rooms = groups
+            .into_iter()
+            .map(|record| {
+                let pending = record["dm"] != true
+                    && super::harness_history::setup_pending(&record, db.as_ref()).ok()?;
+                Some(TalkRoom { record, pending })
+            })
+            .collect::<Option<_>>()?;
+        Some(Talks { own, rooms })
     }
 }

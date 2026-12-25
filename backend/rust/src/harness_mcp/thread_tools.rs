@@ -8,7 +8,7 @@ use super::agents_call::{Answer, api, encode, js_string, recently_settled_text, 
 use super::json::Json;
 use crate::js_data::trim;
 
-type Env<'a> = &'a dyn Fn(&str) -> Option<String>;
+pub(super) type Env<'a> = &'a dyn Fn(&str) -> Option<String>;
 
 pub(super) const TOOLS: [&str; 6] = [
     "list_threads",
@@ -30,11 +30,11 @@ pub(super) async fn call(name: &str, arguments: &Json, env: Env<'_>) -> Result<A
     }
 }
 
-fn refused(words: impl Into<String>) -> Result<Answer, String> {
+pub(super) fn refused(words: impl Into<String>) -> Result<Answer, String> {
     Ok((words.into(), true))
 }
 
-fn from(env: Env<'_>) -> Map<String, Value> {
+pub(super) fn from(env: Env<'_>) -> Map<String, Value> {
     let mut from = Map::new();
     for (key, name) in [
         ("fromBotId", "OMB_BOT_ID"),
@@ -53,7 +53,11 @@ fn from_query(env: Env<'_>) -> String {
     )
 }
 
-async fn post(env: Env<'_>, path: &str, body: Map<String, Value>) -> Result<Value, String> {
+pub(super) async fn post(
+    env: Env<'_>,
+    path: &str,
+    body: Map<String, Value>,
+) -> Result<Value, String> {
     api(env, "POST", path, Some(Value::Object(body).to_string())).await
 }
 
@@ -65,7 +69,7 @@ fn present<'a>(arguments: &'a Json, key: &str) -> Option<&'a Json> {
 }
 
 /// `String(args[key] ?? "").trim()`.
-fn said(arguments: &Json, key: &str) -> String {
+pub(super) fn said(arguments: &Json, key: &str) -> String {
     present(arguments, key)
         .map(|value| trim(&value.js_string()).to_owned())
         .unwrap_or_default()

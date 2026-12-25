@@ -183,7 +183,8 @@ fn awaited(rows: Vec<Rec>) -> Vec<Rec> {
         .collect()
 }
 
-fn unattended(root: &Rec) -> bool {
+/// Whether no person started the work `root` begins.
+pub fn unattended(root: &Rec) -> bool {
     at(root, &["origin", "kind"]).is_some_and(|kind| kind != "person")
 }
 

@@ -11,7 +11,7 @@ use axum::response::{IntoResponse, Response};
 use omb_backend::cloud_send::audience::{Visibility, stored as stored_visibility};
 use omb_backend::cloud_send::made::{Made, RoomInfo, make};
 use omb_backend::js_data::trim;
-use omb_backend::registry::{Part, read_leased_part};
+use omb_backend::registry::{Part, RoomTaskSave, create_room_task, read_leased_part};
 use omb_backend::routines::js_to_string;
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Map, Value, json};
@@ -20,7 +20,7 @@ use std::io;
 
 use super::{answer, body_json, checked_responder, js_length, now_ms, refuse, set};
 use crate::workspace::department_file;
-use crate::workspace::projection::room_chief_absent;
+use crate::workspace::projection::{self, room_chief_absent};
 use crate::workspace::writable::cloud_merge::add_room;
 use crate::workspace::writable::task_create::checked_cwd;
 use crate::workspace::writable::{ConversationWrites, Gate as Lease, settings};
@@ -48,10 +48,11 @@ const PAIRED_FIELDS: [&str; 10] = [
     "cwd",
 ];
 
-type Refusal = Box<Response>;
+/// The status and body of a call that changed nothing.
+pub(in crate::workspace) type Refusal = (StatusCode, Value);
 
 fn no(status: StatusCode, message: impl AsRef<str>) -> Refusal {
-    Box::new(refuse(status, message.as_ref()))
+    (status, json!({ "error": message.as_ref() }))
 }
 
 fn bad(message: impl AsRef<str>) -> Refusal {
@@ -80,13 +81,13 @@ fn section_key(record: &Value) -> &str {
 }
 
 /// The bots and rooms as the folder holds them, read under the lease that the write is made with.
-struct Roster {
-    bots: Vec<Value>,
-    rooms: Vec<Value>,
+pub(in crate::workspace) struct Roster {
+    pub(in crate::workspace) bots: Vec<Value>,
+    pub(in crate::workspace) rooms: Vec<Value>,
 }
 
 impl Roster {
-    fn read(lease: &WorkspaceLease) -> Result<Self, Refusal> {
+    pub(in crate::workspace) fn read(lease: &WorkspaceLease) -> Result<Self, Refusal> {
         let part = |part| match read_leased_part(lease, part) {
             Ok(Value::Array(records)) => Ok(records),
             _ => Err(no(
@@ -104,7 +105,7 @@ impl Roster {
         self.bots.iter().find(|bot| bot["id"] == id)
     }
 
-    fn room(&self, id: &str) -> Option<&Value> {
+    pub(in crate::workspace) fn room(&self, id: &str) -> Option<&Value> {
         self.rooms.iter().find(|room| room["id"] == id)
     }
 
@@ -189,13 +190,13 @@ fn name_refusal(name: &str, what: &str) -> Option<Refusal> {
         return Some(bad(format!("{what} name must be at most 100 characters")));
     }
     (!fits_on_one_line(name)).then(|| {
-        Box::new(answer(
+        (
             StatusCode::BAD_REQUEST,
             json!({
                 "error": "room name must fit on one line",
                 "errorKey": "serverError.room.nameOneLine",
             }),
-        ))
+        )
     })
 }
 
@@ -248,15 +249,20 @@ fn env(name: &str) -> Option<String> {
     std::env::var(name).ok()
 }
 
-/// `newRoomResponder`.
-fn new_room_responder(lease: &WorkspaceLease, members: &[String]) -> Value {
+/// `deciderReady(cfg, "roomRouting")`.
+pub(in crate::workspace) fn decider_routes(lease: &WorkspaceLease) -> bool {
     let config: Value = std::fs::read(lease.directory().join("config.json"))
         .ok()
         .and_then(|bytes| omb_backend::json_input::from_slice(&bytes).ok())
         .unwrap_or(Value::Null);
+    omb_backend::settings_status::decides_rooms(&config, env)
+}
+
+/// `newRoomResponder`.
+fn new_room_responder(lease: &WorkspaceLease, members: &[String]) -> Value {
     match members {
         [] => json!({"kind": "mentions"}),
-        [first, _, ..] if omb_backend::settings_status::decides_rooms(&config, env) => {
+        [first, _, ..] if decider_routes(lease) => {
             json!({"kind": "auto", "fallbackBotId": first})
         }
         [first, ..] => json!({"kind": "member", "botId": first}),
@@ -358,7 +364,7 @@ async fn under_lease(
         let _slot = slot;
         writes
             .with_lease(Lease::Write, |lease| {
-                act(&writes, lease).unwrap_or_else(|refusal| *refusal)
+                act(&writes, lease).unwrap_or_else(|(status, body)| answer(status, body))
             })
             .unwrap_or_else(|| StatusCode::SERVICE_UNAVAILABLE.into_response())
     })
@@ -380,13 +386,34 @@ pub(super) async fn rooms(
     };
     under_lease(writes, move |writes, lease| {
         let roster = Roster::read(lease)?;
-        let draft = draft_of(lease, &roster, &body)?;
-        create(writes, lease, &roster, draft, false).map(|room| made_reply(&room))
+        make_room(writes, lease, &roster, &body).map(|room| made_reply(&room))
     })
     .await
 }
 
-/// `createChannel`.
+/// `createChannel`: checks a new room and makes it.
+pub(in crate::workspace) fn make_room(
+    writes: &ConversationWrites,
+    lease: &WorkspaceLease,
+    roster: &Roster,
+    body: &Value,
+) -> Result<Value, Refusal> {
+    let draft = draft_of(lease, roster, body)?;
+    create(writes, lease, roster, draft, false)
+}
+
+/// `updateChannel`: checks a change to a room and saves it.
+pub(in crate::workspace) fn edit_room(
+    writes: &ConversationWrites,
+    lease: &WorkspaceLease,
+    roster: &Roster,
+    id: &str,
+    body: &Value,
+) -> Result<Value, Refusal> {
+    let patch = patch_of(writes, lease, roster, id, body)?;
+    change(writes, lease, roster, id, &patch, false)
+}
+
 fn draft_of(lease: &WorkspaceLease, roster: &Roster, body: &Value) -> Result<Draft, Refusal> {
     let Some(fields) = body.as_object() else {
         return Err(bad("channel must be a JSON object"));
@@ -921,8 +948,7 @@ async fn one_room(
     }
     under_lease(writes, move |writes, lease| {
         let roster = Roster::read(lease)?;
-        let patch = patch_of(writes, lease, &roster, &id, &body)?;
-        let room = change(writes, lease, &roster, &id, &patch, false)?;
+        let room = edit_room(writes, lease, &roster, &id, &body)?;
         Ok(answer(StatusCode::OK, json!({ "group": settings(&room) })))
     })
     .await
@@ -1302,6 +1328,51 @@ fn change(
     Ok(shown)
 }
 
+/// `store.createGroupTask` with the fields its caller sets on it at once; the conversation as the apps show it.
+pub(in crate::workspace) fn open_thread(
+    writes: &ConversationWrites,
+    lease: &WorkspaceLease,
+    room: &str,
+    (title, activate): (&str, bool),
+    fields: &Map<String, Value>,
+) -> io::Result<Value> {
+    let RoomTaskSave::Created(task) = create_room_task(lease, room, title, activate, None, None)?
+    else {
+        return Err(io::Error::other("the room takes no new thread"));
+    };
+    omb_backend::registry::patch_room_task(lease, room, &task.thread_id, fields)?;
+    let mut task = serde_json::to_value(task)?;
+    let shown = task.as_object_mut().expect("a task is an object");
+    shown.extend(fields.clone());
+    shown.insert("working".into(), json!(false));
+    shown.insert("busyBotId".into(), Value::Null);
+    let workspace = &writes.app.workspace;
+    let mut state = workspace.state.lock().expect("workspace lock");
+    let held = state.snapshot["groups"]
+        .as_array_mut()
+        .expect("projected groups")
+        .iter_mut()
+        .find(|held| held["id"] == room)
+        .ok_or(io::ErrorKind::NotFound)?;
+    held["tasks"]
+        .as_array_mut()
+        .expect("projected tasks")
+        .insert(0, task.clone());
+    if fields.get("unread") == Some(&json!(true)) {
+        held["unread"] = json!(true);
+    }
+    let event = if activate {
+        held["threadId"] = task["threadId"].clone();
+        projection::group_snapshot_page(held, Default::default());
+        limit_messages(held, DEFAULT_PAGE)
+    } else {
+        settings(held)
+    };
+    refresh(writes, &state.snapshot);
+    workspace.publish_frame(&mut state, "group", json!({ "group": event }));
+    Ok(task)
+}
+
 /// `pruneRoomHolds`.
 fn prune_holds(room: &mut Value) {
     let members = room["memberIds"].clone();
@@ -1455,7 +1526,7 @@ mod tests {
         assert!(!roster.all_open(&["a".into(), "shy".into()]));
         let asked = json!({"sections": ["Ops", "Sales"], "botIds": ["a", "shy"]});
         let refusal = cross_draft(&roster, &asked).err().expect("refused");
-        assert_eq!(refusal.status(), StatusCode::NOT_IMPLEMENTED);
+        assert_eq!(refusal.0, StatusCode::NOT_IMPLEMENTED);
         assert_eq!(
             team_wide(&roster)
                 .iter()

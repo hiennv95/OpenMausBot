@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use super::collab_gate::{Gate, Scope, gate};
 use super::writable::{ConversationWrites, Gate as Lease, settings};
 
-mod records;
+pub(in crate::workspace) mod records;
 
 const MAX_BODY: usize = 1_000_000;
 

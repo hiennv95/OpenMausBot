@@ -1,5 +1,5 @@
-//! The internal routes a bot's turn lists, names, files and closes threads through: pinned Node's
-//! `routes/internal-threads.ts`. The backend that owns the conversations implements `ThreadSource`.
+//! The internal routes a bot's turn lists, names, files and closes threads through (pinned Node's
+//! `routes/internal-threads.ts`), and the ones it makes, changes and posts into rooms through. The backend that owns the conversations implements `ThreadSource`.
 
 use std::collections::HashSet;
 use std::sync::LazyLock;
@@ -21,6 +21,9 @@ pub enum ThreadCall {
     NewFolder,
     MoveToFolder,
     Close { thread: String },
+    CreateRoom,
+    ManageRoom,
+    PostToRoom,
 }
 
 impl ThreadCall {
@@ -41,6 +44,9 @@ impl ThreadCall {
             "main-thread" => Some(Self::Main),
             "folders" => Some(Self::NewFolder),
             "folders/move" => Some(Self::MoveToFolder),
+            "create-room" => Some(Self::CreateRoom),
+            "manage-room" => Some(Self::ManageRoom),
+            "post-to-room" => Some(Self::PostToRoom),
             _ => {
                 let thread = rest.strip_prefix("threads/")?.strip_suffix("/close")?;
                 word(thread).then(|| Self::Close {

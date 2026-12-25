@@ -1,5 +1,6 @@
 {
  "en": {
+  "server.rooms.postedIn": "Posted in {room}",
   "server.skillBatch.body": "{count} learned skills. Review each item; approved skills apply individually and rejected ones stay untouched.",
   "server.skillBatch.progress": "Skill batch: {applied} applied, {rejected} rejected, {failed} failed",
   "server.skillBatch.title": "Apply {count} skill changes?",
@@ -15,6 +16,7 @@
   "server.teammates.closedBy": "Closed by @{bot}"
  },
  "de": {
+  "server.rooms.postedIn": "Gepostet in {room}",
   "server.skillBatch.body": "{count} gelernte Skills. Prüfe jeden Eintrag; genehmigte Skills werden einzeln angewendet, abgelehnte bleiben unverändert.",
   "server.skillBatch.progress": "Skill-Batch: {applied} angewendet, {rejected} abgelehnt, {failed} fehlgeschlagen",
   "server.skillBatch.title": "Änderungen an {count} Skills anwenden?",
@@ -30,9 +32,11 @@
   "server.teammates.closedBy": "Geschlossen von @{bot}"
  },
  "es": {
+  "server.rooms.postedIn": "Publicado en {room}",
   "server.teammates.closedBy": "Cerrado por @{bot}"
  },
  "fa": {
+  "server.rooms.postedIn": "در {room} گذاشته شد",
   "server.skillSwitch.delete.body": "این مهارت و همه فایل‌هایش را برای همیشه از ربات حذف می‌کند. SKILL.md آن در زیر نشان داده شده، با پنهان کردن هر راز.",
   "server.skillSwitch.delete.done": "مهارت \"{name}\" حذف شد",
   "server.skillSwitch.delete.title": "مهارت \"{name}\" حذف شود؟",
@@ -45,12 +49,15 @@
   "server.teammates.closedBy": "بسته‌شده توسط @{bot}"
  },
  "fr": {
+  "server.rooms.postedIn": "Publié dans {room}",
   "server.teammates.closedBy": "Fermé par @{bot}"
  },
  "hi": {
+  "server.rooms.postedIn": "{room} में पोस्ट किया",
   "server.teammates.closedBy": "@{bot} ने बंद किया"
  },
  "id": {
+  "server.rooms.postedIn": "Diposting di {room}",
   "server.skillBatch.body": "{count} skill yang dipelajari. Tinjau setiap item; skill yang disetujui diterapkan satu per satu, dan yang ditolak tidak diubah.",
   "server.skillBatch.progress": "Kumpulan skill: {applied} diterapkan, {rejected} ditolak, {failed} gagal",
   "server.skillBatch.title": "Terapkan {count} perubahan skill?",
@@ -66,6 +73,7 @@
   "server.teammates.closedBy": "Ditutup oleh @{bot}"
  },
  "it": {
+  "server.rooms.postedIn": "Pubblicato in {room}",
   "server.skillSwitch.delete.body": "Rimuove definitivamente questa skill e tutti i suoi file dal bot. Il suo file SKILL.md è mostrato qui sotto, con eventuali segreti nascosti.",
   "server.skillSwitch.delete.done": "Skill “{name}” eliminata",
   "server.skillSwitch.delete.title": "Eliminare la skill \"{name}\"?",
@@ -78,6 +86,7 @@
   "server.teammates.closedBy": "Chiuso da @{bot}"
  },
  "ja": {
+  "server.rooms.postedIn": "{room} に投稿しました",
   "server.skillSwitch.delete.body": "このスキルとそのすべてのファイルを、ボットから完全に削除します。SKILL.md を下に表示します（シークレットは非表示）。",
   "server.skillSwitch.delete.done": "スキル「{name}」を削除しました",
   "server.skillSwitch.delete.title": "スキル「{name}」を削除しますか？",
@@ -90,12 +99,15 @@
   "server.teammates.closedBy": "@{bot} が閉じました"
  },
  "ko": {
+  "server.rooms.postedIn": "{room}에 게시했어요",
   "server.teammates.closedBy": "@{bot}이(가) 닫았어요"
  },
  "pl": {
+  "server.rooms.postedIn": "Opublikowano w {room}",
   "server.teammates.closedBy": "Zamknięte przez @{bot}"
  },
  "pt-br": {
+  "server.rooms.postedIn": "Publicou em {room}",
   "server.skillBatch.body": "{count} habilidades aprendidas. Revise cada item; as aprovadas são aplicadas individualmente e as rejeitadas ficam intactas.",
   "server.skillBatch.progress": "Lote de habilidades: {applied} aplicadas, {rejected} rejeitadas, {failed} com falha",
   "server.skillBatch.title": "Aplicar alterações em {count} habilidades?",
@@ -111,9 +123,11 @@
   "server.teammates.closedBy": "Conversa encerrada por @{bot}"
  },
  "ru": {
+  "server.rooms.postedIn": "Опубликовано в {room}",
   "server.teammates.closedBy": "Закрыто: @{bot}"
  },
  "th": {
+  "server.rooms.postedIn": "โพสต์ใน {room} แล้ว",
   "server.skillSwitch.delete.body": "ลบ skill นี้และไฟล์ทั้งหมดออกจากบอทอย่างถาวร โดยจะแสดง SKILL.md ด้านล่างและซ่อนข้อมูลลับไว้",
   "server.skillSwitch.delete.done": "ลบ skill \"{name}\" แล้ว",
   "server.skillSwitch.delete.title": "ลบ skill \"{name}\" ไหม",
@@ -126,6 +140,7 @@
   "server.teammates.closedBy": "ปิดโดย @{bot}"
  },
  "tr": {
+  "server.rooms.postedIn": "{room} odasında paylaşıldı",
   "server.skillBatch.body": "{count} öğrenilen beceriler. Her öğeyi inceleyin; Onaylanan beceriler ayrı ayrı uygulanır ve reddedilen becerilere dokunulmaz.",
   "server.skillBatch.progress": "Beceri grubu: {applied} uygulandı, {rejected} reddedildi, {failed} başarısız oldu",
   "server.skillBatch.title": "{count} beceri değişiklikleri uygulansın mı?",
@@ -141,12 +156,15 @@
   "server.teammates.closedBy": "@{bot} tarafından kapatıldı"
  },
  "uk": {
+  "server.rooms.postedIn": "Опубліковано в {room}",
   "server.teammates.closedBy": "Закрито: @{bot}"
  },
  "vi": {
+  "server.rooms.postedIn": "Đã đăng trong {room}",
   "server.teammates.closedBy": "Đã đóng bởi @{bot}"
  },
  "zh": {
+  "server.rooms.postedIn": "已发布到 {room}",
   "server.skillSwitch.delete.body": "会把这个技能及其所有文件从机器人中永久移除。下面显示它的 SKILL.md，其中的机密已被隐藏。",
   "server.skillSwitch.delete.done": "技能“{name}”已删除",
   "server.skillSwitch.delete.title": "删除技能“{name}”？",
@@ -159,6 +177,7 @@
   "server.teammates.closedBy": "由 @{bot} 关闭"
  },
  "zh-tw": {
+  "server.rooms.postedIn": "已發布到 {room}",
   "server.skillBatch.body": "共學到 {count} 項技能。請逐一檢視每個項目；核准的技能會個別套用，拒絕的項目則維持不變。",
   "server.skillBatch.progress": "技能批次處理：已套用 {applied} 項、已拒絕 {rejected} 項、失敗 {failed} 項",
   "server.skillBatch.title": "要套用 {count} 項技能變更嗎？",

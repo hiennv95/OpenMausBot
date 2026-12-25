@@ -49,6 +49,7 @@ pub fn call(
             | "workflow_edit"
             | "attach_file"
     ) && !super::thread_tools::TOOLS.contains(&name)
+        && !super::room_tools::TOOLS.contains(&name)
     {
         return None;
     }
@@ -85,6 +86,9 @@ pub fn call(
             "list_rooms" => list_rooms(env).await.map(|text| (text, false)),
             name if super::thread_tools::TOOLS.contains(&name) => {
                 super::thread_tools::call(name, &arguments, env).await
+            }
+            name if super::room_tools::TOOLS.contains(&name) => {
+                super::room_tools::call(called, name, &arguments, env).await
             }
             _ => list_bots(env).await.map(|text| (text, false)),
         };

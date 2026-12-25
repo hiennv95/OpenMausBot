@@ -42,6 +42,8 @@ pub(super) struct Root {
     pub(super) coordinated: bool,
     /// What the turn attached to its chat.
     pub(super) attached: u32,
+    /// What the turn did with rooms.
+    pub(super) rooms: super::rooms::Counts,
 }
 
 fn refused(error: impl Into<String>) -> (u16, Value) {
@@ -198,6 +200,7 @@ impl Coordinator {
                             started: crate::workspace::now_ms().unwrap_or(0),
                             coordinated,
                             attached: 0,
+                            rooms: Default::default(),
                         },
                     );
                 }
