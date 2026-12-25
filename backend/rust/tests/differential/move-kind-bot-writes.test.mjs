@@ -3,20 +3,34 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { SERVERS, fetchBoth, view } from "./cloud-send-callers.mjs";
-import { KIND, OWNER, body, bytes, rig } from "./move-kind-rig.mjs";
+import { KIND, OWNER, body, bytes, rig, stored } from "./move-kind-rig.mjs";
 
 const REFUSED = [
-  ["a Chief", (ids) => body(ids.two, { chiefOfStaff: true })],
-  ["a MausBot", (ids) => body(ids.two, { defaultBot: {} })],
-  ["a MausBot with a person", (ids) => body(ids.two, { defaultBot: { person: "p@example.test" } })],
   ["a copy that may crown", (ids) => body(ids.two, { defaultBot: {}, chiefOfStaff: true }, { copy: true, first: true })],
-  ["a copy that keeps this place's MausBot", (ids) => body(ids.two, { defaultBot: {} }, { copy: true })],
+];
+const HANDED = [
+  ["a Chief", (ids) => body(ids.two, { chiefOfStaff: true, managedSections: ["Sales"] })],
+  ["a MausBot", (ids) => body(ids.two, { defaultBot: {} }, { computer: "Mac" })],
+  ["a MausBot with a person", (ids) => body(ids.three, { defaultBot: { person: "p@example.test" } }, { sourceDefault: true })],
+  ["a copy that keeps this place's MausBot", (ids) => body(ids.four, { defaultBot: {}, chiefOfStaff: true }, { copy: true, computer: "Mac" })],
 ];
 
 for (const format of [2, 3]) {
   test(`what Rust refuses whole writes nothing and tells nobody, format ${format}`, { timeout: 900_000 }, async (t) => {
     const world = await rig(t, format, SERVERS["one owner"]);
     for (const [label, make] of REFUSED) await world.refused(OWNER, make(world.ids), label);
+  });
+
+  test(`the Chief and the MausBot change hands as Node hands them, format ${format}`, { timeout: 900_000 }, async (t) => {
+    const world = await rig(t, format, SERVERS["one owner"]);
+    for (const [label, make] of HANDED) {
+      const [theirs, ours] = await fetchBoth(world.found, OWNER, "PUT", KIND, JSON.stringify(make(world.ids)));
+      assert.deepEqual(view(world.found.sides[1], ours), view(world.found.sides[0], theirs), label);
+      for (const id of Object.values(world.ids)) {
+        const [node, rust] = stored(world.found, id);
+        assert.deepEqual(rust, node, `${label}: ${id}`);
+      }
+    }
   });
 
   test(`a frozen folder answers a bot's fields as Node does, format ${format}`, { timeout: 900_000 }, async (t) => {

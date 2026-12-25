@@ -3,10 +3,11 @@
 use super::{Reads, answer, io_failed, roster_in, say, unserved};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use omb_backend::cloud_send::bot_fields::{self, Place, Plan, Source};
+use omb_backend::cloud_send::bot_fields::{self, Arrival, Place, Plan, Source};
 use omb_backend::engine::provider_fleet::{builtin_driver, provider_fleet};
 use omb_backend::skills::library::Library;
 use serde_json::{Value, json};
+use std::collections::HashSet;
 use std::io;
 
 const NOT_ON_CLOUD: &str = "This bot is not on My Cloud yet.";
@@ -26,6 +27,8 @@ pub(super) async fn put(reads: &Reads, id: String, sent: &Value) -> Response {
         first: flag("first"),
     };
     let record = sent["record"].clone();
+    let source_default = flag("sourceDefault");
+    let computer = sent["computer"].as_str().map(str::to_owned);
     let Some(permit) = reads.slots.acquire().await else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
@@ -74,25 +77,59 @@ pub(super) async fn put(reads: &Reads, id: String, sent: &Value) -> Response {
             Plan::Refused => return Ok(Done::Refused),
             Plan::Set(patch) => patch,
         };
-        let coming = bot["movedTo"]["back"] == true;
-        if !coming
-            && let Some(seed) = starter(&dir)
-            && bot_fields::starter_may_retire(&bots, &seed, &id, &patch)
-        {
-            return Ok(Done::Refused);
-        }
         let Some(writes) = &writes else {
             return Ok(Done::Refused);
         };
-        let thread = bot["threadId"].as_str().unwrap_or_default();
-        crate::workspace::writable::cloud_merge::bot_fields(
-            &reads.app.workspace,
-            writes,
-            &lease,
-            &id,
-            thread,
-            &patch,
-        )?;
+        let thread = |id: &str| {
+            bots.iter()
+                .find(|bot| bot["id"] == id)
+                .and_then(|bot| bot["threadId"].as_str())
+                .unwrap_or_default()
+        };
+        let write = |id: &str, patch: &[(&'static str, Option<Value>)]| {
+            crate::workspace::writable::cloud_merge::bot_fields(
+                &reads.app.workspace,
+                writes,
+                &lease,
+                id,
+                thread(id),
+                patch,
+            )
+        };
+        // Read before anything is written: what the person has said decides which MausBot and Chief stay.
+        let written: HashSet<String> = writes.writable.messages.write(&lease, |tx| {
+            let mut threads = HashSet::new();
+            for thread in bots.iter().filter_map(|bot| bot["threadId"].as_str()) {
+                let said = tx
+                    .query_row(
+                        "SELECT EXISTS(SELECT 1 FROM messages WHERE thread_id = ?1 AND json_extract(json, '$.role') = 'user')",
+                        [thread],
+                        |row| row.get::<_, bool>(0),
+                    )
+                    .map_err(io::Error::other)?;
+                if said {
+                    threads.insert(thread.to_owned());
+                }
+            }
+            Ok(threads)
+        })?;
+        write(&id, &patch)?;
+        if bot["movedTo"]["back"] == true {
+            return Ok(Done::Saved);
+        }
+        let now = roster_in(&reads, &lease)?.0;
+        let seed = starter(&dir);
+        let arrival = Arrival {
+            copy: source.copy,
+            source_default,
+            computer: computer.as_deref(),
+            starter: seed.as_deref(),
+        };
+        for (other, patch) in bot_fields::handover(now, &id, &record, &arrival, &|thread| {
+            written.contains(thread)
+        }) {
+            write(&other, &patch)?;
+        }
         Ok(Done::Saved)
     })
     .await;
