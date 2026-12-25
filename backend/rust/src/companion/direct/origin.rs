@@ -1106,6 +1106,8 @@ fn authorize_locked(
                         | "/api/routines"
                         | "/api/calendar-calls"
                         | "/api/webhooks"
+                        | "/api/tts/prepare"
+                        | "/api/tts/speak"
                 ) || inbox_line_route(path)
                     || resource_route(path, "/api/notifications/", "/read")
                     || resource_route(path, "/api/webhooks/", "/rotate")
@@ -1617,8 +1619,8 @@ mod tests {
             ("GET", "/api/attachment-storage", Open),
             ("POST", "/api/attachment-storage", Open),
             ("GET", "/api/tts/voices", Gap("E8")),
-            ("POST", "/api/tts/prepare", Gap("E8")),
-            ("POST", "/api/tts/speak", Gap("E8")),
+            ("POST", "/api/tts/prepare", Open),
+            ("POST", "/api/tts/speak", Open),
             ("GET", "/api/tts/voice-memo", Gap("E8")),
             ("POST", "/api/tts/voice-memo", Gap("E8")),
             ("POST", "/api/live/session", Open),

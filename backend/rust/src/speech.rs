@@ -10,6 +10,7 @@ use crate::media_http::{Fault, Interrupted, Reply, Request, exchange};
 use crate::settings_credentials::setting;
 use crate::settings_status::media_connection_key;
 use serde_json::{Map, Value, json};
+use std::borrow::Cow;
 use std::time::Duration;
 
 const ELEVENLABS_API: &str = "https://api.elevenlabs.io/v1";
@@ -126,6 +127,98 @@ fn provider(tts: &Value) -> &'static str {
         .find(|name| Some(**name) == saved)
         .copied()
         .unwrap_or("elevenlabs")
+}
+
+fn truthy(value: Option<Cow<'_, str>>) -> bool {
+    value.is_some_and(|value| !value.is_empty())
+}
+
+/// Node's `includedService` for the voice relay: both its address and its token are set.
+fn included_voice(env: &impl Fn(&str) -> Option<String>) -> bool {
+    let api = env("OMB_CLOUD_VOICE_URL").map(|url| trim(&url).trim_end_matches('/').to_owned());
+    let token = env("OMB_CLOUD_VOICE_TOKEN").map(|token| trim(&token).to_owned());
+    api.is_some_and(|api| !api.is_empty()) && token.is_some_and(|token| !token.is_empty())
+}
+
+/// `systemVoices.speaksWithoutPick`: only the Windows desktop app reads with a default voice.
+fn speaks_without_pick(env: &impl Fn(&str) -> Option<String>) -> bool {
+    cfg!(target_os = "windows") && env("OMB_DESKTOP_PARENT").as_deref() == Some("1")
+}
+
+/// Pinned Node's `voiceReady(cfg, voiceId)` on the configuration `loadConfig` builds: whether a line can be spoken now.
+pub fn voice_ready(
+    config: &Value,
+    env: &impl Fn(&str) -> Option<String>,
+    voice: Option<&str>,
+) -> bool {
+    let tts = &config["tts"];
+    let elevenlabs = truthy(setting(tts, "key", "OMB_TTS_KEY", env)) || included_voice(env);
+    let provider = match tts["provider"]
+        .as_str()
+        .filter(|saved| PROVIDERS.contains(saved))
+    {
+        Some(provider) => provider,
+        None if speaks_without_pick(env) && !elevenlabs => "system",
+        None => "elevenlabs",
+    };
+    // `loadConfig` gives an ElevenLabs workspace with no voice the preset one.
+    let mut saved_voice = text_of(tts, "voice").map(str::to_owned);
+    if let Some(preset) = env("OMB_TTS_DEFAULT_VOICE").map(|preset| trim(&preset).to_owned())
+        && !preset.is_empty()
+        && saved_voice
+            .as_deref()
+            .is_none_or(|voice| trim(voice).is_empty())
+        && matches!(
+            tts.get("provider"),
+            None | Some(Value::Null) | Some(Value::String(_))
+        )
+        && tts["provider"].as_str().unwrap_or("elevenlabs") == "elevenlabs"
+    {
+        saved_voice = Some(preset);
+    }
+    let picked = voice
+        .filter(|voice| !voice.is_empty())
+        .or(saved_voice.as_deref().filter(|voice| !voice.is_empty()));
+    match provider {
+        "gemini" => {
+            media_connection_key(config, env, "gemini").is_some()
+                && picked.is_some_and(|voice| GEMINI_VOICES.contains(&voice))
+        }
+        "cartesia" => {
+            truthy(setting(tts, "cartesiaKey", "OMB_CARTESIA_API_KEY", env)) && picked.is_some()
+        }
+        "openai" => {
+            truthy(setting(&config["openai"], "key", "OMB_OPENAI_API_KEY", env)) && picked.is_some()
+        }
+        "deepseek" => {
+            let voice = match voice {
+                Some(voice) if matches!(voice, "stella" | "tide") => Some(voice),
+                _ => saved_voice.as_deref(),
+            };
+            deepseek_key(config, env).is_some() && matches!(voice, Some("stella" | "tide"))
+        }
+        "xai" => truthy(setting(&config["xai"], "key", "XAI_API_KEY", env)) && picked.is_some(),
+        "system" => {
+            cfg!(any(target_os = "macos", target_os = "windows"))
+                && (picked.is_some() || speaks_without_pick(env))
+        }
+        "chatterbox" => {
+            tts["baseUrl"]
+                .as_str()
+                .is_some_and(|url| !trim(url).is_empty())
+                && picked.is_some()
+        }
+        "fish" => {
+            let saved = setting(tts, "fishKey", "OMB_FISH_AUDIO_API_KEY", env);
+            let blank = saved.as_deref().is_none_or(|key| trim(key).is_empty());
+            let live = config["live"]["keyFor"] == "fish"
+                && config["live"]["key"]
+                    .as_str()
+                    .is_some_and(|key| !trim(key).is_empty());
+            (truthy(saved) || blank && live) && picked.is_some()
+        }
+        _ => elevenlabs && picked.is_some(),
+    }
 }
 
 /// `speak(cfg, text, voiceId)` for the providers served here.

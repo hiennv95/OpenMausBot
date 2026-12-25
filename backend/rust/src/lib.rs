@@ -54,6 +54,7 @@ pub mod skill_burger;
 pub mod skills;
 #[cfg(unix)]
 pub mod speech;
+pub mod speech_text;
 pub mod template_privacy;
 pub mod themes;
 #[cfg(unix)]
