@@ -49,6 +49,7 @@ pub(super) struct Inputs<'a> {
     pub instance_id: String,
     pub transcript: Vec<omb_backend::engine::prompt::TranscriptLine>,
     pub private_folder: &'a str,
+    pub pictures: Vec<Value>,
     pub mounts: Vec<(&'static str, StdioMount)>,
 }
 
@@ -72,6 +73,7 @@ pub(super) fn prepare(inputs: Inputs<'_>) -> io::Result<Built> {
         instance_id,
         transcript,
         private_folder,
+        pictures,
         mounts,
     } = inputs;
     let prompt =
@@ -114,6 +116,9 @@ pub(super) fn prepare(inputs: Inputs<'_>) -> io::Result<Built> {
         if let Some(value) = value {
             turn[key] = json!(value);
         }
+    }
+    if !pictures.is_empty() {
+        turn["images"] = Value::Array(pictures);
     }
     turn["integrations"] = Value::Object(
         mounts
@@ -478,6 +483,7 @@ pub(super) async fn run(
         }
     };
     let (tx, mut events) = mpsc::unbounded_channel::<Value>();
+    let signed_out_facts = (prepared.check.clone(), prepared.instance_id.clone());
     let driver = Driver::new(prepared.host, prepared.config);
     let sink: codex::Sink = Arc::new(move |event| {
         let _ = tx.send(event);
@@ -530,6 +536,7 @@ pub(super) async fn run(
     let mut interrupt = None;
     let mut recorded = false;
     let mut failure: Option<io::Error> = None;
+    let mut after_delta = None;
     loop {
         let event = tokio::select! {
             biased;
@@ -554,9 +561,15 @@ pub(super) async fn run(
                     .await;
                 continue;
             }
-            event = events.recv() => event,
+            event = async {
+                match after_delta.take() {
+                    Some(event) => Some(event),
+                    None => events.recv().await,
+                }
+            } => event,
         };
-        let Some(event) = event else { break };
+        let Some(mut event) = event else { break };
+        after_delta = merge_deltas(&mut event, &mut events).await;
         ran = true;
         if !recorded
             && let Some(group) = handle.pid().and_then(|pid| RunnerGroup::leader(pid as i32))
@@ -587,7 +600,7 @@ pub(super) async fn run(
             &mut (&mut reply_stream, &mut seen, &mut link),
             &cards,
             event,
-            &held,
+            (&held, interrupt.is_some()),
         )
         .await;
         if let Err(cause) = outcome {
@@ -598,6 +611,7 @@ pub(super) async fn run(
             break;
         }
     }
+    let pressed = interrupt.is_some();
     if failure.is_some() && interrupt.is_none() {
         interrupt = Some(tokio::spawn(handle.interrupt()));
     }
@@ -607,7 +621,11 @@ pub(super) async fn run(
     handle.join().await;
     let _ = over_tx.send(true);
     drop(ended);
-    let stopped = interrupt_requested(&seen);
+    // Codex names a stopped turn after the last error it reported; the person's Stop still ends it quietly.
+    let stopped = pressed || interrupt_requested(&seen);
+    if failure.is_none() && !stopped {
+        settle_signed_out(turn, &signed_out_facts, seen.completed.as_ref()).await;
+    }
     let end = match (failure, seen.completed.take()) {
         (Some(cause), _) => Err(cause),
         (None, Some(done)) => {
@@ -621,6 +639,11 @@ pub(super) async fn run(
             if done["ok"] == true {
                 Ok(EngineEnd::Completed(completion))
             } else if stopped {
+                if let Some(reason) = done["stopReason"].as_str() {
+                    let mut held = turn.reason.lock().expect("turn reason");
+                    let (_, facts) = held.get_or_insert_with(|| (String::new(), json!({})));
+                    facts["stopReason"] = json!(reason);
+                }
                 let cost = completion.cost;
                 *turn.interrupted.lock().expect("interrupted") = Some(completion);
                 Ok(EngineEnd::Stopped(cost))
@@ -634,6 +657,88 @@ pub(super) async fn run(
         (None, None) => Err(io::Error::other("Codex ended without a result")),
     };
     Finished { end, ran, link }
+}
+
+/// A turn the engine refused for want of a sign-in: Node marks its request unsent and, once a stretch, says so in the conversation.
+async fn settle_signed_out(
+    turn: &Arc<RunningTurn>,
+    (check, instance): &(super::prepare::Check, String),
+    done: Option<&Value>,
+) {
+    let Some(done) = done.filter(|done| done["ok"] != true) else {
+        return;
+    };
+    let signed_out = turn
+        .reason
+        .lock()
+        .expect("turn reason")
+        .as_ref()
+        .is_some_and(|(said, _)| {
+            super::codex_notice::signed_out_stop(done["stopReason"].as_str(), said)
+        });
+    if !signed_out {
+        return;
+    }
+    let (owner, check, instance) = (turn.clone(), check.clone(), instance.clone());
+    let unsent = done["unsent"] == true;
+    let told = tokio::task::spawn_blocking(move || {
+        let held = owner.conversations.writable.lease.blocking_lock();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |at| u64::try_from(at.as_millis()).unwrap_or(0));
+        super::codex_notice::signed_out(
+            &held,
+            check.roster(),
+            &check.config(),
+            (&owner.target.bot_id, &instance),
+            now,
+        )
+    })
+    .await
+    .map_err(io::Error::other)
+    .and_then(|told| told);
+    let notice = told.unwrap_or_else(|cause| {
+        eprintln!("Codex sign-out notice: {cause}");
+        None
+    });
+    if let Some((_, facts)) = turn.reason.lock().expect("turn reason").as_mut()
+        && let Some(facts) = facts.as_object_mut()
+    {
+        if unsent {
+            facts.insert("unsent".into(), json!(true));
+        }
+        if let Some(notice) = notice {
+            facts.insert(
+                "notice".into(),
+                json!({"name": format!("notice: {notice}"), "ok": true, "setup": true}),
+            );
+        }
+    }
+}
+
+/// Node's event bus hands on a reply's text in pieces at least this long in time.
+const DELTA_MERGE: Duration = Duration::from_millis(50);
+
+/// Adds the deltas of the same stream that arrive in time to `first`; returns the event that ended them.
+async fn merge_deltas(
+    first: &mut Value,
+    events: &mut mpsc::UnboundedReceiver<Value>,
+) -> Option<Value> {
+    if first["type"] != "content.delta" {
+        return None;
+    }
+    let until = tokio::time::Instant::now() + DELTA_MERGE;
+    let stream = ["type", "turnId", "itemId", "streamKind", "synthetic"];
+    while let Ok(Some(next)) = tokio::time::timeout_at(until, events.recv()).await {
+        if stream.iter().any(|key| next[*key] != first[*key]) {
+            return Some(next);
+        }
+        let (Some(text), Some(more)) = (first["delta"].as_str(), next["delta"].as_str()) else {
+            return Some(next);
+        };
+        first["delta"] = json!(format!("{text}{more}"));
+    }
+    None
 }
 
 fn interrupt_requested(seen: &Seen) -> bool {
@@ -658,7 +763,7 @@ async fn observe(
     (stream, seen, link): &mut (&mut reply::Stream, &mut Seen, &mut Option<ThreadLink>),
     cards: &Arc<Cards>,
     event: Value,
-    held: &[String],
+    (held, stopped): (&[String], bool),
 ) -> io::Result<()> {
     let kind = event["type"].as_str().unwrap_or_default().to_owned();
     let kind = kind.as_str();
@@ -731,9 +836,19 @@ async fn observe(
                     .filter(|key| !event[**key].is_null())
                     .map(|key| ((*key).to_owned(), event[*key].clone()))
                     .collect();
+                turn.runtime(provider, &turn.created_at, event);
+                if stopped {
+                    return Ok(());
+                }
+                let tool =
+                    crate::workspace::history::failure_tool(&safe, &Value::Object(facts.clone()));
+                let mut facts = facts;
+                facts.insert("written".into(), json!(true));
                 *turn.reason.lock().expect("turn reason") = Some((safe, Value::Object(facts)));
+                activity_row(turn, tool, false).await?;
+            } else {
+                turn.runtime(provider, &turn.created_at, event);
             }
-            turn.runtime(provider, &turn.created_at, event);
         }
         "session.started" => {
             if let Some(session) = event["sessionId"].as_str() {
@@ -1023,4 +1138,21 @@ async fn tool_completed(
     })
     .await
     .map_err(io::Error::other)?
+}
+
+#[cfg(test)]
+mod merge_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn deltas_of_one_stream_merge_until_anything_else_arrives() {
+        let delta = |item: &str, text: &str| json!({"type": "content.delta", "streamKind": "assistant_text", "itemId": item, "delta": text});
+        let (tx, mut events) = mpsc::unbounded_channel();
+        let mut first = delta("a", "he");
+        tx.send(delta("a", "ron")).unwrap();
+        tx.send(delta("b", "x")).unwrap();
+        let ended = merge_deltas(&mut first, &mut events).await;
+        assert_eq!(first["delta"], "heron");
+        assert_eq!(ended, Some(delta("b", "x")));
+    }
 }

@@ -3,7 +3,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
-import { readFileSync, realpathSync } from "node:fs";
+import { readFileSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { DatabaseSync, request, settledMessages, startCodexPlace, waitFor } from "./codex-chat-rig.mjs";
@@ -61,7 +61,8 @@ async function capture(kind, format, steps, options = {}) {
     const { walk } = normalizer(place);
     const answers = [];
     const send = async (text, extra) => answers.push(await place.send(text, extra));
-    await steps({ place, feed, send, answers });
+    const pick = async (body) => answers.push(await place.pickModel(body));
+    await steps({ place, feed, send, pick, answers });
     await settledMessages(place, "chat", options.rests);
     const bots = await place.bots();
     const task = bots.find((bot) => bot.id === place.bot())?.tasks.find((one) => one.threadId === place.thread());
@@ -74,6 +75,7 @@ async function capture(kind, format, steps, options = {}) {
       events: feed.frames.filter((frame) => frame.kind === "runtime" && frame.event.threadId === place.thread()).map(({ event }) => event),
       task: { usage: task.usage, modelSelection: task.modelSelection, resumeCursors: task.resumeCursors, cwd: task.cwd, busy: task.busy, activity: task.activity },
       calls: turnCalls(await place.calls()),
+      ...(options.claude ? { prompts: await place.prompts() } : {}),
       ...(options.fake?.FAKE_CODEX_MCP_START ? { mounts: JSON.parse(readFileSync(join(place.root, "dump.json"), "utf8")).mcpStartup } : {}),
     });
   } finally {
@@ -99,7 +101,7 @@ const equalToNode = (title, steps, options, todo) => {
   for (const format of [2, 3]) {
     test(`Codex ${title} on a format ${format} directory matches Node`, { timeout: 240_000, ...(todo ? { todo } : {}) }, async () => {
       const { node, rust } = await both(format, steps, options);
-      assert.equal(node.answers[0].status, 202, JSON.stringify(node.answers));
+      assert.equal(node.answers[0].status, options?.status ?? 202, JSON.stringify(node.answers));
       if (options?.masked) {
         const rows = JSON.stringify(node.rows);
         assert.match(rows, /«redacted/u, "Node masked the credential");
@@ -120,8 +122,44 @@ equalToNode("second send resuming a session the app-server still has", async ({ 
   await settledMessages(place);
   await send("And again");
 }, { fake: { FAKE_CODEX_MODE: "resume" } });
-equalToNode("signed-out", async ({ send }) => { await send("Say hello"); }, { fake: { FAKE_CODEX_MODE: "logged-out" }, rests: ["waiting-on-you"] },
-  "Node also marks the request unsent and writes a sign-in notice row first (limit-notices.ts); the Rust server does neither yet");
+const SIGNED_OUT = { fake: { FAKE_CODEX_MODE: "logged-out" }, rests: ["waiting-on-you"] };
+equalToNode("signed-out", async ({ send }) => { await send("Say hello"); }, SIGNED_OUT);
+equalToNode("signed-out twice in one stretch", async ({ place, send }) => {
+  await send("Say hello");
+  await settledMessages(place, "chat", ["waiting-on-you"]);
+  await send("And again");
+}, SIGNED_OUT);
+equalToNode("signed-out with a second bot on the same engine", async ({ send }) => { await send("Say hello"); },
+  { ...SIGNED_OUT, names: ["chat", "other", "third", "fourth", "fifth"] });
+const OTHER = { instanceId: "codex", model: "gpt-fake-other" };
+equalToNode("model changed for one conversation", async ({ send, pick }) => {
+  await pick({ modelSelection: OTHER });
+  await send("Say hello");
+}, { status: 200 });
+equalToNode("model changed and changed back to the bot's", async ({ pick }) => {
+  await pick({ modelSelection: OTHER });
+  await pick({ modelSelection: { instanceId: "codex", model: "gpt-fake-default" } });
+}, { status: 200 });
+for (const [title, body] of [
+  ["without a model", { modelSelection: { instanceId: "codex" } }],
+  ["without an instance", { modelSelection: { model: "gpt-fake-other" } }],
+  ["that is no object", { modelSelection: "gpt-fake-other" }],
+  ["with an unknown effort", { modelSelection: { ...OTHER, effort: "enormous" } }],
+  ["to a model the engine does not offer", { modelSelection: OTHER, requireAvailableModel: true }],
+  ["with a flag that is no boolean", { modelSelection: OTHER, requireAvailableModel: "yes" }],
+]) {
+  equalToNode(`model change ${title}`, async ({ pick }) => { await pick(body); }, { status: 400 });
+}
+equalToNode("Claude, then Codex, then Claude again in one conversation", async ({ place, send, pick }) => {
+  await send("Remember the word heron");
+  await settledMessages(place);
+  await pick({ modelSelection: { instanceId: "codex", model: "gpt-fake-default" } });
+  await send("Which word?");
+  await settledMessages(place);
+  await pick({ modelSelection: { instanceId: "claude", model: "claude-sonnet-5" } });
+  await send("Say it once more");
+}, { claude: true });
+
 // Built at run time so no credential-shaped text sits in this file.
 const secret = randomBytes(9).toString("hex");
 const credential = () => `${["API", "KEY"].join("_")}=${secret}`;
@@ -250,6 +288,17 @@ equalToNode("Stop before the app-server has answered", async ({ place, send, ans
   answers.push(await interrupt(place));
 }, { fake: { FAKE_CODEX_STARTUP_DELAY_MS: "60000" } });
 
+// Several errors in one turn: Node writes one row for each as it comes, and none once the person pressed Stop.
+const ERRORS = { FAKE_CODEX_ERRORS_BEFORE_COMPLETED: JSON.stringify(["first problem", "second problem"]) };
+equalToNode("turn that completes after two errors", async ({ send }) => { await send("Say hello"); }, { fake: ERRORS });
+equalToNode("failed turn with two errors more", async ({ send }) => { await send("Say hello"); }, { fake: { FAKE_CODEX_MODE: "legacy-error", ...ERRORS } });
+equalToNode("error that arrives after the person's Stop", async ({ place, send, feed, answers }) => {
+  await send("Say hello");
+  const { event } = await feed.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.started" && frame.event.threadId === place.thread());
+  await waitFor(async () => (await place.messages()).filter((row) => row.kind === "activity").length >= 2, 30_000);
+  answers.push(await interrupt(place, { turnId: event.turnId }));
+}, { fake: { FAKE_CODEX_COMMAND_GATE: neverOpened(), ...ERRORS } });
+
 for (const [name, body] of [["allowed and remembered", { behavior: "allow", rememberCommand: true }], ["denied with the remember box ticked", { behavior: "deny", rememberCommand: true }]]) {
   equalToNode(`command approval ${name}`, async ({ place, send, answers }) => {
     await send("Say hello");
@@ -263,12 +312,43 @@ for (const [name, body] of [["allowed and remembered", { behavior: "allow", reme
 }
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII=", "base64");
-equalToNode("image attachment", async ({ place, send }) => {
-  const stored = await fetch(`${place.url}/api/attachments`, { method: "POST", headers: { ...place.desk, "content-type": "image/png" }, body: PNG });
-  const { path } = await stored.json();
+const MB = 1024 * 1024;
+const store = async (place, bytes = PNG) => {
+  const stored = await fetch(`${place.url}/api/attachments`, { method: "POST", headers: { ...place.desk, "content-type": "image/png" }, body: bytes });
   assert.equal(stored.status, 201);
-  await send(`What is in this?\n\n<attached-image path="${path}" />`);
-}, {}, "Not ported: the Rust dispatch turns no attached image into native input for any engine (registered gap blockedBy images); the tag stays in the text");
+  return (await stored.json()).path;
+};
+const tag = (path) => `<attached-image path="${path}" name="a.png" />`;
+equalToNode("image attachment", async ({ place, send }) => { await send(`What is in this?\n\n${tag(await store(place))}`); }, {});
+equalToNode("two image attachments", async ({ place, send }) => {
+  await send(`Compare these.\n\n${tag(await store(place))}\n\n${tag(await store(place, Buffer.concat([PNG, Buffer.from("x")])))}`);
+}, {});
+equalToNode("image attachment on the line after the words", async ({ place, send }) => { await send(`What is in this?\n${tag(await store(place))}\nand then`); }, {});
+equalToNode("image attachment with words on the next line", async ({ place, send }) => { await send(`What is in this?\n\n${tag(await store(place))}\nand then`); }, {});
+equalToNode("image attachment inside a code fence", async ({ place, send }) => { await send(`Look:\n\n\`\`\`\n${tag(await store(place))}\n\`\`\`\n`); }, {});
+equalToNode("image attachment whose file is gone", async ({ place, send }) => {
+  const path = await store(place);
+  unlinkSync(path);
+  await send(`What is in this?\n\n${tag(path)}`);
+}, {});
+equalToNode("image attachment over the size of one picture", async ({ place, send }) => {
+  const path = join(place.dir, "attachments", `${randomUUID()}.png`);
+  writeFileSync(path, Buffer.concat([PNG, Buffer.alloc(10 * MB)]));
+  await send(`What is in this?\n\n${tag(path)}`);
+}, {});
+equalToNode("image attachment that is no stored file", async ({ place, send }) => {
+  await send(`What is in this?\n\n${tag(join(place.root, "outside.png"))}\n\n${tag(join(place.dir, "attachments", "not-a-picture.png"))}`);
+}, {});
+equalToNode("eleven pictures in one message", async ({ place, send }) => {
+  const paths = [];
+  for (let at = 0; at < 11; at += 1) paths.push(await store(place, Buffer.concat([PNG, Buffer.from(String(at))])));
+  await send(`Look.\n\n${paths.map(tag).join("\n\n")}`);
+}, { status: 413 });
+equalToNode("pictures over forty megabytes together", async ({ place, send }) => {
+  const paths = [];
+  for (let at = 0; at < 5; at += 1) paths.push(await store(place, Buffer.concat([PNG, Buffer.alloc(9.9 * MB, at)])));
+  await send(`Look.\n\n${paths.map(tag).join("\n\n")}`);
+}, { status: 413 });
 
 const CLAUDE_CURSOR = { claude: "claude-session-from-before" };
 equalToNode("first Codex send in a conversation that ran on Claude", async ({ send }) => {

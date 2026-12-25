@@ -27,7 +27,10 @@ pub use bots::{
     read_bot_turn_records, recover_pending_bot_append, save_bot_resume_cursor, select_bot_thread,
     select_room_task, set_bot_main_thread,
 };
-pub use bots::{delete_bot, leave_room, leave_rooms, patch_bot_fields, prune_bot_from_group};
+pub use bots::{
+    delete_bot, leave_room, leave_rooms, patch_bot_fields, pick_bot_thread_model,
+    prune_bot_from_group,
+};
 pub use departments::{department_names, register_department};
 
 const GENERATION: &str = "registry.generation";

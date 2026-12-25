@@ -57,6 +57,14 @@ pub(super) struct Check {
 }
 
 impl Check {
+    pub(super) fn roster(&self) -> &Value {
+        &self.roster
+    }
+
+    pub(super) fn config(&self) -> Value {
+        serde_json::from_slice(&self.config_bytes).unwrap_or(Value::Null)
+    }
+
     pub(super) fn run(&self, lease: &WorkspaceLease) -> io::Result<()> {
         revalidate(
             lease,
@@ -283,6 +291,16 @@ fn build(
             .unwrap_or(24_000),
     )?;
     let prompt = text.prompt();
+    let (prompt, pictures) = if codex.is_some() {
+        let found = super::codex_images::extract(
+            &prompt,
+            &lease.configured_directory().join("attachments"),
+        )
+        .map_err(|words| io::Error::new(io::ErrorKind::InvalidInput, words))?;
+        (found.text, found.images)
+    } else {
+        (prompt.into_owned(), Vec::new())
+    };
     let data = data_mount(host, places.hook_url, bot_row);
     let data_guide = data_guide(
         data.is_some(),
@@ -322,6 +340,7 @@ fn build(
             instance_id,
             transcript,
             private_folder: places.private_folder,
+            pictures,
             mounts: [
                 Some((
                     "agents",

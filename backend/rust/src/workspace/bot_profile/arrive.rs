@@ -11,7 +11,7 @@ use sha2::{Digest, Sha256};
 const ROTATION: [&str; 10] = [
     "green", "blue", "red", "orange", "purple", "cyan", "pink", "yellow", "teal", "coral",
 ];
-const EFFORT_LEVELS: [&str; 8] = [
+pub(in crate::workspace) const EFFORT_LEVELS: [&str; 8] = [
     "none",
     "low",
     "medium",
@@ -315,7 +315,7 @@ pub(super) fn asked(body: &Map<String, Value>) -> Result<Map<String, Value>, Box
 
 /// Node's `checkedModelSelection` for what a bot arrives with: the schema's own checks on the named model, that the
 /// instance offers the model when the move asks for that, and the effort or variant its engine offers.
-pub(super) fn offered(
+pub(in crate::workspace) fn offered(
     lease: &WorkspaceLease,
     require_available: bool,
     named: Option<Value>,
