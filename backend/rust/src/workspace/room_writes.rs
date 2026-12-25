@@ -3,7 +3,7 @@
 
 use axum::Router;
 use axum::body::{Body, to_bytes};
-use axum::extract::{Path, State};
+use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::http::{Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
@@ -14,8 +14,10 @@ use super::collab_gate::{Gate, Scope, gate};
 use super::writable::{ConversationWrites, Gate as Lease, settings};
 
 pub(in crate::workspace) mod records;
+mod threads;
 
 const MAX_BODY: usize = 1_000_000;
+const TASK_BODY: usize = 8192;
 
 fn answer(status: StatusCode, body: Value) -> Response {
     (
@@ -40,6 +42,7 @@ fn rule(method: &Method, path: &str) -> (Scope, bool) {
         "" => (Scope::Client, *method == Method::POST),
         "/default" | "/cross-department" if *method == Method::POST => (Scope::Client, false),
         "/order" if *method == Method::PUT => (Scope::Admin, false),
+        rest if of_conversation(method, rest) => (Scope::Client, true),
         rest => {
             let by_phone = if rest.ends_with("/holds") {
                 Method::POST
@@ -51,9 +54,45 @@ fn rule(method: &Method, path: &str) -> (Scope, bool) {
     }
 }
 
-pub(super) fn router(writes: ConversationWrites) -> Router {
+/// `/{id}/read`, `/{id}/tasks` and `/{id}/tasks/{thread}` with a method pinned Node answers there.
+fn of_conversation(method: &Method, rest: &str) -> bool {
+    match rest.split('/').skip(2).collect::<Vec<_>>().as_slice() {
+        ["read" | "tasks"] => *method == Method::POST,
+        ["tasks", _] => matches!(*method, Method::POST | Method::PATCH | Method::DELETE),
+        _ => false,
+    }
+}
+
+fn gated(routes: Router<ConversationWrites>, writes: ConversationWrites) -> Router {
     let desktop = writes.app.desktop.clone();
+    routes
+        .with_state(writes)
+        .layer(axum::middleware::from_fn_with_state(
+            Gate { desktop, rule },
+            gate,
+        ))
+}
+
+fn conversations() -> Router<ConversationWrites> {
     Router::new()
+        .route(
+            "/api/groups/{id}/tasks",
+            any(threads::create).layer(DefaultBodyLimit::max(TASK_BODY)),
+        )
+        .route(
+            "/api/groups/{id}/tasks/{thread}",
+            any(threads::one).layer(DefaultBodyLimit::max(TASK_BODY)),
+        )
+}
+
+/// A room's conversations alone, for the server that keeps its other rooms' writes to itself.
+#[cfg(feature = "contract-fixture")]
+pub(super) fn conversation_router(writes: ConversationWrites) -> Router {
+    gated(conversations(), writes)
+}
+
+pub(super) fn router(writes: ConversationWrites) -> Router {
+    let routes = conversations()
         .route("/api/groups", any(records::rooms))
         .route("/api/groups/default", any(records::default_room))
         .route(
@@ -63,12 +102,9 @@ pub(super) fn router(writes: ConversationWrites) -> Router {
         .route("/api/groups/order", any(records::order))
         .route("/api/groups/{id}", any(records::one))
         .route("/api/groups/{id}/holds", any(hold))
-        .route("/api/groups/{id}/setup", any(setup))
-        .with_state(writes)
-        .layer(axum::middleware::from_fn_with_state(
-            Gate { desktop, rule },
-            gate,
-        ))
+        .route("/api/groups/{id}/read", any(threads::read))
+        .route("/api/groups/{id}/setup", any(setup));
+    gated(routes, writes)
 }
 
 async fn body_json(body: Body) -> Result<Value, Box<Response>> {

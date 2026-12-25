@@ -8,7 +8,7 @@ use axum::http::Method;
 use axum::middleware::Next;
 use axum::response::Response;
 #[cfg(feature = "companion-direct")]
-use omb_backend::companion::direct::origin::CompanionRead;
+use omb_backend::companion::direct::origin::{CompanionRead, CompanionRoomTask};
 
 use crate::desktop::{Desktop, FixturePeer, Refusal};
 
@@ -53,7 +53,9 @@ pub(super) async fn gate(
     };
     let refuse = |refusal| crate::protocol::refusal_response(refusal);
     #[cfg(feature = "companion-direct")]
-    if request.extensions().get::<CompanionRead>().is_some() {
+    if request.extensions().get::<CompanionRead>().is_some()
+        || request.extensions().get::<CompanionRoomTask>().is_some()
+    {
         return if companion_may {
             request.headers_mut().insert(
                 "x-openmausbot-companion",

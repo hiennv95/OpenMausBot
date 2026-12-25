@@ -1058,7 +1058,8 @@ fn authorize_locked(
             }
             Method::PATCH
                 if collection_item(path, "/api/groups")
-                    || resource_route(path, "/api/groups/", "/setup") =>
+                    || resource_route(path, "/api/groups/", "/setup")
+                    || item_route(path, "/api/groups/", "/tasks/") =>
             {
                 Route::Compat
             }
@@ -1105,6 +1106,7 @@ fn authorize_locked(
                         | "/api/groups"
                 ) || inbox_line_route(path)
                     || resource_route(path, "/api/groups/", "/holds")
+                    || resource_route(path, "/api/groups/", "/read")
                     || resource_route(path, "/api/notifications/", "/read")
                     || resource_route(path, "/api/webhooks/", "/rotate")
                     || routine_run_route(path)
@@ -1578,10 +1580,10 @@ mod tests {
             ("POST", "/api/groups/g1/interrupt", Open),
             ("DELETE", "/api/groups/g1/queue/q1", Open),
             ("POST", "/api/groups/g1/queue/q1/steer", Open),
-            ("POST", "/api/groups/g1/read", Gap("E3")),
+            ("POST", "/api/groups/g1/read", Open),
             ("POST", "/api/groups/g1/tasks", Open),
             ("POST", "/api/groups/g1/tasks/t1", Open),
-            ("PATCH", "/api/groups/g1/tasks/t1", Gap("E3")),
+            ("PATCH", "/api/groups/g1/tasks/t1", Open),
             ("DELETE", "/api/groups/g1/tasks/t1", Gap("E3")),
             ("GET", "/api/groups/g1/threads/summary", Open),
             ("GET", "/api/threads/t1/messages", Open),
