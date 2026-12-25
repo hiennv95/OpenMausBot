@@ -1,0 +1,27 @@
+# mutant: rust-rename-route (rename the route /api/routines to /api/routine in backend/rust/src/workspace/routines.rs)
+# test: verification/upstream.test.mjs from the new version
+# git diff --stat:
+#    backend/rust/src/workspace/routines.rs |    4 +-
+#    verification/upstream-features.json    | 1551 +++++++++++++++++++++++++++++++-
+#    verification/upstream.test.mjs         |   44 +
+#    3 files changed, 1577 insertions(+), 22 deletions(-)
+
+✔ the upstream reference is a full commit present in Git (10.57675ms)
+✔ the upstream reference is v0.1.213 and has the expected tree (8.135625ms)
+✔ feature records cite sources and tests from the pinned upstream tree (14.878ms)
+✔ every pinned server route, Companion and phone protocol module is represented in the inventory (25.715958ms)
+✔ every pinned request handler outside server/routes is represented in the inventory (28.162ms)
+✔ the inventory covers the pinned desktop bridge, CLI declarations and MCP stdio tools (43.128792ms)
+✔ the inventory names every pinned config.json field and feature switch (17.340166ms)
+✔ the inventory names every data-directory entry the pinned code joins by literal name (73.722209ms)
+✔ the inventory names every OMB_ environment variable in pinned product code (338.49675ms)
+﹣ pinned MCP stdio advertises all inventoried tools (0.087583ms) # run through verification/with-upstream.mjs
+✔ every registered upstream provider has a source and an explicit disposition (19.480292ms)
+✖ the Rust routes, commands and modules the inventory names are still in the Rust product code (3.762916ms)
+✔ every vendor-run host in pinned product code is named by one inventory row (278.789416ms)
+ℹ tests 13
+ℹ pass 11
+ℹ fail 1
+✖ failing tests:
+✖ the Rust routes, commands and modules the inventory names are still in the Rust product code (3.762916ms)
+  AssertionError [ERR_ASSERTION]: workspace-access: backend/rust/src/workspace/routines.rs no longer names the route /api/routines

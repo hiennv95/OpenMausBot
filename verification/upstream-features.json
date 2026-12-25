@@ -76,6 +76,12 @@
         "OMB_SMOKE_TEST",
         "OMB_UPDATE_INSTALL"
       ]
+    },
+    "rust": {
+      "modules": [
+        "backend/rust/src/desktop.rs",
+        "backend/rust/src/workspace_lease.rs"
+      ]
     }
   },
   {
@@ -153,6 +159,147 @@
         "OMB_SESSION_MAX_DAYS",
         "OMB_SESSION_TTL_DAYS"
       ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/announcements",
+          "file": "backend/rust/src/announcements.rs"
+        },
+        {
+          "path": "/api/app-triggers",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        },
+        {
+          "path": "/api/attachments",
+          "file": "backend/rust/src/workspace/attachments.rs"
+        },
+        {
+          "path": "/api/auth/logout",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/pair",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/pairing",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/session",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/sessions",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/stream-ticket",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/bot-link",
+          "file": "backend/rust/src/workspace/history.rs"
+        },
+        {
+          "path": "/api/brand",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        },
+        {
+          "path": "/api/config",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/edition",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/events",
+          "file": "backend/rust/src/workspace.rs"
+        },
+        {
+          "path": "/api/files",
+          "file": "backend/rust/src/workspace/attachments.rs"
+        },
+        {
+          "path": "/api/health",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/inbox",
+          "file": "backend/rust/src/workspace/inbox.rs"
+        },
+        {
+          "path": "/api/inbox/read-all",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/instances",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/notifications",
+          "file": "backend/rust/src/workspace/history.rs"
+        },
+        {
+          "path": "/api/notifications/clear",
+          "file": "backend/rust/src/workspace/writable.rs"
+        },
+        {
+          "path": "/api/notifications/read-all",
+          "file": "backend/rust/src/workspace/writable.rs"
+        },
+        {
+          "path": "/api/pair",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/presence/active",
+          "file": "backend/rust/src/workspace/task_writes/presence.rs"
+        },
+        {
+          "path": "/api/published-apps",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        },
+        {
+          "path": "/api/routines",
+          "file": "backend/rust/src/workspace/routines.rs"
+        },
+        {
+          "path": "/api/search",
+          "file": "backend/rust/src/workspace/history/search.rs"
+        },
+        {
+          "path": "/api/seats",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/share/import",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/stop-line",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/themes",
+          "file": "backend/rust/src/workspace/themes.rs"
+        },
+        {
+          "path": "/api/webhooks",
+          "file": "backend/rust/src/workspace/webhooks.rs"
+        },
+        {
+          "path": "/api/workspace/banner",
+          "file": "backend/rust/src/protocol.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/standalone_sessions.rs",
+        "backend/rust/src/devices.rs",
+        "backend/rust/src/workspace/read_grant.rs"
+      ]
     }
   },
   {
@@ -210,6 +357,12 @@
       "environment": [
         "OMB_REGISTRY_RECOVERY",
         "OMB_THREAD_ROWS"
+      ]
+    },
+    "rust": {
+      "modules": [
+        "backend/rust/src/workspace/projection.rs",
+        "backend/rust/src/registry.rs"
       ]
     }
   },
@@ -292,7 +445,20 @@
       "backend/rust/tests/differential/task-writes.test.mjs",
       "verification/baselines/2026-12-19-bot-registry/README.md",
       "backend/rust/tests/differential/conversation-writes.test.mjs"
-    ]
+    ],
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/setup-import",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/workspace/bot_lifecycle.rs",
+        "backend/rust/src/workspace/bot_profile.rs",
+        "backend/rust/src/workspace/first_bot.rs"
+      ]
+    }
   },
   {
     "id": "chat-turns",
@@ -390,7 +556,120 @@
       "verification/engine-invocation.mjs",
       "verification/baselines/2026-12-16-pinned/claude-contract/ask-approval.md",
       "backend/rust/tests/differential/conversation-writes.test.mjs"
-    ]
+    ],
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/admin-activity",
+          "file": "backend/rust/src/workspace/audit.rs"
+        },
+        {
+          "path": "/api/admin-activity.csv",
+          "file": "backend/rust/src/workspace/audit.rs"
+        },
+        {
+          "path": "/api/attachments",
+          "file": "backend/rust/src/workspace/attachments.rs"
+        },
+        {
+          "path": "/api/auth/pair",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/pairing",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/session",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/brand",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        },
+        {
+          "path": "/api/decisions",
+          "file": "backend/rust/src/workspace/audit.rs"
+        },
+        {
+          "path": "/api/decisions.csv",
+          "file": "backend/rust/src/workspace/audit.rs"
+        },
+        {
+          "path": "/api/edition",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/events",
+          "file": "backend/rust/src/workspace.rs"
+        },
+        {
+          "path": "/api/health",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/internal/agents",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/assignment-status",
+          "file": "backend/rust/src/harness_mcp/agents_call.rs"
+        },
+        {
+          "path": "/api/internal/attach-file",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/browser/mcp",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/computer-control",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/computer/mcp",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/coordinate-bots",
+          "file": "backend/rust/src/harness_mcp/agents_call.rs"
+        },
+        {
+          "path": "/api/internal/hook",
+          "file": "backend/rust/src/claude_hook.rs"
+        },
+        {
+          "path": "/api/internal/phone/claim",
+          "file": "backend/rust/src/harness_mcp/phone.rs"
+        },
+        {
+          "path": "/api/internal/rooms",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/skills",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/skills/stage",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/pair",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/stop-line",
+          "file": "backend/rust/src/protocol.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/workspace/claude_dispatch.rs",
+        "backend/rust/src/workspace/claude_turn.rs",
+        "backend/rust/src/stop_line.rs"
+      ]
+    }
   },
   {
     "id": "conversation-branch",
@@ -419,7 +698,12 @@
     "disposition": "unverified",
     "referenceEvidence": [
       "backend/rust/tests/differential/task-writes.test.mjs"
-    ]
+    ],
+    "rust": {
+      "modules": [
+        "backend/rust/src/workspace/history.rs"
+      ]
+    }
   },
   {
     "id": "conversation-edit-and-retry",
@@ -465,7 +749,94 @@
     "referenceEvidence": [
       "backend/rust/tests/differential/task-writes.test.mjs",
       "backend/rust/tests/differential/conversation-writes.test.mjs"
-    ]
+    ],
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/attachments",
+          "file": "backend/rust/src/workspace/attachments.rs"
+        },
+        {
+          "path": "/api/auth/pair",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/pairing",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/session",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/brand",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        },
+        {
+          "path": "/api/events",
+          "file": "backend/rust/src/workspace.rs"
+        },
+        {
+          "path": "/api/health",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/internal/agents",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/assignment-status",
+          "file": "backend/rust/src/harness_mcp/agents_call.rs"
+        },
+        {
+          "path": "/api/internal/attach-file",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/browser/mcp",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/computer-control",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/computer/mcp",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/coordinate-bots",
+          "file": "backend/rust/src/harness_mcp/agents_call.rs"
+        },
+        {
+          "path": "/api/internal/hook",
+          "file": "backend/rust/src/claude_hook.rs"
+        },
+        {
+          "path": "/api/internal/phone/claim",
+          "file": "backend/rust/src/harness_mcp/phone.rs"
+        },
+        {
+          "path": "/api/internal/rooms",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/skills",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/skills/stage",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/pair",
+          "file": "backend/rust/src/protocol.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/workspace/edit_request.rs"
+      ]
+    }
   },
   {
     "id": "bot-api",
@@ -512,7 +883,94 @@
       "verification/baselines/2026-12-20-bot-api/README.md",
       "verification/baselines/2026-12-20-bot-api-body/README.md",
       "verification/baselines/2026-12-20-bot-api-limit/README.md"
-    ]
+    ],
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/attachments",
+          "file": "backend/rust/src/workspace/attachments.rs"
+        },
+        {
+          "path": "/api/auth/pair",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/pairing",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/session",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/brand",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        },
+        {
+          "path": "/api/events",
+          "file": "backend/rust/src/workspace.rs"
+        },
+        {
+          "path": "/api/health",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/internal/agents",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/assignment-status",
+          "file": "backend/rust/src/harness_mcp/agents_call.rs"
+        },
+        {
+          "path": "/api/internal/attach-file",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/browser/mcp",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/computer-control",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/computer/mcp",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/coordinate-bots",
+          "file": "backend/rust/src/harness_mcp/agents_call.rs"
+        },
+        {
+          "path": "/api/internal/hook",
+          "file": "backend/rust/src/claude_hook.rs"
+        },
+        {
+          "path": "/api/internal/phone/claim",
+          "file": "backend/rust/src/harness_mcp/phone.rs"
+        },
+        {
+          "path": "/api/internal/rooms",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/skills",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/skills/stage",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/pair",
+          "file": "backend/rust/src/protocol.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/workspace/bot_api.rs"
+      ]
+    }
   },
   {
     "id": "tasks-and-threads",
@@ -574,7 +1032,36 @@
       "backend/rust/tests/task_rollback.rs",
       "backend/rust/tests/differential/conversation-writes.test.mjs",
       "verification/logs/state-invariants/13-differential-other.log"
-    ]
+    ],
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/attachments",
+          "file": "backend/rust/src/workspace/attachments.rs"
+        },
+        {
+          "path": "/api/events",
+          "file": "backend/rust/src/workspace.rs"
+        },
+        {
+          "path": "/api/files",
+          "file": "backend/rust/src/workspace/attachments.rs"
+        },
+        {
+          "path": "/api/presence/active",
+          "file": "backend/rust/src/workspace/task_writes/presence.rs"
+        },
+        {
+          "path": "/api/search",
+          "file": "backend/rust/src/workspace/history/search.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/workspace/task_writes.rs",
+        "backend/rust/src/workspace/writable.rs",
+        "backend/rust/src/thread_link.rs"
+      ]
+    }
   },
   {
     "id": "live-events",
@@ -614,7 +1101,108 @@
       "backend/rust/tests/sse_replay.rs",
       "backend/rust/src/workspace.rs",
       "verification/fixtures/config-audience.mjs"
-    ]
+    ],
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/attachments",
+          "file": "backend/rust/src/workspace/attachments.rs"
+        },
+        {
+          "path": "/api/auth/pair",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/pairing",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/session",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/brand",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        },
+        {
+          "path": "/api/events",
+          "file": "backend/rust/src/workspace.rs"
+        },
+        {
+          "path": "/api/health",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/internal/agents",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/assignment-status",
+          "file": "backend/rust/src/harness_mcp/agents_call.rs"
+        },
+        {
+          "path": "/api/internal/attach-file",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/browser/mcp",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/computer-control",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/computer/mcp",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/coordinate-bots",
+          "file": "backend/rust/src/harness_mcp/agents_call.rs"
+        },
+        {
+          "path": "/api/internal/hook",
+          "file": "backend/rust/src/claude_hook.rs"
+        },
+        {
+          "path": "/api/internal/phone/claim",
+          "file": "backend/rust/src/harness_mcp/phone.rs"
+        },
+        {
+          "path": "/api/internal/rooms",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/skills",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/skills/stage",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/live/call",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/live/call/end",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/live/session",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/pair",
+          "file": "backend/rust/src/protocol.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/events.rs",
+        "backend/rust/src/write_deadline.rs",
+        "backend/rust/src/workspace/snapshot_cache.rs"
+      ]
+    }
   },
   {
     "id": "mobile-direct",
@@ -698,6 +1286,42 @@
         "OMB_COMPANION_ROUTES",
         "OMB_CONTROL_PORT"
       ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/auth/logout",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/pairing",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/sessions",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/stream-ticket",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/health",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/internal/phone/claim",
+          "file": "backend/rust/src/harness_mcp/phone.rs"
+        },
+        {
+          "path": "/api/phones",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/companion.rs",
+        "backend/rust/src/companion_host.rs"
+      ]
     }
   },
   {
@@ -748,6 +1372,25 @@
         "OMB_PHONE_RELAY",
         "OMB_PHONE_RELAY_URL",
         "OMB_PUSH_CREDENTIAL"
+      ],
+      "networkHosts": [
+        "relay1.openmausbot.com"
+      ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/auth/pair",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/companion/endpoints",
+          "file": "backend/rust/src/companion/direct/origin.rs"
+        },
+        {
+          "path": "/api/push/activity",
+          "file": "backend/rust/src/workspace/compat.rs"
+        }
       ]
     }
   },
@@ -1097,7 +1740,25 @@
       "verification/codex-startup.test.mjs",
       "verification/codex-login-startup.test.mjs",
       "verification/mobile-standalone-baseline.test.mjs"
-    ]
+    ],
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/instances",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/instances/hidden",
+          "file": "backend/rust/src/workspace/provider_settings.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/engine.rs",
+        "backend/rust/src/codex.rs",
+        "backend/rust/src/workspace/provider_startup.rs",
+        "backend/rust/src/workspace/engine_fill.rs"
+      ]
+    }
   },
   {
     "id": "skills-and-tools",
@@ -1175,6 +1836,22 @@
         "OMB_MCP_SIGN_IN_KEY",
         "OMB_MCP_TOKEN_COMPUTER"
       ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/skills",
+          "file": "backend/rust/src/skills/bot.rs"
+        },
+        {
+          "path": "/api/skills-library",
+          "file": "backend/rust/src/skills/bot.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/skills.rs",
+        "backend/rust/src/workspace/wired.rs"
+      ]
     }
   },
   {
@@ -1227,7 +1904,24 @@
     "referenceEvidence": [
       "backend/rust/tests/differential/desktop-readiness.test.mjs",
       "backend/rust/tests/differential/task-writes.test.mjs"
-    ]
+    ],
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/share/export",
+          "file": "backend/rust/src/workspace/share.rs"
+        },
+        {
+          "path": "/api/share/import",
+          "file": "backend/rust/src/protocol.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/botmrr.rs",
+        "backend/rust/src/community_catalog.rs",
+        "backend/rust/src/workspace/share.rs"
+      ]
+    }
   },
   {
     "id": "workspace-backup",
@@ -1260,6 +1954,22 @@
       ],
       "durableFiles": [
         ".backups"
+      ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/auth/logout",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/sessions",
+          "file": "backend/rust/src/protocol.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/workspace_backup.rs",
+        "backend/rust/src/workspace/backup_routes.rs"
       ]
     }
   },
@@ -1333,7 +2043,23 @@
     "referenceEvidence": [
       "verification/deviation-registry.md",
       "backend/rust/tests/differential/conversation-writes.test.mjs"
-    ]
+    ],
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/routines",
+          "file": "backend/rust/src/workspace/routines.rs"
+        },
+        {
+          "path": "/api/time-zone",
+          "file": "backend/rust/src/protocol.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/routines.rs",
+        "backend/rust/src/workspace/routines.rs"
+      ]
+    }
   },
   {
     "id": "credentials-and-sandbox",
@@ -1418,6 +2144,19 @@
         "OMB_TOOL_LIST_RECORD",
         "OMB_TOOL_LIST_SHARE"
       ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/config",
+          "file": "backend/rust/src/workspace/compat.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/engine/seatbelt.rs",
+        "backend/rust/src/settings_credentials.rs",
+        "backend/rust/src/template_privacy.rs"
+      ]
     }
   },
   {
@@ -1500,6 +2239,18 @@
         "OMB_RESOURCES_PATH",
         "OMB_TEST_COOKIE_KEY"
       ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/desktop/shared-computer-control",
+          "file": "backend/rust/src/workspace/history/move_freeze.rs"
+        },
+        {
+          "path": "/api/local-computer",
+          "file": "backend/rust/src/companion/direct/origin.rs"
+        }
+      ]
     }
   },
   {
@@ -1537,6 +2288,38 @@
         "OMB_ADMIN_WORKSPACE",
         "OMB_ENTERPRISE_DIR",
         "OMB_SHARED_WORKSPACE_FULL_ACCESS"
+      ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/admin-activity",
+          "file": "backend/rust/src/workspace/audit.rs"
+        },
+        {
+          "path": "/api/admin-activity.csv",
+          "file": "backend/rust/src/workspace/audit.rs"
+        },
+        {
+          "path": "/api/brand",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        },
+        {
+          "path": "/api/decisions",
+          "file": "backend/rust/src/workspace/audit.rs"
+        },
+        {
+          "path": "/api/decisions.csv",
+          "file": "backend/rust/src/workspace/audit.rs"
+        },
+        {
+          "path": "/api/edition",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/health",
+          "file": "backend/rust/src/protocol.rs"
+        }
       ]
     }
   },
@@ -1612,7 +2395,39 @@
     "referenceEvidence": [
       "verification/upstream.test.mjs",
       "verification/baselines/2026-12-22-mcp-stdio-7e949472/upstream-mcp-stdio.log"
-    ]
+    ],
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/auth/cli-login",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        },
+        {
+          "path": "/api/auth/pairing",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/sessions",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/health",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/instances",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/search",
+          "file": "backend/rust/src/workspace/history/search.rs"
+        }
+      ],
+      "commands": [
+        "sentinel",
+        "sqlite-version"
+      ]
+    }
   },
   {
     "id": "connected-apps",
@@ -1705,6 +2520,27 @@
         "OMB_REMOTE_MCP_SERVER",
         "OMB_THREAD_ID",
         "OMB_TOOL_LIMIT"
+      ],
+      "networkHosts": [
+        "docs.composio.dev",
+        "dashboard.composio.dev",
+        "logos.composio.dev",
+        "backend.composio.dev",
+        "openmausbot-composio.milindsoni201.workers.dev",
+        "mcp.mausbot.com",
+        "docs.openmausbot.com",
+        "connect.composio.dev"
+      ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/app-triggers",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/workspace/shell_reads.rs"
       ]
     }
   },
@@ -1819,6 +2655,35 @@
         "OMB_TREG_URL",
         "OMB_TTS_DEFAULT_VOICE",
         "OMB_WEBHOOK_PUBLIC_URL"
+      ],
+      "networkHosts": [
+        "omb-cloud-staging.fly.dev",
+        "cloud.openmausbot.com",
+        "accounts.openmausbot.com",
+        "test.checkout.dodopayments.com",
+        "checkout.dodopayments.com",
+        "omb-u-1.fly.dev",
+        "admin.openmausbot.com"
+      ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/attachments",
+          "file": "backend/rust/src/workspace/attachments.rs"
+        },
+        {
+          "path": "/api/auth/logout",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/session",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/cloud-send",
+          "file": "backend/rust/src/workspace/history.rs"
+        }
       ]
     }
   },
@@ -1868,6 +2733,10 @@
         "OMB_PODMAN_SERVICE",
         "OMB_TELEMETRY",
         "OMB_UPDATE_CHANNEL"
+      ],
+      "networkHosts": [
+        "raw.githubusercontent.com",
+        "us.i.posthog.com"
       ]
     },
     "referenceEvidence": [
@@ -1915,6 +2784,93 @@
       ],
       "serverCommands": [
         "pair"
+      ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/attachments",
+          "file": "backend/rust/src/workspace/attachments.rs"
+        },
+        {
+          "path": "/api/auth/pair",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/pairing",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/auth/session",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/brand",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        },
+        {
+          "path": "/api/events",
+          "file": "backend/rust/src/workspace.rs"
+        },
+        {
+          "path": "/api/health",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/internal/agents",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/assignment-status",
+          "file": "backend/rust/src/harness_mcp/agents_call.rs"
+        },
+        {
+          "path": "/api/internal/attach-file",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/browser/mcp",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/computer-control",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/computer/mcp",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/coordinate-bots",
+          "file": "backend/rust/src/harness_mcp/agents_call.rs"
+        },
+        {
+          "path": "/api/internal/hook",
+          "file": "backend/rust/src/claude_hook.rs"
+        },
+        {
+          "path": "/api/internal/phone/claim",
+          "file": "backend/rust/src/harness_mcp/phone.rs"
+        },
+        {
+          "path": "/api/internal/rooms",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/skills",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/skills/stage",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/pair",
+          "file": "backend/rust/src/protocol.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/standalone_sessions.rs"
       ]
     }
   },
@@ -1981,6 +2937,18 @@
         "app-triggers.json",
         "webhooks.json"
       ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/webhooks",
+          "file": "backend/rust/src/workspace/webhooks.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/webhooks.rs",
+        "backend/rust/src/workspace/webhooks.rs"
+      ]
     }
   },
   {
@@ -2021,7 +2989,38 @@
       "backend/rust/tests/differential/conversation-writes.test.mjs",
       "backend/rust/tests/differential/inbox-reads.test.mjs",
       "verification/logs/state-invariants/13-differential-other.log"
-    ]
+    ],
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/inbox",
+          "file": "backend/rust/src/workspace/inbox.rs"
+        },
+        {
+          "path": "/api/inbox/count",
+          "file": "backend/rust/src/workspace/inbox.rs"
+        },
+        {
+          "path": "/api/inbox/read-all",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/notifications",
+          "file": "backend/rust/src/workspace/history.rs"
+        },
+        {
+          "path": "/api/notifications/clear",
+          "file": "backend/rust/src/workspace/writable.rs"
+        },
+        {
+          "path": "/api/notifications/read-all",
+          "file": "backend/rust/src/workspace/writable.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/workspace/inbox.rs"
+      ]
+    }
   },
   {
     "id": "media-and-voice",
@@ -2125,6 +3124,22 @@
         "OMB_CACHE_CAP_APP",
         "OMB_CACHE_CAP_TOOLS"
       ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/caches",
+          "file": "backend/rust/src/caches.rs"
+        },
+        {
+          "path": "/api/caches/clear",
+          "file": "backend/rust/src/caches.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/caches.rs",
+        "backend/rust/src/workspace/admin_routes.rs"
+      ]
     }
   },
   {
@@ -2156,6 +3171,39 @@
       ],
       "durableFiles": [
         "logs"
+      ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/diagnostics/bots",
+          "file": "backend/rust/src/workspace/diagnostics.rs"
+        },
+        {
+          "path": "/api/diagnostics/launch",
+          "file": "backend/rust/src/workspace/diagnostics.rs"
+        },
+        {
+          "path": "/api/diagnostics/memory-pressure",
+          "file": "backend/rust/src/workspace/diagnostics.rs"
+        },
+        {
+          "path": "/api/diagnostics/performance",
+          "file": "backend/rust/src/perf_diagnostics.rs"
+        },
+        {
+          "path": "/api/diagnostics/storage",
+          "file": "backend/rust/src/workspace/diagnostics.rs"
+        },
+        {
+          "path": "/api/diagnostics/storage/measure",
+          "file": "backend/rust/src/workspace/diagnostics.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/perf_diagnostics.rs",
+        "backend/rust/src/launch_timings.rs",
+        "backend/rust/src/workspace/diagnostics.rs"
       ]
     }
   },
@@ -2189,6 +3237,17 @@
       "environment": [
         "OMB_DISABLE_ANNOUNCEMENTS",
         "OMB_UPGRADE_PROMPTS"
+      ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/announcements",
+          "file": "backend/rust/src/announcements.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/announcements.rs"
       ]
     }
   },
@@ -2259,6 +3318,39 @@
         "themes",
         "workspace-banner.json"
       ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/attachments",
+          "file": "backend/rust/src/workspace/attachments.rs"
+        },
+        {
+          "path": "/api/themes",
+          "file": "backend/rust/src/workspace/themes.rs"
+        },
+        {
+          "path": "/api/themes/active",
+          "file": "backend/rust/src/themes.rs"
+        },
+        {
+          "path": "/api/themes/history",
+          "file": "backend/rust/src/themes.rs"
+        },
+        {
+          "path": "/api/themes/import",
+          "file": "backend/rust/src/themes.rs"
+        },
+        {
+          "path": "/api/workspace/banner",
+          "file": "backend/rust/src/protocol.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/themes.rs",
+        "backend/rust/src/brand.rs",
+        "backend/rust/src/workspace/themes.rs"
+      ]
     }
   },
   {
@@ -2309,6 +3401,29 @@
       "environment": [
         "OMB_ATTACHMENTS_MAX_BYTES"
       ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/attachments",
+          "file": "backend/rust/src/workspace/attachments.rs"
+        },
+        {
+          "path": "/api/events",
+          "file": "backend/rust/src/workspace.rs"
+        },
+        {
+          "path": "/api/files",
+          "file": "backend/rust/src/workspace/attachments.rs"
+        },
+        {
+          "path": "/api/search",
+          "file": "backend/rust/src/workspace/history/search.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/workspace/attachments.rs"
+      ]
     }
   },
   {
@@ -2348,6 +3463,25 @@
       "environment": [
         "OMB_HINDSIGHT_API_KEY",
         "OMB_HINDSIGHT_API_URL"
+      ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/internal/memory",
+          "file": "backend/rust/src/harness_mcp/agents_call.rs"
+        },
+        {
+          "path": "/api/internal/memory/log",
+          "file": "backend/rust/src/harness_mcp/agents_call.rs"
+        },
+        {
+          "path": "/api/profile/learned",
+          "file": "backend/rust/src/workspace/wired/memory.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/memory.rs"
       ]
     }
   },
@@ -2430,6 +3564,18 @@
         "OMB_TAILNET_SERVED",
         "OMB_TEST_TAILNET_STAND_IN",
         "OMB_TUNNEL_ORIGIN_PORT"
+      ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/connectors/catalog",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        },
+        {
+          "path": "/api/connectors/connected",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        }
       ]
     }
   },
@@ -2670,7 +3816,20 @@
       "verification/fixtures/config-audience.mjs",
       "verification/mobile-direct-baseline.test.mjs",
       "verification/mobile-standalone-baseline.test.mjs"
-    ]
+    ],
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/config",
+          "file": "backend/rust/src/workspace/compat.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/settings_status.rs",
+        "backend/rust/src/workspace/provider_settings.rs",
+        "backend/rust/src/workspace/config_audience.rs"
+      ]
+    }
   },
   {
     "id": "rooms-teams-and-delegation",
@@ -2757,6 +3916,25 @@
         "OMB_TEAM_AWAY_WINDOW_MS",
         "OMB_TEAM_PRESENCE_GRACE_MS",
         "OMB_TEST_POST_TITLE_FAILS"
+      ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/attachments",
+          "file": "backend/rust/src/workspace/attachments.rs"
+        },
+        {
+          "path": "/api/auth/pairing",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/team-library/catalog",
+          "file": "backend/rust/src/protocol.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/workspace/harness_handoffs.rs"
       ]
     }
   },
@@ -2846,6 +4024,9 @@
       ],
       "environment": [
         "OMB_TEST_LOOPBACK_CLOUD"
+      ],
+      "networkHosts": [
+        "www.openmausbot.com"
       ]
     },
     "referenceEvidence": [
@@ -2853,7 +4034,44 @@
       "backend/rust/tests/bot_move_files.rs",
       "verification/baselines/2026-12-22-bot-move-files/README.md",
       "verification/mobile-standalone-baseline.test.mjs"
-    ]
+    ],
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/attachments",
+          "file": "backend/rust/src/workspace/attachments.rs"
+        },
+        {
+          "path": "/api/connectors/connected",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        },
+        {
+          "path": "/api/health",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/local-computer",
+          "file": "backend/rust/src/companion/direct/origin.rs"
+        },
+        {
+          "path": "/api/move/freeze",
+          "file": "backend/rust/src/workspace/history.rs"
+        },
+        {
+          "path": "/api/routines",
+          "file": "backend/rust/src/workspace/routines.rs"
+        },
+        {
+          "path": "/api/skills-library",
+          "file": "backend/rust/src/skills/bot.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/bot_link.rs",
+        "backend/rust/src/cloud_send.rs",
+        "backend/rust/src/bot_move_files.rs"
+      ]
+    }
   },
   {
     "id": "browser-extension-access",
@@ -2882,7 +4100,15 @@
       "server/routes/pair-extension.test.ts"
     ],
     "status": "Pinned route and test references classified. Production candidate evidence is open. Added from 0.1.213, not yet verified against Rust: server/routes/extension-link.ts.",
-    "disposition": "unverified"
+    "disposition": "unverified",
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/auth/extension-login",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        }
+      ]
+    }
   },
   {
     "id": "chat-and-local-apps",
@@ -2942,6 +4168,21 @@
       ],
       "environment": [
         "OMB_TEST_APP_FILES_DISK"
+      ],
+      "networkHosts": [
+        "mausbot.com"
+      ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/app-triggers",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        },
+        {
+          "path": "/api/published-apps",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        }
       ]
     }
   },
@@ -3021,6 +4262,47 @@
         "OMB_USAGE_CAP_MONTHLY_USD",
         "OMB_USAGE_CAP_STOPS"
       ]
+    },
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/limit-resets",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/limit-resets/after-reset",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/limit-resets/continue",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/limit-resets/release",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/usage",
+          "file": "backend/rust/src/workspace/usage.rs"
+        },
+        {
+          "path": "/api/usage.csv",
+          "file": "backend/rust/src/workspace/usage.rs"
+        },
+        {
+          "path": "/api/usage/caps",
+          "file": "backend/rust/src/workspace/usage.rs"
+        },
+        {
+          "path": "/api/usage/insights",
+          "file": "backend/rust/src/workspace/usage.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/usage.rs",
+        "backend/rust/src/workspace/usage.rs",
+        "backend/rust/src/workspace/limit_resets.rs"
+      ]
     }
   },
   {
@@ -3080,7 +4362,31 @@
       "backend/rust/tests/differential/conversation-writes.test.mjs",
       "backend/rust/tests/data_mcp.rs",
       "verification/deviation-registry.md"
-    ]
+    ],
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/internal/session-read",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/session-search",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/tool-result",
+          "file": "backend/rust/src/harness_mcp/agents_call.rs"
+        }
+      ],
+      "commands": [
+        "claude-hook",
+        "mcp"
+      ],
+      "modules": [
+        "backend/rust/src/harness_mcp.rs",
+        "backend/rust/src/claude_hook.rs"
+      ]
+    }
   },
   {
     "id": "mobile-data-boundary",
@@ -3116,7 +4422,154 @@
     "disposition": "unverified",
     "referenceEvidence": [
       "verification/mobile-direct-baseline.test.mjs"
-    ]
+    ],
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/announcements",
+          "file": "backend/rust/src/announcements.rs"
+        },
+        {
+          "path": "/api/app-triggers",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        },
+        {
+          "path": "/api/attachments",
+          "file": "backend/rust/src/workspace/attachments.rs"
+        },
+        {
+          "path": "/api/companion/endpoints",
+          "file": "backend/rust/src/companion/direct/origin.rs"
+        },
+        {
+          "path": "/api/config",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/connectors/catalog",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        },
+        {
+          "path": "/api/connectors/connected",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        },
+        {
+          "path": "/api/events",
+          "file": "backend/rust/src/workspace.rs"
+        },
+        {
+          "path": "/api/files",
+          "file": "backend/rust/src/workspace/attachments.rs"
+        },
+        {
+          "path": "/api/health",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/inbox",
+          "file": "backend/rust/src/workspace/inbox.rs"
+        },
+        {
+          "path": "/api/inbox/read-all",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/instances",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/limit-resets",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/limit-resets/continue",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/live/call",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/live/call/end",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/live/session",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/local-computer",
+          "file": "backend/rust/src/companion/direct/origin.rs"
+        },
+        {
+          "path": "/api/notifications",
+          "file": "backend/rust/src/workspace/history.rs"
+        },
+        {
+          "path": "/api/notifications/read-all",
+          "file": "backend/rust/src/workspace/writable.rs"
+        },
+        {
+          "path": "/api/pair",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/presence/active",
+          "file": "backend/rust/src/workspace/task_writes/presence.rs"
+        },
+        {
+          "path": "/api/profile/learned",
+          "file": "backend/rust/src/workspace/wired/memory.rs"
+        },
+        {
+          "path": "/api/published-apps",
+          "file": "backend/rust/src/workspace/shell_reads.rs"
+        },
+        {
+          "path": "/api/push/activity",
+          "file": "backend/rust/src/workspace/compat.rs"
+        },
+        {
+          "path": "/api/routines",
+          "file": "backend/rust/src/workspace/routines.rs"
+        },
+        {
+          "path": "/api/search",
+          "file": "backend/rust/src/workspace/history/search.rs"
+        },
+        {
+          "path": "/api/share/import",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/team-library/catalog",
+          "file": "backend/rust/src/protocol.rs"
+        },
+        {
+          "path": "/api/teams",
+          "file": "backend/rust/src/companion/direct/origin.rs"
+        },
+        {
+          "path": "/api/usage",
+          "file": "backend/rust/src/workspace/usage.rs"
+        },
+        {
+          "path": "/api/usage/caps",
+          "file": "backend/rust/src/workspace/usage.rs"
+        },
+        {
+          "path": "/api/usage/insights",
+          "file": "backend/rust/src/workspace/usage.rs"
+        },
+        {
+          "path": "/api/webhooks",
+          "file": "backend/rust/src/workspace/webhooks.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/companion.rs"
+      ]
+    }
   },
   {
     "id": "remote-storage-flag",
@@ -3186,6 +4639,11 @@
       "environment": [
         "OMB_DISABLE_MODEL_CATALOG_FETCH",
         "OMB_DISABLE_MODEL_MANIFEST_FETCH"
+      ]
+    },
+    "rust": {
+      "modules": [
+        "backend/rust/src/engine/startup_catalog.rs"
       ]
     }
   },
@@ -3264,7 +4722,12 @@
       "verification/baselines/2026-12-19-data-read/node.json",
       "verification/baselines/2026-12-20-data-mount/README.md",
       "verification/baselines/2026-12-20-data-mount/green.log"
-    ]
+    ],
+    "rust": {
+      "modules": [
+        "backend/rust/src/data.rs"
+      ]
+    }
   },
   {
     "id": "skill-burgers",
@@ -3298,7 +4761,50 @@
         "skill-burger-scripts"
       ]
     },
-    "referenceEvidence": []
+    "referenceEvidence": [],
+    "rust": {
+      "routes": [
+        {
+          "path": "/api/internal/agents",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/assignment-status",
+          "file": "backend/rust/src/harness_mcp/agents_call.rs"
+        },
+        {
+          "path": "/api/internal/browser/mcp",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/computer/mcp",
+          "file": "backend/rust/src/harness_mcp/routes.rs"
+        },
+        {
+          "path": "/api/internal/coordinate-bots",
+          "file": "backend/rust/src/harness_mcp/agents_call.rs"
+        },
+        {
+          "path": "/api/internal/skill-burgers/edit",
+          "file": "backend/rust/src/skill_burger/runs.rs"
+        },
+        {
+          "path": "/api/internal/skill-burgers/resume",
+          "file": "backend/rust/src/skill_burger/runs.rs"
+        },
+        {
+          "path": "/api/internal/skill-burgers/run",
+          "file": "backend/rust/src/skill_burger/runs.rs"
+        },
+        {
+          "path": "/api/internal/skill-burgers/undo",
+          "file": "backend/rust/src/skill_burger/runs.rs"
+        }
+      ],
+      "modules": [
+        "backend/rust/src/skill_burger.rs"
+      ]
+    }
   },
   {
     "id": "sentinel",
@@ -3321,7 +4827,12 @@
     ],
     "status": "Open. No Rust implementation, and no committed tests or baselines.",
     "disposition": "unverified",
-    "referenceEvidence": []
+    "referenceEvidence": [],
+    "rust": {
+      "modules": [
+        "backend/rust/src/sentinel.rs"
+      ]
+    }
   },
   {
     "id": "org-library",
