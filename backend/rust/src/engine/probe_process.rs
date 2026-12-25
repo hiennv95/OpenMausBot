@@ -30,9 +30,7 @@ impl ProbeProcess {
     }
 
     pub fn group(&self) -> Option<RunnerGroup> {
-        let pgid = self.group?.as_raw_pid();
-        let leader_started = started(PS, pgid).ok().flatten();
-        RunnerGroup::identified(pgid, leader_started, crate::workspace_lease::boot_session())
+        RunnerGroup::leader(self.group?.as_raw_pid())
     }
 
     pub fn id(&self) -> Option<u32> {
@@ -107,6 +105,12 @@ pub struct RunnerGroup {
 }
 
 impl RunnerGroup {
+    /// The group a process spawned as its own group leader runs in.
+    pub fn leader(pgid: i32) -> Option<Self> {
+        let leader_started = started(PS, pgid).ok().flatten();
+        Self::identified(pgid, leader_started, crate::workspace_lease::boot_session())
+    }
+
     fn identified(pgid: i32, leader_started: Option<String>, boot: Option<String>) -> Option<Self> {
         Some(Self {
             pgid,

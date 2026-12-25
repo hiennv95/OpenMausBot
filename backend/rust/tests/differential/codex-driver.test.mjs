@@ -175,7 +175,16 @@ const loginScenarios = {
 
 const notes = { command: "fake-notes-server", args: ["--stdio", "--quiet"], env: { NOTES_KEY: "fake words, not a key", NPM_CONFIG_LOGLEVEL: "error", LC_ALL: "C", HOME: "/nowhere" } };
 const mounted = (custom, extra = {}) => ({ fake: { FAKE_CODEX_MCP_READY_MS: "150", ...extra }, turn: { integrations: { custom } } });
+const own = (name, token) => ({ command: "fake-backend", args: ["mcp", name], env: { ELECTRON_RUN_AS_NODE: "1", OMB_HARNESS_URL: "http://127.0.0.1:1", [`OMB_${name.toUpperCase()}_TOKEN`]: token, OMB_BOT_ID: "bot-1" } });
+const harness = (...names) => Object.fromEntries(names.map((name) => [name, own(name, `fake ${name} words`)]));
 const mcpScenarios = {
+  "own servers: agents, data and phone": { fake: { FAKE_CODEX_MCP_READY_MS: "100" }, turn: { integrations: harness("agents", "data", "phone") } },
+  "own servers: agents only": { turn: { integrations: harness("agents") } },
+  "own servers: phone and agents, listed phone first": { turn: { integrations: { phone: own("phone", "fake phone words"), agents: own("agents", "fake agents words") } } },
+  "own servers and a person's own": { fake: { FAKE_CODEX_MCP_READY_MS: "100" }, turn: { integrations: { ...harness("agents", "phone"), custom: { notes } } } },
+  "own servers, resume": { fake: { FAKE_CODEX_MODE: "resume", FAKE_CODEX_MCP_READY_MS: "100" }, turn: { integrations: harness("agents", "data"), resumeCursor: "codex-thread-resume" } },
+  "own servers, one failed to start": { fake: { FAKE_CODEX_MCP_FAILED: "agents" }, turn: { integrations: harness("agents", "data") } },
+  "own servers, a shell exclusion list": { fake: { FAKE_CODEX_SHELL_ENVIRONMENT_POLICY: JSON.stringify({ exclude: ["SECRET_*"] }) }, turn: { integrations: harness("agents") } },
   "mcp mount": mounted({ notes }),
   "mcp mount, two servers": mounted({ notes, "second-one": { command: "other", args: [], env: { OTHER_KEY: "more fake words", ELECTRON_RUN_AS_NODE: "1" } } }, { FAKE_CODEX_MCP_STAGGER: "1" }),
   "mcp mount, no variables": mounted({ plain: { command: "plain", args: ["a b", "c\"d"], env: {} } }),
@@ -307,7 +316,47 @@ const rebuilds = {
   "instructions unsupported, no chat": { setup: [receipt("codex-thread-resume", { instructions: "a".repeat(64) })], turn: { resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "instructions-unsupported" } },
 };
 
+
+const sha = (text) => createHash("sha256").update(text).digest("hex");
+const slice16 = (text) => sha(text).slice(0, 16);
+const persona = "You are a test bot.";
+const rules = "\n\nRules: be brief.";
+const reply = "\n\nReply: plain.";
+const rosterText = "\n\nTeam roster: Ann.";
+const stable = persona + rules + rosterText + reply;
+const layout = [["persona", persona.length, "Identity"], ["rules", rules.length, "Rules"], ["roster", rosterText.length, "Team roster"], ["reply", reply.length, "Reply"]];
+const split = (extra = {}) => ({ system: stable, systemStable: stable, systemVolatile: "\n\nToday: Monday.", systemRoster: rosterText, systemStableLayout: layout, ...extra });
+const keyed = (text) => text.replace(rosterText, "");
+const sections = (rulesText, replyText = reply) => ({ persona: slice16(persona), rules: slice16(rulesText), reply: slice16(replyText) });
+const oldRules = "\n\nRules: be long.";
+const splitScenarios = {
+  "split prompt, first turn": { turn: split() },
+  "split prompt, resumed unchanged": { setup: [receipt("codex-thread-resume", { instructions: sha(keyed(stable)), volatile: sha("\n\nToday: Monday."), roster: sha(rosterText), injected: 100, sections: sections(rules) })], turn: { ...split(), resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+  "split prompt, resumed, volatile changed": { setup: [receipt("codex-thread-resume", { instructions: sha(keyed(stable)), volatile: sha("older"), roster: sha(rosterText), injected: 100, sections: sections(rules) })], turn: { ...split(), resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+  "split prompt, resumed, volatile cleared": { setup: [receipt("codex-thread-resume", { instructions: sha(keyed(stable)), volatile: sha("older"), roster: sha(rosterText), injected: 100, sections: sections(rules) })], turn: { ...split({ systemVolatile: "" }), resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+  "split prompt, resumed, roster changed": { setup: [receipt("codex-thread-resume", { instructions: sha(keyed(stable)), volatile: sha("\n\nToday: Monday."), roster: sha("\n\nTeam roster: Bo."), injected: 100, sections: sections(rules) })], turn: { ...split(), resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+  "split prompt, resumed, one section changed": { setup: [receipt("codex-thread-resume", { instructions: sha(keyed(persona + oldRules + reply)), volatile: sha("\n\nToday: Monday."), roster: sha(rosterText), injected: 100, sections: sections(oldRules), openings: { [slice16(oldRules)]: ["Rules", "Rules: be long."] } })], turn: { ...split(), resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+  "split prompt, resumed, changed without layout": { setup: [receipt("codex-thread-resume", { instructions: sha("older"), volatile: sha("\n\nToday: Monday."), roster: sha(rosterText), injected: 100 })], turn: { ...split({ systemStableLayout: undefined }), resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+  "split prompt, mention turn": { setup: [receipt("codex-thread-resume", { instructions: sha(keyed(stable)), volatile: sha("\n\nToday: Monday."), roster: sha(rosterText), injected: 100, sections: sections(rules) })], turn: { ...split({ mentionTurn: true }), resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+};
+
+
+const big = "You are a long test bot. ".repeat(60);
+const moved = big + reply + rules;
+const movedLayout = [["persona", big.length, "Identity"], ["reply", reply.length, "Reply"], ["rules", rules.length, "Rules"]];
+const flat = { systemRoster: "", systemStableLayout: movedLayout };
+const three = big + oldRules + reply;
+const threeSections = { persona: slice16(big), rules: slice16(oldRules), reply: slice16(reply) };
+const second = "\n\nExtra: keep.";
+const fourSections = { persona: slice16(big), reply: slice16(reply), rules: slice16(oldRules), extra: slice16(second) };
+const orderScenarios = {
+  "split prompt, sections reordered and one changed": { setup: [receipt("codex-thread-resume", { instructions: sha(three), volatile: sha("v"), injected: 100, sections: threeSections, openings: { [slice16(oldRules)]: ["Rules", "Rules: be long."] } })], turn: { ...split(flat), system: moved, systemStable: moved, systemVolatile: "v", resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+  "split prompt, two sections withdrawn out of prompt order": { setup: [receipt("codex-thread-resume", { instructions: sha(big + reply + oldRules + second), volatile: sha("v"), injected: 100, sections: fourSections, openings: { [slice16(oldRules)]: ["Rules", "Rules: be long."], [slice16(second)]: ["Extra", "Extra: keep."] } })], turn: { ...split({ systemRoster: "", system: big + reply, systemStable: big + reply, systemVolatile: "v", systemStableLayout: [["persona", big.length, "Identity"], ["reply", reply.length, "Reply"]] }), resumeCursor: "codex-thread-resume" }, fake: { FAKE_CODEX_MODE: "resume" } },
+};
+
 const scenarios = {
+  ...splitScenarios,
+  ...orderScenarios,
   ...rebuilds,
   ...elicitations,
   ...turnExtras,

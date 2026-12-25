@@ -41,6 +41,11 @@ const ASK_SERVER_MANIFEST: &str =
     include_str!("../../engine/claude_invocation/ask_server_manifest.json");
 const ACTIVITY_ORDER: [&str; 4] = ["waiting-on-you", "no-signal", "working", "dead"];
 
+pub(in crate::workspace) struct CodexAsk {
+    pub(super) row: Value,
+    pub(super) votes: oneshot::Receiver<Vote>,
+}
+
 pub(super) struct Vote {
     pub(super) allow: bool,
     pub(super) message: Option<String>,
@@ -290,7 +295,7 @@ impl Asks {
         let rememberable = judged.command.is_some();
         let Some(votes) = self
             .turns
-            .open_ask(thread, &request_id, rememberable, false)
+            .open_ask(thread, &request_id, rememberable, (false, false))
         else {
             return Ok(Asked::Stopped);
         };
@@ -625,7 +630,10 @@ impl Asks {
         S: Future<Output = ()>,
     {
         let thread = &self.turn.target.thread;
-        let Some(votes) = self.turns.open_ask(thread, request_id, false, true) else {
+        let Some(votes) = self
+            .turns
+            .open_ask(thread, request_id, false, (true, false))
+        else {
             return Ok(None);
         };
         let held: Vec<_> = self.held.iter().map(String::as_str).collect();
@@ -792,6 +800,238 @@ impl Asks {
         })
     }
 
+    /// Shows the card for a request the Codex driver opened, as Node's `runtimeRequestCardFields` lays it out. The
+    /// driver's own `request.resolved` ends it; nothing here answers for the person. None when the turn has no room
+    /// for it or the request is already shown.
+    pub(in crate::workspace) async fn codex_open(
+        &self,
+        event: &Value,
+    ) -> io::Result<Option<CodexAsk>> {
+        let Some(request_id) = event["requestId"].as_str().filter(|id| valid_ask_id(id)) else {
+            return Ok(None);
+        };
+        let thread = &self.turn.target.thread;
+        if self.turns.has_ask(thread, request_id) {
+            return Ok(None);
+        }
+        let questions = event["questions"]
+            .as_array()
+            .filter(|asked| !asked.is_empty());
+        let permission = event["requestType"] == "permission" && questions.is_none();
+        let explicit = event["requiresExplicitApproval"] == true;
+        let summary = event["summary"].as_str().unwrap_or_default();
+        let tool = event["tool"].as_str().unwrap_or_default();
+        let held: Vec<_> = self.held.iter().map(String::as_str).collect();
+        let (title, source) = if !permission {
+            ("Your bot has a question", "no-grant")
+        } else if explicit {
+            ("Approval needed", "explicit-approval-block")
+        } else if grants::outbound(tool, summary) {
+            ("Approval needed", "outbound-guard")
+        } else {
+            ("Approval needed", "no-grant")
+        };
+        let title = if permission && event["approvalScope"] == "local-computer" {
+            "Local computer approval"
+        } else {
+            title
+        };
+        let options = match event["choices"]
+            .as_array()
+            .filter(|choices| !choices.is_empty())
+        {
+            Some(choices) => json!(choices),
+            None if permission => json!(["Allow", "Deny"]),
+            None => json!([]),
+        };
+        let mut card = json!({
+            "title": title, "subtitle": summary, "options": options, "requestId": request_id,
+            "requestType": if permission { "permission" } else { "question" },
+        });
+        if let Some(code) = event["summaryCode"]
+            .as_str()
+            .filter(|code| !code.is_empty())
+        {
+            card["summaryCode"] = json!(code);
+            if !event["summaryParams"].is_null() {
+                card["summaryParams"] = event["summaryParams"].clone();
+            }
+        }
+        if permission {
+            card["tool"] = json!(tool);
+            if event["allowSession"] == true && !explicit {
+                card["allowSession"] = json!(true);
+            }
+            if let Some(command) = event["command"]["command"]
+                .as_str()
+                .filter(|_| !explicit)
+                .zip(event["command"]["cwd"].as_str())
+                .and_then(|(line, cwd)| CommandScope::checked(line, cwd, &self.provider, &held))
+            {
+                card["commandAllowlist"] = json!(command);
+            }
+        }
+        if let Some(asked) = questions {
+            let mut request = json!({"version": 1, "questions": asked});
+            if event["origin"] == "output" {
+                request["origin"] = json!("output");
+            }
+            if event["declinable"] == true {
+                request["declinable"] = json!(true);
+            }
+            card["questionRequest"] = request;
+        }
+        if !event["approvalScope"].is_null() {
+            card["approvalScope"] = event["approvalScope"].clone();
+        }
+        match source {
+            "outbound-guard" => {
+                card["held"] = json!(HELD_OUTBOUND);
+                card["heldCode"] = json!("approval.held.outbound");
+            }
+            "explicit-approval-block" => {
+                card["held"] = json!(HELD_SANDBOX);
+                card["heldCode"] = json!("approval.held.sandbox");
+            }
+            _ => {}
+        }
+        let card = redacted(&card, &held);
+        let Some(votes) = self.turns.open_ask(
+            thread,
+            request_id,
+            card.get("commandAllowlist").is_some(),
+            (!permission, !permission),
+        ) else {
+            return Ok(None);
+        };
+        let mut shown = event.clone();
+        if let Some(fields) = shown.as_object_mut() {
+            fields.remove("command");
+            fields.remove("commandLine");
+        }
+        match self.row_of(card, shown, source, false).await {
+            Ok(row) => Ok(Some(CodexAsk { row, votes })),
+            Err(cause) => {
+                self.turns.close_ask(thread, request_id);
+                Err(cause)
+            }
+        }
+    }
+
+    /// The driver says the request is over: the card settles as Node's `settleRequestCard` leaves it, and the turn
+    /// no longer waits on the person. `person` is set when a person's answer ended it: the words they gave, if any.
+    /// The row as it now stands.
+    pub(in crate::workspace) async fn codex_resolved(
+        &self,
+        mut row: Value,
+        event: &Value,
+        person: Option<Option<String>>,
+    ) -> io::Result<Value> {
+        let request_id = row["card"]["requestId"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned();
+        self.turns.close_ask(&self.turn.target.thread, &request_id);
+        let persistent = row["card"]["requestType"] == "question";
+        let source = event["source"].as_str().unwrap_or_default();
+        let settles = row["card"]["answered"].is_null() && (!persistent || source == "user");
+        if settles {
+            row["card"]["answered"] = json!(event["behavior"].as_str().unwrap_or("deny"));
+            row["card"]["dismissed"] = json!(!persistent && source != "user");
+            if source == "timeout" && !persistent {
+                row["card"]["expired"] = json!(true);
+            }
+        }
+        let mut frames = Vec::new();
+        if settles {
+            frames.push(row.clone());
+        }
+        if let Some(words) = person {
+            if let Some(words) = words.filter(|words| !words.is_empty()) {
+                row["card"]["answeredText"] = json!(words);
+                frames.push(row.clone());
+            }
+            row = by_person(&row);
+            frames.push(row.clone());
+        }
+        let left_open = persistent && !settles;
+        let decided = row.clone();
+        self.blocking(move |turn, audit, _, held| {
+            for frame in &frames {
+                turn.conversations
+                    .writable
+                    .messages
+                    .settle_permission_card(held, &turn.target.thread, frame)?;
+            }
+            if left_open {
+                turn.left_question
+                    .store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+            let mut state = turn
+                .conversations
+                .app
+                .workspace
+                .state
+                .lock()
+                .expect("workspace lock");
+            for frame in &frames {
+                turn.message(&mut state, "message.patch", frame, frame);
+            }
+            set_waiting(turn, &mut state, false);
+            drop(state);
+            if decided["card"]["requestType"] == "permission"
+                && decided["card"]["answeredBy"].is_object()
+            {
+                let decision = if decided["card"]["answered"] == "allow" {
+                    "user-approved"
+                } else {
+                    "user-denied"
+                };
+                record(turn, audit, &decided["card"], decision, "user", None);
+            }
+            Ok(())
+        })
+        .await?;
+        Ok(row)
+    }
+
+    /// The driver could not take the person's answer: the request is no longer open.
+    pub(in crate::workspace) async fn codex_unavailable(
+        &self,
+        mut row: Value,
+    ) -> io::Result<Value> {
+        if row["card"]["answered"].is_null() {
+            row["card"]["answered"] = json!("unavailable");
+            row["card"]["dismissed"] = json!(true);
+        }
+        let shown = row.clone();
+        self.blocking(move |turn, _, _, held| {
+            turn.conversations.writable.messages.settle_permission_card(
+                held,
+                &turn.target.thread,
+                &shown,
+            )?;
+            activity_ok(
+                turn,
+                held,
+                "Couldn't deliver that answer — the request is no longer open, so the action was not run".to_owned(),
+                false,
+            )?;
+            let mut state = turn.conversations.app.workspace.state.lock().expect("workspace lock");
+            turn.message(&mut state, "message.patch", &shown, &shown);
+            Ok(())
+        })
+        .await?;
+        Ok(row)
+    }
+
+    pub(in crate::workspace) async fn codex_remember(&self, row: &Value) -> io::Result<()> {
+        match serde_json::from_value::<CommandScope>(row["card"]["commandAllowlist"].clone()) {
+            Ok(command) => self.save(command).await,
+            Err(_) => Ok(()),
+        }
+    }
+
     /// The engine took its request back, so the turn goes on without an answer.
     pub(in crate::workspace) async fn withdrawn(&self) -> io::Result<()> {
         self.blocking(|turn, _, _, _| {
@@ -854,6 +1094,17 @@ impl Asks {
     }
 
     async fn row(&self, card: Value, opened: Value, source: &'static str) -> io::Result<Value> {
+        self.row_of(card, opened, source, true).await
+    }
+
+    /// `tied`: the row names its turn, as a Claude card does and a Codex card does not.
+    async fn row_of(
+        &self,
+        card: Value,
+        opened: Value,
+        source: &'static str,
+        tied: bool,
+    ) -> io::Result<Value> {
         let turn = self.turn.clone();
         let audit = self.audit.clone();
         let provider = self.provider.clone();
@@ -864,7 +1115,7 @@ impl Asks {
                 &turn.target,
                 &turn.turn_id,
                 &turn.request_id,
-                json!({ "kind": "options", "card": card }),
+                json!({ "kind": "options", "card": card, "turnId": if tied { json!(turn.turn_id) } else { Value::Null } }),
             )?;
             // A question card carries no tool; its decision row still names the one that asked.
             let mut decided = row["card"].clone();
@@ -947,7 +1198,16 @@ pub(super) fn by_person(row: &Value) -> Value {
 }
 
 fn activity(turn: &RunningTurn, held: &WorkspaceLease, name: String) -> io::Result<()> {
-    let tool = json!({ "name": redact_credentials(&name, &[]), "ok": true });
+    activity_ok(turn, held, name, true)
+}
+
+fn activity_ok(
+    turn: &RunningTurn,
+    held: &WorkspaceLease,
+    name: String,
+    ok: bool,
+) -> io::Result<()> {
+    let tool = json!({ "name": redact_credentials(&name, &[]), "ok": ok });
     let row = turn.conversations.writable.messages.append_turn_row(
         held,
         &turn.target,

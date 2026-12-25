@@ -27,6 +27,8 @@ struct OpenAsk {
     rememberable: bool,
     /// Takes an answer in words, and no allow or deny.
     question: bool,
+    /// A question that may also be declined.
+    declinable: bool,
     vote: oneshot::Sender<Vote>,
 }
 
@@ -121,7 +123,7 @@ impl ActiveTurns {
         thread: &str,
         request_id: &str,
         rememberable: bool,
-        question: bool,
+        (question, declinable): (bool, bool),
     ) -> Option<oneshot::Receiver<Vote>> {
         let mut turns = self.turns.lock().expect("active Claude turns lock");
         let active = turns.get_mut(thread)?;
@@ -132,6 +134,7 @@ impl ActiveTurns {
             OpenAsk {
                 rememberable,
                 question,
+                declinable,
                 vote,
             },
         );
@@ -173,10 +176,9 @@ impl ActiveTurns {
         let Some(active) = turns.get_mut(thread).filter(|active| {
             active.bot == bot
                 && active.cancel.is_some()
-                && active
-                    .asks
-                    .get(request_id)
-                    .is_some_and(|ask| ask.question == vote.words)
+                && active.asks.get(request_id).is_some_and(|ask| {
+                    ask.question == vote.words || (ask.declinable && !vote.allow)
+                })
         }) else {
             return Answered::NotOpen;
         };

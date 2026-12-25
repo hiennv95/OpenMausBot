@@ -343,7 +343,7 @@ pub fn save_bot_resume_cursor(
     save_resume_cursor(lease, bot, thread, instance, session, None, |_| {})
 }
 
-pub(crate) fn confirm_bot_turn_cursor(
+pub fn confirm_bot_turn_cursor(
     lease: &WorkspaceLease,
     bot: &str,
     thread: &str,
@@ -594,6 +594,19 @@ pub fn note_bot_thread_usage(
     turn: &Value,
     context_tokens: Option<u64>,
 ) -> io::Result<()> {
+    note_bot_thread_usage_in(lease, bot, thread, turn, (context_tokens, None)).map(drop)
+}
+
+/// `context.1` is the window the engine itself reported, which replaces the one a model's name implies. Returns the
+/// task fields it wrote (a null where it removed one).
+pub fn note_bot_thread_usage_in(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    turn: &Value,
+    (context_tokens, reported_window): (Option<u64>, Option<u64>),
+) -> io::Result<serde_json::Map<String, Value>> {
+    let mut written = serde_json::Map::new();
     update_bot_turn_record(
         lease,
         bot,
@@ -662,6 +675,9 @@ pub fn note_bot_thread_usage(
                         200_000
                     });
                 }
+                if let Some(window) = reported_window {
+                    context["window"] = json!(window);
+                }
                 usage["context"] = context;
             } else if let Some(context) = previous.get("context") {
                 usage["context"] = context.clone();
@@ -674,9 +690,15 @@ pub fn note_bot_thread_usage(
                     .expect("task record")
                     .shift_remove("lastContextModel");
             }
+            written.insert("usage".into(), task["usage"].clone());
+            written.insert(
+                "lastContextModel".into(),
+                task.get("lastContextModel").cloned().unwrap_or(Value::Null),
+            );
             Ok(true)
         },
-    )
+    )?;
+    Ok(written)
 }
 
 /// Node's `titleFromMessage` for a plain message; one that opens with a delivery note or a paste wrapper is left untitled.

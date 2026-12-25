@@ -102,7 +102,7 @@ impl TurnHistory {
         }
     }
 
-    pub(crate) fn has_prior_user_message(&self) -> bool {
+    pub fn has_prior_user_message(&self) -> bool {
         self.transcript
             .iter()
             .any(|line| matches!(line.role, Role::User))
@@ -155,6 +155,8 @@ pub struct TurnInput<'a> {
     pub busy_teammates: Vec<(String, PeerStatus)>,
     /// The turn mounts the Data server and this conversation gets its full guide rather than the one-line pointer.
     pub data_guide: bool,
+    /// The engine makes pictures with a tool of its own, which the prompt names.
+    pub engine_images: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -166,7 +168,43 @@ pub struct TurnPrompt {
     /// The user message.
     pub text: String,
     pub allow_resume: bool,
+    /// The stable half's sections in order: id, length in UTF-16 units, label.
+    pub layout: Vec<(String, usize, String)>,
+    /// The team roster section, which a driver may deliver apart from the stable half.
+    pub roster: String,
 }
+
+const LABELS: [(&str, &str); 29] = [
+    ("images", "Pictures"),
+    ("persona", "Identity"),
+    ("every-bot-rules", "Rules for every bot"),
+    ("soul", "Standing instructions (SOUL.md)"),
+    ("reply-style", "Reply style"),
+    ("user-profile", "About the user"),
+    ("shell", "Long-running commands"),
+    ("computer-selection", "Choosing a computer"),
+    ("data", "Data"),
+    ("email", "Email"),
+    ("icloudcalendar", "iCloud Calendar"),
+    ("meetings", "Meetings"),
+    ("coordination", "Team and who is speaking"),
+    ("roster", "Team roster"),
+    ("credential", "Credentials"),
+    ("recall", "Recall"),
+    ("tool-cues", "When to use tools"),
+    ("routine", "Routines"),
+    ("profile", "Profile changes"),
+    ("learn", "Skill authoring"),
+    ("section-context", "Section context"),
+    ("team-memory", "Team memory"),
+    ("memory-rules", "How memory works"),
+    ("skills", "Skills index"),
+    ("reply-habits", "How to reply"),
+    ("files", "File locations"),
+    ("plan", "Surface"),
+    ("availability", "Team availability"),
+    ("memory", "Memory"),
+];
 
 #[derive(Debug)]
 pub enum PromptError {
@@ -206,6 +244,7 @@ const INDEX_MAX_BYTES: usize = 32_000;
 const FRESH_PREAMBLE: &str = "[You are joining this conversation mid-thread (the user switched this bot over to you). The conversation so far:]";
 const REWOUND_PREAMBLE: &str = "[The user rewound this conversation (edited a message or switched to another version). Everything before this point was replaced by the following history:]";
 const EXTERNAL_UPDATE_PREAMBLE: &str = "[This conversation received an update outside your provider session. The complete current history follows so you can use that update in your next response:]";
+const RECOVERED_PREAMBLE: &str = "[Your previous session for this conversation could not be resumed, so this is a new session. The conversation so far:]";
 const USER_MESSAGE_HEADER: &str = "[Now reply to the user's latest message:]";
 
 static CITATION_MARKER: LazyLock<Regex> = LazyLock::new(|| {
@@ -428,6 +467,37 @@ fn skills_index(ws: &PromptWorkspace, bot: &PromptBot) -> Result<String, PromptE
     Ok(skills_block(&learned, &imported, omitted))
 }
 
+/// `buildRecoveryText` with the turn clock: what a turn sends when its engine session cannot be resumed, from the chat so far.
+pub fn recovery_text(input: &TurnInput<'_>, transcript: &[TranscriptLine]) -> Option<String> {
+    if transcript.is_empty() {
+        return None;
+    }
+    let mut lines = vec![RECOVERED_PREAMBLE.to_owned(), String::new()];
+    lines.extend(transcript.iter().map(|line| {
+        format!(
+            "{}: {}",
+            match line.role {
+                Role::User => "User",
+                Role::Assistant => "Assistant",
+            },
+            CITATION_MARKER.replace_all(&line.text, "")
+        )
+    }));
+    lines.extend([
+        String::new(),
+        USER_MESSAGE_HEADER.to_owned(),
+        String::new(),
+        CITATION_MARKER.replace_all(input.text, "").into_owned(),
+    ]);
+    let body = lines.join("\n");
+    Some(match &input.clock {
+        Some(clock) if clock::takes_turn_clock(&body) => {
+            format!("{}\n\n{body}", clock::turn_clock_line(clock))
+        }
+        _ => body,
+    })
+}
+
 fn turn_text(
     input: &TurnInput<'_>,
     allow_resume: bool,
@@ -594,6 +664,14 @@ fn build_with_replay(
         ),
         ("meetings", text::MEETINGS_UNAVAILABLE.to_owned()),
         (
+            "images",
+            if input.engine_images {
+                text::ENGINE_IMAGES.to_owned()
+            } else {
+                String::new()
+            },
+        ),
+        (
             "coordination",
             if coordination.is_empty() {
                 text::PROVENANCE.to_owned()
@@ -665,7 +743,25 @@ fn build_with_replay(
     let externally_updated = external || history.externally_updated;
     let rewound = rewound || history.rewound;
     let allow_resume = !rewound && !history.fresh && !fresh && !externally_updated;
+    let layout = sections
+        .iter()
+        .filter(|(id, text)| !VOLATILE.contains(id) && !text.is_empty())
+        .map(|(id, text)| {
+            let label = LABELS
+                .iter()
+                .find(|(known, _)| known == id)
+                .map_or(*id, |(_, label)| *label);
+            ((*id).to_owned(), js::utf16_len(text), label.to_owned())
+        })
+        .collect();
+    let roster = sections
+        .iter()
+        .find(|(id, _)| *id == "roster")
+        .map(|(_, text)| text.clone())
+        .unwrap_or_default();
     Ok(TurnPrompt {
+        layout,
+        roster,
         stable: half(false),
         volatile: half(true),
         text: turn_text(input, allow_resume, rewound, externally_updated),

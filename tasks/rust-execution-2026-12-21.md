@@ -61,6 +61,8 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
   Tiến độ 25/12 (Codex): Rust chạy được một lượt Codex với app-server giả, khớp Node ở 40 tình huống: trả lời, hỏi quyền, câu hỏi, dừng, chen lời, thử lại, nối lại phiên và các lỗi ([bằng chứng](../verification/baselines/2026-12-25-codex-driver/README.md)). Phần thứ hai thêm 105 tình huống, tổng 145, đều khớp: nhà Codex riêng nối vào tài khoản đã đăng nhập (chỉ thử bằng tài khoản giả), MCP của người dùng, ảnh, tắt skill, biểu mẫu và quyền dùng app dạng thẻ, dựng lại phiên ([bằng chứng](../verification/baselines/2026-12-25-codex-driver-2/README.md)). Chưa nối vào hội thoại. Khi nối, chỉ nhận mức luôn hỏi trong lúc #9726 còn mở. Còn: nối vào hội thoại, công cụ của OpenMausBot trong lượt Codex, nén ngữ cảnh, giữ tiến trình ấm, thử tài khoản thật.
 
+  Tiến độ 25/12 (Codex trong hội thoại): khi bật `OMB_CLAUDE_DISPATCH=1`, bot Codex ở mức Ask trò chuyện, hỏi quyền, dừng, chen tin, xếp hàng và sửa tin như Node với app-server giả ([bằng chứng](../verification/baselines/2026-12-25-codex-chat/README.md)). Còn: báo chưa đăng nhập, ảnh đính kèm, đổi model của hội thoại, dùng lại tiến trình và nén ngữ cảnh.
+
   `engine-adapters`, `model-catalog-feeds`
 
 - [ ] **B1 · Tạo và chọn task** — Dùng kết quả availability từ A2 để giải quyết model đã lưu, provider bị xóa, project, cwd, prepared task và caller đã pair. Kiểm tra tạo và chọn nguyên tử, retry trùng, lỗi ghi, restart và Node mở lại.

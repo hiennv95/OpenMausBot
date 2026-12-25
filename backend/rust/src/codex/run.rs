@@ -851,7 +851,11 @@ impl Runner {
             env.set("OMB_ENGINE_TAG", tag.clone());
         }
         let base = env.clone();
-        let mounted = mcp::mount(&mut env, &base, &self.turn.custom_mcp);
+        let mounted = mcp::mount(
+            &mut env,
+            &base,
+            (&self.turn.harness_mcp, &self.turn.custom_mcp),
+        );
         let mut app_server = vec!["app-server".to_owned()];
         app_server.extend(self.provider_args.clone());
         app_server.extend(args::tool_surface_args());
@@ -863,6 +867,7 @@ impl Runner {
                 &self.shared.host.home,
             ),
         ));
+        app_server.extend(mounted.args.clone());
         if !mounted.private_env.is_empty() {
             app_server.extend(["-c".to_owned(), "features.shell_snapshot=false".to_owned()]);
         }
@@ -972,7 +977,20 @@ impl Runner {
         } else {
             json!({"config": thread_config})
         };
-        let system = self.turn.system.clone().unwrap_or_default();
+        let split = self.turn.system_stable.is_some() && self.turn.system_volatile.is_some();
+        let (system, volatile, roster) = if split {
+            (
+                self.turn.system_stable.clone().unwrap_or_default(),
+                self.turn.system_volatile.clone().unwrap_or_default(),
+                self.turn.system_roster.clone().unwrap_or_default(),
+            )
+        } else {
+            (
+                self.turn.system.clone().unwrap_or_default(),
+                String::new(),
+                String::new(),
+            )
+        };
         let note = |approval: &args::Approval| {
             instructions::sandbox_note(&approval.thread, &approval.turn)
         };
@@ -1055,14 +1073,29 @@ impl Runner {
                 "Codex did not return a native thread id".into(),
             ));
         };
+        let layout = self.turn.system_layout.as_ref().filter(|layout| {
+            split
+                && layout.iter().map(|(_, length, _)| length).sum::<usize>()
+                    == super::text::utf16_len(&system)
+        });
         let sync = instructions::sync(
             &self.shared.host.data_dir,
             &self.turn.thread_id,
             &native,
-            &for_approval(&approval)?,
-            run.core.resumed_native_thread,
-            instructions::limit(self.login_mark()().is_some(), selection.provider.as_deref()),
-            recovery.is_some_and(|text| !trim(text).is_empty()),
+            instructions::Block {
+                instructions: &for_approval(&approval)?,
+                volatile: &volatile,
+                roster: &roster,
+                layout,
+                resumed: run.core.resumed_native_thread,
+                limit: instructions::limit(
+                    self.login_mark()().is_some(),
+                    selection.provider.as_deref(),
+                ),
+                can_reset: recovery.is_some_and(|text| !trim(text).is_empty()),
+                mention: self.turn.mention_turn,
+                config_updated: true,
+            },
         )
         .map_err(Failure::Plain)?;
         if let Some(reason) = sync.reset {
@@ -1091,6 +1124,18 @@ impl Runner {
             }
         }
         sync.accepted().map_err(Failure::Plain)?;
+        if sync.deliver_volatile {
+            prompt_text = instructions::with_note(
+                &instructions::volatile_note(&volatile, sync.had_volatile),
+                &prompt_text,
+            );
+        }
+        if sync.deliver_roster {
+            prompt_text = instructions::with_note(
+                &instructions::roster_note(&roster, sync.had_roster),
+                &prompt_text,
+            );
+        }
         let model = if !started_model.is_null() {
             started_model
         } else {

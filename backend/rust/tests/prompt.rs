@@ -96,6 +96,7 @@ fn rebuilt(
         },
         busy_teammates: Vec::new(),
         data_guide: false,
+        engine_images: false,
     };
     let prompt = match thread {
         Some(thread) => build_for_claude(&ws, &input, thread, "claude", true),

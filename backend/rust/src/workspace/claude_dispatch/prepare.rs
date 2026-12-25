@@ -3,11 +3,13 @@ use crate::workspace::{
     writable::ConversationWrites,
 };
 use omb_backend::{
+    codex,
     engine::{
         claude_invocation::{
             ApprovalMode, BotRecord, ClaudeInstance, DATA_TOKEN_PLACEHOLDER, Entries, Host,
             Integrations, PHONE_TOKEN_PLACEHOLDER, StdioMount, SystemPrompt, ThreadRecord,
-            TurnContext, TurnRequest, resolve_claude_instance,
+            TurnContext, TurnRequest, asks_for_everything, resolve_claude_instance,
+            selected_instance,
         },
         prompt::{Departments, HostPlatform, PromptBot, PromptConfig, PromptWorkspace, TurnInput},
     },
@@ -36,17 +38,84 @@ pub(super) struct PreparedTurn {
 
 impl PreparedTurn {
     pub(super) fn revalidate(&self, lease: &WorkspaceLease) -> io::Result<()> {
-        lease.ensure_current()?;
-        let root = lease.open_root()?;
-        if self.config_bytes != provider_settings::read_config(&root)?
-            || self.roster != launch_roster(read_roster(lease)?, &self.bot_id, &self.thread_id)
-        {
-            return Err(invalid(
-                "Claude turn configuration changed during preparation",
-            ));
-        }
-        Ok(())
+        revalidate(
+            lease,
+            &self.config_bytes,
+            &self.roster,
+            (&self.bot_id, &self.thread_id),
+        )
     }
+}
+
+/// What a launch depends on: the configuration and roster as preparation read them.
+#[derive(Clone)]
+pub(super) struct Check {
+    config_bytes: Vec<u8>,
+    roster: Value,
+    bot_id: String,
+    thread_id: String,
+}
+
+impl Check {
+    pub(super) fn run(&self, lease: &WorkspaceLease) -> io::Result<()> {
+        revalidate(
+            lease,
+            &self.config_bytes,
+            &self.roster,
+            (&self.bot_id, &self.thread_id),
+        )
+    }
+}
+
+/// A Codex turn, whole: what the driver is handed, and what its launch depends on.
+pub(super) struct PreparedCodex {
+    /// The turn with the mounts' token placeholders still in it.
+    pub turn: Value,
+    pub host: codex::Host,
+    pub config: codex::Config,
+    pub instance_id: String,
+    pub rewound: bool,
+    pub check: Check,
+    pub pinned_cwd: Option<String>,
+}
+
+pub(super) enum Prepared {
+    Claude(Box<PreparedTurn>),
+    Codex(Box<PreparedCodex>),
+}
+
+impl Prepared {
+    pub(super) fn pinned_cwd(&self) -> Option<&String> {
+        match self {
+            Self::Claude(turn) => turn.pinned_cwd.as_ref(),
+            Self::Codex(turn) => turn.pinned_cwd.as_ref(),
+        }
+    }
+
+    fn pin(&mut self, cwd: Option<String>) {
+        match self {
+            Self::Claude(turn) => turn.pinned_cwd = cwd,
+            Self::Codex(turn) => turn.pinned_cwd = cwd,
+        }
+    }
+}
+
+fn revalidate(
+    lease: &WorkspaceLease,
+    config_bytes: &[u8],
+    roster: &Value,
+    (bot_id, thread_id): (&str, &str),
+) -> io::Result<()> {
+    lease.ensure_current()?;
+    let root = lease.open_root()?;
+    if config_bytes != provider_settings::read_config(&root)?
+        || *roster != launch_roster(read_roster(lease)?, bot_id, thread_id)
+    {
+        return Err(invalid(
+            "Claude turn configuration changed during preparation",
+        ));
+    }
+    Ok(())
 }
 
 pub(super) fn prepare(
@@ -56,7 +125,7 @@ pub(super) fn prepare(
     text: &TurnText,
     request_id: &str,
     hook_url: &str,
-) -> io::Result<PreparedTurn> {
+) -> io::Result<Prepared> {
     if !folder_id(&target.bot_id) || !folder_id(&target.thread) {
         return Err(invalid("invalid Claude conversation ID"));
     }
@@ -113,7 +182,7 @@ pub(super) fn prepare(
         return Err(invalid("Claude turn folder changed during preparation"));
     }
     let mut turn = second.turn;
-    turn.pinned_cwd = cwd;
+    turn.pin(cwd);
     Ok(turn)
 }
 
@@ -123,7 +192,7 @@ struct Places<'a> {
 }
 
 struct Built {
-    turn: PreparedTurn,
+    turn: Prepared,
     cwd: Option<String>,
     pinned: Option<(Option<String>, bool)>,
 }
@@ -172,13 +241,25 @@ fn build(
     let selected = folder.cwd.map(str::to_owned);
     let cwd = folder.cwd.map(Path::new);
 
-    let instance = resolve_claude_instance(
-        config_input,
-        &bot,
-        &thread,
-        "claude",
-        OsStr::new(&host.augmented_path),
-    )?;
+    let codex = selected_instance(config_input, &bot, &thread, "claude")?
+        .filter(|(_, driver)| driver == "codex")
+        .map(|(id, _)| id);
+    if codex.is_some() && !asks_for_everything(&bot, &thread, host.default_approval) {
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "Claude dispatch requires Ask approval",
+        ));
+    }
+    let instance = match &codex {
+        Some(_) => None,
+        None => Some(resolve_claude_instance(
+            config_input,
+            &bot,
+            &thread,
+            "claude",
+            OsStr::new(&host.augmented_path),
+        )?),
+    };
     let departments = match folder::read(&root, "section-contexts.json", 1024 * 1024) {
         Ok(bytes) => Departments::from_record(&serde_json::from_slice(&bytes)?),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Departments::default(),
@@ -210,6 +291,7 @@ fn build(
         &target.thread,
         &prompt,
     );
+    let transcript = history.transcript.clone();
     let input = TurnInput {
         bot_id: &target.bot_id,
         thread_id: &target.thread,
@@ -224,7 +306,62 @@ fn build(
         history,
         busy_teammates: Vec::new(),
         data_guide,
+        engine_images: codex
+            .as_deref()
+            .is_some_and(|instance| engine_makes_pictures(&config, instance, bot_row)),
     };
+    if let Some(instance_id) = codex {
+        let turn = super::codex_turn::prepare(super::codex_turn::Inputs {
+            lease,
+            host,
+            config: &config,
+            workspace: &workspace,
+            input: &input,
+            bot: &bot,
+            thread: &thread,
+            instance_id,
+            transcript,
+            private_folder: places.private_folder,
+            mounts: [
+                Some((
+                    "agents",
+                    super::agents_mount::agents_mount(
+                        &host.backend_executable,
+                        places.hook_url,
+                        &config,
+                        bot_row,
+                        task_row,
+                        &target.thread,
+                    ),
+                )),
+                data.map(|mount| ("data", mount)),
+                phone_mount(host, places.hook_url, &config)?.map(|mount| ("phone", mount)),
+            ]
+            .into_iter()
+            .flatten()
+            .collect(),
+        })?;
+        lease.ensure_current()?;
+        return Ok(Built {
+            turn: Prepared::Codex(Box::new(PreparedCodex {
+                turn: turn.turn,
+                host: turn.host,
+                config: turn.config,
+                instance_id: turn.instance_id,
+                rewound: turn.rewound,
+                check: Check {
+                    config_bytes,
+                    roster: launch_roster(roster, &target.bot_id, &target.thread),
+                    bot_id: target.bot_id.clone(),
+                    thread_id: target.thread.clone(),
+                },
+                pinned_cwd: None,
+            })),
+            cwd: selected,
+            pinned,
+        });
+    }
+    let instance = instance.expect("a Claude turn resolved its instance");
     let context = TurnContext {
         cwd: host.home.clone(),
         system: SystemPrompt::Absent,
@@ -276,7 +413,7 @@ fn build(
     }
     lease.ensure_current()?;
     Ok(Built {
-        turn: PreparedTurn {
+        turn: Prepared::Claude(Box::new(PreparedTurn {
             request,
             instance,
             host: host.clone(),
@@ -285,7 +422,7 @@ fn build(
             bot_id: target.bot_id.clone(),
             thread_id: target.thread.clone(),
             pinned_cwd: None,
-        },
+        })),
         cwd: selected,
         pinned,
     })
@@ -459,6 +596,15 @@ fn engine_run_tag() -> &'static str {
 
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
+}
+
+/// Node's `botEngineImageTool` for Codex, taking the sign-in as the plain Codex login a turn needs to run at all.
+fn engine_makes_pictures(config: &Value, instance: &str, bot: &Value) -> bool {
+    let entry = &config["instances"][instance];
+    let custom_provider = bot["modelSelection"]["model"]
+        .as_str()
+        .is_some_and(|model| model.contains("::"));
+    !matches!(entry["access"].as_str(), Some("api" | "custom")) && !custom_provider
 }
 
 #[cfg(test)]

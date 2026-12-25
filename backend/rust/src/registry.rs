@@ -3,7 +3,7 @@
 #[cfg(unix)]
 mod write;
 #[cfg(unix)]
-pub(crate) use write::confirm_bot_turn_cursor;
+pub use write::confirm_bot_turn_cursor;
 #[cfg(unix)]
 pub use write::{
     ApprovalSuggestion, BotDraft, BotReadChange, BotThreadMetadata, CreatedBot, DesktopSendId,
@@ -15,10 +15,11 @@ pub use write::{
     create_desktop_task, create_desktop_task_with, create_personal_bot, create_room,
     create_room_task, create_unselected_ask_task, department_names, give_bots_a_model,
     invalidate_bot_thread_resume, note_bot_thread_activity, note_bot_thread_asked,
-    note_bot_thread_usage, note_room_thread_activity, patch_bot_profile, patch_bot_thread,
-    pin_bot_turn_folder, prepend_forked_room_task, prepend_forked_task, read_bot_turn_records,
-    recover_pending_bot_append, register_department, save_bot_resume_cursor, select_bot_thread,
-    select_room_task, set_bot_main_thread, suggest_bot_thread_link, validate_task_workspace,
+    note_bot_thread_usage, note_bot_thread_usage_in, note_room_thread_activity, patch_bot_profile,
+    patch_bot_thread, pin_bot_turn_folder, prepend_forked_room_task, prepend_forked_task,
+    read_bot_turn_records, recover_pending_bot_append, register_department, save_bot_resume_cursor,
+    select_bot_thread, select_room_task, set_bot_main_thread, suggest_bot_thread_link,
+    validate_task_workspace,
 };
 #[cfg(unix)]
 pub use write::{delete_bot, leave_room, leave_rooms, patch_bot_fields, prune_bot_from_group};

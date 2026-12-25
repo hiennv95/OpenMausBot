@@ -577,7 +577,7 @@ impl Running {
             Some(LiveOutcome::Answered(completion)) => {
                 (true, "end_turn", completion.cost, completion.usage)
             }
-            Some(LiveOutcome::Stopped | LiveOutcome::Cut) => {
+            Some(LiveOutcome::Stopped | LiveOutcome::Interrupted(_) | LiveOutcome::Cut) => {
                 (false, "interrupted", Some(0.0), None)
             }
             None => (false, "error", None, None),

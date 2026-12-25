@@ -76,6 +76,8 @@ fn answered() -> LiveOutcome {
         context_tokens: None,
         usage: None,
         cost: None,
+        context_window: None,
+        previewed: false,
     })
 }
 
@@ -200,7 +202,7 @@ impl World {
                                 &self.target,
                                 &turn.id,
                                 user,
-                                "Claude turn failed.",
+                                ("Claude turn failed.", &Value::Null),
                                 None,
                             )
                             .map_err(told)?;
