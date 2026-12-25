@@ -78,6 +78,8 @@
 /api/profile/learned
 /api/profile/learned/{*rest}
 /api/push/activity
+/api/push/device
+/api/push/presence
 /api/routines
 /api/routines/{*rest}
 /api/seats
