@@ -60,6 +60,7 @@
 /api/groups/{id}/messages
 /api/groups/{id}/queue/{queue}
 /api/groups/{id}/queue/{queue}/steer
+/api/groups/{id}/setup
 /api/groups/{id}/tasks
 /api/groups/{id}/tasks/{thread}
 /api/health

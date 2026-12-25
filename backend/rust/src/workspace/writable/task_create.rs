@@ -82,7 +82,7 @@ fn js_space(c: char) -> bool {
 }
 
 /// `validateBotCwd` in `bot-cwd.ts`: the folder as `path.resolve` writes it, or why it is refused.
-fn checked_cwd(input: &Value) -> Result<Option<String>, String> {
+pub(in crate::workspace) fn checked_cwd(input: &Value) -> Result<Option<String>, String> {
     let Some(text) = input.as_str() else {
         return if input.is_null() {
             Ok(None)

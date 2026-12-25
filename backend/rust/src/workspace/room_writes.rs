@@ -6,6 +6,7 @@ use axum::extract::{Path, State};
 use axum::http::{Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
+use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Value, json};
 
 use super::collab_gate::{Gate, Scope, gate};
@@ -30,14 +31,20 @@ fn refuse(status: StatusCode, message: &str) -> Response {
 }
 
 /// Pinned Node's `requiredScope` and `companion/src/routes.ts`: an admin's, which a paired phone's device may also make.
-fn rule(method: &Method, _: &str) -> (Scope, bool) {
-    (Scope::Admin, *method == Method::POST)
+fn rule(method: &Method, path: &str) -> (Scope, bool) {
+    let writes = if path.ends_with("/setup") {
+        Method::PATCH
+    } else {
+        Method::POST
+    };
+    (Scope::Admin, *method == writes)
 }
 
 pub(super) fn router(writes: ConversationWrites) -> Router {
     let desktop = writes.app.desktop.clone();
     Router::new()
         .route("/api/groups/{id}/holds", any(hold))
+        .route("/api/groups/{id}/setup", any(setup))
         .with_state(writes)
         .layer(axum::middleware::from_fn_with_state(
             Gate { desktop, rule },
@@ -195,6 +202,197 @@ async fn hold(
                 let shown = settings(&next);
                 workspace.publish_frame(&mut state, "group", json!({ "group": shown }));
                 answer(StatusCode::OK, json!({ "ok": true, "group": shown }))
+            })
+            .unwrap_or_else(|| StatusCode::SERVICE_UNAVAILABLE.into_response())
+    })
+    .await
+    .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
+}
+
+/// `checkedGroupResponder`: the responder a body names, or none when it is not one or names a bot outside the room.
+fn checked_responder(value: &Value, members: &[&str]) -> Option<Value> {
+    let kind = value.as_object()?.get("kind")?.as_str()?;
+    let member = |id: &Value| id.as_str().filter(|id| members.contains(id)).is_some();
+    match kind {
+        "everyone" | "mentions" => Some(json!({ "kind": kind })),
+        "auto" => match &value["fallbackBotId"] {
+            Value::Null => Some(json!({ "kind": "auto" })),
+            id if member(id) => Some(json!({ "kind": "auto", "fallbackBotId": id })),
+            _ => None,
+        },
+        "member" if member(&value["botId"]) => Some(json!({ "kind": "member", "botId": value["botId"] })),
+        _ => None,
+    }
+}
+
+fn set(room: &mut Value, patch: &[(&str, Value)]) {
+    for (key, value) in patch {
+        if value.is_null() && *key == "cwd" {
+            room.as_object_mut().expect("room").shift_remove(*key);
+        } else {
+            room[*key] = value.clone();
+        }
+    }
+    room["defaultResponder"] = normalized_responder(room);
+}
+
+fn save(
+    writes: &ConversationWrites,
+    lease: &WorkspaceLease,
+    id: &str,
+    patch: &[(&str, Value)],
+) -> Response {
+    let workspace = &writes.app.workspace;
+    let mut state = workspace.state.lock().expect("workspace lock");
+    let room = state.snapshot["groups"]
+        .as_array_mut()
+        .expect("projected groups")
+        .iter_mut()
+        .find(|room| room["id"] == id)
+        .expect("room stable under lease");
+    let mut next = room.clone();
+    set(&mut next, patch);
+    let saved = omb_backend::registry::patch_room(lease, id, |record| {
+        set(record, patch);
+        true
+    });
+    if let Err(cause) = saved {
+        eprintln!("could not save the room: {cause}");
+        return refuse(StatusCode::INTERNAL_SERVER_ERROR, "could not save the room");
+    }
+    *room = next.clone();
+    let shown = settings(&next);
+    workspace.publish_frame(&mut state, "group", json!({ "group": shown }));
+    answer(StatusCode::OK, json!({ "group": shown }))
+}
+
+fn js_length(text: &str) -> usize {
+    text.encode_utf16().count()
+}
+
+async fn setup(
+    State(writes): State<ConversationWrites>,
+    Path(id): Path<String>,
+    method: Method,
+    body: Body,
+) -> Response {
+    if method != Method::PATCH {
+        return refuse(
+            StatusCode::NOT_FOUND,
+            &format!("no route: {method} /api/groups/{id}/setup"),
+        );
+    }
+    let exists = {
+        let state = writes.app.workspace.state.lock().expect("workspace lock");
+        state.snapshot["groups"]
+            .as_array()
+            .expect("projected groups")
+            .iter()
+            .find(|room| room["id"] == id)
+            .map(|room| (room["dm"] == true, room["threadId"].as_str().map(str::to_owned)))
+    };
+    let Some((dm, thread)) = exists else {
+        return refuse(StatusCode::NOT_FOUND, "no such room");
+    };
+    if dm {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "direct-message channels do not have room setup",
+        );
+    }
+    let body = match body_json(body).await {
+        Ok(body) => body,
+        Err(response) => return response,
+    };
+    if body.is_null() {
+        return refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Cannot read properties of null (reading 'action')",
+        );
+    }
+    let action = match body["action"].as_str() {
+        Some(action @ ("complete" | "skip")) => action.to_owned(),
+        _ => {
+            return refuse(StatusCode::BAD_REQUEST, "action must be complete or skip");
+        }
+    };
+    let Some(slot) = writes.slot() else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    tokio::task::spawn_blocking(move || {
+        let _slot = slot;
+        writes
+            .with_lease(Lease::Write, |lease| {
+                let room = {
+                    let state = writes.app.workspace.state.lock().expect("workspace lock");
+                    state.snapshot["groups"]
+                        .as_array()
+                        .expect("projected groups")
+                        .iter()
+                        .find(|room| room["id"] == id)
+                        .cloned()
+                };
+                let Some(room) = room else {
+                    return refuse(StatusCode::NOT_FOUND, "no such room");
+                };
+                let thread = thread.unwrap_or_default();
+                let talked = match writes.history.page(&thread, 1, super::history::Anchor::Latest) {
+                    Ok(Some(page)) => !page.messages.is_empty(),
+                    Ok(None) => false,
+                    Err(_) => {
+                        return refuse(StatusCode::INTERNAL_SERVER_ERROR, "could not read the room");
+                    }
+                };
+                let set_up = |key: &str| !room[key].is_null();
+                let settled = set_up("setupCompletedAt") || set_up("setupSkippedAt");
+                if settled && (talked || action == "skip") {
+                    return answer(StatusCode::OK, json!({ "group": settings(&room) }));
+                }
+                if talked {
+                    return refuse(
+                        StatusCode::CONFLICT,
+                        "room setup must be finished before the first message",
+                    );
+                }
+                let patch = if action == "complete" {
+                    let cwd = match super::writable::task_create::checked_cwd(&body["cwd"]) {
+                        Ok(cwd) => cwd,
+                        Err(message) => return refuse(StatusCode::BAD_REQUEST, &message),
+                    };
+                    let Some(bulletin) = body["bulletin"].as_str() else {
+                        return refuse(StatusCode::BAD_REQUEST, "bulletin must be a string");
+                    };
+                    if js_length(bulletin) > 12_000 {
+                        return refuse(
+                            StatusCode::BAD_REQUEST,
+                            "bulletin must be at most 12000 characters",
+                        );
+                    }
+                    let members: Vec<&str> = room["memberIds"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(Value::as_str)
+                        .collect();
+                    let Some(responder) = checked_responder(&body["defaultResponder"], &members)
+                    else {
+                        return refuse(StatusCode::BAD_REQUEST, "invalid default responder");
+                    };
+                    let done = if set_up("setupCompletedAt") {
+                        room["setupCompletedAt"].clone()
+                    } else {
+                        json!(now_ms())
+                    };
+                    vec![
+                        ("cwd", cwd.map_or(Value::Null, Value::String)),
+                        ("defaultResponder", responder),
+                        ("bulletin", json!(bulletin)),
+                        ("setupCompletedAt", done),
+                    ]
+                } else {
+                    vec![("setupSkippedAt", json!(now_ms()))]
+                };
+                save(&writes, lease, &id, &patch)
             })
             .unwrap_or_else(|| StatusCode::SERVICE_UNAVAILABLE.into_response())
     })

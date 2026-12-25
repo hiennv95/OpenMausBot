@@ -1007,7 +1007,7 @@ test("the default backend matches Node's snapshot of a settled format-3 workspac
 const DEFAULT_WRITE_ROUTES = [
   "DELETE /api/attachments/{name}", "DELETE /api/auth/pairing/{id}", "DELETE /api/auth/sessions/{id}", "DELETE /api/bot-moves/{id}", "DELETE /api/bots/{id}", "DELETE /api/bots/{id}/skills-library/{name}", "DELETE /api/bots/{id}/skills/{name}", "DELETE /api/bots/{id}/tasks/{thread}/share", "DELETE /api/move/freeze", "DELETE /api/push/activity", "DELETE /api/routines/{*rest}", "DELETE /api/themes", "DELETE /api/themes/{*rest}", "DELETE /api/webhooks/{*rest}",
   "DELETE /api/workspace-backup/{*rest}",
-  "DELETE /api/workspace/banner", "PATCH /api/bots/{id}/profile", "PATCH /api/bots/{id}/skills/{name}", "PATCH /api/bots/{id}/tasks/{thread}", "PATCH /api/bots/{id}/tasks/{thread}/share", "PATCH /api/push/activity", "PATCH /api/routines/{*rest}", "PATCH /api/skills-library/{name}", "PATCH /api/themes", "PATCH /api/themes/{*rest}", "PATCH /api/webhooks/{*rest}",
+  "DELETE /api/workspace/banner", "PATCH /api/bots/{id}/profile", "PATCH /api/bots/{id}/skills/{name}", "PATCH /api/bots/{id}/tasks/{thread}", "PATCH /api/bots/{id}/tasks/{thread}/share", "PATCH /api/groups/{id}/setup", "PATCH /api/push/activity", "PATCH /api/routines/{*rest}", "PATCH /api/skills-library/{name}", "PATCH /api/themes", "PATCH /api/themes/{*rest}", "PATCH /api/webhooks/{*rest}",
   "PATCH /api/workspace-backup/{*rest}",
   "POST /api/attachments", "POST /api/auth/logout", "POST /api/auth/pair", "POST /api/auth/pairing", "POST /api/auth/stream-ticket",
   "POST /api/bot-moves/{id}", "POST /api/bots", "POST /api/bots/{id}/active-branch", "POST /api/bots/{id}/bot-api", "POST /api/bots/{id}/bot-api/{action}", "POST /api/bots/{id}/messages",
