@@ -93,7 +93,7 @@ mod writable;
 use crate::desktop::{Desktop, FixturePeer};
 #[cfg(unix)]
 use axum::Extension;
-use axum::extract::{Query, State};
+use axum::extract::{RawQuery, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::sse::{Event, Sse};
 use axum::response::{IntoResponse, Response};
@@ -114,7 +114,7 @@ use std::io::{BufRead, Read};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tokio::sync::{OwnedSemaphorePermit, Semaphore, watch};
+use tokio::sync::{Semaphore, watch};
 use tokio::time::{Instant, sleep_until};
 
 #[cfg(all(unix, not(feature = "companion-direct")))]
@@ -123,7 +123,6 @@ enum CompanionRead {}
 
 #[cfg(feature = "contract-fixture")]
 const MAX_FIXTURE_BYTES: u64 = 1024 * 1024;
-const MAX_STREAMS: usize = 16;
 const DEFAULT_HEARTBEAT: Duration = Duration::from_secs(15);
 const MAX_SAFE_SEQUENCE: u64 = (1 << 53) - 1;
 const COMPANION_QUEUE_PREFIX: &str = "phone-";
@@ -228,12 +227,32 @@ impl Mode {
     }
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+/// The first value of each named parameter, as `URLSearchParams.get` reads them; other parameters are ignored.
+fn first_values<const N: usize>(raw: Option<&str>, names: [&str; N]) -> [Option<String>; N] {
+    let mut found = [(); N].map(|()| None);
+    for (key, value) in url::form_urlencoded::parse(raw.unwrap_or_default().as_bytes()) {
+        if let Some(at) = names.iter().position(|name| *name == key) {
+            found[at].get_or_insert_with(|| value.into_owned());
+        }
+    }
+    found
+}
+
 struct SnapshotQuery {
     messages: Option<String>,
     tail: Option<String>,
     open: Option<String>,
+}
+
+impl SnapshotQuery {
+    fn parse(raw: Option<&str>) -> Self {
+        let [messages, tail, open] = first_values(raw, ["messages", "tail", "open"]);
+        Self {
+            messages,
+            tail,
+            open,
+        }
+    }
 }
 
 fn message_limit(raw: &str) -> Option<usize> {
@@ -256,11 +275,21 @@ fn message_limit(raw: &str) -> Option<usize> {
     (value >= 0.0 && value.fract() == 0.0).then_some(value.min(MESSAGE_PAGE_MAX as f64) as usize)
 }
 
-#[derive(Deserialize)]
 struct ResumeQuery {
     since: Option<String>,
     frames: Option<String>,
     ticket: Option<String>,
+}
+
+impl ResumeQuery {
+    fn parse(raw: Option<&str>) -> Self {
+        let [since, frames, ticket] = first_values(raw, ["since", "frames", "ticket"]);
+        Self {
+            since,
+            frames,
+            ticket,
+        }
+    }
 }
 
 #[cfg(all(unix, feature = "data"))]
@@ -281,7 +310,6 @@ pub(super) struct Workspace {
     /// Runs with a deleted bot's id just before its folders are removed.
     #[cfg(all(unix, feature = "data"))]
     before_bot_files_removed: std::sync::OnceLock<BeforeBotFilesRemoved>,
-    slots: Arc<Semaphore>,
     whole_listeners: Arc<()>,
     heartbeat: Duration,
     /// The server listens: what asks other places may begin.
@@ -392,7 +420,6 @@ impl Workspace {
             writes: std::sync::OnceLock::new(),
             #[cfg(all(unix, feature = "data"))]
             before_bot_files_removed: std::sync::OnceLock::new(),
-            slots: Arc::new(Semaphore::new(MAX_STREAMS)),
             whole_listeners: Arc::new(()),
             heartbeat: heartbeat_interval(std::env::var("OMB_SSE_HEARTBEAT_MS").ok().as_deref()),
             #[cfg(unix)]
@@ -517,7 +544,7 @@ impl Workspace {
                 value["kind"] = json!(kind);
                 value.to_string()
             }),
-            payload: None,
+            payload: Some(Map::new()),
             person,
             frames,
         });
@@ -534,20 +561,7 @@ impl Workspace {
         if parts.next()? != self.epoch {
             return None;
         }
-        let raw = parts.next()?.trim();
-        if raw.is_empty() {
-            return Some(0);
-        }
-        let lower = raw.to_ascii_lowercase();
-        for (prefix, radix) in [("0x", 16), ("0o", 8), ("0b", 2)] {
-            if let Some(digits) = lower.strip_prefix(prefix) {
-                return (!digits.starts_with('+'))
-                    .then(|| u64::from_str_radix(digits, radix).ok())
-                    .flatten()
-                    .filter(|&seq| seq <= MAX_SAFE_SEQUENCE);
-            }
-        }
-        let value = raw.parse::<f64>().ok()?;
+        let value = omb_backend::js_data::number(parts.next()?);
         (value >= 0.0 && value <= MAX_SAFE_SEQUENCE as f64 && value.fract() == 0.0)
             .then_some(value as u64)
     }
@@ -642,9 +656,10 @@ fn workspace_grant(
 async fn snapshot(
     State(app): State<FixtureRouter>,
     headers: HeaderMap,
-    Query(query): Query<SnapshotQuery>,
+    RawQuery(query): RawQuery,
     #[cfg(unix)] companion: Option<Extension<CompanionRead>>,
 ) -> Response {
+    let query = SnapshotQuery::parse(query.as_deref());
     let reader = match workspace_reader(
         &app,
         &headers,
@@ -674,6 +689,15 @@ async fn snapshot(
         .map_or(Some(SNAPSHOT_TAIL), message_limit)
     else {
         return bad_limit("tail");
+    };
+    let query = SnapshotQuery {
+        tail: query.tail.filter(|_| query.messages.is_some()),
+        ..query
+    };
+    let tail = if query.tail.is_some() {
+        tail
+    } else {
+        SNAPSHOT_TAIL
     };
     #[cfg(unix)]
     if query.messages.is_none()
@@ -934,7 +958,6 @@ struct Subscriber {
     reader: ReadGrant,
     person: Option<String>,
     seen: read_grant::Seen,
-    _slot: OwnedSemaphorePermit,
 }
 
 impl Subscriber {
@@ -1044,9 +1067,10 @@ impl Subscriber {
 async fn events(
     State(app): State<FixtureRouter>,
     headers: HeaderMap,
-    Query(query): Query<ResumeQuery>,
+    RawQuery(query): RawQuery,
     #[cfg(unix)] companion: Option<Extension<CompanionRead>>,
 ) -> Response {
+    let query = ResumeQuery::parse(query.as_deref());
     #[cfg(unix)]
     let ticket_reader = match query.ticket.as_deref().filter(|ticket| !ticket.is_empty()) {
         Some(ticket) if companion.is_none() => match app.desktop.session_authority() {
@@ -1085,24 +1109,22 @@ async fn events(
             Err(refusal) => return *refusal,
         },
     };
-    if !matches!(query.frames.as_deref(), None | Some("thread")) {
-        return StatusCode::NOT_IMPLEMENTED.into_response();
-    }
-
     let workspace = app.workspace;
-    let Ok(slot) = workspace.slots.clone().try_acquire_owned() else {
-        return StatusCode::SERVICE_UNAVAILABLE.into_response();
-    };
     let updates = workspace.updates.subscribe();
     let header = headers
-        .get("last-event-id")
-        .and_then(|value| value.to_str().ok());
+        .get_all("last-event-id")
+        .iter()
+        .map(|line| line.to_str())
+        .collect::<Result<Vec<_>, _>>()
+        .ok()
+        .filter(|lines| !lines.is_empty())
+        .map(|lines| lines.join(", "));
     let (sequence, hello, whole_listener) = {
         let state = workspace.state.lock().expect("workspace lock");
         let whole_listener =
             (query.frames.as_deref() != Some("thread")).then(|| workspace.whole_listeners.clone());
         let resume = workspace
-            .resume_sequence(&state, header, query.since.as_deref())
+            .resume_sequence(&state, header.as_deref(), query.since.as_deref())
             .filter(|&sequence| whole_listener.is_none() || sequence >= state.whole_skipped_at)
             .filter(|&sequence| {
                 !reader.member()
@@ -1128,7 +1150,6 @@ async fn events(
         reader,
         person,
         seen,
-        _slot: slot,
     };
     let mut stopping = app.stopping;
     let stream =
@@ -1889,7 +1910,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn stalled_subscriber_releases_its_slot_when_replay_evicts_its_cursor() {
+    async fn stalled_subscriber_ends_when_replay_evicts_its_cursor() {
         let workspace = Arc::new(Workspace::from_fixture(Fixture {
             epoch: "fixture".into(),
             snapshot: Map::new(),
@@ -1904,9 +1925,7 @@ mod tests {
             reader: ReadGrant::Owner,
             person: None,
             seen: read_grant::Seen::default(),
-            _slot: workspace.slots.clone().try_acquire_owned().unwrap(),
         };
-        assert_eq!(workspace.slots.available_permits(), MAX_STREAMS - 1);
         let send = |name: &str| {
             workspace.replace(Change {
                 snapshot: Map::new(),
@@ -1929,7 +1948,6 @@ mod tests {
             .await
             .expect("expired subscriber must terminate before waiting on a new update");
         assert!(next.is_none());
-        assert_eq!(workspace.slots.available_permits(), MAX_STREAMS);
     }
 
     #[test]
@@ -2008,7 +2026,6 @@ mod tests {
             reader: ReadGrant::Companion,
             person: None,
             seen: read_grant::Seen::default(),
-            _slot: workspace.slots.clone().try_acquire_owned().unwrap(),
         };
         {
             let mut state = workspace.state.lock().unwrap();
@@ -2060,7 +2077,6 @@ mod tests {
             reader: ReadGrant::Companion,
             person: None,
             seen: read_grant::Seen::default(),
-            _slot: workspace.slots.clone().try_acquire_owned().unwrap(),
         };
         {
             let mut state = workspace.state.lock().unwrap();
@@ -2275,7 +2291,6 @@ mod tests {
             reader: ReadGrant::Owner,
             person,
             seen: read_grant::Seen::default(),
-            _slot: workspace.slots.clone().try_acquire_owned().unwrap(),
         };
         for (viewer, first, second) in [
             (None, 1, None),
@@ -2321,7 +2336,6 @@ mod tests {
             reader: ReadGrant::Owner,
             person,
             seen: read_grant::Seen::default(),
-            _slot: workspace.slots.clone().try_acquire_owned().unwrap(),
         };
         for (viewer, own) in [(Some("p_ada".to_owned()), "p_ada"), (None, "shared")] {
             let mut parked = tokio::spawn(subscribe(viewer).next());
