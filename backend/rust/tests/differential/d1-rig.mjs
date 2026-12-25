@@ -35,12 +35,19 @@ export async function request(server, method, path, headers, body) {
 
 /** A seeded workspace, then pinned Node and the Rust backend each serving their own copy of it. `files` are copied
  * into both copies after seeding. */
-export async function fixture(t, { files = {}, from } = {}) {
+export async function fixture(t, { files = {}, from, seed } = {}) {
   const root = await mkdtemp(join(tmpdir(), "omb-d1-"));
   t.after(() => removeTempDir(root));
+  let seeded = null;
   if (from) {
     copyVerificationWorkspace(from, root);
     for (const name of [...VAULT_FILES, "config.json", "environment-id"]) await copyFile(join(from, name), join(root, name)).catch(() => {});
+  } else if (seed) {
+    const { stdout } = await run(process.execPath, [seed, root], {
+      env: { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off", PATH: process.env.PATH }, timeout: 30_000,
+    });
+    seeded = JSON.parse(stdout.trim().split("\n").at(-1));
+    await writeFile(join(root, "environment-id"), randomUUID());
   } else {
     await run(process.execPath, [upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), root, "seed-search", randomUUID()], {
       env: { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off", PATH: process.env.PATH }, timeout: 30_000,
@@ -77,7 +84,7 @@ export async function fixture(t, { files = {}, from } = {}) {
   child.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
   const same = { origin: rust.url, "sec-fetch-site": "same-origin", [ownerHeader]: owner };
   await waitFor(async () => (await request(rust, "GET", "/api/auth/session", same)).status === 200, 3_000);
-  return { root, owner, node: { url: node.info.url, dir: nodeDir, close: () => node.close() }, rust };
+  return { root, owner, seeded, node: { url: node.info.url, dir: nodeDir, close: () => node.close() }, rust };
 }
 
 export const callers = (owner) => [

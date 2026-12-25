@@ -19,6 +19,7 @@ use omb_backend::companion::direct::origin::CompanionDevice;
 use omb_backend::js_data;
 use omb_backend::memory::store::locale_compare;
 use omb_backend::registry::{Part, ReadError, read_leased_part};
+use omb_backend::template_privacy::redact_credentials;
 use omb_backend::vault::store::{TEAM_READER, Vault, VaultFiles};
 use omb_backend::vault::{
     Bots, SECRET_VALUE_MAX_BYTES, Secret, VAULT_VALUE_BODY_MAX_BYTES, VAULT_VALUE_MAX_BYTES,
@@ -215,8 +216,21 @@ fn gap(text: &str) -> Response {
     error(StatusCode::NOT_IMPLEMENTED, text)
 }
 
-/// `userError("serverError.secret.<key>", params)`.
+/// `userError("serverError.secret.<key>", params)`. Security invariant: a text parameter is redacted as pinned Node's
+/// `redactParams` does before it reaches the answer.
 fn user_error(status: StatusCode, key: &str, params: Option<Value>) -> Response {
+    let params = params.map(|params| match params {
+        Value::Object(fields) => Value::Object(
+            fields
+                .into_iter()
+                .map(|(name, value)| match value {
+                    Value::String(text) => (name, Value::String(redact_credentials(&text, &[]))),
+                    other => (name, other),
+                })
+                .collect(),
+        ),
+        other => other,
+    });
     let mut text = user_text(key).to_owned();
     if let Some(Value::Object(fields)) = &params {
         for (name, value) in fields {
@@ -758,64 +772,47 @@ impl Cards {
             .then_some(true)
     }
 
-    /// The message with this id when it is on the conversation's selected branch.
+    /// The message with this id when it is on the conversation's selected branch, as pinned Node's `activePath` reads
+    /// it.
     fn on_active_path(&self, thread: &str, id: &str) -> rusqlite::Result<Option<Value>> {
         let Some(db) = &self.db else { return Ok(None) };
-        let last: Option<String> = db
-            .query_row(
-                "SELECT id FROM messages WHERE thread_id = ?1 ORDER BY rowid DESC LIMIT 1",
-                [thread],
-                |row| row.get(0),
-            )
-            .optional()?;
-        let chosen: Option<String> = db
+        let leaf: Option<String> = db
             .query_row(
                 "SELECT active_leaf_id FROM thread_state WHERE thread_id = ?1",
                 [thread],
                 |row| row.get::<_, Option<String>>(0),
             )
             .optional()?
-            .flatten()
-            .filter(|leaf| !leaf.is_empty());
+            .flatten();
         let mut statement = db.prepare_cached(
-            "SELECT id, json_type(json, '$.parentId'), json_extract(json, '$.parentId')
+            "SELECT json_type(json, '$.id'), json_extract(json, '$.id'),
+                    json_type(json, '$.parentId'), json_extract(json, '$.parentId')
                FROM messages WHERE thread_id = ?1 ORDER BY rowid",
         )?;
         let mut rows = statement.query([thread])?;
-        let mut parents: HashMap<String, Option<String>> = HashMap::new();
-        let mut previous: Option<String> = None;
+        let mut links = Vec::new();
         while let Some(row) = rows.next()? {
-            let row_id: String = row.get(0)?;
-            let parent = match row.get::<_, Option<String>>(1)?.as_deref() {
-                None => previous.take(),
-                Some("text") => row.get::<_, Option<String>>(2)?.filter(|id| !id.is_empty()),
-                Some(_) => None,
+            let text = |kind: Option<String>, at: usize| -> rusqlite::Result<Link> {
+                Ok(match kind.as_deref() {
+                    None => Link::Absent,
+                    Some("null") => Link::Null,
+                    Some("text") => Link::Text(row.get::<_, String>(at)?),
+                    Some(_) => Link::Other,
+                })
             };
-            previous = Some(row_id.clone());
-            parents.insert(row_id, parent);
-        }
-        let mut seen = HashSet::new();
-        let mut current = chosen.or(last);
-        let mut found = false;
-        while let Some(at) = current {
-            let Some(parent) = parents.get(&at) else {
-                break;
+            let id = match text(row.get(0)?, 1)? {
+                Link::Text(id) => Some(id),
+                _ => None,
             };
-            if at == id {
-                found = true;
-                break;
-            }
-            if !seen.insert(at) {
-                break;
-            }
-            current = parent.clone();
+            links.push((id, text(row.get(2)?, 3)?));
         }
-        if !found {
+        if !active_path(links, leaf.as_deref()).contains(id) {
             return Ok(None);
         }
         let json: Option<String> = db
             .query_row(
-                "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2",
+                "SELECT json FROM messages WHERE thread_id = ?1 AND json_extract(json, '$.id') = ?2
+                  ORDER BY rowid DESC LIMIT 1",
                 [thread, id],
                 |row| row.get(0),
             )
@@ -1121,6 +1118,83 @@ fn settle_card(card: &Card, settle: Settle) -> Response {
             )
         }
     }
+}
+
+/// A message's `parentId` as stored: absent, `null`, a text id, or another JSON value.
+#[derive(Clone, PartialEq)]
+enum Link {
+    Absent,
+    Null,
+    Text(String),
+    Other,
+}
+
+/// The ids on the selected branch, as pinned Node's thread cache `load`, `isLinearPath` and `branchPath` give them:
+/// a row stored without a `parentId` chains onto the row before it, an unbroken chain ending at the leaf is the whole
+/// transcript, and any other is walked back from the leaf.
+fn active_path(rows: Vec<(Option<String>, Link)>, stored_leaf: Option<&str>) -> HashSet<String> {
+    let mut previous: Option<String> = None;
+    let mut linear = true;
+    let mut messages: Vec<(Option<String>, Link)> = Vec::with_capacity(rows.len());
+    for (id, parent) in rows {
+        let parent = match parent {
+            Link::Absent => previous.clone().map_or(Link::Null, Link::Text),
+            other => other,
+        };
+        let chained = match (&parent, &previous) {
+            (Link::Null, None) => true,
+            (Link::Text(parent), Some(previous)) => parent == previous,
+            _ => false,
+        };
+        if id.is_none() || !chained {
+            linear = false;
+        }
+        previous = id.clone();
+        messages.push((id, parent));
+    }
+    let leaf = stored_leaf
+        .filter(|leaf| !leaf.is_empty())
+        .map(str::to_owned)
+        .or(previous);
+    let Some(leaf) = leaf.filter(|leaf| !leaf.is_empty()) else {
+        return HashSet::new();
+    };
+    let last = messages.last().and_then(|(id, _)| id.as_deref());
+    if linear && last == Some(leaf.as_str()) {
+        return messages.into_iter().filter_map(|(id, _)| id).collect();
+    }
+    let follow = |link: &Link| match link {
+        Link::Text(parent) if !parent.is_empty() => Some(parent.clone()),
+        _ => None,
+    };
+    let mut path = HashSet::new();
+    let mut wanted = Some(leaf);
+    for (id, parent) in messages.iter().rev() {
+        let Some(target) = &wanted else { break };
+        if id.as_deref() != Some(target.as_str()) {
+            continue;
+        }
+        path.insert(target.clone());
+        wanted = follow(parent);
+    }
+    if let Some(mut parent) = wanted
+        && !path.is_empty()
+    {
+        let by_id: HashMap<&str, &Link> = messages
+            .iter()
+            .filter_map(|(id, link)| id.as_deref().map(|id| (id, link)))
+            .collect();
+        while let Some(link) = by_id.get(parent.as_str()) {
+            if !path.insert(parent.clone()) {
+                break;
+            }
+            match follow(link) {
+                Some(next) => parent = next,
+                None => break,
+            }
+        }
+    }
+    path
 }
 
 fn name_words(name: &str) -> HashSet<String> {
@@ -1715,6 +1789,62 @@ mod tests {
         assert!(files.write("logins.json.enc", b"x").is_err());
         assert!(files.read("logins.json.enc").unwrap().is_none());
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn the_selected_branch_follows_node() {
+        let text = |id: &str| Link::Text(id.to_owned());
+        let row = |id: &str, parent: Link| (Some(id.to_owned()), parent);
+        let ids = |set: HashSet<String>| {
+            let mut ids: Vec<String> = set.into_iter().collect();
+            ids.sort();
+            ids
+        };
+        let chain = vec![
+            row("a", Link::Absent),
+            row("b", Link::Absent),
+            row("c", text("b")),
+        ];
+        assert_eq!(ids(active_path(chain.clone(), None)), ["a", "b", "c"]);
+        assert_eq!(ids(active_path(chain.clone(), Some(""))), ["a", "b", "c"]);
+        assert_eq!(ids(active_path(chain, Some("b"))), ["a", "b"]);
+        let forked = vec![
+            row("a", Link::Null),
+            row("b", text("a")),
+            row("c", text("a")),
+            row("d", text("b")),
+        ];
+        assert_eq!(ids(active_path(forked.clone(), None)), ["a", "b", "d"]);
+        assert_eq!(ids(active_path(forked.clone(), Some("c"))), ["a", "c"]);
+        assert!(active_path(forked, Some("gone")).is_empty());
+        let later_parent = vec![
+            row("b", text("a")),
+            row("a", Link::Null),
+            row("c", text("b")),
+        ];
+        assert_eq!(ids(active_path(later_parent, None)), ["a", "b", "c"]);
+        let odd = vec![
+            row("a", Link::Null),
+            row("b", Link::Other),
+            row("c", text("b")),
+        ];
+        assert_eq!(ids(active_path(odd, None)), ["b", "c"]);
+        let cycle = vec![row("a", text("b")), row("b", text("a"))];
+        assert_eq!(ids(active_path(cycle, Some("a"))), ["a", "b"]);
+    }
+
+    #[tokio::test]
+    async fn a_label_in_an_answer_is_redacted_as_node_redacts_it() {
+        let token = "ghp_FAKEfakeFAKEfakeFAKEfakeFAKEfake1234";
+        let response = user_error(
+            StatusCode::CONFLICT,
+            "notSavedYet",
+            Some(json!({ "label": format!("token={token}") })),
+        );
+        let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        let text = String::from_utf8(bytes.to_vec()).unwrap();
+        assert!(!text.contains(token), "{text}");
+        assert!(text.contains("was not saved yet"));
     }
 
     #[test]
