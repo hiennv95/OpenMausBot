@@ -464,9 +464,6 @@ test("what this backend does not hold is refused in words, never answered short"
   assert.equal(nul.result.isError, true);
   assert.match(nul.result.content[0].text, /NUL/);
   const on = await rig(t, "rust", { ...sessionSpec(), bots: [bot("asker"), bot("peer"), bot("memo")] });
-  const all = await on.tools("session_search", { query: "pricing" });
-  assert.equal(all.result.isError, true);
-  assert.match(all.result.content[0].text, /not ported to the Rust backend/);
   const mine = await on.tools("session_search", { query: "pricing", scope: "conversations" });
   assert.equal(mine.result.isError, false, JSON.stringify(mine));
 });

@@ -200,8 +200,8 @@ test("session_search scope memory finds what pinned Node finds, with the index i
   assert.deepEqual(rust.indexed, node.indexed);
   assert.ok(node.indexed.length >= 3);
   for (const key of ["all", "team"]) {
-    assert.equal(rust[key].result.isError, true, key);
-    assert.match(rust[key].result.content[0].text, /not ported/, key);
+    assert.equal(node[key].result.isError, false, key);
+    assert.deepEqual(rust[key], node[key], key);
   }
 });
 
