@@ -14,7 +14,10 @@ use super::hook;
 use super::json::Json;
 use super::roster::{self, RosterSource};
 use super::session::{self, HistorySource};
+use super::threads::{ThreadCall, ThreadSource};
 use super::tool_results::{MAX_UNITS, ToolResults};
+use crate::memory::learned::{self, AboutMe, Teller};
+use crate::memory::store::{Failure, StoreError};
 
 pub const MAX_BODY_BYTES: usize = 1_000_000;
 pub const TURN_ENDED_REFUSAL: &str = "This bot turn has already ended (it finished or was stopped), so this call was refused. \
@@ -32,6 +35,7 @@ pub struct Harness {
     history: Option<Arc<dyn HistorySource>>,
     handoffs: Option<Arc<dyn HandoffSource>>,
     attach: Option<Arc<dyn super::AttachSource>>,
+    threads: Option<Arc<dyn ThreadSource>>,
     memory: Option<Arc<dyn MemorySource>>,
     skills: Option<Arc<dyn SkillToolSource>>,
     burgers: Option<Arc<dyn BurgerSource>>,
@@ -56,13 +60,33 @@ pub trait MemorySource: Send + Sync {
     fn source_label(&self, bot_id: &str, thread_id: &str) -> String;
     /// `threadScoped`: a 1:1 conversation other than the bot's main one keeps its saves in its own notes.
     fn thread_scoped(&self, bot_id: &str, thread_id: &str) -> bool;
-    /// The person's own words began this work, so a forget reaches their About me, which this backend does not hold.
-    fn owners_own_ask(&self, bot_id: &str, thread_id: &str) -> bool;
+    /// Whether the person's own words began this work, so that a forget reaches their About me; `None` where it cannot be told.
+    fn owners_own_ask(&self, bot_id: &str, thread_id: &str) -> Option<bool>;
+    /// The conversation is an automation's run, or it cannot be told that it is not.
+    fn automated(&self, _bot_id: &str, _thread_id: &str) -> bool {
+        true
+    }
+    fn bot_name(&self, _bot_id: &str) -> Option<String> {
+        None
+    }
+    /// Runs `work` over the server's one About me while nothing else can change the settings file, then tells the apps
+    /// where it was saved.
+    fn with_about_me(&self, _work: AboutMeWork<'_>) -> Result<(), Failure> {
+        Err(StoreError::new(
+            "unsupported",
+            501,
+            "not ported to the Rust backend: changing the person's About me".into(),
+        )
+        .into())
+    }
     /// What this conversation's memory rules depend on that the backend cannot decide yet; the call is then refused whole.
     fn unported(&self, _bot_id: &str, _thread_id: &str) -> Option<&'static str> {
         None
     }
 }
+
+/// One change of About me.
+pub type AboutMeWork<'a> = &'a mut dyn FnMut(&mut dyn AboutMe) -> Result<(), Failure>;
 
 /// What `skills_list` and `skill_manage` need beyond the bot's skills.
 pub trait SkillToolSource: Send + Sync {
@@ -112,6 +136,7 @@ impl Harness {
             history: None,
             handoffs: None,
             attach: None,
+            threads: None,
             memory: None,
             skills: None,
             burgers: None,
@@ -161,6 +186,12 @@ impl Harness {
     /// Where a bot's `attach_file` is stored and shown; without it `attach-file` answers not ported.
     pub fn with_attach(mut self, attach: impl super::AttachSource + 'static) -> Self {
         self.attach = Some(Arc::new(attach));
+        self
+    }
+
+    /// Where a bot lists, names, files and closes threads; without it those routes answer not ported.
+    pub fn with_threads(mut self, threads: impl ThreadSource + 'static) -> Self {
+        self.threads = Some(Arc::new(threads));
         self
     }
 
@@ -297,6 +328,16 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
     if let Some(refusal) = claimed_identity_refusal(&query, &capability) {
         return error(StatusCode::FORBIDDEN, refusal);
     }
+    if let (Some(call), Some(threads)) = (
+        ThreadCall::of(&parts.method, &path, &query),
+        harness.threads.clone(),
+    ) {
+        let (harness, capability) = (harness.clone(), capability.clone());
+        return to_the_end(
+            async move { thread_call(&harness, &capability, threads, call, body).await },
+        )
+        .await;
+    }
     match (&parts.method, path.as_str()) {
         (&Method::POST, "/api/internal/phone/claim") => {
             match harness.capabilities.claim_phone(&capability) {
@@ -309,6 +350,7 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
             }
         }
         (&Method::GET, "/api/internal/agents") => agents_roster(&harness, &capability),
+        (&Method::GET, "/api/internal/room-targets") => room_targets(&harness, &capability),
         (
             &Method::GET,
             path @ ("/api/internal/session-search"
@@ -359,9 +401,12 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
             {
                 return error(StatusCode::FORBIDDEN, refusal);
             }
+            let needs = super::reading::missing(&path)
+                .map(|what| format!(" (needs {what})"))
+                .unwrap_or_default();
             error(
                 StatusCode::NOT_IMPLEMENTED,
-                &format!("not ported to the Rust backend: {method} {path}"),
+                &format!("not ported to the Rust backend: {method} {path}{needs}"),
             )
         }
     }
@@ -529,6 +574,14 @@ async fn skill_stage(harness: &Arc<Harness>, capability: &Capability, body: Body
     }
 }
 
+struct StopOnDrop(crate::skill_burger::runner::Stop);
+
+impl Drop for StopOnDrop {
+    fn drop(&mut self) {
+        self.0.stop();
+    }
+}
+
 /// `POST /api/internal/skill-burgers/run`, `/resume`, `/edit` and `/undo`: run_workflow and workflow_edit from the bot's turn.
 async fn burger_run(
     harness: &Arc<Harness>,
@@ -547,9 +600,11 @@ async fn burger_run(
         Err((status, message)) => return error(status, message),
     };
     let (capability, path) = (capability.clone(), path.to_owned());
+    let stop = crate::skill_burger::runner::Stop::default();
+    // A turn that is stopped closes its tools' connections, which drops this handler: the run ends with it.
+    let _ends_with_the_call = StopOnDrop(stop.clone());
     let answered = tokio::task::spawn_blocking(move || {
         let turn = source.turn(&capability);
-        let stop = crate::skill_burger::runner::Stop::default();
         let runs = source.runs();
         match path.as_str() {
             crate::skill_burger::runs::RESUME_PATH => runs.resume(turn.as_ref(), &body, stop),
@@ -610,6 +665,35 @@ fn agents_roster(harness: &Harness, capability: &Capability) -> Response {
         Err(roster::Unsupported(what)) => error(
             StatusCode::NOT_IMPLEMENTED,
             &format!("the bot list needs {what}, which the Rust backend has not ported"),
+        ),
+    }
+}
+
+fn room_targets(harness: &Harness, capability: &Capability) -> Response {
+    let Some(source) = &harness.roster else {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: GET /api/internal/room-targets",
+        );
+    };
+    let Some(roster) = source.roster() else {
+        return error(StatusCode::SERVICE_UNAVAILABLE, ROSTER_UNAVAILABLE);
+    };
+    match super::reading::room_targets(
+        source.as_ref(),
+        &roster,
+        &capability.bot_id,
+        &capability.thread_id,
+    ) {
+        Ok((status, body)) => (
+            StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            [(header::CONTENT_TYPE, "application/json")],
+            body.to_string(),
+        )
+            .into_response(),
+        Err(roster::Unsupported(what)) => error(
+            StatusCode::NOT_IMPLEMENTED,
+            &format!("the room targets need {what}, which the Rust backend has not ported"),
         ),
     }
 }
@@ -762,20 +846,38 @@ async fn memory_update(harness: &Harness, capability: &Capability, body: Body) -
     let (bot, thread) = (capability.bot_id.clone(), capability.thread_id.clone());
     let body: serde_json::Value = serde_json::to_value(&body).unwrap_or_default();
     let action = body.get("action").and_then(serde_json::Value::as_str);
-    if action == Some("prefer") {
-        return error(
-            StatusCode::NOT_IMPLEMENTED,
-            "not ported to the Rust backend: saving a preference in the person's About me",
-        );
-    }
-    if action == Some("forget") && memory.owners_own_ask(&bot, &thread) {
-        return error(
-            StatusCode::NOT_IMPLEMENTED,
-            "not ported to the Rust backend: forgetting from the person's About me",
-        );
-    }
-    let answered = tokio::task::spawn_blocking(move || {
+    let preferring = action == Some("prefer");
+    let forgetting = action == Some("forget");
+    let answered = tokio::task::spawn_blocking(move || -> MemoryAnswer {
+        let now = jiff::Timestamp::now();
         let today = local_now().strftime("%Y-%m-%d").to_string();
+        if preferring {
+            let teller_name = memory.bot_name(&bot).unwrap_or_default();
+            let teller = Teller {
+                bot_id: &bot,
+                bot_name: &teller_name,
+                today: &today,
+                now_ms: now.as_millisecond(),
+            };
+            return prefer(memory.as_ref(), &thread, &teller, &body);
+        }
+        let mut about_me = Vec::new();
+        if forgetting && let Some(passage) = body.get("oldText").and_then(serde_json::Value::as_str)
+        {
+            match memory.owners_own_ask(&bot, &thread) {
+                Some(true) => memory.with_about_me(&mut |held| {
+                    about_me = learned::forget(memory.files().data_dir(), held, passage)?
+                        .unwrap_or_default();
+                    Ok(())
+                })?,
+                Some(false) => {}
+                None => {
+                    return Err(unsupported(
+                        "forgetting where it cannot be told who asked for it",
+                    ));
+                }
+            }
+        }
         let source = memory.source_label(&bot, &thread);
         let scoped = memory
             .thread_scoped(&bot, &thread)
@@ -784,12 +886,60 @@ async fn memory_update(harness: &Harness, capability: &Capability, body: Body) -
             today: &today,
             source: &source,
         };
-        memory
+        let mut answer = memory
             .files()
-            .scoped_memory_update(&bot, &body, &stamp, scoped)
+            .scoped_memory_update(&bot, &body, &stamp, scoped)?;
+        if !about_me.is_empty() {
+            answer["aboutMe"] = serde_json::json!(about_me);
+        }
+        Ok(answer)
     })
     .await;
     memory_answer(answered)
+}
+
+fn unsupported(what: &str) -> Failure {
+    StoreError::new(
+        "unsupported",
+        501,
+        format!("not ported to the Rust backend: {what}"),
+    )
+    .into()
+}
+
+/// `prefer` of memory-forget.ts: one line of About me, for work that the person began in the bot's own conversation.
+fn prefer(
+    memory: &dyn MemorySource,
+    thread: &str,
+    teller: &Teller<'_>,
+    body: &serde_json::Value,
+) -> MemoryAnswer {
+    let refused =
+        |error: String| Ok(serde_json::json!({ "ok": false, "code": "invalid", "error": error }));
+    let Some(text) = learned::preference(body.get("text").and_then(serde_json::Value::as_str))
+    else {
+        return refused(format!(
+            "prefer needs text: the person's preference as one short line, at most {} characters.",
+            learned::PREFERENCE_CHARS
+        ));
+    };
+    if memory.automated(teller.bot_id, thread) {
+        return refused(
+            "Only work one person began with their own words can save their preference: ask them to say it in their own chat with you.".into(),
+        );
+    }
+    if memory.owners_own_ask(teller.bot_id, thread) != Some(true) {
+        return Err(unsupported(
+            "saving a preference from work that was handed on, or that another person asked for",
+        ));
+    }
+    let mut saved = false;
+    memory.with_about_me(&mut |held| {
+        saved = learned::save_preference(memory.files(), held, teller, &text)?;
+        Ok(())
+    })?;
+    let preference = if saved { "saved" } else { "known" };
+    Ok(serde_json::json!({ "ok": true, "preference": preference }))
 }
 
 /// `POST /api/internal/memory/log`.
@@ -1148,6 +1298,44 @@ fn decode(text: &str) -> String {
 
 fn hex(byte: u8) -> Option<u8> {
     (byte as char).to_digit(16).map(|digit| digit as u8)
+}
+
+/// A bot's call over its own threads, checked in pinned Node's order: the conversation, then the body, then the turn.
+async fn thread_call(
+    harness: &Harness,
+    capability: &Capability,
+    threads: Arc<dyn ThreadSource>,
+    call: ThreadCall,
+    body: Body,
+) -> Response {
+    let calling = Calling::of(capability);
+    let reply = |(status, answer): (u16, serde_json::Value)| {
+        (
+            StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            [(header::CONTENT_TYPE, "application/json")],
+            answer.to_string(),
+        )
+            .into_response()
+    };
+    if let Some(refused) = threads.refusal(&calling, &call) {
+        return reply(refused);
+    }
+    let body = if call.writes() {
+        let body = match read_body(body).await {
+            Ok(body) => body,
+            Err((status, message)) => return error(status, message),
+        };
+        if !harness.capabilities.is_active(capability) {
+            return error(StatusCode::UNAUTHORIZED, TURN_ENDED_REFUSAL);
+        }
+        if let Some(refusal) = body_identity_refusal(&body, capability) {
+            return error(StatusCode::FORBIDDEN, refusal);
+        }
+        serde_json::to_value(&body).unwrap_or_default()
+    } else {
+        serde_json::Value::Null
+    };
+    reply(threads.answer(calling, call, body).await)
 }
 
 /// Runs a call that stores files and counts them even when its caller hangs up, as a stopped turn's does.

@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { upstreamPath } from "../../../../verification/upstream-source.mjs";
 import { fixture, request } from "./bot-move-rest-harness.mjs";
+import { ARRANGE, CARDS, LIBRARY, cardsOf } from "./skills-cards-rig.mjs";
 import { SERVERS, callers, dirless, fetchBoth, view } from "./cloud-send-callers.mjs";
 
 const json = (value) => JSON.stringify(value);
@@ -16,22 +17,6 @@ const HOME = mkdtempSync(join(tmpdir(), "omb-skills-library-home-"));
 process.env.OMB_TEST_HOME = HOME;
 process.once("exit", () => rmSync(HOME, { recursive: true, force: true }));
 
-const LIBRARY = { features: { skillsLibrary: true } };
-const SKILLS = [["alpha", "Does alpha things"], ["beta", "Beta helper"], ["gamma", "Gamma, left off"]];
-
-const ARRANGE = `
-  const { ensureSections } = await import(${json(upstreamPath("server/section-context.ts"))});
-  ensureSections(["Sales", "Support"]);
-  const { installLibrarySkill } = await import(${json(upstreamPath("server/skill-library.ts"))});
-  for (const [name, description] of ${json(SKILLS)}) {
-    const instructions = "---\\nname: " + name + "\\ndescription: " + description + "\\n---\\n# " + name + "\\nBody of " + name + "\\n";
-    const done = installLibrarySkill({ name, instructions, source: "local-import", reviewState: "approved" });
-    if ("error" in done) throw new Error(done.error);
-  }
-  store.createTask(bots.one, "Side chat", false);
-  store.patchBot(bots.one, { assignedSkills: ["alpha"] });
-`;
-
 /** A folder set aside is named after its skill and a random id. */
 const ARCHIVE_ID = /\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\//;
 const CLOCK = /"(importedAt|updatedAt|at|createdAt|enabledAt|disabledAt|archivedAt|renamedAt|startedAt|sharedAt)":\s?("[^"]*"|\d+)/g;
@@ -39,14 +24,18 @@ const CLOCK = /"(importedAt|updatedAt|at|createdAt|enabledAt|disabledAt|archived
 /** The moment a bot was last handed a skill: a skill name keyed to epoch milliseconds. */
 const MOMENT = /"([a-z0-9-]+)":\s?\d{13}\b/g;
 
-/** Every file under the library and the bots' skill state of a data folder, with the moments in it replaced. */
+/**
+ * Every file under the library and the bots' skill state of a data folder, with the moments in it replaced. The fixture
+ * starts Node on a copy of the folder, whose links still point into the folder Rust runs on, so the list of links each
+ * server keeps (`managed-links.json`) is the one file that cannot agree and is left out.
+ */
 async function onDisk(dir) {
   const out = {};
   const walk = async (rel) => {
     for (const entry of await readdir(join(dir, rel), { withFileTypes: true }).catch(() => [])) {
       const path = join(rel, entry.name);
       if (entry.isDirectory()) await walk(path);
-      else if (!entry.isSymbolicLink()) out[path.replace(ARCHIVE_ID, ".<id>/")] = (await readFile(join(dir, path), "utf8")).replace(CLOCK, '"$1":"<x>"').replace(MOMENT, '"$1":"<x>"');
+      else if (!entry.isSymbolicLink() && entry.name !== "managed-links.json") out[path.replace(ARCHIVE_ID, ".<id>/")] = (await readFile(join(dir, path), "utf8")).replace(CLOCK, '"$1":"<x>"').replace(MOMENT, '"$1":"<x>"');
     }
   };
   await walk("skills-library");
@@ -226,15 +215,9 @@ const OWN_SKILLS = `
   }
 `;
 
-/**
- * The fixture starts Node on a copy of the folder, whose links still point into the folder Rust runs on, so the list of links
- * each server keeps (`managed-links.json`) is the one file that cannot agree after a start.
- */
-const startupTrees = (live) => Promise.all([live.live.rust, live.live.node].map(async (side) => {
-  const files = await onDisk(side.dir);
-  for (const path of Object.keys(files)) if (path.endsWith("managed-links.json")) delete files[path];
-  return { files, assigned: await assigned(side.dir) };
-}));
+const startupTrees = (live) => Promise.all([live.live.rust, live.live.node].map(async (side) => ({
+  files: await onDisk(side.dir), assigned: await assigned(side.dir),
+})));
 
 for (const format of [2, 3]) {
   test(`skills library start-up, format ${format}: the sweep on boot and the rollback leave pinned Node's data tree`, { timeout: 900_000 }, async (t) => {
@@ -306,4 +289,124 @@ for (const mode of ["ask", "auto", "off"]) {
       await both("POST", path, "[");
     }
   });
+}
+
+/** Node's own code seeds a receipt (a change that applied on its own) and an open batch card, as a turn would have left them. */
+const DISPATCH = { HOME, OMB_CLAUDE_DISPATCH: "1" };
+
+for (const [format, language] of [[2], [3], [2, "de"]]) {
+  test(`a batch card answered by the person, format ${format}${language ? `, in ${language}` : ""}: decisions, review bindings and settled answers as pinned Node`, { timeout: 600_000 }, async (t) => {
+    const arrange = `${ARRANGE}${CARDS}
+      const threadId = store.bot(bots.one).threadId;
+      await batch(bots.one, threadId, ["b-one", "b-two", "b-three"]);
+      await batch(bots.one, threadId, ["c-one", "c-two"]);
+      await batch(bots.one, threadId, ["d-one", "d-two"]);
+      await batch(bots.one, threadId, ["e-one", "e-two"]);
+      receipt(bots.one, threadId, "r-one");
+    `;
+    const { live, ask, both, agree, same } = await rig(t, format, { arrange, config: () => (language ? { language } : {}), rustEnv: DISPATCH });
+    const one = live.ids.one;
+    const { thread, cards } = await cardsOf(ask, live.live.node, one);
+    const batches = cards.filter((message) => message.card.skillBatch);
+    assert.equal(batches.length, 4);
+    const respond = (card, body) => both("POST", `/api/threads/${thread}/respond`, { requestId: card.requestId, ...body });
+    const [first, second, third, fourth] = batches.map((message) => message.card);
+    const shas = (card, keep = () => true) => Object.fromEntries(card.skillBatch.items.filter(keep).map((item) => [item.stagedId, item.sha256]));
+    const ids = first.skillBatch.items.map((item) => item.stagedId);
+
+    assert.equal((await respond(first, { behavior: "allow" })).answer.status, 409, "approving needs the reviewed copy");
+    assert.equal((await respond(first, { behavior: "answer" })).answer.status, 400);
+    assert.equal((await respond(first, { behavior: "allow", skillDecisions: { nothing: "allow" } })).answer.status, 400);
+    assert.equal((await respond(first, { behavior: "allow", skillDecisions: { [ids[0]]: "maybe" } })).answer.status, 400);
+    assert.equal((await respond(first, { behavior: "deny", skillDecisions: { [ids[0]]: "allow" } })).answer.status, 400);
+    assert.equal((await respond(first, { behavior: "allow", skillDecisions: { [ids[0]]: "allow" }, reviewedSha256ByStage: { [ids[0]]: "0".repeat(64) } })).answer.status, 409);
+    await agree("answers that were refused");
+    const partial = await respond(first, { behavior: "allow", skillDecisions: { [ids[0]]: "allow", [ids[1]]: "deny" }, reviewedSha256ByStage: shas(first, (item) => item.stagedId === ids[0]) });
+    assert.equal(partial.answer.status, 200, JSON.stringify(partial.answer.body));
+    await agree("a partial answer");
+    await respond(first, { behavior: "allow", skillDecisions: { [ids[2]]: "deny" } });
+    await respond(first, { behavior: "allow", reviewedSha256ByStage: shas(first) });
+    await agree("the rest");
+    const allowed = await respond(second, { behavior: "allow", reviewedSha256ByStage: shas(second) });
+    assert.equal(allowed.answer.status, 200);
+    await respond(second, { behavior: "deny" });
+    const denied = await respond(third, { behavior: "deny" });
+    assert.equal(denied.answer.body.outcome, "rejected");
+    await respond(third, { behavior: "allow", reviewedSha256ByStage: shas(third) });
+    await agree("allow and deny of whole batches");
+    await respond(fourth, { behavior: "allow", reviewedSha256: "0".repeat(64) });
+    await respond({ requestId: "nothing" }, { behavior: "allow" });
+    await both("POST", `/api/bots/${one}/respond`, { requestId: second.requestId, behavior: "deny", threadId: thread });
+    await agree("the answers at the end");
+    for (const side of [live.live.node, live.live.rust]) assert.ok((await cardsOf(ask, side, one)).cards.length >= 5);
+    const [theirs, ours] = await Promise.all([live.live.node, live.live.rust].map(async (side) => same(side, (await cardsOf(ask, side, one)).cards.map((message) => message.card))));
+    assert.deepEqual(ours, theirs, "the cards after the answers");
+    const page = (side) => ask(side, "GET", `/api/bots/${one}/skills`).then(({ body }) => same(side, body));
+    assert.deepEqual(await page(live.live.rust), await page(live.live.node), "the Skills page");
+  });
+}
+
+for (const format of [2, 3]) {
+  for (const mode of ["ask", "off"]) {
+    test(`sharing from a receipt and undoing it, format ${format}, mode ${mode}: the receipts of a conversation and of a room as pinned Node`, { timeout: 600_000 }, async (t) => {
+      const arrange = `${ARRANGE}${CARDS}
+        const threadId = store.bot(bots.one).threadId;
+        for (const name of ["s-one", "s-two", "s-three"]) receipt(bots.one, threadId, name);
+        store.patchBot(bots.one, { visibility: { people: ["a@example.com", "b@example.com"] } });
+        store.patchBot(bots.two, { visibility: { people: ["a@example.com"] } });
+        const room = store.createGroup("Room", [bots.one, bots.two], false, undefined, { id: "room-1", threadId: "room-thread-1" });
+        store.patchGroup(room.id, { audienceFloor: { people: ["a@example.com"] } });
+        receipt(bots.one, room.threadId, "s-room");
+        receipt(bots.one, threadId, "s-four");
+        const shared = host.shareFromBot(bots.one, "s-four");
+        if ("error" in shared) throw new Error(shared.error);
+        const renamed = host.harnessRename(store.bot(bots.one), threadId, "s-four", "s-fourth", shared.sha256.slice(0, 12), "level");
+        if (renamed[0] !== 201) throw new Error(JSON.stringify(renamed));
+      `;
+      const { live, ask, both, agree, same } = await rig(t, format, { arrange, config: () => ({ features: { skillsLibrary: true, shareLearnedSkills: mode } }) });
+      const one = live.ids.one;
+      const main = await cardsOf(ask, live.live.node, one);
+      const room = (await ask(live.live.node, "GET", "/api/threads/room-thread-1/messages?limit=100")).body.messages.filter((message) => message.card?.skillRequest);
+      assert.equal(main.cards.length, 5);
+      assert.equal(room.length, 1);
+      const [first, second, third] = main.cards.map((message) => message.card.requestId);
+      const renamed = main.cards.at(-1).card.requestId;
+      assert.equal(main.cards.at(-1).card.skillRequest.action, "rename");
+      const share = (thread, requestId) => both("POST", `/api/threads/${thread}/share-skill`, requestId === undefined ? {} : { requestId });
+      const undo = (thread, requestId) => both("POST", `/api/threads/${thread}/undo`, { requestId });
+
+      await share(main.thread);
+      await share(main.thread, "nothing");
+      const shared = await share(main.thread, first);
+      assert.equal(shared.answer.status, mode === "off" ? 404 : 200, JSON.stringify(shared.answer.body));
+      await agree("a share from a receipt");
+      await share(main.thread, first);
+      await share("room-thread-1", first);
+      const inRoom = await share("room-thread-1", room[0].card.requestId);
+      if (mode === "ask") assert.equal(inRoom.answer.body.shared.skipped.length, 1, "the room's audience leaves a teammate out");
+      await agree("a share from a room");
+      const undone = await undo(main.thread, first);
+      assert.equal(undone.answer.status, mode === "ask" ? 200 : 409);
+      await undo(main.thread, first);
+      await share(main.thread, first);
+      await undo("room-thread-1", room[0].card.requestId);
+      await undo(main.thread, second);
+      await share(main.thread, second);
+      await agree("undo");
+      await share(main.thread, third);
+      await both("POST", `/api/bots/${one}/skills/s-three/share`, {});
+      await agree("a share of a skill already shared");
+      const rolledBack = await undo(main.thread, renamed);
+      assert.equal(rolledBack.answer.status, 200, JSON.stringify(rolledBack.answer.body));
+      await undo(main.thread, renamed);
+      await agree("undoing a rename");
+      const everything = async (side) => same(side, {
+        main: (await cardsOf(ask, side, one)).cards.map((message) => message.card),
+        room: (await ask(side, "GET", "/api/threads/room-thread-1/messages?limit=100")).body.messages.map((message) => message.card).filter(Boolean),
+        page: (await ask(side, "GET", `/api/bots/${one}/skills`)).body,
+        library: (await ask(side, "GET", "/api/skills-library")).body,
+      });
+      assert.deepEqual(await everything(live.live.rust), await everything(live.live.node), "cards, the Skills page and the library afterwards");
+    });
+  }
 }

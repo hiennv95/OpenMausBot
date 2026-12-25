@@ -112,7 +112,7 @@ fn window(range: Range, column: &str, values: &mut Vec<rusqlite::types::Value>) 
 }
 
 /// `roomSetupPending`: a marker was written, neither is set, and nothing has been said yet.
-fn setup_pending(group: &Value, db: Option<&Connection>) -> Result<bool, Refusal> {
+pub(super) fn setup_pending(group: &Value, db: Option<&Connection>) -> Result<bool, Refusal> {
     let marked = group.get("setupCompletedAt").is_some() || group.get("setupSkippedAt").is_some();
     let unset = |key: &str| group.get(key).is_none_or(Value::is_null);
     if !marked || !unset("setupCompletedAt") || !unset("setupSkippedAt") {
@@ -179,6 +179,29 @@ impl HistorySource for WorkspaceHistory {
             .upgrade()
             .ok_or(Refusal::Unavailable(UNREADABLE))?;
         self.memory.recall(&workspace, bot_id, fts, limit)
+    }
+
+    /// Pinned Node answers `[]` from a missing or unreadable team-memory file; accepted notes are not searched here.
+    fn team_hits(&self, _bot_id: &str) -> Result<Vec<Value>, Refusal> {
+        let accepted = std::fs::read(self.directory.join("team-memory.json"))
+            .ok()
+            .and_then(|bytes| omb_backend::json_input::from_slice::<Value>(&bytes).ok())
+            .and_then(|file| {
+                file["sections"].as_object().map(|sections| {
+                    sections.values().any(|entries| {
+                        entries.as_array().is_some_and(|entries| {
+                            entries.iter().any(|entry| entry["status"] == "accepted")
+                        })
+                    })
+                })
+            })
+            .unwrap_or(false);
+        if accepted {
+            return Err(Refusal::Unsupported(
+                "searching the team's accepted notes".into(),
+            ));
+        }
+        Ok(Vec::new())
     }
 
     fn scope(&self, bot_id: &str, thread_id: &str) -> Result<Scope, Refusal> {

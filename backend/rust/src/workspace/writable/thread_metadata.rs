@@ -212,7 +212,7 @@ fn persist(
     Json(output).into_response()
 }
 
-fn save_stored(
+pub(super) fn save_stored(
     stored: &mut StoredBots,
     lease: &WorkspaceLease,
     bot: &mut Value,
@@ -232,7 +232,7 @@ fn save_stored(
     Ok(result)
 }
 
-fn save_listed(
+pub(super) fn save_listed(
     lease: &WorkspaceLease,
     bot: &mut Value,
     (id, thread): (&str, &str),

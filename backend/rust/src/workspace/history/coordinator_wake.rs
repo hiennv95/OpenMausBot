@@ -8,7 +8,9 @@ mod handoff;
 pub(in crate::workspace) use handoff::reopen_handed;
 mod queued;
 mod returned;
+mod rooms;
 mod status;
+mod threads;
 use super::bot_link_dial::Asker;
 use super::records::Records;
 use crate::workspace::claude_dispatch::{Dispatch, Ended, SendOrigin, publish_row};
@@ -56,6 +58,8 @@ pub(in crate::workspace) struct Coordinator {
     watched: Mutex<HashSet<String>>,
     /// What each running hand-off's turn was told of files, until it ends.
     told: Mutex<HashMap<String, crate::workspace::bot_files::ledger::Told>>,
+    /// What bots posted into rooms lately, the room posted into last at the end.
+    room_posts: Mutex<Vec<(String, omb_backend::harness_mcp::RoomPostBudget)>>,
     /// What travelled with hand-offs (`handoff-files.json`).
     files: crate::workspace::bot_files::ledger::Ledger,
 }

@@ -38,6 +38,10 @@ impl Departments {
         Ok(parse(&bytes)?.unwrap_or_else(|| Self::empty(false)))
     }
 
+    pub(super) fn writable(&self) -> bool {
+        self.writable
+    }
+
     fn empty(writable: bool) -> Self {
         Self {
             sections: Vec::new(),

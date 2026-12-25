@@ -1,7 +1,5 @@
-use super::turn_text::parse_send_id;
 use super::writable::{
-    self, ConversationWrites, Followers, WritableWorkspace, apply_thread_read,
-    publish_read_notifications, settings,
+    self, ConversationWrites, Followers, WritableWorkspace, apply_thread_read, settings,
 };
 use super::{FixtureRouter, audit, compat, fixture_turn, history, owned_read_router, projection};
 use crate::desktop::Desktop;
@@ -22,7 +20,6 @@ use super::attachments;
 use super::bot_api;
 #[cfg(feature = "contract-fixture")]
 mod presence;
-mod room_tasks;
 mod selection;
 mod thread_read;
 
@@ -39,13 +36,6 @@ impl FromRef<TaskWrites> for ConversationWrites {
     fn from_ref(writes: &TaskWrites) -> Self {
         writes.conversation.clone()
     }
-}
-
-fn invalid_send_id() -> Response {
-    error(
-        StatusCode::BAD_REQUEST,
-        "sendId must be a client-generated id",
-    )
 }
 
 pub(super) use super::writable::publish_selected_branch;
@@ -141,17 +131,15 @@ pub(super) fn router(
             history,
             live.clone(),
         )?);
+    let routes = routes.merge(super::room_writes::conversation_router(
+        conversation.clone(),
+    ));
     let routes = routes.merge(
         writable::routes()
             .route(
                 "/api/bots/{id}",
                 patch(thread_read::patch_bot).layer(DefaultBodyLimit::max(8192)),
             )
-            .route(
-                "/api/groups/{id}/tasks",
-                post(room_tasks::create).layer(DefaultBodyLimit::max(8192)),
-            )
-            .route("/api/groups/{id}/tasks/{thread}", post(room_tasks::switch))
             .route(
                 "/api/bots/{id}/tasks",
                 post(writable::task_create::create)
@@ -172,7 +160,7 @@ pub(super) fn router(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::workspace::turn_text::parse_send_id;
     use serde_json::Value;
 
     fn id(len: usize) -> Value {

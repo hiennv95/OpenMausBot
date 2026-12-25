@@ -183,7 +183,8 @@ fn awaited(rows: Vec<Rec>) -> Vec<Rec> {
         .collect()
 }
 
-fn unattended(root: &Rec) -> bool {
+/// Whether no person started the work `root` begins.
+pub fn unattended(root: &Rec) -> bool {
     at(root, &["origin", "kind"]).is_some_and(|kind| kind != "person")
 }
 
@@ -250,11 +251,6 @@ impl Runtime {
     pub fn chiefing(mut self, chief: impl Fn(&str) -> bool + Send + 'static) -> Self {
         self.chiefs = Box::new(chief);
         self
-    }
-
-    /// The words of the thread slot a bot lacks, if it lacks one, with no other row running.
-    pub fn without_slot(&self, bot: &str) -> Option<String> {
-        (self.slots)(bot, &HashSet::new())
     }
 
     /// What the host will not hand to a bot now (Node's `handoffLimit.refusal`): its words, given the bot, how much

@@ -10,7 +10,7 @@ use axum::routing::get;
 use axum::{Json, Router};
 use js::{clip, number, string, truthy};
 use omb_backend::workspace_lease::WorkspaceLease;
-use person_wait::{Wait, person_wait};
+use person_wait::{Wait, WaitKind, person_wait};
 use rustix::fs::{Mode, OFlags};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Number, Value, json};
@@ -18,6 +18,21 @@ use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 use std::io::{self, Read, Write};
 use std::sync::{Arc, RwLock};
+
+/// `openPersonWait`: the kind of the newest thing on this branch, oldest row first, that waits on the person.
+pub(in crate::workspace) fn open_person_wait(path: &[Value]) -> Option<&'static str> {
+    path.iter()
+        .rev()
+        .find_map(person_wait)
+        .map(|wait| match wait.kind {
+            WaitKind::Approval => "approval",
+            WaitKind::Question => "question",
+            WaitKind::Review => "review",
+            WaitKind::Password => "password",
+            WaitKind::SignIn => "sign-in",
+            WaitKind::Connect => "connect",
+        })
+}
 
 pub(super) const FILE: &str = "place-inbox.json";
 const MAX_ROWS: usize = 2_000;

@@ -31,6 +31,8 @@ pub(crate) mod harness_history;
 #[cfg(unix)]
 pub(crate) mod harness_roster;
 #[cfg(unix)]
+pub(crate) mod harness_threads;
+#[cfg(unix)]
 pub(crate) mod history;
 #[cfg(all(unix, feature = "companion-direct"))]
 pub(crate) mod wired;
@@ -39,9 +41,13 @@ pub(crate) use history::guard as link_guard;
 #[cfg(unix)]
 pub(crate) use history::{Freeze, Gate, gate as frozen_gate};
 #[cfg(unix)]
+mod department_file;
+#[cfg(unix)]
 mod inbox;
 #[cfg(unix)]
 mod limit_resets;
+#[cfg(unix)]
+mod line_language;
 #[cfg(unix)]
 mod own_home;
 mod phone_activity;
@@ -83,6 +89,8 @@ mod bot_lifecycle;
 mod bot_pause;
 #[cfg(unix)]
 mod calendar_calls;
+#[cfg(unix)]
+mod collab_gate;
 #[cfg(unix)]
 mod connectors;
 #[cfg(unix)]
@@ -126,6 +134,8 @@ mod postiz;
 #[cfg(unix)]
 mod published_pages;
 #[cfg(unix)]
+mod room_writes;
+#[cfg(unix)]
 mod routines;
 #[cfg(unix)]
 mod secret_cards;
@@ -133,6 +143,8 @@ mod secret_cards;
 mod shell_reads;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod task_writes;
+#[cfg(unix)]
+mod team_only;
 #[cfg(unix)]
 mod themes;
 #[cfg(unix)]
@@ -1567,6 +1579,7 @@ pub(super) async fn owned_reads(
             mcp_sign_ins,
         ))
         .merge(x_connector::router(desktop.clone(), lease.clone()))
+        .merge(team_only::router(desktop.clone()))
         .merge(home_widgets::router(desktop.clone(), lease.clone()))
         .merge(evidence::router(desktop.clone(), lease.clone()))
         .merge(extension_login::router(desktop.clone()))
@@ -1732,6 +1745,7 @@ pub(super) async fn owned_reads(
                 Some(conversations.clone()),
             ))
             .merge(bot_profile::router(conversations.clone()))
+            .merge(room_writes::router(conversations.clone()))
             .merge(writable::task_create::router(conversations.clone()))
             .merge(writable::task_fork::router(conversations.clone()))
             .merge(writable::reactions::router(conversations.clone()))

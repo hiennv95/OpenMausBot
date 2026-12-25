@@ -47,10 +47,11 @@ for (const format of [2, 3]) {
       ["GET", `${base}/mine`], ["GET", `${base}/mine/file`], ["PUT", `${base}/mine/file`, "{}"], ["POST", `${base}/mine`, "{}"],
       ["GET", `${base}/team`], ["POST", `${base}/team`, "{}"], ["DELETE", `${base}/team/x`], ["PUT", `${base}/team`, "{}"],
       ["POST", `${base}/reviewed`, "{}"], ["POST", base, "{}"], ["DELETE", base], ["GET", `${base}/nothing`], ["GET", `${base}/file/extra`],
+      ["GET", "/api/profile/learned"], ["POST", "/api/profile/learned/x/remove", "{}"], ["GET", "/api/profile/learned/x"],
+      ["POST", `${base}/open`, json({ target: "nowhere" })],
     ];
-    const UNPORTED = [
-      ["GET", `${base}/upkeep`], ["POST", `${base}/tidy`, "{}"],       ["GET", "/api/profile/learned"], ["POST", "/api/profile/learned/x/remove", "{}"],
-    ];
+    // The run's own time and its note differ where Node's engine makes the background call, so only the status is compared.
+    const STATUS_ONLY = [["GET", `${base}/upkeep`], ["POST", `${base}/tidy`, "{}"]];
     let compared = 0;
     let refusals = 0;
     for (const caller of found.who) {
@@ -64,21 +65,11 @@ for (const format of [2, 3]) {
         compared++;
         if (refused(theirs)) refusals++;
       }
-      {
-        // Pinned Node's own route would start the file manager of this computer, so only its refusal is asked of it.
-        const ours = await found.ask(rust, 1, caller, "POST", `${base}/open`, json({ target: "folder" }));
-        const theirs = await found.ask(node, 0, caller, "POST", `${base}/tidy`, "{}");
-        if (refused(theirs)) assert.deepEqual(ours, theirs, `${caller} open`);
-        else assert.equal(ours.status, 501, `${caller} open`);
-      }
-      for (const [method, path, body] of UNPORTED) {
+      for (const [method, path, body] of STATUS_ONLY) {
         const [theirs, ours] = await fetchBoth(found, caller, method, path, body);
         const label = `${caller} ${method} ${path}`;
         if (refused(theirs)) assert.deepEqual(view(rust, ours), view(node, theirs), label);
-        else {
-          assert.equal(ours.status, 501, label);
-          assert.match(JSON.parse(ours.bytes.toString()).error, /not ported to the Rust backend/, label);
-        }
+        else assert.equal(ours.status, theirs.status, label);
         compared++;
       }
     }
@@ -200,8 +191,8 @@ test("session_search scope memory finds what pinned Node finds, with the index i
   assert.deepEqual(rust.indexed, node.indexed);
   assert.ok(node.indexed.length >= 3);
   for (const key of ["all", "team"]) {
-    assert.equal(rust[key].result.isError, true, key);
-    assert.match(rust[key].result.content[0].text, /not ported/, key);
+    assert.equal(node[key].result.isError, false, key);
+    assert.deepEqual(rust[key], node[key], key);
   }
 });
 

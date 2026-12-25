@@ -54,7 +54,7 @@ fn js_trim(text: &str) -> &str {
 }
 
 /// Node's `titleFromMessage` (server/thread-title.ts).
-fn title_from_message(text: &str) -> String {
+pub(in crate::workspace) fn title_from_message(text: &str) -> String {
     static NOTE: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"^\[From [^\]\n]* · [^\]\n]* · (?:their own request|on their behalf at your level|information only)(?: — [^\]\n]*)?\]")
             .expect("note pattern")

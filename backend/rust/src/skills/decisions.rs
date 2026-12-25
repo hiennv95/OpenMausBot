@@ -22,12 +22,37 @@ fn redacted(value: Value) -> Value {
     }
 }
 
+thread_local! {
+    static ACTOR: std::cell::RefCell<Option<Value>> = const { std::cell::RefCell::new(None) };
+}
+
+/// `withDecisionActor`: while this lives, the decisions the person makes on this thread name who made them.
+pub struct ActorGuard(Option<Value>);
+
+impl ActorGuard {
+    pub fn new(actor: Value) -> Self {
+        Self(ACTOR.with(|slot| slot.replace(Some(actor))))
+    }
+}
+
+impl Drop for ActorGuard {
+    fn drop(&mut self) {
+        ACTOR.with(|slot| *slot.borrow_mut() = self.0.take());
+    }
+}
+
 pub fn append(data_dir: &Path, row: Map<String, Value>) -> std::io::Result<()> {
     let now = jiff::Timestamp::now();
     let at = super::learned::iso_now();
     let mut record = Map::new();
     record.insert("at".into(), Value::String(at));
     record.extend(row);
+    if record.get("source").and_then(Value::as_str) == Some("user")
+        && !record.contains_key("actor")
+        && let Some(actor) = ACTOR.with(|slot| slot.borrow().clone())
+    {
+        record.insert("actor".into(), actor);
+    }
     let record = redacted(Value::Object(record));
     let dir = data_dir.join("decisions");
     super::files::make_private_dir(&dir)?;

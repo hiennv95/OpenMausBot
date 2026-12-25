@@ -14,7 +14,7 @@ pub(super) use records::Records;
 mod bot_link_sync;
 pub(crate) use bot_link_local::{LinkSession, guard};
 mod branch;
-mod cloud_send;
+pub(in crate::workspace) mod cloud_send;
 mod coordinator_record;
 mod edits;
 mod export;

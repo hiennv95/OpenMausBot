@@ -96,6 +96,10 @@ pub trait SkillsSource: Send + Sync {
     fn bots(&self) -> Option<Vec<SkillBot>> {
         None
     }
+    /// Every bot that a skill on all of this bot's person's bots reaches; None where the person has no "all my bots" here.
+    fn all_bots(&self, _bot_id: &str) -> Option<Vec<super::all_bots::ReachedBot>> {
+        None
+    }
     /// Saves a bot's library assignments.
     fn patch_assigned(&self, _bot_id: &str, _assigned: Vec<String>) {}
     /// Each department's name and stable key, in the departments' order (`departmentKeys`).
@@ -268,7 +272,7 @@ impl BotSkills {
 
     /// `ownSkills`: the bot's own skills, and its library skills while the library is on (`resolveBotSkills`).
     fn own_skills(&self, bot: &SkillBot) -> Vec<Value> {
-        let own = self.own.list(&bot.id);
+        let own = super::all_bots::own_list(self, &bot.id);
         if !self.source.skills_library() {
             return own;
         }
@@ -342,7 +346,7 @@ impl BotSkills {
     /// `listBotSkillsWithOrigin`: the bot's own skills, its library skills with why it has them, and the library's
     /// others.
     fn list_with_origin(&self, bot: &SkillBot) -> (Vec<Value>, Vec<Value>) {
-        let own = self.own.list(&bot.id);
+        let own = super::all_bots::own_list(self, &bot.id);
         let owned: Vec<String> = own.iter().map(name_of).collect();
         let grant = self.library.grant_for(
             &bot.library_bot(),
@@ -1066,6 +1070,18 @@ fn remove(skills: &BotSkills, bot_id: &str, name: &str, scope: Option<&str>) -> 
     let Some(bot) = skills.source().bot(bot_id) else {
         return failed(404, "no such bot");
     };
+    // Taking a shared skill off every bot is the all-bots route's; a send or a move deletes only a bot's own skill.
+    if super::all_bots::own_list(skills, &bot.id)
+        .iter()
+        .any(|skill| skill["name"] == name && skill["allBots"] == true)
+    {
+        return failed(
+            409,
+            format!(
+                "\"{name}\" is on all your bots. Remove it from all of them on this bot's Skills page, or turn it off for this bot."
+            ),
+        );
+    }
     let removed = match skills.own.remove(&bot.id, name) {
         Ok(()) => return ok(200, json!({ "ok": true })),
         Err(error) => error,

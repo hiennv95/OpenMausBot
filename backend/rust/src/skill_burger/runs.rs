@@ -162,6 +162,19 @@ impl SkillBurgerRuns {
         &self.history
     }
 
+    pub fn own(&self) -> &OwnSkills {
+        &self.own
+    }
+
+    pub fn library(&self) -> &Library {
+        &self.library
+    }
+
+    /// The changes that can still be undone, a bot's and the app's alike.
+    pub fn edits(&self) -> &EditUndo {
+        &self.undo
+    }
+
     fn finished(&self, turn: &dyn BurgerTurn, name: &str, envelope: Value) -> (u16, Value) {
         if envelope["status"] != "needs_input"
             && let Some(run) = envelope["run"].as_str()

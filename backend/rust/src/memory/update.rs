@@ -165,7 +165,7 @@ pub fn parse_entries(text: &str) -> Vec<Entry> {
     out
 }
 
-fn is_expired(entry: &Entry, today: &str) -> bool {
+pub(super) fn is_expired(entry: &Entry, today: &str) -> bool {
     !entry.struck && entry.until.as_deref().is_some_and(|until| until < today)
 }
 
@@ -179,7 +179,7 @@ fn is_retired(entry: &Entry) -> bool {
             .is_some_and(|marks| pattern!(r" · expired \d{4}-\d{2}-\d{2}").is_match(marks.as_str()))
 }
 
-fn dropping_lines(text: &str, dropped: &std::collections::HashSet<usize>) -> String {
+pub(super) fn dropping_lines(text: &str, dropped: &std::collections::HashSet<usize>) -> String {
     text.split('\n')
         .enumerate()
         .filter(|(index, _)| !dropped.contains(index))
@@ -626,7 +626,7 @@ struct Archived {
 }
 
 impl MemoryFiles {
-    fn read_regular(&self, bot_id: &str, relative: &str) -> Option<String> {
+    pub(super) fn read_regular(&self, bot_id: &str, relative: &str) -> Option<String> {
         let path = self.workspace_dir(bot_id).join(relative);
         let meta = fs::symlink_metadata(&path).ok()?;
         if !meta.is_file() {
@@ -635,7 +635,7 @@ impl MemoryFiles {
         fs::read_to_string(path).ok()
     }
 
-    fn write_topic(&self, bot_id: &str, name: &str, text: &str) -> Result<(), Failure> {
+    pub(super) fn write_topic(&self, bot_id: &str, name: &str, text: &str) -> Result<(), Failure> {
         self.ensure_workspace(bot_id)?;
         let path = self.workspace_dir(bot_id).join("memory").join(name);
         write_atomic(&path, &redact_credentials(text, &[]))?;
@@ -698,7 +698,7 @@ impl MemoryFiles {
             .is_ok()
     }
 
-    fn append_archive(&self, bot_id: &str, lines: &[String]) -> Result<(), Failure> {
+    pub(super) fn append_archive(&self, bot_id: &str, lines: &[String]) -> Result<(), Failure> {
         let path = self
             .workspace_dir(bot_id)
             .join("memory")
@@ -849,6 +849,20 @@ impl MemoryFiles {
     }
 
     /// `forgetInNotes`: MEMORY.md first, then each topic note.
+    pub(super) fn topic_names(&self, bot_id: &str) -> Vec<String> {
+        let mut topics: Vec<String> = fs::read_dir(self.workspace_dir(bot_id).join("memory"))
+            .map(|entries| {
+                entries
+                    .flatten()
+                    .map(|entry| entry.file_name().to_string_lossy().into_owned())
+                    .filter(|name| is_topic_name(name))
+                    .collect()
+            })
+            .unwrap_or_default();
+        topics.sort();
+        topics
+    }
+
     fn forget_in_notes(
         &self,
         bot_id: &str,
@@ -868,17 +882,7 @@ impl MemoryFiles {
                 removed.extend(gone);
             }
         }
-        let mut topics: Vec<String> = fs::read_dir(self.workspace_dir(bot_id).join("memory"))
-            .map(|entries| {
-                entries
-                    .flatten()
-                    .map(|entry| entry.file_name().to_string_lossy().into_owned())
-                    .filter(|name| is_topic_name(name))
-                    .collect()
-            })
-            .unwrap_or_default();
-        topics.sort();
-        for topic in topics {
+        for topic in self.topic_names(bot_id) {
             let Some(text) = self.read_regular(bot_id, &format!("memory/{topic}")) else {
                 continue;
             };
@@ -910,7 +914,7 @@ impl MemoryFiles {
     }
 
     /// `clearForgotten`: what the person forgot before stops blocking a fact they asked to remember again.
-    fn clear_forgotten(&self, text: &str) -> Result<(), Failure> {
+    pub(super) fn clear_forgotten(&self, text: &str) -> Result<(), Failure> {
         let path = self.data_dir().join("profile-learned.json");
         let Ok(raw) = fs::read_to_string(&path) else {
             return Ok(());

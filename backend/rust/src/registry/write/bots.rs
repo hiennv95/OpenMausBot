@@ -15,7 +15,10 @@ pub use create::create_personal_bot;
 pub use fields::{patch_bot_fields, pick_bot_thread_model, set_fields};
 pub use inline_batch::chiefs_in_charge_of;
 pub(crate) use inline_batch::recover as recover_inline_append;
-pub use lifecycle::{delete_bot, leave_room, leave_rooms, prune_bot_from_group};
+pub use lifecycle::{
+    delete_bot, delete_room, leave_room, leave_rooms, patch_room, prune_bot_from_group,
+    reorder_rooms,
+};
 pub use profile::patch_bot_profile;
 
 const FILE: &str = "bots.json";
@@ -1256,6 +1259,30 @@ pub fn adopt_room_audience_floor(
             group["audienceFloor"] = floor.clone();
         }
         wanted
+    })
+}
+
+/// Fields of one of a room's conversations; a null removes one.
+pub fn patch_room_task(
+    lease: &WorkspaceLease,
+    room: &str,
+    thread: &str,
+    fields: &serde_json::Map<String, Value>,
+) -> io::Result<()> {
+    edit_room_task(lease, room, thread, |task| {
+        let Some(task) = task.as_object_mut() else {
+            return false;
+        };
+        let mut changed = false;
+        for (key, value) in fields {
+            if value.is_null() {
+                changed |= task.shift_remove(key).is_some();
+            } else if task.get(key) != Some(value) {
+                task.insert(key.clone(), value.clone());
+                changed = true;
+            }
+        }
+        changed
     })
 }
 

@@ -148,6 +148,7 @@ fn start_receiver(state: &Hooks) {
         });
     match bound {
         Ok((listener, base_url, actual)) => {
+            super::bot_api_door::set_base(&base_url);
             *ingress = Ingress {
                 available: true,
                 base_url,

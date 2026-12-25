@@ -1125,6 +1125,12 @@ struct Respond {
     #[cfg(feature = "companion-direct")]
     #[serde(default, rename = "reviewedSha256")]
     reviewed_sha256: Value,
+    #[cfg(feature = "companion-direct")]
+    #[serde(default, rename = "skillDecisions")]
+    skill_decisions: Value,
+    #[cfg(feature = "companion-direct")]
+    #[serde(default, rename = "reviewedSha256ByStage")]
+    reviewed_sha256_by_stage: Value,
 }
 
 fn present_value<'de, D: Deserializer<'de>>(value: D) -> Result<Option<Value>, D::Error> {
@@ -1228,10 +1234,19 @@ async fn answer(
             .to_owned();
         let (thread, request, behavior) =
             (thread.clone(), body.request_id.clone(), behavior.to_owned());
-        let reviewed = body.reviewed_sha256.as_str().map(str::to_owned);
+        let skill_answer = super::wired::SkillAnswer {
+            behavior,
+            reviewed_sha256: body.reviewed_sha256.as_str().map(str::to_owned),
+            decisions: body.skill_decisions.as_object().cloned(),
+            reviewed_sha256_by_stage: body.reviewed_sha256_by_stage.as_object().cloned(),
+        };
         let skill = tokio::task::spawn_blocking(move || {
             super::wired::resolve_skill_card(
-                &workspace, &directory, &thread, &request, &behavior, reviewed,
+                &workspace,
+                &directory,
+                &thread,
+                &request,
+                skill_answer,
             )
         })
         .await
