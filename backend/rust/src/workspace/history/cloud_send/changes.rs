@@ -75,21 +75,14 @@ pub(super) async fn changes_get(reads: &Reads, uri: &Uri) -> Response {
         let Some(instances) = instances_of(&root)? else {
             return Ok(unserved());
         };
-        if stores::imported_held(&root)
-            || chosen
-                .iter()
-                .any(|bot| stores::legacy_skills_held(&root, bot))
-        {
+        if stores::imported_held(&root) || stores::all_bots_skills_held(&root) {
             return Ok(unserved());
         }
         let own = omb_backend::skills::own::OwnSkills::new(dir.clone());
-        if chosen.iter().any(|bot| {
-            own.manifest_if_readable(bot).is_none_or(|manifest| {
-                manifest
-                    .values()
-                    .any(|entry| entry.get("allBots").is_some())
-            })
-        }) {
+        if chosen
+            .iter()
+            .any(|bot| own.manifest_if_readable(bot).is_none())
+        {
             return Ok(unserved());
         }
         let skills_of = |bot: &str| -> Vec<changes::SkillText> {

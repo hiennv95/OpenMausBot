@@ -285,6 +285,8 @@ pub struct Sources<'a> {
     pub language: Option<&'a Value>,
     /// The routines and webhooks of this server, as a move compares them.
     pub automations: &'a [super::automations::Listed],
+    /// The person's imported skills, as items.
+    pub imported: &'a [Value],
 }
 
 #[derive(Default)]
@@ -427,6 +429,7 @@ pub fn summary(sources: &Sources<'_>, options: &Options) -> Value {
                     .filter(|row| row.bots.iter().all(|bot| carried.contains(bot)))
                     .map(|row| row.item.clone()),
             );
+            items.extend(sources.imported.iter().cloned());
             items.extend(sources.library.iter().map(library_item));
         }
     }

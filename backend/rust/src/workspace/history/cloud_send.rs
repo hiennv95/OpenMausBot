@@ -1059,7 +1059,7 @@ async fn kind_get(reads: &Reads, uri: &Uri) -> Response {
                 }
             }
         },
-        kinds::Kind::ImportedSkill => unserved(),
+        kinds::Kind::ImportedSkill => imported_get(reads, key.id).await,
         kinds::Kind::Routine | kinds::Kind::Webhook => {
             let webhook = key.kind == kinds::Kind::Webhook;
             match automations::get(reads, webhook, &key.id).await {
@@ -1068,6 +1068,37 @@ async fn kind_get(reads: &Reads, uri: &Uri) -> Response {
             }
         }
         kind => refused_if_named(reads, kind, &key.id).await,
+    }
+}
+
+async fn imported_get(reads: &Reads, name: String) -> Response {
+    let lease = reads.lease.clone().lock_owned().await;
+    let found = tokio::task::spawn_blocking(move || -> io::Result<Response> {
+        lease.ensure_current()?;
+        let dir = lease.directory();
+        let Ok(records) = omb_backend::cloud_send::imported::records(dir) else {
+            return Ok(unserved());
+        };
+        if let Some(record) = records
+            .into_iter()
+            .find(|record| record["name"] == name.as_str())
+        {
+            return Ok(answer(
+                StatusCode::OK,
+                json!({"v": 1, "dataDir": dir.to_string_lossy(), "record": record}),
+            ));
+        }
+        // With the person's own Claude Code skills on, Node also sends those, which this server does not read.
+        Ok(match manifest::claude_user_skills(&lease.open_root()?)? {
+            Some(false) => kind_not_here(),
+            _ => unserved(),
+        })
+    })
+    .await;
+    match found {
+        Ok(Ok(response)) => response,
+        Ok(Err(cause)) => io_failed("skills", &cause),
+        Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
     }
 }
 

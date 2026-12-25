@@ -156,8 +156,7 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
       const both = (name, content) => async () => { await put(found, name, content); };
       const gone = (name) => async () => { for (const side of found.sides) await rm(join(side.dir, name), { recursive: true, force: true }); };
       const cases = [
-        ["a skills folder in a workspace", () => put(found, `workspaces/${ids.two}/skills/x`, ""), gone(`workspaces/${ids.two}/skills`)],
-        ["an imported skill", () => put(found, "imported-skills/x/SKILL.md", "x"), gone("imported-skills")],
+        ["skills for every bot", () => put(found, "skills-for-all-bots/mine/store.json", "{}"), gone("skills-for-all-bots")],
         ["a login", both("logins.json.enc", "x"), gone("logins.json.enc")],
         ["a saved secret", both("member-secrets.json.enc", "x"), gone("member-secrets.json.enc")],
         ["a routine", both("routines.json", JSON.stringify({ version: 1, routines: [{ id: "r1", name: "r", botId: ids.one, enabled: true, schedule: { type: "manual" } }], runs: [] })), gone("routines.json")],
@@ -169,7 +168,9 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
         ["a mailbox", both("email.json.enc", "x"), gone("email.json.enc")],
         ["a team's context", both("section-contexts.json", "{}"), gone("section-contexts.json")],
       ];
-      for (const [label, lay, undo] of [["a skill state with no skill", () => put(found, `skill-state/${ids.one}/skills.json`, "{}"), gone(`skill-state/${ids.one}`)],
+      for (const [label, lay, undo] of [["a skills folder in a workspace", () => put(found, `workspaces/${ids.two}/skills/x`, ""), gone(`workspaces/${ids.two}/skills`)],
+        ["an imported skill no index names", () => put(found, "imported-skills/x/SKILL.md", "x"), gone("imported-skills")],
+        ["a skill state with no skill", () => put(found, `skill-state/${ids.one}/skills.json`, "{}"), gone(`skill-state/${ids.one}`)],
         ["a library with no skill", () => put(found, "skills-library/index.json", "{}"), gone("skills-library")]]) {
         await lay();
         await ask("owner", "GET", MANIFEST, undefined, label);

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { upstreamPath } from "../../../../verification/upstream-source.mjs";
 import { SERVERS, fetchBoth } from "./cloud-send-callers.mjs";
@@ -165,5 +166,36 @@ for (const format of [2, 3]) {
         assert.deepEqual(masked(view(found.sides[1], ours)), masked(view(found.sides[0], theirs)), name);
       }
     });
+  });
+}
+
+const IMPORTED = { description: "Sorts mail", source: "codex", root: "/elsewhere/.codex/skills", origin: "/elsewhere/.codex/skills/sort-mail", label: "Codex", sha256: "a".repeat(64), filesSha256: "b".repeat(64), importedAt: "2026-12-01T00:00:00.000Z", warnings: [] };
+
+for (const format of [2, 3]) {
+  test(`imported skills, a skills folder only in a workspace and a mark for every bot, format ${format}`, { timeout: 900_000 }, async (t) => {
+    const found = await start(t, format, SERVERS["one owner"], { arrange });
+    const ask = asker(found);
+    const id = found.live.ids.one;
+    const lay = async (path, text) => {
+      for (const side of found.sides) {
+        await mkdir(dirname(join(side.dir, path)), { recursive: true });
+        await writeFile(join(side.dir, path), text);
+      }
+    };
+    await lay("skill-state/imported-skills.json", json({ "sort-mail": IMPORTED, gone: IMPORTED }));
+    for (const [path, text] of [["SKILL.md", skillMd("sort-mail")], ["b.txt", "b"], ["B.txt", "B"], ["a-1/run.sh", "go"], ["a_1.md", "u"]]) await lay(`imported-skills/sort-mail/${path}`, text);
+    const paths = [`${ROOT}?move=1`, ROOT, `${ROOT}/manifest`, `${ROOT}/manifest?bot=${id}`, `${ROOT}/kind?key=imported-skill:sort-mail`, `${ROOT}/kind?key=imported-skill:gone`, `${ROOT}/kind?key=imported-skill:none`];
+    for (const path of paths) await ask("owner", "GET", path);
+
+    const legacy = { "old-notes": { sha256: "c".repeat(64), description: "Notes", source: "local-import", enabled: true, updatedAt: 1 } };
+    await lay(`workspaces/${id}/skills/skills.json`, json(legacy));
+    await lay(`workspaces/${id}/skills/old-notes/SKILL.md`, skillMd("old-notes"));
+    for (const path of [`${ROOT}?move=1`, `${ROOT}/manifest`]) await ask("owner", "GET", path);
+    const state = (side) => JSON.parse(readFileSync(join(side.dir, "skill-state", id, "skills.json"), "utf8"));
+    assert.deepEqual(state(found.sides[1]), state(found.sides[0]), "moved into its state as Node moves it");
+
+    const marked = Object.fromEntries(Object.entries(state(found.sides[0])).map(([name, entry]) => [name, { ...entry, allBots: { store: "0".repeat(36), sha256: entry.sha256 } }]));
+    await lay(`skill-state/${id}/skills.json`, json(marked));
+    for (const path of [`${ROOT}?move=1`, `${ROOT}/manifest`]) await ask("owner", "GET", path);
   });
 }

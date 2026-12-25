@@ -58,10 +58,10 @@ pub fn imported_held(root: &File) -> bool {
         .any(|path| exists(root, path))
 }
 
-/// Whether a bot keeps skills where this server does not read them: only in its workspace, as an older server kept them.
-pub fn legacy_skills_held(root: &File, bot: &str) -> bool {
-    exists(root, &format!("workspaces/{bot}/skills"))
-        && !exists(root, &format!("skill-state/{bot}/skills.json"))
+/// Whether skills for every bot are kept, which pinned Node copies into a bot as it lists the bot's skills and this server
+/// does not.
+pub fn all_bots_skills_held(root: &File) -> bool {
+    exists(root, "skills-for-all-bots")
 }
 
 /// Whether a skill is kept for the bot, in its own state, its workspace or the library every bot shares; and the

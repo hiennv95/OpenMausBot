@@ -46,22 +46,16 @@ fn picture_hash(folder: &Path, url: &str) -> String {
 
 type Skills = (HashMap<String, Vec<SkillRow>>, Vec<LibraryRow>);
 
-/// Each candidate's own skills and the library, or `None` where Node would read what this server does not: a bot's skills kept
-/// only in its workspace, or marked for every bot.
+/// Each candidate's own skills and the library, or `None` where Node would read what this server does not: skills for every
+/// bot. Reading a bot's skills kept only in its workspace moves them into its state, switched off, as Node does.
 fn skill_rows(dir: &Path, root: &File, candidates: &[&str]) -> Option<Skills> {
     let own = omb_backend::skills::own::OwnSkills::new(dir.to_path_buf());
+    if stores::all_bots_skills_held(root) {
+        return None;
+    }
     let mut rows = HashMap::new();
     for bot in candidates {
-        if stores::legacy_skills_held(root, bot) {
-            return None;
-        }
-        let manifest = own.manifest_if_readable(bot)?;
-        if manifest
-            .values()
-            .any(|entry| entry.get("allBots").is_some())
-        {
-            return None;
-        }
+        own.manifest_if_readable(bot)?;
         let listed: Vec<SkillRow> = own
             .list(bot)
             .iter()
@@ -141,6 +135,11 @@ pub(super) fn settings_of(root: &File) -> io::Result<Option<Settings>> {
         language: config.get("language").cloned(),
         claude_user_skills,
     }))
+}
+
+/// Whether the person's own Claude Code skills are on; `None` where the settings cannot be read as Node reads them.
+pub(super) fn claude_user_skills(root: &File) -> io::Result<Option<bool>> {
+    Ok(settings_of(root)?.map(|settings| settings.claude_user_skills))
 }
 
 fn utf16_sorted(mut list: Vec<String>) -> Vec<String> {
@@ -231,8 +230,7 @@ pub(super) fn gather(
     let Some((own_skills, library)) = skill_rows(dir, &root, &candidates) else {
         return Err(Box::new(unserved()));
     };
-    let held = stores::imported_held(&root)
-        || (asked.move_ && !only && settings.claude_user_skills)
+    let held = (asked.move_ && !only && settings.claude_user_skills)
         || (!only && stores::vault_held(&root))
         || asked.move_ && stores::automations_held(&root).map_err(|cause| failed(&cause))?;
     if held {
@@ -252,6 +250,17 @@ pub(super) fn gather(
             None => return Err(Box::new(unserved())),
         },
         None => Vec::new(),
+    };
+    let imported: Vec<Value> = if asked.move_ && !only {
+        match omb_backend::cloud_send::imported::records(dir) {
+            Ok(records) => records
+                .iter()
+                .map(omb_backend::cloud_send::imported::item)
+                .collect(),
+            Err(_) => return Err(Box::new(unserved())),
+        }
+    } else {
+        Vec::new()
     };
     let brought: HashSet<String> = copied::kept(&root).keys().cloned().collect();
     let folder = dir.join("attachments");
@@ -320,6 +329,7 @@ pub(super) fn gather(
         profile: settings.profile.as_ref(),
         language: settings.language.as_ref(),
         automations: &listed,
+        imported: &imported,
     };
     let summary = manifest::summary(
         &sources,

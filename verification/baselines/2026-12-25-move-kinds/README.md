@@ -88,7 +88,25 @@ changed since (unloadable stores). **Đã viết, chưa so với Node.**
 Final run: `move-routines`, `bot-move-rest`, `bot-move-states`, `bot-move-lapse`, `move-kinds`, `move-manifest`, `move-summary`, `move-changes`,
 `move-kind-bot`, `move-kind-bot-writes`, `move-freeze`, `desktop-readiness`.
 
-## Not done in this branch
+## Slice 4: what arrived chats carry. Đã viết, chưa so với Node.
 
-Slice 4 (file tags in quotes/lists/HTML, `scope`/`lease`/`home` cases that depend on them, the waiting note and `closesAt`) and slice 5
-(routines and webhooks of a moved bot) are not started; vault logins and secrets, MCP servers and the connections list are still refused.
+A file tag after a block quote, a list or an HTML block moves as Node moves it, and one inside them stays; nesting, indented lines and other
+constructs beside a tag that would move are still refused (501). `/chats/settings` sets a sent model on a Claude or Codex instance with no
+settings of its own (Node surely started it); any other built-in engine is still refused.
+
+Not done: Node's note in the asker's chat after 30 seconds of waiting and archiving a due thread once read (`closesAt`) live in
+`workspace/history/coordinator_wake/`, which this branch does not edit; the chat lines `/arrived` and `/home` write for a moved webhook are
+still refused, because they need a bot message appended.
+
+Final run: `move-rooms-paths`, `move-rooms-windows`, `move-chats-settings`, `move-chats-merge`, `move-chats-send`, `move-chats-rooms`.
+
+## Slice 6: imported skills, legacy folders, skills for every bot. Đã viết, chưa so với Node.
+
+A full move's summary and manifest list the imported skills, and `GET ...kind?key=imported-skill:NAME` reads one. A skill folder kept only in a
+bot's workspace is moved into its state switched off as Node does on the same read. A skill marked for every bot is listed as any other; a server
+that keeps a `skills-for-all-bots` folder is refused, because Node copies from it while listing. Still 501: `PUT` of an imported skill (Node scans it
+before keeping it, not ported), `/changes` with imported skills, a skill file that is not UTF-8, over 512 KiB, past 200 files or named outside
+`A-Za-z0-9._-`, and the person's own Claude Code skills switched on.
+
+Final run: `move-skills`, `move-manifest`, `move-summary`, `move-changes`, `move-kinds`, `move-kind-bot`.
+

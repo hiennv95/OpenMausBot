@@ -11,6 +11,7 @@ pub mod connections;
 pub mod copied;
 pub mod file_writes;
 pub mod files;
+pub mod imported;
 pub mod kinds;
 pub mod library_skill;
 pub mod made;
