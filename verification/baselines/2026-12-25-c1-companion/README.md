@@ -63,6 +63,21 @@ Chưa chạy lại sau khi sửa body chậm, để tới lượt test đầy đ
 `test-without-node.sh` bản mặc định; các bài cần cây Node ghim (`needs-node.txt`); mẫu ngẫu nhiên lớn; fuzz;
 `mobile-topologies` (sau khi tìm ra nguyên nhân Node bị assert).
 
+## Lượt gộp `origin/codex/rust-backend-replay-baseline`
+
+Commit C1: `98204a168`. Gộp `60fedc18c` (B4 Markdown) thành `38a4cc798`, không xung đột. Hai bên cùng sửa
+`backend/rust/src/lib.rs` (mỗi bên thêm một module), nên chạy lại phần liên quan trên code đã gộp:
+
+| Bước | Kết quả |
+|---|---|
+| `cargo check --locked --all-targets` (mặc định) | exit 0 |
+| Test module `phones::`, `companion::direct::` | 28/28 |
+| Test module `workspace::phones`, `shell_reads` | 4/4 |
+| `tests/write_routes.rs`, `tests/outside_json.rs` | 1/1, 1/1 |
+| `cargo build --locked --release --bins` | exit 0 |
+| `phones-self.test.mjs` | 1/1 |
+| `companion-c1.test.mjs` | 4/4 |
+
 ## Gap
 
 | Gap | Mục |
