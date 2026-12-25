@@ -586,6 +586,12 @@ impl Core {
             && !recovery.is_empty()
         {
             turn.text = recovery.to_owned();
+        } else if !self.rebuilt
+            && turn.resume_cursor.is_some()
+            && let Some(resumed) = turn.resumed_prompt.take()
+        {
+            turn.text = resumed;
+            turn.system = None;
         }
         let mut blocks = vec![json!({"type": "text", "text": (self.spec.prompt)(&turn)})];
         if let Some(note) = self.spec.prompt_note {

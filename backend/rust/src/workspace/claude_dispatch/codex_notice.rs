@@ -1,4 +1,4 @@
-//! The line a conversation shows once a stretch when its Codex is signed out (`limit-notices.ts`,
+//! The line a conversation shows once a stretch when its engine is signed out (`limit-notices.ts`,
 //! `limit-takeover.ts` `tell`, `quota-switch.ts` `turnFailed`), and the stretch memory in `limit-notices.json`.
 use crate::workspace::folder;
 use omb_backend::workspace_lease::WorkspaceLease;
@@ -26,11 +26,11 @@ pub(super) fn signed_out_stop(stop_reason: Option<&str>, said: &str) -> bool {
 }
 
 /// The engine's name as the person knows it: its own display name, else its driver's.
-fn engine_name(config: &Value, instance: &str) -> String {
+fn engine_name(config: &Value, instance: &str, driver_name: &str) -> String {
     config["instances"][instance]["displayName"]
         .as_str()
         .filter(|name| !name.is_empty())
-        .unwrap_or("Codex")
+        .unwrap_or(driver_name)
         .to_owned()
 }
 
@@ -95,7 +95,7 @@ pub(super) fn signed_out(
     lease: &WorkspaceLease,
     roster: &Value,
     config: &Value,
-    (bot_id, instance): (&str, &str),
+    (bot_id, instance, name): (&str, &str, &str),
     now: u64,
 ) -> io::Result<Option<String>> {
     let bots: Vec<&Value> = roster.as_array().into_iter().flatten().collect();
@@ -162,7 +162,7 @@ pub(super) fn signed_out(
         .iter()
         .filter_map(|one| one["name"].as_str())
         .collect();
-    Ok(Some(text(&engine_name(config, instance), &names)))
+    Ok(Some(text(&engine_name(config, instance, name), &names)))
 }
 
 #[cfg(test)]

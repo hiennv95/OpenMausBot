@@ -107,6 +107,10 @@ impl Engine {
         self.0.kind
     }
 
+    pub fn name(self) -> &'static str {
+        self.0.name
+    }
+
     pub fn all() -> impl Iterator<Item = Self> {
         ENGINES.iter().map(|spec| Self(spec))
     }
@@ -177,6 +181,8 @@ pub struct Turn {
     /// OpenMausBot's own MCP servers, as ACP's session takes them.
     pub mcp: Vec<Value>,
     pub recovery_text: Option<String>,
+    /// The whole prompt of a session that resumed, in place of `system` and `text`.
+    pub resumed_prompt: Option<String>,
 }
 
 impl Turn {
@@ -231,6 +237,7 @@ impl Turn {
             effort: named("effort")?,
             mcp: servers(map.get("integrations"))?,
             recovery_text: named("recoveryText")?,
+            resumed_prompt: None,
         })
     }
 }

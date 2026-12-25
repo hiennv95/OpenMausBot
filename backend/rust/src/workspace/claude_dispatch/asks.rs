@@ -908,6 +908,7 @@ impl Asks {
         if let Some(fields) = shown.as_object_mut() {
             fields.remove("command");
             fields.remove("commandLine");
+            fields.remove("reads");
         }
         match self.row_of(card, shown, source, false).await {
             Ok(row) => Ok(Some(CodexAsk { row, votes })),

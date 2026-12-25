@@ -1,3 +1,4 @@
+mod acp_turn;
 mod agents_mount;
 pub(super) mod asks;
 mod codex_images;
@@ -7,6 +8,7 @@ mod codex_turn;
 mod compact;
 mod control;
 mod edit;
+mod engine_turn;
 mod floor;
 mod grants;
 mod live_step;
@@ -1420,9 +1422,9 @@ impl RunningTurn {
         }
         let prepared = match prepared {
             prepare::Prepared::Claude(prepared) => *prepared,
-            prepare::Prepared::Codex(prepared) => {
+            prepare::Prepared::Engine(prepared) => {
                 let instance = prepared.instance_id.clone();
-                let finished = codex_turn::run(
+                let finished = engine_turn::run(
                     &self,
                     *prepared,
                     (&harness, &began_hooks, brief),
@@ -1806,6 +1808,9 @@ impl RunningTurn {
                         && facts["stopReason"].is_string()
                     {
                         event["stopReason"] = facts["stopReason"].clone();
+                        if facts["ok"] == true {
+                            event["ok"] = json!(true);
+                        }
                     }
                     event
                 },

@@ -1,9 +1,10 @@
+use super::engine_turn::EngineHost;
 use crate::workspace::{
     folder, provider_settings, turn_target::TurnTarget, turn_text::TurnText,
     writable::ConversationWrites,
 };
 use omb_backend::{
-    codex,
+    acp,
     engine::{
         claude_invocation::{
             ApprovalMode, BotRecord, ClaudeInstance, DATA_TOKEN_PLACEHOLDER, Entries, Host,
@@ -79,12 +80,11 @@ impl Check {
     }
 }
 
-/// A Codex turn, whole: what the driver is handed, and what its launch depends on.
-pub(super) struct PreparedCodex {
+/// A turn for an engine with its own driver, whole: what the driver is handed, and what its launch depends on.
+pub(super) struct PreparedEngine {
     /// The turn with the mounts' token placeholders still in it.
     pub turn: Value,
-    pub host: codex::Host,
-    pub config: codex::Config,
+    pub engine: EngineHost,
     pub instance_id: String,
     pub rewound: bool,
     pub check: Check,
@@ -93,21 +93,27 @@ pub(super) struct PreparedCodex {
 
 pub(super) enum Prepared {
     Claude(Box<PreparedTurn>),
-    Codex(Box<PreparedCodex>),
+    Engine(Box<PreparedEngine>),
+}
+
+#[derive(Clone, Copy)]
+enum Driven {
+    Codex,
+    Acp(acp::Engine),
 }
 
 impl Prepared {
     pub(super) fn pinned_cwd(&self) -> Option<&String> {
         match self {
             Self::Claude(turn) => turn.pinned_cwd.as_ref(),
-            Self::Codex(turn) => turn.pinned_cwd.as_ref(),
+            Self::Engine(turn) => turn.pinned_cwd.as_ref(),
         }
     }
 
     fn pin(&mut self, cwd: Option<String>) {
         match self {
             Self::Claude(turn) => turn.pinned_cwd = cwd,
-            Self::Codex(turn) => turn.pinned_cwd = cwd,
+            Self::Engine(turn) => turn.pinned_cwd = cwd,
         }
     }
 }
@@ -253,16 +259,22 @@ fn build(
     let selected = folder.cwd.map(str::to_owned);
     let cwd = folder.cwd.map(Path::new);
 
-    let codex = selected_instance(config_input, &bot, &thread, "claude")?
-        .filter(|(_, driver)| driver == "codex")
-        .map(|(id, _)| id);
-    if codex.is_some() && !asks_for_everything(&bot, &thread, host.default_approval) {
+    let driven =
+        selected_instance(config_input, &bot, &thread, "claude")?.and_then(|(id, driver)| {
+            let kind = if driver == "codex" {
+                Driven::Codex
+            } else {
+                Driven::Acp(acp::Engine::from_kind(&driver)?)
+            };
+            Some((id, kind))
+        });
+    if driven.is_some() && !asks_for_everything(&bot, &thread, host.default_approval) {
         return Err(io::Error::new(
             io::ErrorKind::Unsupported,
             "Claude dispatch requires Ask approval",
         ));
     }
-    let instance = match &codex {
+    let instance = match &driven {
         Some(_) => None,
         None => Some(resolve_claude_instance(
             config_input,
@@ -295,7 +307,7 @@ fn build(
             .unwrap_or(24_000),
     )?;
     let prompt = text.prompt();
-    let (prompt, pictures) = if codex.is_some() {
+    let (prompt, pictures) = if driven.is_some() {
         let found = super::codex_images::extract(
             &prompt,
             &lease.configured_directory().join("attachments"),
@@ -307,8 +319,8 @@ fn build(
     };
     let transcript = history.transcript.clone();
     // A Codex turn that rebuilds the chat in words carries its earlier pictures again.
-    let pictures = match codex.as_deref() {
-        Some(instance) => {
+    let pictures = match &driven {
+        Some((instance, Driven::Codex)) => {
             let (fresh, external) =
                 thread.replay_reasons(instance, history.has_prior_user_message());
             if thread.rewound || fresh || external {
@@ -321,7 +333,7 @@ fn build(
                 pictures
             }
         }
-        None => pictures,
+        _ => pictures,
     };
     let data = data_mount(host, places.hook_url, bot_row);
     let data_guide = data_guide(
@@ -345,12 +357,13 @@ fn build(
         history,
         busy_teammates: Vec::new(),
         data_guide,
-        engine_images: codex
-            .as_deref()
-            .is_some_and(|instance| engine_makes_pictures(&config, instance, bot_row)),
+        engine_images: matches!(
+            &driven,
+            Some((instance, Driven::Codex)) if engine_makes_pictures(&config, instance, bot_row)
+        ),
     };
-    if let Some(instance_id) = codex {
-        let turn = super::codex_turn::prepare(super::codex_turn::Inputs {
+    if let Some((instance_id, kind)) = driven {
+        let inputs = super::engine_turn::Inputs {
             lease,
             host,
             config: &config,
@@ -380,13 +393,16 @@ fn build(
             .into_iter()
             .flatten()
             .collect(),
-        })?;
+        };
+        let turn = match kind {
+            Driven::Codex => super::codex_turn::prepare(inputs)?,
+            Driven::Acp(engine) => super::acp_turn::prepare(inputs, engine)?,
+        };
         lease.ensure_current()?;
         return Ok(Built {
-            turn: Prepared::Codex(Box::new(PreparedCodex {
+            turn: Prepared::Engine(Box::new(PreparedEngine {
                 turn: turn.turn,
-                host: turn.host,
-                config: turn.config,
+                engine: turn.engine,
                 instance_id: turn.instance_id,
                 rewound: turn.rewound,
                 check: Check {

@@ -161,6 +161,8 @@ pub struct TurnInput<'a> {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TurnPrompt {
+    /// Both halves' sections in prompt order, for an engine that takes one system prompt.
+    pub system: String,
     /// The system prompt file the CLI is launched with.
     pub stable: String,
     /// Sent ahead of the user message whenever it changes.
@@ -760,6 +762,7 @@ fn build_with_replay(
         .map(|(_, text)| text.clone())
         .unwrap_or_default();
     Ok(TurnPrompt {
+        system: sections.iter().map(|(_, text)| text.as_str()).collect(),
         layout,
         roster,
         stable: half(false),

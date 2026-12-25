@@ -138,12 +138,15 @@ impl Tails {
         event
     }
 
-    pub(super) fn output(&mut self, item: &str, text: &str) {
+    pub(super) fn output(&mut self, item: &str, text: &str, whole: bool) {
         let Some(call) = self.calls.get_mut(item) else {
             return;
         };
         if text.is_empty() || call.words.get("activity") != Some(&json!("command")) {
             return;
+        }
+        if whole {
+            call.output.clear();
         }
         call.output.push_str(text);
         if call.output.len() > OUTPUT_KEPT {
@@ -225,15 +228,15 @@ mod tests {
         let mut tails = Tails::default();
         tails.started("c", &json!({"activity": "command", "target": "make"}));
         tails.started("r", &json!({"activity": "read", "target": "a.txt"}));
-        tails.output("r", "text of a file");
+        tails.output("r", "text of a file", false);
         assert_eq!(tails.next_due(), None);
-        tails.output("c", &"é".repeat(OUTPUT_KEPT));
-        tails.output("c", "\nTOKEN_WORDS=abc\n");
+        tails.output("c", &"é".repeat(OUTPUT_KEPT), false);
+        tails.output("c", "\nTOKEN_WORDS=abc\n", false);
         let frames = tails.due(&[]);
         assert_eq!(frames.len(), 1);
         assert_eq!(frames[0]["tail"][1], "TOKEN_WORDS=…");
         assert!(frames[0].get("output").is_none() && frames[0].get("text").is_none());
-        tails.output("c", "\n");
+        tails.output("c", "\n", false);
         assert!(tails.next_due().is_some_and(|due| due > Instant::now()));
         assert!(tails.due(&[]).is_empty());
         tails.completed("c");

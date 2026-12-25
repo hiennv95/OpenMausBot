@@ -536,6 +536,42 @@ impl MessageWriter {
         })
     }
 
+    /// Patches the details a running tool call reported late into its row; a null field is removed.
+    pub(super) fn update_tool(
+        &self,
+        held: &WorkspaceLease,
+        (thread, turn, request): (&str, &str, &str),
+        item: &str,
+        fields: &Value,
+    ) -> io::Result<Option<Value>> {
+        self.write(held, |tx| {
+            let Some(raw) = sql(tx
+                .query_row(
+                    "SELECT json FROM messages WHERE thread_id = ?1 AND json_extract(json, '$.tool.itemId') = ?2
+                     AND json_extract(json, '$.turnId') = ?3
+                     AND rowid >= (SELECT rowid FROM messages WHERE thread_id = ?1 AND id = ?4)",
+                    params![thread, item, turn, request],
+                    |row| row.get::<_, String>(0),
+                )
+                .optional())?
+            else {
+                return Ok(None);
+            };
+            let mut row: Value = serde_json::from_str(&raw)?;
+            if let Some(tool) = row["tool"].as_object_mut() {
+                for (key, value) in fields.as_object().into_iter().flatten() {
+                    if value.is_null() {
+                        tool.remove(key);
+                    } else {
+                        tool.insert(key.clone(), value.clone());
+                    }
+                }
+            }
+            update_message(tx, thread, &row)?;
+            Ok(Some(row))
+        })
+    }
+
     pub(super) fn append_greeting(
         &self,
         held: &WorkspaceLease,
@@ -2175,12 +2211,19 @@ pub(super) fn new_reply_item_id() -> String {
     format!("text-{}", uuid::Uuid::new_v4())
 }
 
+/// An empty `item_id` is an engine that names none.
 fn new_answer(user: &str, turn: &str, parent: &str, at: u64, reply: &str, item_id: &str) -> Value {
-    json!({
+    let mut row = json!({
         "id": uuid::Uuid::new_v4().to_string(), "at": at, "parentId": parent,
         "role": "bot", "kind": "text", "text": reply, "turnId": turn,
         "itemId": item_id, "requestMessageId": user,
-    })
+    });
+    if item_id.is_empty()
+        && let Some(row) = row.as_object_mut()
+    {
+        row.remove("itemId");
+    }
+    row
 }
 
 fn update_message(tx: &Connection, thread: &str, row: &Value) -> io::Result<()> {
