@@ -1,6 +1,6 @@
 # B4 history: forks, shared folders and media, fenced exports, replies (2026-12-25)
 
-Branch `rust/team2-b4-history`, from `55457c25` of `codex/rust-backend-replay-baseline`; the code and this report are one commit, whose ID is the one that adds this file.
+Branch `rust/team2-b4-history`, from `55457c25` of `codex/rust-backend-replay-baseline`. Code commit `62b1d7564`; merged with `12aebcb46` of `codex/rust-backend-replay-baseline` in `ad84c730e`, the commit every result below was rerun on (the merge kept both sides' changes; only the readiness route list was touched by both, each adding the routine and webhook routes).
 Pinned Node: `7e949472` (`verification/upstream.lock`). Only temporary data folders and the fake Claude CLI were used;
 Claude dispatch stays opt-in (`OMB_CLAUDE_DISPATCH=1` inside the tests only).
 
@@ -47,7 +47,9 @@ Claude dispatch stays opt-in (`OMB_CLAUDE_DISPATCH=1` inside the tests only).
    module and have unit tests.
 8. Route wiring in `main.rs` and `workspace.rs`: none was needed; the room fork route joins the existing fork router.
 
-## Results on this tree
+## Results
+
+First on `62b1d7564` (logs in this folder), then again on the merge `ad84c730e` (logs in `merged/`), with the same results.
 
 All on macOS, `CARGO_BUILD_JOBS=4`, after `cargo build --locked --release --bins --examples` and the contract-fixture release build.
 
