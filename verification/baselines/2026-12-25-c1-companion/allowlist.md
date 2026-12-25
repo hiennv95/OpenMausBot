@@ -2,7 +2,7 @@
 
 So Companion của Rust (`backend/rust/src/companion/direct/origin.rs`, hàm `authorize_locked` và `host_only`) với Companion Node mốc 0.1.213 (commit `7e949472`: `companion/src/routes.ts`, `proxy.ts`, `wire.ts`, `json-scrub.ts`, `harness-notice.ts`). Quy tắc: Rust không bao giờ cho điện thoại tới chỗ Node từ chối. Route Node cho mà Rust chưa phục vụ là Gap, ghi theo mục đang giữ nó.
 
-Bài Rust giữ bảng này: `every_pinned_companion_route_is_open_refused_or_a_recorded_gap` trong `origin.rs` (371 request sau phần phone-routes: mẫu cho đủ 246 mục `ALLOWED` cùng các request Node từ chối). Phán quyết Node của từng request đã chạy lại bằng chính `denyReason` của `routes.ts` mốc 0.1.213: 0 lệch (96 mở, 162 Gap, 113 bị từ chối).
+Bài Rust giữ bảng này: `every_pinned_companion_route_is_open_refused_or_a_recorded_gap` trong `origin.rs` (398 request sau khi gộp phone-routes với D1: mẫu cho đủ 246 mục `ALLOWED` cùng các request Node từ chối). Phán quyết Node của từng request đã chạy lại bằng chính `denyReason` của `routes.ts` mốc 0.1.213: 0 lệch (110 mở, 157 Gap, 131 bị từ chối).
 
 Phần phone-routes (2026-12-25, nhánh `rust/team2-phone-routes`) mở thêm cho điện thoại các mục B4, E2, E10, E1; chi tiết và Gap ở [`../2026-12-25-phone-routes/README.md`](../2026-12-25-phone-routes/README.md). Code đã viết, **chưa so với Node**.
 
@@ -11,13 +11,13 @@ Phần phone-routes (2026-12-25, nhánh `rust/team2-phone-routes`) mở thêm ch
 | Nhóm | Số mục `ALLOWED` |
 |---|---|
 | same (Rust mở như Node) | 46 |
-| added (C1: 9, phone-routes: 27) | 36 |
+| added (C1: 9, phone-routes: 27, D1: 13) | 49 |
 | một phần (Rust hẹp hơn ở một nửa mẫu) | 2 |
-| Gap (Rust chưa có route) | 162 |
+| Gap (Rust chưa có route) | 149 |
 | **Tổng** | **246** |
 | Rust mở mà Node không có | **0** |
 
-Gap theo mục (gồm 2 mục một phần): A2 10, B1 7, B3 18, B4 2, D1 13, D2 10, D3 10, E2 7, E3 8, E4 23, E5 7, E6 15, E7 19, E8 12, E9 3. E1 và E10 không còn Gap ở cửa Companion.
+Gap theo mục (gồm 2 mục một phần): A2 10, B1 7, B3 18, B4 2, D2 10, D3 10, E2 7, E3 8, E4 23, E5 7, E6 15, E7 19, E8 12, E9 3. D1, E1 và E10 không còn Gap ở cửa Companion.
 
 ## Sửa trong C1
 
@@ -78,8 +78,8 @@ Cột Rust ghi nhánh `Route` trong `authorize_locked`. "404/403 (no arm)": Rust
 | 41 | POST | `/^\/api\/bots\/[\w-]+\/read$/` | open: `Route::ThreadRead` | same |
 | 42 | POST | `/^\/api\/bots\/[\w-]+\/always-allow$/` | 404/403 (no arm) | Gap (D2) |
 | 43 | POST | `/^\/api\/bots\/[\w-]+\/messages\/[\w-]+\/edit$/` | open: `Route::Edit` | same |
-| 44 | POST | `/^\/api\/bots\/[\w-]+\/secret-cards\/[\w-]+\/provide$/` | 404/403 (no arm) | Gap (D1) |
-| 45 | POST | `/^\/api\/bots\/[\w-]+\/secret-cards\/[\w-]+\/save$/` | 404/403 (no arm) | Gap (D1) |
+| 44 | POST | `/^\/api\/bots\/[\w-]+\/secret-cards\/[\w-]+\/provide$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 45 | POST | `/^\/api\/bots\/[\w-]+\/secret-cards\/[\w-]+\/save$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
 | 46 | POST | `/^\/api\/bots\/[\w-]+\/active-branch$/` | open: `Route::Branch` | same |
 | 47 | POST | `/^\/api\/bots\/[\w-]+\/compact$/` | 404/403 (no arm) | Gap (D2) |
 | 48 | POST | `/^\/api\/bots\/[\w-]+\/context$/` | 404/403 (no arm) | Gap (D2) |
@@ -105,9 +105,9 @@ Cột Rust ghi nhánh `Route` trong `authorize_locked`. "404/403 (no arm)": Rust
 | 68 | PUT | `/^\/api\/bots\/[\w-]+\/memory\/file$/` | 404/403 (no arm) | Gap (E4) |
 | 69 | GET | `/^\/api\/bots\/[\w-]+\/memory\/journal$/` | 404/403 (no arm) | Gap (E4) |
 | 70 | POST | `/^\/api\/bots\/[\w-]+\/memory\/journal\/[\w-]+\/revert$/` | 404/403 (no arm) | Gap (E4) |
-| 71 | GET | `/^\/api\/bots\/[\w-]+\/command-allowlist$/` | 404/403 (no arm) | Gap (D1) |
-| 72 | POST | `/^\/api\/bots\/[\w-]+\/command-allowlist$/` | 404/403 (no arm) | Gap (D1) |
-| 73 | DELETE | `/^\/api\/bots\/[\w-]+\/command-allowlist\/[\w-]+$/` | 404/403 (no arm) | Gap (D1) |
+| 71 | GET | `/^\/api\/bots\/[\w-]+\/command-allowlist$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 72 | POST | `/^\/api\/bots\/[\w-]+\/command-allowlist$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 73 | DELETE | `/^\/api\/bots\/[\w-]+\/command-allowlist\/[\w-]+$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
 | 74 | GET | `/^\/api\/bots\/[\w-]+\/activity$/` | 404/403 (no arm) | Gap (B3) |
 | 75 | GET | `/^\/api\/bots\/[\w-]+\/mcp-servers$/` | 404/403 (no arm) | Gap (D3) |
 | 76 | GET | `/^\/api\/mcp\/servers$/` | 404/403 (no arm) | Gap (D3) |
@@ -157,13 +157,13 @@ Cột Rust ghi nhánh `Route` trong `authorize_locked`. "404/403 (no arm)": Rust
 | 120 | POST | `/^\/api\/team-memory$/` | 404/403 (no arm) | Gap (E4) |
 | 121 | PATCH | `/^\/api\/team-memory\/[\w-]+$/` | 404/403 (no arm) | Gap (E4) |
 | 122 | DELETE | `/^\/api\/team-memory\/[\w-]+$/` | 404/403 (no arm) | Gap (E4) |
-| 123 | GET | `/^\/api\/vault$/` | 404/403 (no arm) | Gap (D1) |
-| 124 | POST | `/^\/api\/vault\/secrets$/` | 404/403 (no arm) | Gap (D1) |
-| 125 | PATCH | `/^\/api\/vault\/secrets\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/` | 404/403 (no arm) | Gap (D1) |
-| 126 | DELETE | `/^\/api\/vault\/secrets\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/` | 404/403 (no arm) | Gap (D1) |
-| 127 | POST | `/^\/api\/logins$/` | 404/403 (no arm) | Gap (D1) |
-| 128 | PATCH | `/^\/api\/logins\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/` | 404/403 (no arm) | Gap (D1) |
-| 129 | DELETE | `/^\/api\/logins\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/` | 404/403 (no arm) | Gap (D1) |
+| 123 | GET | `/^\/api\/vault$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 124 | POST | `/^\/api\/vault\/secrets$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 125 | PATCH | `/^\/api\/vault\/secrets\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 126 | DELETE | `/^\/api\/vault\/secrets\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 127 | POST | `/^\/api\/logins$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 128 | PATCH | `/^\/api\/logins\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 129 | DELETE | `/^\/api\/logins\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
 | 130 | GET | `/^\/api\/profile\/learned$/` | 404/403 (no arm) | Gap (E4) |
 | 131 | POST | `/^\/api\/profile\/learned\/[\w-]+\/remove$/` | 404/403 (no arm) | Gap (E4) |
 | 132 | GET | `/^\/api\/browser-sites$/` | 404/403 (no arm) | Gap (E6) |
@@ -279,7 +279,7 @@ Cột Rust ghi nhánh `Route` trong `authorize_locked`. "404/403 (no arm)": Rust
 | 242 | DELETE | `/^\/api\/connectors\/[\w-]+\/accounts\/[\w-]+$/` | 404/403 (no arm) | Gap (E7) |
 | 243 | GET | `/^\/api\/bots\/[\w-]+\/connector-cards\/[\w-]+\/status$/` | 404/403 (no arm) | Gap (E7) |
 | 244 | POST | `/^\/api\/bots\/[\w-]+\/connector-cards\/[\w-]+\/(?:authorize\|resume\|dismiss)$/` | 404/403 (no arm) | Gap (E7) |
-| 245 | POST | `/^\/api\/bots\/[\w-]+\/secret-cards\/[\w-]+\/(?:resume\|dismiss)$/` | 404/403 (no arm) | Gap (D1) |
+| 245 | POST | `/^\/api\/bots\/[\w-]+\/secret-cards\/[\w-]+\/(?:resume\|dismiss)$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
 | 246 | POST | `/^\/api\/bots\/[\w-]+\/sign-in-cards\/[\w-]+\/(?:done\|cancel)$/` | 404/403 (no arm) | Gap (E7) |
 
 ## Luật từ chối và luật theo quyền của Node

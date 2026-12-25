@@ -10,6 +10,8 @@ mod bot_profile;
 mod claude_dispatch;
 #[cfg(unix)]
 mod claude_turn;
+#[cfg(unix)]
+mod command_allowlist;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod compat;
 mod config_audience;
@@ -75,13 +77,37 @@ mod bot_lifecycle;
 #[cfg(unix)]
 mod calendar_calls;
 #[cfg(unix)]
+mod connectors;
+#[cfg(unix)]
 mod diagnostics;
+#[cfg(unix)]
+mod email;
 #[cfg(unix)]
 mod engine_fill;
 #[cfg(unix)]
 mod first_bot;
 #[cfg(unix)]
+mod github_sign_in;
+#[cfg(unix)]
+mod google_mcp;
+#[cfg(unix)]
+mod icloud_calendar;
+#[cfg(unix)]
+mod integration_base;
+#[cfg(unix)]
+mod integration_http;
+#[cfg(unix)]
 pub(super) mod maintenance;
+#[cfg(unix)]
+mod mcp_sign_in;
+#[cfg(unix)]
+mod mcp_sign_ins;
+#[cfg(unix)]
+mod outbound;
+#[cfg(unix)]
+mod postiz;
+#[cfg(unix)]
+mod published_pages;
 #[cfg(unix)]
 mod routines;
 #[cfg(unix)]
@@ -96,9 +122,13 @@ mod turn_text;
 #[cfg(unix)]
 mod usage;
 #[cfg(unix)]
+mod vault_routes;
+#[cfg(unix)]
 mod webhooks;
 #[cfg(unix)]
 mod writable;
+#[cfg(unix)]
+mod x_connector;
 
 use crate::desktop::{Desktop, FixturePeer};
 #[cfg(unix)]
@@ -1475,7 +1505,29 @@ pub(super) async fn owned_reads(
         .merge(routines::router(desktop.clone(), lease.clone()))
         .merge(webhooks::router(desktop.clone(), lease.clone()))
         .merge(calendar_calls::router(desktop.clone(), lease.clone()))
-        .merge(shell_reads::app_triggers(desktop.clone()));
+        .merge(shell_reads::app_triggers(desktop.clone()))
+        .merge(vault_routes::router(desktop.clone(), lease.clone()))
+        .merge(command_allowlist::router(desktop.clone(), lease.clone()))
+        .merge(email::router(desktop.clone(), directory.to_path_buf()))
+        .merge(published_pages::router(desktop.clone(), lease.clone()))
+        .merge(google_mcp::router(desktop.clone(), lease.clone()))
+        .merge(github_sign_in::router(desktop.clone(), lease.clone()))
+        .merge(connectors::router(desktop.clone(), lease.clone()))
+        .merge(mcp_sign_in::router(
+            desktop.clone(),
+            lease.clone(),
+            Arc::new(omb_backend::mcp_oauth::disk::McpSignIns::new(
+                omb_backend::mcp_oauth::sealed::at_start(),
+            )),
+            None,
+        ))
+        .merge(icloud_calendar::router(desktop.clone(), lease.clone()))
+        .merge(postiz::router(
+            desktop.clone(),
+            lease.clone(),
+            directory.to_path_buf(),
+        ))
+        .merge(x_connector::router(desktop.clone(), lease.clone()));
     let mut present = false;
     for name in [
         "data-format.json",

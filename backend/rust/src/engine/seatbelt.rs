@@ -18,12 +18,54 @@ pub struct Confinement {
     pub temp: PathBuf,
 }
 
+/// A folder outside the workspace that one bot's policy grants, read-only unless `writable`. It must exist.
+pub struct Share {
+    pub path: PathBuf,
+    pub writable: bool,
+}
+
 /// The engine command under Seatbelt with an empty environment apart from the bot's HOME and TMPDIR.
 pub fn command(confinement: &Confinement) -> io::Result<Command> {
     command_with(PROFILE, confinement)
 }
 
+/// [`command`] with extra granted folders. With no shares the profile is exactly [`command`]'s. Share paths reach the
+/// profile as `-D` parameters; only their generated parameter names enter the profile text.
+pub fn command_sharing(confinement: &Confinement, shares: &[Share]) -> io::Result<Command> {
+    let mut profile = String::from(PROFILE);
+    let mut parameters = Vec::with_capacity(shares.len());
+    for (index, share) in shares.iter().enumerate() {
+        let name = format!("SHARE_{index}");
+        let operations = if share.writable {
+            "file-read* file-write*"
+        } else {
+            "file-read*"
+        };
+        profile.push_str(&format!(
+            "\n(allow {operations} (subpath (param \"{name}\")))"
+        ));
+        parameters.push((name, share.path.canonicalize()?));
+    }
+    if !shares.is_empty() {
+        profile.push('\n');
+    }
+    command_from(&profile, confinement, &parameters)
+}
+
+/// Whether the Seatbelt launcher exists on this machine. Its absence means no engine can run.
+pub fn available() -> bool {
+    Path::new(SANDBOX_EXEC).is_file()
+}
+
 fn command_with(profile: &str, confinement: &Confinement) -> io::Result<Command> {
+    command_from(profile, confinement, &[])
+}
+
+fn command_from(
+    profile: &str,
+    confinement: &Confinement,
+    extra: &[(String, PathBuf)],
+) -> io::Result<Command> {
     let resolve = |path: &Path| path.canonicalize();
     let engine = resolve(&confinement.engine)?;
     let workspace = resolve(&confinement.workspace)?;
@@ -38,6 +80,11 @@ fn command_with(profile: &str, confinement: &Confinement) -> io::Result<Command>
         ("HOME", &home),
         ("TEMP", &temp),
     ] {
+        let mut definition = std::ffi::OsString::from(format!("{name}="));
+        definition.push(path);
+        command.arg("-D").arg(definition);
+    }
+    for (name, path) in extra {
         let mut definition = std::ffi::OsString::from(format!("{name}="));
         definition.push(path);
         command.arg("-D").arg(definition);

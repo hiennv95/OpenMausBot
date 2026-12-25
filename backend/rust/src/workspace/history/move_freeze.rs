@@ -187,6 +187,10 @@ pub(crate) fn refuses(method: &Method, path: &str) -> bool {
     if method == Method::PUT && path == "/api/usage/caps" {
         return false;
     }
+    // Pinned Node serves owner page files (`publishedPages.serveFile`) ahead of the route table that holds the freeze.
+    if path.starts_with("/api/owner-page-files/") {
+        return false;
+    }
     !STILL_CHANGES.iter().any(|prefix| path.starts_with(prefix))
 }
 

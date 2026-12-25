@@ -106,6 +106,26 @@ macOS arm64, `CARGO_BUILD_JOBS=4`, `CARGO_INCREMENTAL=0`, `CARGO_PROFILE_DEV_DEB
 
 Chưa chạy (để lượt cuối): Clippy, `test-without-node.sh`, build release, mọi bài so với Node.
 
+## Lượt gộp `origin/codex/rust-backend-replay-baseline`
+
+Commit code: `f4a19611b`. Gộp `72d6b909a` (E7 integration, D1 Vault, logins, luật lệnh, thẻ bí mật). Xung đột ở
+`origin.rs` (hai bên cùng thêm dòng vào bài pin), `workspace.rs` (dòng nối route) và `shell_reads.rs` (E7 bỏ
+connectors và published-apps khỏi câu trả lời cố định, phần này bỏ app-triggers ra route riêng: còn 5); giữ cả hai
+phía.
+
+- D1 mở 13 mục của D1 ở cửa Companion nhưng chưa ghi vào `allowlist.md`; đã ghi: same 46, added 49, một phần 2, Gap 149.
+- D1 thêm `/api/bots/{id}/command-allowlist{,/{rule}}`, `/api/logins{,/{*rest}}`, `/api/vault{,/{*rest}}` mà không
+  thêm vào `tests/fixtures/write-routes.txt`, nên `tests/write_routes.rs` đỏ trên codex; đã thêm (danh sách xếp
+  `LC_ALL=C`). `move-freeze` cần chạy lại với các route này ở lượt cuối.
+
+| Bước trên code đã gộp | Kết quả |
+|---|---|
+| `cargo fmt`, `cargo check --locked --all-features --all-targets` | exit 0 |
+| Phán quyết Node của bài pin (`denyReason` mốc 0.1.213) | 398 request, 0 lệch (110 mở, 157 Gap, 131 bị từ chối) |
+| Unit test `companion::direct::origin`, `calendar_calls`, `workspace::shell_reads`, `webhooks`, `routines`, `read_grant`, `usage` | 21 + 14 đạt, 0 lỗi |
+| `tests/outside_json.rs` | 1/1 |
+| `tests/write_routes.rs` | đỏ trước khi thêm route D1, sau đó 1/1 |
+
 ## Bài để lượt test cuối
 
 - Clippy (mặc định, `data`, `contract-fixture`, `--all-features`), `test-without-node.sh` (mặc định và `--features

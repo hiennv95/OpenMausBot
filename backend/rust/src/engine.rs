@@ -13,6 +13,8 @@ pub mod engine_status;
 pub mod grok_catalog;
 #[cfg(unix)]
 pub mod hermes_catalog;
+#[cfg(target_os = "macos")]
+pub mod isolation;
 #[cfg(unix)]
 pub mod kimi_catalog;
 #[cfg(unix)]

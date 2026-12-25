@@ -690,6 +690,47 @@ fn resource_id(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
 }
 
+/// Pinned Companion's `ALLOWED` entries for the Vault, saved logins, command rules and secret cards (0.1.213,
+/// `companion/src/routes.ts`). Security invariant: a phone reaches no other Vault or login route, and never lists
+/// saved logins.
+pub fn secrets_route(method: &Method, path: &str) -> bool {
+    let uuid = |id: &str| {
+        id.len() == 36
+            && id.bytes().enumerate().all(|(at, byte)| match at {
+                8 | 13 | 18 | 23 => byte == b'-',
+                _ => matches!(byte, b'0'..=b'9' | b'a'..=b'f'),
+            })
+    };
+    let bot_item = |collection: &str| {
+        path.strip_prefix("/api/bots/")
+            .and_then(|rest| rest.split_once(collection))
+    };
+    match *method {
+        Method::GET => {
+            path == "/api/vault" || resource_route(path, "/api/bots/", "/command-allowlist")
+        }
+        Method::POST => {
+            matches!(path, "/api/vault/secrets" | "/api/logins")
+                || resource_route(path, "/api/bots/", "/command-allowlist")
+                || bot_item("/secret-cards/").is_some_and(|(bot, rest)| {
+                    resource_id(bot)
+                        && rest.split_once('/').is_some_and(|(card, action)| {
+                            resource_id(card)
+                                && matches!(action, "provide" | "save" | "resume" | "dismiss")
+                        })
+                })
+        }
+        Method::PATCH | Method::DELETE => {
+            path.strip_prefix("/api/vault/secrets/").is_some_and(uuid)
+                || path.strip_prefix("/api/logins/").is_some_and(uuid)
+                || (*method == Method::DELETE
+                    && bot_item("/command-allowlist/")
+                        .is_some_and(|(bot, rule)| resource_id(bot) && resource_id(rule)))
+        }
+        _ => false,
+    }
+}
+
 fn resource_route(path: &str, prefix: &str, action: &str) -> bool {
     path.strip_prefix(prefix)
         .and_then(|rest| rest.strip_suffix(action))
@@ -1067,6 +1108,7 @@ fn authorize_locked(
             {
                 Route::Compat
             }
+            _ if secrets_route(method, path) => Route::Compat,
             Method::POST if path == "/api/attachments" || path == "/api/files" => Route::Upload,
             Method::DELETE if attachment_delete(path) => Route::Upload,
             Method::GET if attachment_download(path) => Route::Read,
@@ -1387,8 +1429,8 @@ mod tests {
             ("POST", "/api/bots/b1/read", Open),
             ("POST", "/api/bots/b1/always-allow", Gap("D2")),
             ("POST", "/api/bots/b1/messages/m1/edit", Open),
-            ("POST", "/api/bots/b1/secret-cards/s1/provide", Gap("D1")),
-            ("POST", "/api/bots/b1/secret-cards/s1/save", Gap("D1")),
+            ("POST", "/api/bots/b1/secret-cards/s1/provide", Open),
+            ("POST", "/api/bots/b1/secret-cards/s1/save", Open),
             ("POST", "/api/bots/b1/active-branch", Open),
             ("POST", "/api/bots/b1/compact", Gap("D2")),
             ("POST", "/api/bots/b1/context", Gap("D2")),
@@ -1414,9 +1456,9 @@ mod tests {
             ("PUT", "/api/bots/b1/memory/file", Gap("E4")),
             ("GET", "/api/bots/b1/memory/journal", Gap("E4")),
             ("POST", "/api/bots/b1/memory/journal/j1/revert", Gap("E4")),
-            ("GET", "/api/bots/b1/command-allowlist", Gap("D1")),
-            ("POST", "/api/bots/b1/command-allowlist", Gap("D1")),
-            ("DELETE", "/api/bots/b1/command-allowlist/c1", Gap("D1")),
+            ("GET", "/api/bots/b1/command-allowlist", Open),
+            ("POST", "/api/bots/b1/command-allowlist", Open),
+            ("DELETE", "/api/bots/b1/command-allowlist/c1", Open),
             ("GET", "/api/bots/b1/activity", Gap("B3")),
             ("GET", "/api/bots/b1/mcp-servers", Gap("D3")),
             ("GET", "/api/mcp/servers", Gap("D3")),
@@ -1482,28 +1524,28 @@ mod tests {
             ("POST", "/api/team-memory", Gap("E4")),
             ("PATCH", "/api/team-memory/m1", Gap("E4")),
             ("DELETE", "/api/team-memory/m1", Gap("E4")),
-            ("GET", "/api/vault", Gap("D1")),
-            ("POST", "/api/vault/secrets", Gap("D1")),
+            ("GET", "/api/vault", Open),
+            ("POST", "/api/vault/secrets", Open),
             (
                 "PATCH",
                 "/api/vault/secrets/0123abcd-0123-4567-89ab-0123456789ab",
-                Gap("D1"),
+                Open,
             ),
             (
                 "DELETE",
                 "/api/vault/secrets/0123abcd-0123-4567-89ab-0123456789ab",
-                Gap("D1"),
+                Open,
             ),
-            ("POST", "/api/logins", Gap("D1")),
+            ("POST", "/api/logins", Open),
             (
                 "PATCH",
                 "/api/logins/0123abcd-0123-4567-89ab-0123456789ab",
-                Gap("D1"),
+                Open,
             ),
             (
                 "DELETE",
                 "/api/logins/0123abcd-0123-4567-89ab-0123456789ab",
-                Gap("D1"),
+                Open,
             ),
             ("GET", "/api/profile/learned", Gap("E4")),
             ("POST", "/api/profile/learned/l1/remove", Gap("E4")),
@@ -1630,7 +1672,7 @@ mod tests {
             ("DELETE", "/api/connectors/gmail/accounts/a1", Gap("E7")),
             ("GET", "/api/bots/b1/connector-cards/c1/status", Gap("E7")),
             ("POST", "/api/bots/b1/connector-cards/c1/resume", Gap("E7")),
-            ("POST", "/api/bots/b1/secret-cards/s1/dismiss", Gap("D1")),
+            ("POST", "/api/bots/b1/secret-cards/s1/dismiss", Open),
             ("POST", "/api/bots/b1/sign-in-cards/s1/done", Gap("E7")),
             ("PATCH", "/api/config", Refused(403)),
             ("DELETE", "/api/config", Refused(403)),
@@ -1758,6 +1800,37 @@ mod tests {
             ("DELETE", "/api/attachments/note.1.txt", Refused(404)),
             ("PUT", "/api/attachment-storage", Refused(404)),
             ("GET", "/api/attachment-storage/", Refused(404)),
+            ("POST", "/api/bots/b1/secret-cards/s1/resume", Open),
+            ("GET", "/api/logins", Refused(404)),
+            ("GET", "/api/vault/secrets", Refused(404)),
+            ("GET", "/api/vault/1password", Refused(404)),
+            ("POST", "/api/vault/1password/connect", Refused(404)),
+            ("PUT", "/api/vault/1password/items", Refused(404)),
+            ("POST", "/api/vault/bitwarden/connect", Refused(404)),
+            ("PATCH", "/api/vault/secrets/s1", Refused(404)),
+            (
+                "PATCH",
+                "/api/vault/secrets/0123ABCD-0123-4567-89ab-0123456789ab",
+                Refused(404),
+            ),
+            (
+                "DELETE",
+                "/api/logins/0123abcd-0123-4567-89ab-0123456789ab/x",
+                Refused(404),
+            ),
+            (
+                "GET",
+                "/api/logins/0123abcd-0123-4567-89ab-0123456789ab",
+                Refused(404),
+            ),
+            ("PUT", "/api/bots/b1/command-allowlist", Refused(404)),
+            ("DELETE", "/api/bots/b1/command-allowlist", Refused(404)),
+            ("POST", "/api/bots/b1/command-allowlist/c1", Refused(404)),
+            ("GET", "/api/bots/b.1/command-allowlist", Refused(404)),
+            ("GET", "/api/bots/b1/secret-cards/s1/provide", Refused(404)),
+            ("POST", "/api/bots/b1/secret-cards/s1/value", Refused(404)),
+            ("POST", "/api/bots/b1/secret-cards/s.1/save", Refused(404)),
+            ("POST", "/api/bots/b1/secret-cards/s1/save/x", Refused(404)),
         ];
 
         let directory = tempfile::tempdir().unwrap();

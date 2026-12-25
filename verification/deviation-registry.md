@@ -176,3 +176,14 @@ The desktop starts the Node server by default and starts the bundled `omb-backen
 | Data: `data_load` and files outside the bot's folder; the live `data` frame | Gap | | `wire-data` | Only builds with `--features data` serve Data; the default build does not. | |
 | Move: a memory file, journal or learned-facts file that is there but cannot be read | Deliberate | | `move-memory-merge` | Node takes it for empty and writes over it; Rust answers 500 and writes nothing. | |
 | Move: memory that is not UTF-8, team context and team memory, `config.json` with `browserProfiles` | Gap | | `move-memory-read`, `move-memory-merge` | 501 whole. Notes, journal, learned facts and About me are read and merged as Node does (`verification/baselines/2026-12-24-move-memory/`). | |
+| Email: finding a mailbox's servers through DNS (MX, SRV, CNAME, PTR) | Gap | | `email.test.mjs` | No DNS crate. Autoconfig, the Thunderbird list, the known providers and `imap.`/`mail.`/`smtp.` names are tried; the person can type the server. A custom domain on a hosted provider gets no provider hint. | |
+| Email: a password over plain text | Deliberate | | `email/wire.rs` unit tests | A password goes only after TLS to a server whose certificate is valid for that exact name; a port without STARTTLS hears nothing. | |
+| Published pages: unpublishing a page a conversation card shows | Gap | | `published-pages.test.mjs` | 501 before any Netlify call or file change; Node unpublishes and redraws the cards. | |
+| Published apps framing check with a real address | Gap | | `published-pages.test.mjs` | 501. | |
+| GitHub stand-in `OMB_TEST_GITHUB_API` | Deliberate | | `google-github-sign-in.test.mjs` | Built only with `contract-fixture`, taken only as `http://127.0.0.1:<port>`; a release build asks `https://api.github.com`. | |
+| GitHub sign-in cases against pinned Node | Gap | | `google-github-sign-in.test.mjs` | Pinned Node cannot reach a stand-in without a change to `scripts/control-omb.ts`; those cases are Rust-only. Private repos through the GitHub connection are not read. | |
+| Connectors, iCloud, Postiz, X: a paired device | Gap | | none | 401 for any paired-device bearer; Node lets an admin device in and gives a client-only device 403. Email follows Node. | |
+| MCP sign-in key `OMB_MCP_SIGN_IN_KEY` left in the environment | Gap | | none | Node removes it at start. Rust keeps it, so a child launched without `env_clear()` inherits it. Removing it needs an `unsafe` line first in `main`, an owner decision. | |
+| Signing out of an MCP server; iCloud sign-in; checking a Postiz key | Gap | | `connectors-mcp-sign-in.test.mjs`, `icloud-postiz-x.test.mjs` | 501. | |
+| Composio | Gap | | `connectors-mcp-sign-in.test.mjs` | Off, as the owner decided: no Composio connection is listed. | |
+| Data: absolute paths outside the conversation's folders | Deliberate | | `wire-data` | Refused; Node loads them. Owner decision (2026-12-25). | |

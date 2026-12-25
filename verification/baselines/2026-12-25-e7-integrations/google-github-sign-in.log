@@ -1,0 +1,40 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 235
+Progress: resolved 613, reused 613, downloaded 0, added 449
+Progress: resolved 613, reused 613, downloaded 0, added 610
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3.8s using pnpm v10.33.0
+workspace lease release failed: workspace lease owner changed
+✔ the Google card's answers, refusals and saved entries match pinned Node (2604.975292ms)
+workspace lease release failed: workspace lease owner changed
+▶ a Google sign-in reads, signs out and is ended at its revocation address alike
+  ✔ signed in, then another app (2338.9505ms)
+workspace lease release failed: workspace lease owner changed
+  ✔ signing out when Google can't be told (2346.240458ms)
+workspace lease release failed: workspace lease owner changed
+  ✔ the last service off ends the sign-in (2425.337333ms)
+workspace lease release failed: workspace lease owner changed
+  ✔ a sign-ins file that is not one reads as none and is left as it is (2305.902042ms)
+✔ a Google sign-in reads, signs out and is ended at its revocation address alike (9417.516792ms)
+workspace lease release failed: workspace lease owner changed
+▶ GitHub sign-in's answers, refusals and kept sign-ins match pinned Node
+  ✔ signed out (2326.393541ms)
+workspace lease release failed: workspace lease owner changed
+  ✔ OpenMausBot's own GitHub CLI sign-in folder (2342.032792ms)
+workspace lease release failed: workspace lease owner changed
+  ✔ a pasted token GitHub can't be asked about (2337.064375ms)
+✔ GitHub sign-in's answers, refusals and kept sign-ins match pinned Node (7006.186875ms)
+✔ the release build does not read the GitHub stand-in, a fixture build does (35.235708ms)
+workspace lease release failed: workspace lease owner changed
+✔ Rust keeps a token GitHub accepts and refuses one it does not (2325.870292ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21821.115542

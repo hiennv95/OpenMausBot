@@ -170,3 +170,38 @@ path = "fuzz_targets/markdown_links.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "email_inputs"
+path = "fuzz_targets/email_inputs.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "netlify_site_record"
+path = "fuzz_targets/netlify_site_record.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "published_pages_store"
+path = "fuzz_targets/published_pages_store.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "login_site"
+path = "fuzz_targets/login_site.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "vault_store"
+path = "fuzz_targets/vault_store.rs"
+test = false
+doc = false
+bench = false
