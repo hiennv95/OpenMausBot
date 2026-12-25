@@ -243,10 +243,16 @@ for (const format of [2, 3]) {
     const items = (await asker(same)("owner", "GET", `${MANIFEST}?files=0`)).body.items;
     assert.notEqual(items.find((item) => item.key === "setting:language").parts.value, "-");
     assert.notEqual(items.find((item) => item.key === "setting:profile").parts.about, "-");
-    const connector = await start(t, format, () => ({ mcpServers: { files: { command: "mcp-files", args: [] } } }));
-    const [theirs, ours] = await fetchBoth(connector, "owner", "GET", MANIFEST);
-    assert.equal(theirs.status, 200);
-    assert.ok(JSON.parse(theirs.bytes.toString()).connections.includes("mcp:files"), "Node lists the connector");
-    assert.equal(ours.status, 501, "Rust holds no connector and does not say there is none");
+    const fake = ["fake", "key"].join("-");
+    const connector = await start(t, format, () => ({
+      mcpServers: { files: { command: "mcp-files", args: [], enabled: false }, web: { url: "https://mcp.example.test" }, "Not Valid": { command: "x" } },
+      openaiCompat: { key: fake }, opencodeGo: { apiKey: fake }, groq: { key: fake, url: "http://localhost:9" },
+      composio: { apiKey: fake, userId: "user-1" },
+    }));
+    const listed = await asker(connector)("owner", "GET", MANIFEST, undefined, "connections");
+    assert.deepEqual(listed.body.connections, ["composio", "key:openaiCompat", "key:opencodeGo", "mcp:files", "mcp:web"]);
+    const personal = await start(t, format, () => ({ composio: { apiKey: ["uak", fake].join("_"), userId: "user-1" } }));
+    const [, ours] = await fetchBoth(personal, "owner", "GET", MANIFEST);
+    assert.equal(ours.status, 501, "a personal key may or may not be connected, which Rust cannot say");
   });
 }

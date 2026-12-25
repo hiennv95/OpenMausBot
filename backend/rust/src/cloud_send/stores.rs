@@ -97,7 +97,7 @@ pub fn teams_held(root: &File) -> io::Result<bool> {
     ))
 }
 
-/// Whether Node would list a connection: a connector or key in the settings or the environment, a mailbox, or a managed
+/// Whether Node would list a connection this server cannot name: a connector or key in the settings or the environment, a mailbox, or a managed
 /// connected-apps service. Where one may be held, the route refuses; a setting or variable that holds a key is never read.
 pub fn connections_held(root: &File) -> io::Result<bool> {
     if BROKER_VARIABLES
@@ -108,7 +108,7 @@ pub fn connections_held(root: &File) -> io::Result<bool> {
     {
         return Ok(true);
     }
-    super::kinds::credentials_may_be_held(root)
+    Ok(false)
 }
 
 #[cfg(test)]

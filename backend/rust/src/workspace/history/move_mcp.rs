@@ -1,5 +1,5 @@
 use omb_backend::js_data::trim;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use url::Url;
 
 const RESERVED: [&str; 13] = [
@@ -294,6 +294,38 @@ pub(super) fn mounted(config: &Value, bot: &str) -> Mounted {
         }
     }
     here
+}
+
+/// What each valid server of `mcpServers` keeps secret, as pinned Node's `connectionFingerprints` takes it: a server reached by URL
+/// its headers and client secret, a command its environment. `None` where the setting is no record, or an entry names a
+/// computer to run on, which is not checked here.
+pub(super) fn secrets(config: &Value) -> Option<Vec<(String, Value)>> {
+    let servers = match config.get("mcpServers") {
+        None => return Some(Vec::new()),
+        Some(servers) => servers.as_object()?,
+    };
+    let mut kept = Vec::new();
+    for (name, raw) in servers {
+        if raw.get("runsOn").is_some() {
+            return None;
+        }
+        let Some(server) = stored(name, raw) else {
+            continue;
+        };
+        let record = |key: &str| raw.get(key).and_then(Value::as_object).cloned();
+        let secret = if server.command {
+            json!({"env": record("env").unwrap_or_default()})
+        } else {
+            let headers: Map<String, Value> = record("headers")
+                .unwrap_or_default()
+                .into_iter()
+                .map(|(name, value)| (name, value.as_str().map(trim).into()))
+                .collect();
+            json!({"headers": headers, "clientSecret": raw["oauth"].get("clientSecret")})
+        };
+        kept.push((name.clone(), secret));
+    }
+    Some(kept)
 }
 
 fn names(list: Option<&Value>) -> Option<Vec<&str>> {

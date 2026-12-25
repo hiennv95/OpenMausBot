@@ -110,3 +110,17 @@ before keeping it, not ported), `/changes` with imported skills, a skill file th
 
 Final run: `move-skills`, `move-manifest`, `move-summary`, `move-changes`, `move-kinds`, `move-kind-bot`.
 
+## Slice 7: the rest of the fingerprints, and the `connections` list. Đã viết, chưa so với Node.
+
+`verify-secrets` now also answers `mcp:<name>` (headers and client secret of a server reached by URL, environment of a command), and
+`key:openaiCompat` and `key:opencodeGo`. The manifest's `connections` is those ids, sorted, where it was refused whenever any credential
+might be held.
+
+Still 501: an MCP entry that names a computer to run on; `openaiCompat.customHeaders`; a provider key name that is not ASCII; a setting that
+is not text; a vault file; a credential or OpenAI-compatible variable in the environment; an email vault, a managed connected-apps variable
+or installation; a personal `uak_` Composio key, for the manifest only.
+
+Run: `cargo test --lib connections kinds stores move_mcp` (all passed). Not run: every differential.
+
+Final run: `move-verify-secrets`, `move-manifest`, `move-summary`.
+

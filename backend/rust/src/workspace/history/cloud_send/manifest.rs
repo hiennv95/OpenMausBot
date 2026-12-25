@@ -492,10 +492,19 @@ fn build(
     manifest.insert("v".into(), json!(1));
     manifest.insert("appVersion".into(), summary["appVersion"].clone());
     manifest.insert("items".into(), Value::Array(items));
-    let held = only.is_none() && (stores::teams_held(&root)? || stores::connections_held(&root)?);
-    if held {
+    if only.is_none() && (stores::teams_held(&root)? || stores::connections_held(&root)?) {
         return Ok(Err(unserved()));
     }
+    let connections = match only {
+        Some(_) => Vec::new(),
+        None => match omb_backend::cloud_send::kinds::connection_ids(
+            &root,
+            crate::workspace::history::move_mcp::secrets,
+        )? {
+            Some(ids) => ids,
+            None => return Ok(Err(unserved())),
+        },
+    };
     let (kept, journals, learned, forgotten) = match (only, memory_lists(Path::new(&dir), &sent)) {
         (None, Ok(lists)) => lists,
         (None, Err(cause)) if cause.kind() == io::ErrorKind::InvalidData => {
@@ -530,7 +539,7 @@ fn build(
                 .collect(),
         ),
     );
-    manifest.insert("connections".into(), json!([]));
+    manifest.insert("connections".into(), json!(connections));
     manifest.insert("conversations".into(), Value::Array(conversations));
     if let Some(names) = attachment_names {
         manifest.insert("attachments".into(), json!(names));

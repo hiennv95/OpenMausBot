@@ -7,7 +7,6 @@
 
 use rustix::fs::{AtFlags, statat};
 use serde_json::{Map, Value};
-use std::collections::HashSet;
 use std::fs::File;
 use std::io;
 
@@ -175,23 +174,15 @@ pub fn verify_asked(body: &Value) -> bool {
 }
 
 /// The settings that hold a saved credential: a key for a model provider, a connector with its own headers or keys, Composio.
-const CREDENTIAL_SETTINGS: [&str; 14] = [
-    "mcpServers",
-    "composio",
-    "openai",
-    "openrouter",
-    "anthropic",
-    "xai",
-    "mistral",
-    "cerebras",
-    "groq",
-    "greenference",
-    "modelgo",
-    "meta",
-    "openaiCompat",
-    "opencodeGo",
-];
 /// Where Node's `loadConfig` takes the same credentials from its environment.
+/// What Node reads over a setting even when it is empty.
+const OVERRIDE_VARIABLES: [&str; 5] = [
+    "OPENAI_COMPAT_API_KEY",
+    "OPENCODE_API_KEY",
+    "OPENAI_COMPAT_URL",
+    "OPENAI_COMPAT_MODEL",
+    "OPENAI_COMPAT_PROVIDER",
+];
 const CREDENTIAL_VARIABLES: [&str; 13] = [
     "COMPOSIO_API_KEY",
     "OMB_OPENAI_API_KEY",
@@ -209,46 +200,23 @@ const CREDENTIAL_VARIABLES: [&str; 13] = [
 ];
 const VAULT_FILES: [&str; 2] = ["logins.json.enc", "member-secrets.json.enc"];
 
-/// Whether this server may hold a credential Node would fingerprint: a vault file, or a setting or variable that names one. A file that
-/// cannot be read as Node reads it counts as holding one.
-pub fn credentials_may_be_held(root: &File) -> io::Result<bool> {
+/// What `mcpServers` of a config keeps secret, or `None` where it cannot be said.
+pub type McpSecrets = fn(&Value) -> Option<Vec<(String, Value)>>;
+
+/// The fingerprints Node answers for the credentials of the settings, `None` where a variable or a setting this server does not
+/// read as Node does may hold one.
+fn settings_fingerprints(
+    root: &File,
+    nonce: &str,
+    mcp: McpSecrets,
+) -> io::Result<Option<serde_json::Map<String, Value>>> {
     if CREDENTIAL_VARIABLES
         .iter()
         .any(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
-    {
-        return Ok(true);
-    }
-    for name in VAULT_FILES {
-        if statat(root, name, AtFlags::SYMLINK_NOFOLLOW).is_ok() {
-            return Ok(true);
-        }
-    }
-    let Some(read) = super::moves::read_file(root, "config.json")? else {
-        return Ok(false);
-    };
-    let Some(bytes) = read else {
-        return Ok(true);
-    };
-    let Ok(Value::Object(config)) = crate::json_input::from_slice::<Value>(&bytes) else {
-        return Ok(true);
-    };
-    let named: HashSet<&str> = CREDENTIAL_SETTINGS.into_iter().collect();
-    Ok(config.keys().any(|key| named.contains(key.as_str())))
-}
-
-/// The fingerprints Node answers for the credentials of the settings, `None` where a vault, a variable or a setting this server does
-/// not read as Node does may hold one.
-pub fn credential_fingerprints(
-    root: &File,
-    nonce: &str,
-) -> io::Result<Option<serde_json::Map<String, Value>>> {
-    let elsewhere = CREDENTIAL_VARIABLES
-        .iter()
-        .any(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
-        || VAULT_FILES
+        || OVERRIDE_VARIABLES
             .iter()
-            .any(|name| statat(root, *name, AtFlags::SYMLINK_NOFOLLOW).is_ok());
-    if elsewhere {
+            .any(|name| std::env::var_os(name).is_some())
+    {
         return Ok(None);
     }
     let Some(read) = super::moves::read_file(root, "config.json")? else {
@@ -258,7 +226,42 @@ pub fn credential_fingerprints(
     else {
         return Ok(None);
     };
-    Ok(super::connections::fingerprints(nonce, &config))
+    Ok(mcp(&config).and_then(|mcp| super::connections::fingerprints(nonce, &config, &mcp)))
+}
+
+/// The same, where no vault keeps a credential beside the settings.
+pub fn credential_fingerprints(
+    root: &File,
+    nonce: &str,
+    mcp: McpSecrets,
+) -> io::Result<Option<serde_json::Map<String, Value>>> {
+    if VAULT_FILES
+        .iter()
+        .any(|name| statat(root, *name, AtFlags::SYMLINK_NOFOLLOW).is_ok())
+    {
+        return Ok(None);
+    }
+    settings_fingerprints(root, nonce, mcp)
+}
+
+/// The ids of the connections this server has, as Node's `listConnections` names them, or `None` where it cannot say.
+pub fn connection_ids(root: &File, mcp: McpSecrets) -> io::Result<Option<Vec<String>>> {
+    let personal = super::moves::read_file(root, "config.json")?
+        .flatten()
+        .and_then(|bytes| crate::json_input::from_slice::<Value>(&bytes).ok())
+        .and_then(|config| {
+            let key = config["composio"]["apiKey"].as_str()?;
+            Some(super::audience::js_trim(key).starts_with("uak_"))
+        })
+        .unwrap_or(false);
+    if personal {
+        return Ok(None);
+    }
+    Ok(credential_fingerprints(root, "ids", mcp)?.map(|said| {
+        let mut ids: Vec<String> = said.keys().cloned().collect();
+        ids.sort();
+        ids
+    }))
 }
 
 #[cfg(test)]
@@ -317,21 +320,5 @@ mod tests {
             &json!({"nonce": format!("{}+", "a".repeat(43))})
         ));
         assert!(!verify_asked(&json!({})));
-    }
-
-    #[test]
-    fn credentials_may_be_held_where_a_vault_or_a_key_setting_is() {
-        let dir = tempfile::tempdir().unwrap();
-        let root = File::open(dir.path()).unwrap();
-        assert!(!credentials_may_be_held(&root).unwrap());
-        std::fs::write(dir.path().join("config.json"), r#"{"instances":{}}"#).unwrap();
-        assert!(!credentials_may_be_held(&root).unwrap());
-        std::fs::write(dir.path().join("config.json"), r#"{"groq":{}}"#).unwrap();
-        assert!(credentials_may_be_held(&root).unwrap());
-        std::fs::write(dir.path().join("config.json"), "not json").unwrap();
-        assert!(credentials_may_be_held(&root).unwrap());
-        std::fs::remove_file(dir.path().join("config.json")).unwrap();
-        std::fs::write(dir.path().join("logins.json.enc"), "").unwrap();
-        assert!(credentials_may_be_held(&root).unwrap());
     }
 }

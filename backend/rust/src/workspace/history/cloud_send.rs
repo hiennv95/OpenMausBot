@@ -1181,9 +1181,11 @@ async fn verify_route(reads: &Reads, body: Body) -> Response {
     let nonce = sent["nonce"].as_str().unwrap_or_default().to_owned();
     let held = async {
         let root = data_root(reads).await?;
-        tokio::task::spawn_blocking(move || kinds::credential_fingerprints(&root, &nonce))
-            .await
-            .map_err(io::Error::other)?
+        tokio::task::spawn_blocking(move || {
+            kinds::credential_fingerprints(&root, &nonce, super::move_mcp::secrets)
+        })
+        .await
+        .map_err(io::Error::other)?
     }
     .await;
     match held {
