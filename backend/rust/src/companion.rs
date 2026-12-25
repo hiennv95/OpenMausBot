@@ -56,12 +56,15 @@ impl Transport {
     }
 }
 
+/// Security invariant: the object keys a paired phone must never receive, matched by decoded name at any depth.
+pub const WITHHELD_KEYS: [&str; 4] = ["resumeCursors", "sshAlias", "vpsAlias", "vpsAliases"];
+
 /// Removes the desktop-private fields that a paired phone must never receive.
 pub fn scrub(value: &mut serde_json::Value) {
     match value {
         serde_json::Value::Object(fields) => {
-            for key in ["resumeCursors", "sshAlias", "vpsAlias", "vpsAliases"] {
-                fields.remove(key);
+            for key in WITHHELD_KEYS {
+                fields.shift_remove(key);
             }
             fields.values_mut().for_each(scrub);
         }

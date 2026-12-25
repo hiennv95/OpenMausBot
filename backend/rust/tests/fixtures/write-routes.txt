@@ -75,6 +75,8 @@
 /api/notifications/read-all
 /api/notifications/{id}/read
 /api/pair
+/api/phones
+/api/phones/{*rest}
 /api/presence/active
 /api/profile/learned
 /api/profile/learned/{*rest}

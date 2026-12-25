@@ -20,7 +20,7 @@ struct Shell {
 }
 
 pub(super) fn router(desktop: Arc<Desktop>, directory: PathBuf) -> Router {
-    let reads: [(&str, Body); 10] = [
+    let reads: [(&str, Body); 9] = [
         ("/api/brand", |shell| {
             let configured = std::env::var("OMB_BRAND_FILE").ok();
             omb_backend::brand::brand_status(&omb_backend::brand::brand_file(
@@ -40,7 +40,6 @@ pub(super) fn router(desktop: Arc<Desktop>, directory: PathBuf) -> Router {
             serde_json::from_str(CATALOG).expect("bundled connector catalog")
         }),
         ("/api/published-apps", |_| json!({ "apps": [] })),
-        ("/api/phones", |_| json!({ "phones": [] })),
         (
             "/api/setup-import",
             |_| json!({ "skills": [], "tools": [] }),

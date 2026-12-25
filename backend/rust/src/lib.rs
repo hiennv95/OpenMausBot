@@ -21,6 +21,8 @@ pub mod memory;
 pub mod phone_push;
 #[cfg(unix)]
 pub mod phone_relay;
+#[cfg(unix)]
+pub mod phones;
 pub mod registry;
 pub mod routines;
 pub mod runtime_record;

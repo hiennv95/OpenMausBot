@@ -1,0 +1,42 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 357
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.6s using pnpm v10.33.0
+
+  #  /opt/homebrew/Cellar/node/26.13.0_2/bin/node[48617]: void node::InternalCallbackScope::Close() at ../src/api/callback.cc:190
+  #  Assertion failed: (env_->execution_async_id()) == (0)
+
+----- Native stack trace -----
+
+ 1: 0x1070bf064 node::(anonymous namespace)::DefaultAbortHandler(char const*, char const*) [/opt/homebrew/Cellar/node/26.13.0_2/lib/libnode.147.dylib]
+ 2: 0x1070bf044 node::Assert(node::AssertionInfo const&) [/opt/homebrew/Cellar/node/26.13.0_2/lib/libnode.147.dylib]
+ 3: 0x106fbe5d4 node::InternalCallbackScope::Close() [/opt/homebrew/Cellar/node/26.13.0_2/lib/libnode.147.dylib]
+ 4: 0x106fbe284 node::InternalCallbackScope::~InternalCallbackScope() [/opt/homebrew/Cellar/node/26.13.0_2/lib/libnode.147.dylib]
+ 5: 0x10704c3fc node::Environment::RunAndClearNativeImmediates(bool) [/opt/homebrew/Cellar/node/26.13.0_2/lib/libnode.147.dylib]
+ 6: 0x10704bf18 node::Environment::CheckImmediate(uv_check_s*) [/opt/homebrew/Cellar/node/26.13.0_2/lib/libnode.147.dylib]
+ 7: 0x102ec43f8 uv__run_check [/opt/homebrew/Cellar/libuv/1.53.0/lib/libuv.1.0.0.dylib]
+ 8: 0x102ebec80 uv_run [/opt/homebrew/Cellar/libuv/1.53.0/lib/libuv.1.0.0.dylib]
+ 9: 0x106fbf25c node::SpinEventLoopInternal(node::Environment*) [/opt/homebrew/Cellar/node/26.13.0_2/lib/libnode.147.dylib]
+10: 0x107114048 node::NodeMainInstance::Run(node::ExitCode*, node::Environment*) [/opt/homebrew/Cellar/node/26.13.0_2/lib/libnode.147.dylib]
+11: 0x107113d54 node::NodeMainInstance::Run() [/opt/homebrew/Cellar/node/26.13.0_2/lib/libnode.147.dylib]
+12: 0x10707c1f0 node::Start(int, char**) [/opt/homebrew/Cellar/node/26.13.0_2/lib/libnode.147.dylib]
+13: 0x18be60f90 start [/usr/lib/dyld]
+✖ verification/mobile-topologies.test.mjs (880.392667ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 883.906584
+
+✖ failing tests:
+
+test at verification/mobile-topologies.test.mjs:1:1
+✖ verification/mobile-topologies.test.mjs (880.392667ms)
+  'test failed'

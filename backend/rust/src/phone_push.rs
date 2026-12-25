@@ -1049,6 +1049,11 @@ pub fn phone_gone(key: String) {
     let _ = gone_channel().send(key);
 }
 
+/// Every key `phone_gone` names from now on.
+pub fn gone_keys() -> tokio::sync::broadcast::Receiver<String> {
+    gone_channel().subscribe()
+}
+
 /// The phone push service: the state behind a lock that is never held across a relay call, and the relay.
 pub struct PhonePush<R> {
     state: Mutex<State>,
