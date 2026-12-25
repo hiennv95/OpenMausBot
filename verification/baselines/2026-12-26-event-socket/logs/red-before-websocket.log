@@ -1,0 +1,233 @@
+✖ a browser's cookie session receives the stream over a WebSocket exactly as pinned Node sends it (3363.664458ms)
+✖ only a cookie session from the server's own page may open the WebSocket, as on pinned Node (2647.852542ms)
+✖ what a client sends to the WebSocket ends it as on pinned Node (2958.610625ms)
+✖ a session ended while the WebSocket is open closes it and a refreshed heartbeat arrives, as on pinned Node (17823.154875ms)
+✖ a WebSocket client that stops reading is cut loose and starts over when it reconnects, as on pinned Node (17142.057375ms)
+✖ stopping the server ends an open WebSocket the same way as on pinned Node (2158.62675ms)
+✖ a handshake that is not a valid WebSocket one is refused as on pinned Node (2283.032291ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 0
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 48865.172875
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/event-socket.test.mjs:39:1
+✖ a browser's cookie session receives the stream over a WebSocket exactly as pinned Node sends it (3363.664458ms)
+  AssertionError [ERR_ASSERTION]: rust: 200 
+  
+  false !== true
+  
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/event-socket.test.mjs:67:1
+✖ only a cookie session from the server's own page may open the WebSocket, as on pinned Node (2647.852542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'cookieOwnPage: node {"status":101} rust {"status":200,"body":""}',
+  +   'cookieUpperCaseOrigin: node {"status":101} rust {"status":200,"body":""}',
+  +   'cookieNoOrigin: node {"status":403,"body":""} rust {"status":200,"body":""}',
+  +   'bearer: node {"status":403,"body":""} rust {"status":200,"body":""}',
+  +   'bearerNoOrigin: node {"status":403,"body":""} rust {"status":200,"body":""}',
+  +   'ticket: node {"status":403,"body":""} rust {"status":200,"body":""}',
+  +   'desktopOwner: node {"status":403,"body":""} rust {"status":200,"body":""}',
+  +   'desktopOwnerNoOrigin: node {"status":403,"body":""} rust {"status":200,"body":""}',
+  +   'cookieAndDesktopOwner: node {"status":101} rust {"status":200,"body":""}',
+  +   'sseHeaderOnly: node {"status":101} rust {"status":200,"body":""}'
+  + ]
+  - []
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'cookieOwnPage: node {"status":101} rust {"status":200,"body":""}', 'cookieUpperCaseOrigin: node {"status":101} rust {"status":200,"body":""}', 'cookieNoOrigin: node {"status":403,"body":""} rust {"status":200,"body":""}', 'bearer: node {"status":403,"body":""} rust {"status":200,"body":""}', 'bearerNoOrigin: node {"status":403,"body":""} rust {"status":200,"body":""}', 'ticket: node {"status":403,"body":""} rust {"status":200,"body":""}', 'desktopOwner: node {"status":403,"body":""} rust {"status":200,"body":""}', 'desktopOwnerNoOrigin: node {"status":403,"body":""} rust {"status":200,"body":""}', 'cookieAndDesktopOwner: node {"status":101} rust {"status":200,"body":""}', 'sseHeaderOnly: node {"status":101} rust {"status":200,"body":""}' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/event-socket.test.mjs:119:1
+✖ what a client sends to the WebSocket ends it as on pinned Node (2958.610625ms)
+  AssertionError [ERR_ASSERTION]: rust: 200
+  
+  false !== true
+  
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/event-socket.test.mjs:152:1
+✖ a session ended while the WebSocket is open closes it and a refreshed heartbeat arrives, as on pinned Node (17823.154875ms)
+  AssertionError [ERR_ASSERTION]: rust: 200
+  
+  false !== true
+  
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/event-socket.test.mjs:169:1
+✖ a WebSocket client that stops reading is cut loose and starts over when it reconnects, as on pinned Node (17142.057375ms)
+  Error: timed out waiting
+
+test at backend/rust/tests/differential/event-socket.test.mjs:206:1
+✖ stopping the server ends an open WebSocket the same way as on pinned Node (2158.62675ms)
+  AssertionError [ERR_ASSERTION]: rust: 200
+  
+  false !== true
+  
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/event-socket.test.mjs:218:1
+✖ a handshake that is not a valid WebSocket one is refused as on pinned Node (2283.032291ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      badProtocol: {
+  +     status: 200,
+  +     type: 'text/event-stream'
+  -     body: 'Invalid Sec-WebSocket-Protocol header',
+  -     connection: 'close',
+  -     length: '37',
+  -     status: 400,
+  -     type: 'text/html',
+  -     version: undefined
+      },
+      emptyProtocol: {
+  +     status: 200,
+  +     type: 'text/event-stream'
+  -     body: 'Invalid Sec-WebSocket-Protocol header',
+  -     connection: 'close',
+  -     length: '37',
+  -     status: 400,
+  -     type: 'text/html',
+  -     version: undefined
+      },
+      extensions: {
+  +     status: 200,
+  +     type: 'text/event-stream'
+  -     extensions: undefined,
+  -     protocol: undefined,
+  -     status: 101
+      },
+      mixedConnection: {
+  +     status: 200,
+  +     type: 'text/event-stream'
+  -     extensions: undefined,
+  -     protocol: undefined,
+  -     status: 101
+      },
+      noConnectionUpgrade: {
+        status: 200,
+        type: 'text/event-stream'
+      },
+      noKey: {
+  +     status: 200,
+  +     type: 'text/event-stream'
+  -     body: 'Missing or invalid Sec-WebSocket-Key header',
+  -     connection: 'close',
+  -     length: '43',
+  -     status: 400,
+  -     type: 'text/html',
+  -     version: undefined
+      },
+      noVersion: {
+  +     status: 200,
+  +     type: 'text/event-stream'
+  -     body: 'Missing or invalid Sec-WebSocket-Version header',
+  -     connection: 'close',
+  -     length: '47',
+  -     status: 400,
+  -     type: 'text/html',
+  -     version: '13, 8'
+      },
+      oldVersion: {
+  +     status: 200,
+  +     type: 'text/event-stream'
+  -     body: 'Missing or invalid Sec-WebSocket-Version header',
+  -     connection: 'close',
+  -     length: '47',
+  -     status: 400,
+  -     type: 'text/html',
+  -     version: '13, 8'
+      },
+      otherUpgrade: {
+  +     status: 200,
+  +     type: 'text/event-stream'
+  -     body: 'Invalid Upgrade header',
+  -     connection: 'close',
+  -     length: '22',
+  -     status: 400,
+  -     type: 'text/html',
+  -     version: undefined
+      },
+      repeatedProtocol: {
+  +     status: 200,
+  +     type: 'text/event-stream'
+  -     body: 'Invalid Sec-WebSocket-Protocol header',
+  -     connection: 'close',
+  -     length: '37',
+  -     status: 400,
+  -     type: 'text/html',
+  -     version: undefined
+      },
+      shortKey: {
+  +     status: 200,
+  +     type: 'text/event-stream'
+  -     body: 'Missing or invalid Sec-WebSocket-Key header',
+  -     connection: 'close',
+  -     length: '43',
+  -     status: 400,
+  -     type: 'text/html',
+  -     version: undefined
+      },
+      subprotocol: {
+  +     status: 200,
+  +     type: 'text/event-stream'
+  -     extensions: undefined,
+  -     protocol: 'a',
+  -     status: 101
+      },
+      upperUpgrade: {
+  +     status: 200,
+  +     type: 'text/event-stream'
+  -     extensions: undefined,
+  -     protocol: undefined,
+  -     status: 101
+      }
+    }
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { noKey: { status: 200, type: 'text/event-stream' }, shortKey: { status: 200, type: 'text/event-stream' }, oldVersion: { status: 200, type: 'text/event-stream' }, noVersion: { status: 200, type: 'text/event-stream' }, otherUpgrade: { status: 200, type: 'text/event-stream' }, upperUpgrade: { status: 200, type: 'text/event-stream' }, noConnectionUpgrade: { status: 200, type: 'text/event-stream' }, mixedConnection: { status: 200, type: 'text/event-stream' }, subprotocol: { status: 200, type: 'text/event-stream' }, emptyProtocol: { status: 200, type: 'text/event-stream' }, repeatedProtocol: { status: 200, type: 'text/event-stream' }, badProtocol: { status: 200, type: 'text/event-stream' }, extensions: { status: 200, type: 'text/event-stream' } },
+    expected: { noKey: { status: 400, version: undefined, type: 'text/html', length: '43', connection: 'close', body: 'Missing or invalid Sec-WebSocket-Key header' }, shortKey: { status: 400, version: undefined, type: 'text/html', length: '43', connection: 'close', body: 'Missing or invalid Sec-WebSocket-Key header' }, oldVersion: { status: 400, version: '13, 8', type: 'text/html', length: '47', connection: 'close', body: 'Missing or invalid Sec-WebSocket-Version header' }, noVersion: { status: 400, version: '13, 8', type: 'text/html', length: '47', connection: 'close', body: 'Missing or invalid Sec-WebSocket-Version header' }, otherUpgrade: { status: 400, version: undefined, type: 'text/html', length: '22', connection: 'close', body: 'Invalid Upgrade header' }, upperUpgrade: { status: 101, protocol: undefined, extensions: undefined }, noConnectionUpgrade: { status: 200, type: 'text/event-stream' }, mixedConnection: { status: 101, protocol: undefined, extensions: undefined }, subprotocol: { status: 101, protocol: 'a', extensions: undefined }, emptyProtocol: { status: 400, version: undefined, type: 'text/html', length: '37', connection: 'close', body: 'Invalid Sec-WebSocket-Protocol header' }, repeatedProtocol: { status: 400, version: undefined, type: 'text/html', length: '37', connection: 'close', body: 'Invalid Sec-WebSocket-Protocol header' }, badProtocol: { status: 400, version: undefined, type: 'text/html', length: '37', connection: 'close', body: 'Invalid Sec-WebSocket-Protocol header' }, extensions: { status: 101, protocol: undefined, extensions: undefined } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+FIN
