@@ -1,5 +1,6 @@
 #[cfg(feature = "data")]
 mod data;
+mod departments;
 mod gate;
 mod memory;
 mod skill_tools;
