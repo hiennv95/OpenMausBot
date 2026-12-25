@@ -40,3 +40,6 @@ Trạng thái: **đã viết, chưa so với Node**. No comparison has been run.
 `backend/rust/tests/differential/`: `move-arrived`, `move-automations-off` (new), `bot-move-states`, `bot-move-rest`,
 `bot-link`, `move-freeze`, `move-frozen`, `move-routines`, `move-summary`, `move-manifest`, `move-kinds`, `move-kind-bot`, `move-kind-bot-writes`, `move-skills`, `move-changes` (`.test.mjs`). `move-freeze` may still expect 501 for
 `{automations: "off"}`.
+
+Hết hạn lease (10 phút, không chỉnh được đồng hồ của máy chủ nào): `OMB_RUN_LEASE_EXPIRY=1` với `move-lease.test.mjs`
+chờ thật khoảng 10 phút. Đã viết, chưa chạy.
