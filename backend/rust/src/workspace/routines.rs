@@ -33,14 +33,18 @@ struct RoutineRoutes {
     held: Arc<Mutex<Option<Result<Routines, Refused>>>>,
 }
 
-pub(super) fn router(desktop: Arc<Desktop>, lease: Arc<Mutex<WorkspaceLease>>) -> Router {
+pub(super) fn router(
+    desktop: Arc<Desktop>,
+    lease: Arc<Mutex<WorkspaceLease>>,
+    automation: &Arc<super::automation::Automation>,
+) -> Router {
     Router::new()
         .route("/api/routines", any(serve))
         .route("/api/routines/{*rest}", any(serve))
         .with_state(RoutineRoutes {
             desktop,
             lease,
-            held: Arc::new(Mutex::new(None)),
+            held: automation.routines.clone(),
         })
 }
 
@@ -132,6 +136,22 @@ fn load(lease: &WorkspaceLease, now: f64) -> io::Result<Result<Routines, Refused
     Ok(loaded)
 }
 
+/// The routines, read on the first ask.
+pub(super) fn ensure<'a>(
+    held: &'a mut Option<Result<Routines, Refused>>,
+    lease: &WorkspaceLease,
+    now: f64,
+) -> io::Result<Result<&'a mut Routines, Refused>> {
+    if held.is_none() {
+        *held = Some(load(lease, now)?);
+    }
+    Ok(match held.as_mut().expect("loaded") {
+        Ok(routines) => Ok(routines),
+        Err(Refused::Unsupported(what)) => Err(Refused::Unsupported(what)),
+        Err(Refused::Status(status, error)) => Err(Refused::Status(*status, error.clone())),
+    })
+}
+
 /// `adoptExistingRoutines`: on a desktop that has kept no records yet, every routine is its owner's, and the file that
 /// says records are kept is written. Node does this at start; here it is done when routines are first read.
 fn adopt_existing(root: &File, lease: &WorkspaceLease, routines: &Routines) -> io::Result<()> {
@@ -161,7 +181,12 @@ fn bot_present(lease: &WorkspaceLease) -> io::Result<impl Fn(&str) -> bool> {
 }
 
 /// One save as Node makes it: routines.json whole, then the ledger when the routines' fingerprint moved.
-fn save(lease: &WorkspaceLease, routines: &Routines, before: &str, now: f64) -> io::Result<()> {
+pub(super) fn save(
+    lease: &WorkspaceLease,
+    routines: &Routines,
+    before: &str,
+    now: f64,
+) -> io::Result<()> {
     let root = lease.open_root()?;
     folder::write_private_atomic(
         &root,
@@ -243,7 +268,14 @@ fn listing(routines: &Routines, query: &[(String, String)]) -> Value {
             .map(|routine| Routines::with_health(routine, platform))
             .collect(),
     );
-    body.insert("runs".into(), json!([]));
+    let mut runs = routines.runs.clone();
+    runs.sort_by(|a, b| {
+        b["scheduledFor"]
+            .as_f64()
+            .partial_cmp(&a["scheduledFor"].as_f64())
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    body.insert("runs".into(), Value::Array(runs));
     if query_value(query, "history").is_some_and(|id| routines.find(id).is_some()) {
         body.insert("occurrences".into(), json!([]));
     }

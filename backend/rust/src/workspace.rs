@@ -3,6 +3,8 @@ mod admin_activity;
 #[cfg(unix)]
 mod audit;
 #[cfg(unix)]
+mod automation;
+#[cfg(unix)]
 mod bot_api;
 mod bot_api_door;
 #[cfg(unix)]
@@ -301,6 +303,9 @@ pub(super) struct Workspace {
     state: Mutex<OrderedState>,
     updates: watch::Sender<u64>,
     runs: Arc<history::Runs>,
+    /// Starts the turns of webhook deliveries; set once the routes that feed it exist.
+    #[cfg(unix)]
+    automation: std::sync::OnceLock<Arc<automation::Automation>>,
     coordinator: Arc<history::Coordinator>,
     /// The one writer of the bots' memory journals: a second would lose rows and miss changes the first made.
     #[cfg(unix)]
@@ -414,6 +419,8 @@ impl Workspace {
             }),
             updates: watch::channel(0).0,
             runs: Arc::default(),
+            #[cfg(unix)]
+            automation: std::sync::OnceLock::new(),
             coordinator: Arc::default(),
             #[cfg(unix)]
             memory_journal: std::sync::OnceLock::new(),
@@ -1445,6 +1452,7 @@ pub(super) async fn owned_reads(
     let mut held = lease.clone().lock_owned().await;
     let directory = held.directory();
     let data_dir = directory.to_path_buf();
+    let automation = automation::Automation::new(lease.clone());
     let settings = phone_activity::router(desktop.clone(), lease.clone())
         .merge(limit_resets::router(desktop.clone(), lease.clone()))
         .merge(shell_reads::router(
@@ -1452,8 +1460,16 @@ pub(super) async fn owned_reads(
             directory.to_path_buf(),
         ))
         .merge(admin_routes::router(desktop.clone()))
-        .merge(routines::router(desktop.clone(), lease.clone()))
-        .merge(webhooks::router(desktop.clone(), lease.clone()));
+        .merge(routines::router(
+            desktop.clone(),
+            lease.clone(),
+            &automation,
+        ))
+        .merge(webhooks::router(
+            desktop.clone(),
+            lease.clone(),
+            &automation,
+        ));
     let mut present = false;
     for name in [
         "data-format.json",
@@ -1542,6 +1558,7 @@ pub(super) async fn owned_reads(
     let (app, routes) =
         owned_read_router(desktop, stopping, fixture, history.clone(), lease.clone());
     let workspace = app.workspace.clone();
+    let _ = workspace.automation.set(automation);
     let mut routes = routes
         .merge(settings)
         .merge(provider_settings::router(

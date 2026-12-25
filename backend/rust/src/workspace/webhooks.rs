@@ -1,3 +1,4 @@
+use super::automation::{Automation, Book};
 use super::folder;
 use crate::desktop::Desktop;
 use axum::Json;
@@ -10,7 +11,8 @@ use axum::routing::any;
 use omb_backend::registry::{Part, read_leased_part};
 use omb_backend::routines::schedule::Refused;
 use omb_backend::webhooks::{
-    EVENTS_FILE, Event, KEY_FILE, Keys, MAX_BODY_BYTES, WEBHOOKS_FILE, Webhooks, credential,
+    EVENTS_FILE, Event, KEY_FILE, Keys, MAX_BODY_BYTES, Outcome, WEBHOOKS_FILE, Webhooks,
+    credential,
 };
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Map, Value, json};
@@ -46,16 +48,22 @@ struct Hooks {
     desktop: Arc<Desktop>,
     lease: Arc<Mutex<WorkspaceLease>>,
     held: Arc<Mutex<Option<Result<Webhooks, Refused>>>>,
+    automation: Arc<Automation>,
     ingress: Arc<std::sync::Mutex<Ingress>>,
 }
 
 /// The webhook routes, and the receiver on its own loopback port: `OMB_WEBHOOK_PORT`, else the next port after
 /// `OMB_PORT`, as Node takes the port after its own.
-pub(super) fn router(desktop: Arc<Desktop>, lease: Arc<Mutex<WorkspaceLease>>) -> Router {
+pub(super) fn router(
+    desktop: Arc<Desktop>,
+    lease: Arc<Mutex<WorkspaceLease>>,
+    automation: &Arc<Automation>,
+) -> Router {
     let state = Hooks {
         desktop,
         lease,
-        held: Arc::new(Mutex::new(None)),
+        held: automation.hooks.clone(),
+        automation: automation.clone(),
         ingress: Arc::new(std::sync::Mutex::new(Ingress {
             available: false,
             base_url: String::new(),
@@ -243,7 +251,7 @@ fn present(lease: &WorkspaceLease) -> io::Result<impl Fn(&str) -> bool> {
     Ok(move |id: &str| ids.iter().any(|bot| bot == id))
 }
 
-fn save(root: &File, hooks: &Webhooks) -> io::Result<()> {
+pub(super) fn save(root: &File, hooks: &Webhooks) -> io::Result<()> {
     match hooks.file_text() {
         Some(text) => {
             folder::write_private_atomic(root, WEBHOOKS_FILE, ".webhooks.json.", text.as_bytes())
@@ -363,6 +371,7 @@ async fn serve(
         json!({ "webhook": webhook, "ingress": ingress.status(), "credential": credential(&ingress.base_url, &endpoint, secret) })
     };
     let mut held = state.held.lock().await;
+    let mut store = state.automation.routines.lock().await;
     let lease = state.lease.lock().await;
     let hooks = match loaded(&mut held, &lease).await {
         Ok(hooks) => hooks,
@@ -412,9 +421,24 @@ async fn serve(
                 root: &root,
                 failed: false,
             };
-            match hooks.test(&id, now, &present, &mut keys) {
+            let book = book(&state.automation, &mut store, &lease, now);
+            let tested = book.and_then(|book| hooks.test(&id, now, &present, &book, &mut keys));
+            match tested {
                 Ok(None) => missing(),
-                Ok(Some(receipt)) => answer(StatusCode::ACCEPTED, Value::Object(receipt)),
+                Ok(Some(outcome)) => {
+                    match run_of(
+                        &state.automation,
+                        &mut store,
+                        &lease,
+                        hooks,
+                        &root,
+                        outcome,
+                        &mut keys,
+                    ) {
+                        Ok(receipt) => answer(StatusCode::ACCEPTED, Value::Object(receipt)),
+                        Err(refusal) => refused(refusal),
+                    }
+                }
                 Err(refusal) => refused(refusal),
             }
         }
@@ -609,6 +633,7 @@ async fn receive(
     }
     let github = segment.as_deref() == Some("github");
     let mut event = Event {
+        user_agent: header_value(&headers, "user-agent"),
         payload: None,
         content_type: header_value(&headers, "content-type"),
         event_name: if github {
@@ -641,6 +666,7 @@ async fn receive(
         },
     };
     let mut held = state.held.lock().await;
+    let mut store = state.automation.routines.lock().await;
     let lease = state.lease.lock().await;
     let hooks = match loaded(&mut held, &lease).await {
         Ok(hooks) => hooks,
@@ -738,7 +764,20 @@ async fn receive(
     let Ok(present) = present(&lease) else {
         return unavailable();
     };
-    let result = hooks.receive(&endpoint, &event, now, &present, &mut keys);
+    let received = book(&state.automation, &mut store, &lease, now)
+        .and_then(|book| hooks.receive(&endpoint, &event, now, &present, &book, &mut keys));
+    let result = match received {
+        Ok(outcome) => run_of(
+            &state.automation,
+            &mut store,
+            &lease,
+            hooks,
+            &root,
+            outcome,
+            &mut keys,
+        ),
+        Err(refusal) => Err(refusal),
+    };
     if !matches!(result, Err(Refused::Unsupported(_))) && save(&root, hooks).is_err() {
         return unavailable();
     }
@@ -750,5 +789,61 @@ async fn receive(
             answer(StatusCode::ACCEPTED, Value::Object(body))
         }
         Err(refusal) => refused(refusal),
+    }
+}
+
+const NOT_ENABLED: &str = "a delivery that starts a bot's turn, which needs OMB_CLAUDE_DISPATCH=1";
+
+/// The run book of `routines.json`; none while turns are off, so a delivery that clears its checks is refused.
+fn book<'a>(
+    automation: &Automation,
+    store: &'a mut Option<Result<omb_backend::routines::store::Routines, Refused>>,
+    lease: &WorkspaceLease,
+    now: f64,
+) -> Result<Book<'a>, Refused> {
+    if !automation.enabled() {
+        return Ok(Book(None, now));
+    }
+    let routines = super::routines::ensure(store, lease, now)
+        .map_err(|_| Refused::Status(500, "routines.json could not be read".into()))??;
+    Ok(Book(Some(&*routines), now))
+}
+
+/// A delivery that cleared every check becomes a queued run, and the receipt is written with it.
+fn run_of(
+    automation: &Arc<Automation>,
+    store: &mut Option<Result<omb_backend::routines::store::Routines, Refused>>,
+    lease: &WorkspaceLease,
+    hooks: &mut Webhooks,
+    root: &File,
+    outcome: Outcome,
+    keys: &mut FileKeys<'_>,
+) -> Result<Map<String, Value>, Refused> {
+    let pending = match outcome {
+        Outcome::Done(receipt) => return Ok(receipt),
+        Outcome::Run(pending) => pending,
+    };
+    if !automation.enabled() {
+        return Err(Refused::Unsupported(NOT_ENABLED));
+    }
+    let now = pending.now;
+    match automation.admit(store, lease, &pending) {
+        Ok(run) => {
+            let receipt = hooks.accepted(&pending, &run, now, keys);
+            if keys.failed || save(root, hooks).is_err() {
+                return Err(Refused::Status(
+                    500,
+                    "webhooks.json could not be saved".into(),
+                ));
+            }
+            automation.kick();
+            Ok(receipt)
+        }
+        Err(refusal) => {
+            if let Refused::Status(status, message) = &refusal {
+                hooks.run_refused(&pending, (*status, message), now, keys);
+            }
+            Err(refusal)
+        }
     }
 }

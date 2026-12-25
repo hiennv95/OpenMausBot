@@ -1,0 +1,235 @@
+//! The runs `routines.json` keeps, and the receipts that answer a retried delivery with the run it went to (pinned Node
+//! server/routines.ts and server/routine-event-receipts.ts).
+use super::super::schedule::Refused;
+use super::Routines;
+use serde_json::{Map, Value, json};
+
+const RETRY_WINDOW_MS: f64 = 7.0 * 24.0 * 60.0 * 60_000.0;
+const MAX_RECEIPTS: usize = 20_000;
+const LIVE: [&str; 3] = ["queued", "running", "waiting"];
+const KNOWN: [&str; 31] = [
+    "id",
+    "routineId",
+    "routineName",
+    "prompt",
+    "target",
+    "botId",
+    "runOn",
+    "scheduledFor",
+    "status",
+    "manual",
+    "triggerSource",
+    "webhookId",
+    "deliveryId",
+    "attachments",
+    "createdAt",
+    "resultsThreadId",
+    "byPerson",
+    "threadId",
+    "startedAt",
+    "workedMs",
+    "output",
+    "cost",
+    "finishedAt",
+    "report",
+    "error",
+    "attention",
+    "durationMinutes",
+    "timeoutMinutes",
+    "pushLine",
+    "sourceThreadId",
+    "seenAt",
+];
+
+/// A run that is over is kept as it was written; one that is not must hold only what this backend runs.
+pub(super) fn load_runs(saved: Option<&Value>) -> Result<Vec<Value>, Refused> {
+    let unsupported = |what| Refused::Unsupported(what);
+    let rows = match saved {
+        None => return Ok(Vec::new()),
+        Some(Value::Array(rows)) => rows,
+        Some(_) => return Err(unsupported("a routines.json that cannot be read")),
+    };
+    for row in rows {
+        let Some(run) = row.as_object() else {
+            return Err(unsupported("a routine run that is not an object"));
+        };
+        let status = run.get("status").and_then(Value::as_str).unwrap_or("");
+        if !["id", "routineId", "botId"]
+            .iter()
+            .all(|key| run.get(*key).is_some_and(Value::is_string))
+            || run.get("target").is_some_and(|target| target != "bot")
+            || run.get("runOn").is_some_and(|run_on| run_on != "maus")
+        {
+            return Err(unsupported("room, cloud or unreadable routine runs"));
+        }
+        let live = LIVE.contains(&status);
+        if live
+            && (run.keys().any(|key| !KNOWN.contains(&key.as_str()))
+                || run.get("triggerSource").is_some_and(|source| {
+                    !matches!(
+                        source.as_str(),
+                        Some("webhook" | "schedule" | "manual" | "startup")
+                    )
+                }))
+        {
+            return Err(unsupported(
+                "unfinished routine runs of a kind this backend does not run",
+            ));
+        }
+    }
+    Ok(rows.clone())
+}
+
+/// What a delivery that cleared its checks asks of the run book.
+pub struct WebhookRun<'a> {
+    pub webhook: &'a str,
+    pub name: &'a str,
+    pub prompt: &'a str,
+    pub bot: &'a str,
+    pub delivery: &'a str,
+    pub received_at: f64,
+    pub results_thread: Option<&'a str>,
+    pub by_person: bool,
+}
+
+impl Routines {
+    fn live(run: &Value) -> bool {
+        LIVE.contains(&run["status"].as_str().unwrap_or(""))
+    }
+
+    /// The run a delivery already went to: its receipt within a week, else an unfinished run that names it.
+    pub fn receipt_of(&self, webhook: &str, delivery: &str, now: f64) -> Option<String> {
+        self.receipts
+            .iter()
+            .find(|receipt| {
+                receipt["webhookId"] == webhook
+                    && receipt["deliveryId"] == delivery
+                    && receipt["acceptedAt"].as_f64().unwrap_or(0.0) >= now - RETRY_WINDOW_MS
+            })
+            .and_then(|receipt| receipt["runId"].as_str().map(str::to_owned))
+            .or_else(|| {
+                self.runs
+                    .iter()
+                    .find(|run| {
+                        run["webhookId"] == webhook
+                            && run["deliveryId"] == delivery
+                            && Self::live(run)
+                    })
+                    .and_then(|run| run["id"].as_str().map(str::to_owned))
+            })
+    }
+
+    /// `activeWebhookRunCount`.
+    pub fn unfinished(&self, webhook: &str) -> usize {
+        self.runs
+            .iter()
+            .filter(|run| run["webhookId"] == webhook && Self::live(run))
+            .count()
+    }
+
+    /// `enqueueWebhook`: the run is queued, or the one this delivery already made is named.
+    pub fn enqueue_webhook(
+        &mut self,
+        asked: &WebhookRun<'_>,
+        id: String,
+        now: f64,
+    ) -> Result<String, Refused> {
+        if let Some(existing) = self.receipt_of(asked.webhook, asked.delivery, now) {
+            return Ok(existing);
+        }
+        let mut receipts: Vec<Value> = self
+            .receipts
+            .iter()
+            .filter(|receipt| {
+                receipt["acceptedAt"].as_f64().unwrap_or(0.0) >= now - RETRY_WINDOW_MS
+            })
+            .cloned()
+            .collect();
+        if receipts.len() >= MAX_RECEIPTS {
+            return Err(Refused::Status(
+                429,
+                "Webhook retry history is full; try again later".into(),
+            ));
+        }
+        receipts.push(json!({
+            "webhookId": asked.webhook, "deliveryId": asked.delivery, "runId": id,
+            "acceptedAt": super::js_json_number(now),
+        }));
+        let mut run = Map::new();
+        let text = |value: &str| Value::from(value);
+        run.insert("id".into(), text(&id));
+        run.insert("routineId".into(), text(asked.webhook));
+        run.insert("routineName".into(), text(asked.name));
+        run.insert("prompt".into(), text(asked.prompt));
+        run.insert("target".into(), "bot".into());
+        run.insert("botId".into(), text(asked.bot));
+        run.insert("runOn".into(), "maus".into());
+        run.insert(
+            "scheduledFor".into(),
+            super::js_json_number(asked.received_at),
+        );
+        run.insert("status".into(), "queued".into());
+        run.insert("manual".into(), false.into());
+        run.insert("triggerSource".into(), "webhook".into());
+        run.insert("webhookId".into(), text(asked.webhook));
+        run.insert("deliveryId".into(), text(asked.delivery));
+        run.insert("attachments".into(), json!([]));
+        run.insert("createdAt".into(), super::js_json_number(now));
+        if let Some(thread) = asked.results_thread {
+            run.insert("resultsThreadId".into(), text(thread));
+        }
+        if asked.by_person {
+            run.insert("byPerson".into(), true.into());
+        }
+        self.runs.push(Value::Object(run));
+        self.receipts = receipts;
+        Ok(id)
+    }
+
+    pub fn run(&self, id: &str) -> Option<&Value> {
+        self.runs.iter().find(|run| run["id"] == id)
+    }
+
+    pub fn run_of_thread(&self, thread: &str) -> Option<&Value> {
+        self.runs.iter().find(|run| {
+            run["threadId"] == thread
+                && matches!(run["status"].as_str(), Some("running" | "waiting"))
+        })
+    }
+
+    /// The run begins in `thread`, reporting in `results`; the keys keep the order Node gives them.
+    pub fn start_run(&mut self, id: &str, results: &str, thread: &str, started: f64) {
+        let Some(run) = self.runs.iter_mut().find(|run| run["id"] == id) else {
+            return;
+        };
+        let Some(row) = run.as_object_mut() else {
+            return;
+        };
+        let mut ordered = Map::new();
+        for (key, value) in std::mem::take(row) {
+            if key == "byPerson" && !ordered.contains_key("resultsThreadId") {
+                ordered.insert("resultsThreadId".into(), results.into());
+            }
+            ordered.insert(key, value);
+        }
+        ordered.insert("resultsThreadId".into(), results.into());
+        ordered.insert("threadId".into(), thread.into());
+        ordered.insert("startedAt".into(), super::js_json_number(started));
+        ordered.insert("status".into(), "running".into());
+        *row = ordered;
+    }
+
+    /// Sets fields of a run (a null removes one); the run as it now stands.
+    pub fn patch_run(&mut self, id: &str, fields: Value) -> Option<&Value> {
+        let run = self.runs.iter_mut().find(|run| run["id"] == id)?;
+        let row = run.as_object_mut()?;
+        for (key, value) in fields.as_object()? {
+            if value.is_null() {
+                row.shift_remove(key);
+            } else {
+                row.insert(key.clone(), value.clone());
+            }
+        }
+        Some(&*run)
+    }
+}

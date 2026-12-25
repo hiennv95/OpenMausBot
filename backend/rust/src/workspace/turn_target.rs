@@ -50,6 +50,9 @@ pub(super) fn receipt_router(
             .workspace
             .coordinator
             .bind_turns(state.conversations.clone(), dispatch.clone());
+        if let Some(automation) = state.conversations.app.workspace.automation.get() {
+            automation.bind_turns(state.conversations.clone(), dispatch.clone());
+        }
     }
     let routes = Router::new()
         .route(

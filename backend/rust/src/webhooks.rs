@@ -3,6 +3,7 @@
 //! every check is refused as not supported.
 
 pub mod js_json;
+pub mod prompt;
 pub mod seal;
 pub mod validate;
 
@@ -25,7 +26,8 @@ const RATE_WINDOW_MS: f64 = 60_000.0;
 const RATE_LIMIT: usize = 10;
 const UNAUTHORIZED_REASON: &str = "Invalid webhook URL or secret";
 const UNAUTHORIZED_BURST_MS: f64 = 15.0 * 60_000.0;
-const RUN_UNSUPPORTED: &str = "a delivery that starts a run, which this backend does not do";
+const POST_UNSUPPORTED: &str = "a delivery that posts to chat, which this backend does not do";
+const DEFAULT_MAX_PENDING_RUNS: f64 = 10.0;
 
 fn fail(status: u16, message: &str) -> Refused {
     Refused::Status(status, message.to_owned())
@@ -350,6 +352,29 @@ pub struct Event {
     pub content_type: Option<String>,
     pub event_name: Option<String>,
     pub delivery_id: Option<String>,
+    pub user_agent: Option<String>,
+}
+
+/// What the run book says of a webhook's runs: the run a delivery already went to, and how many have not finished.
+pub trait RunBook {
+    fn receipt(&self, webhook: &str, delivery: &str) -> Option<String>;
+    fn unfinished(&self, webhook: &str) -> usize;
+}
+
+/// A delivery that cleared every check and now waits for its run to be queued.
+pub struct Pending {
+    pub webhook: Value,
+    pub delivery_id: String,
+    pub event: Event,
+    pub by_person: bool,
+    pub now: f64,
+    pub prompt: String,
+    at: usize,
+}
+
+pub enum Outcome {
+    Done(Receipt),
+    Run(Box<Pending>),
 }
 
 pub struct Webhooks {
@@ -1084,8 +1109,9 @@ impl Webhooks {
         event: &Event,
         now: f64,
         present: &dyn Fn(&str) -> bool,
+        runs: &dyn RunBook,
         keys: &mut dyn Keys,
-    ) -> Result<Receipt, Refused> {
+    ) -> Result<Outcome, Refused> {
         let at = self
             .by_endpoint(endpoint)
             .ok_or_else(|| fail(401, UNAUTHORIZED_REASON))?;
@@ -1131,10 +1157,10 @@ impl Webhooks {
             receipt.insert("deliveryId".into(), delivery.into());
             receipt.insert("duplicate".into(), false.into());
             receipt.insert("captured".into(), true.into());
-            return Ok(receipt);
+            return Ok(Outcome::Done(receipt));
         }
-        match self.admit(at, event, false, now, present, keys) {
-            Ok(receipt) => Ok(receipt),
+        match self.admit(at, event, false, now, (present, runs), keys) {
+            Ok(outcome) => Ok(outcome),
             Err(Refused::Status(status, message)) => {
                 let hook = self.hooks[at].clone();
                 let attempt = self.attempt(
@@ -1171,9 +1197,9 @@ impl Webhooks {
         event: &Event,
         by_person: bool,
         now: f64,
-        present: &dyn Fn(&str) -> bool,
+        (present, runs): (&dyn Fn(&str) -> bool, &dyn RunBook),
         keys: &mut dyn Keys,
-    ) -> Result<Receipt, Refused> {
+    ) -> Result<Outcome, Refused> {
         let hook = self.hooks[at].clone();
         if hook.get("enabled") != Some(&Value::Bool(true)) && !by_person {
             return Err(fail(409, "This webhook is paused"));
@@ -1214,7 +1240,7 @@ impl Webhooks {
                 Some(name) => format!("Event type “{name}” is not enabled"),
                 None => "Event type is missing".to_owned(),
             };
-            return Ok(ignore(self, keys, reason));
+            return Ok(Outcome::Done(ignore(self, keys, reason)));
         }
         if !by_person
             && let Some(field) = unmatched_field(
@@ -1222,21 +1248,22 @@ impl Webhooks {
                 event.payload.as_ref().unwrap_or(&Value::Null),
             )
         {
-            return Ok(ignore(
+            return Ok(Outcome::Done(ignore(
                 self,
                 keys,
                 format!("Field “{field}” does not match the payload filter"),
-            ));
+            )));
         }
         let asked = cut(trim(event.delivery_id.as_deref().unwrap_or("")), 200)?;
         if !asked.is_empty() {
             let key = format!("{}:{asked}", text_field(&hook, "endpointId"));
-            if let Some(found) = self
+            let committed = runs.receipt(&text_field(&hook, "id"), &asked);
+            let kept = self
                 .deliveries
                 .iter()
                 .find(|delivery| delivery["key"] == key.as_str())
-                .cloned()
-            {
+                .cloned();
+            if let Some(found) = committed.map(|run| json!({ "runId": run })).or(kept) {
                 let destination = match found.get("threadId") {
                     Some(thread) => ("threadId", thread.clone()),
                     None => ("runId", found["runId"].clone()),
@@ -1258,8 +1285,25 @@ impl Webhooks {
                 receipt.insert(destination.0.into(), destination.1);
                 receipt.insert("deliveryId".into(), asked.into());
                 receipt.insert("duplicate".into(), true.into());
-                return Ok(receipt);
+                return Ok(Outcome::Done(receipt));
             }
+        }
+        if hook.get("delivery") == Some(&Value::from("post")) {
+            return Err(Refused::Unsupported(POST_UNSUPPORTED));
+        }
+        let limit = hook
+            .get("maxPendingRuns")
+            .and_then(Value::as_f64)
+            .unwrap_or(DEFAULT_MAX_PENDING_RUNS);
+        let unfinished = runs.unfinished(&text_field(&hook, "id"));
+        if unfinished as f64 >= limit {
+            return Err(fail(
+                429,
+                &format!(
+                    "This webhook already has {unfinished} unfinished {} (its limit is {limit}). Retry after one finishes, or raise \"Unfinished tasks at once\" in the webhook's settings.",
+                    if unfinished == 1 { "task" } else { "tasks" }
+                ),
+            ));
         }
         let endpoint = text_field(&hook, "endpointId");
         let mut recent: Vec<f64> = self
@@ -1275,7 +1319,113 @@ impl Webhooks {
         }
         recent.push(now);
         self.rate.insert(endpoint, recent);
-        Err(Refused::Unsupported(RUN_UNSUPPORTED))
+        let delivery_id = {
+            let asked = cut(trim(event.delivery_id.as_deref().unwrap_or("")), 200)?;
+            if asked.is_empty() {
+                new_uuid(keys)
+            } else {
+                asked
+            }
+        };
+        let prompt = prompt::event_prompt(&hook, event, now, &delivery_id)?;
+        Ok(Outcome::Run(Box::new(Pending {
+            webhook: public(&hook),
+            delivery_id,
+            event: event.clone(),
+            by_person,
+            now,
+            prompt,
+            at,
+        })))
+    }
+
+    /// `dispatch` after the run was queued: the delivery, the counts and the attempt are written down.
+    pub fn accepted(
+        &mut self,
+        pending: &Pending,
+        run: &str,
+        now: f64,
+        keys: &mut dyn Keys,
+    ) -> Receipt {
+        let hook = self.hooks[pending.at].clone();
+        let endpoint = text_field(&hook, "endpointId");
+        self.deliveries.push(json!({
+            "key": format!("{endpoint}:{}", pending.delivery_id), "runId": run, "at": number(pending.now),
+        }));
+        let extra = self.deliveries.len().saturating_sub(MAX_DELIVERIES);
+        self.deliveries.drain(..extra);
+        let count = hook
+            .get("deliveryCount")
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0)
+            + 1.0;
+        let target = &mut self.hooks[pending.at];
+        target.set("lastReceivedAt", Some(number(pending.now)));
+        target.set("lastRunId", Some(run.into()));
+        target.set("deliveryCount", Some(number(count)));
+        target.set("updatedAt", Some(number(pending.now)));
+        let attempt = self.attempt(
+            &hook,
+            &pending.event,
+            now,
+            keys,
+            ("accepted", 202),
+            &[
+                ("deliveryId", Some(pending.delivery_id.clone())),
+                ("runId", Some(run.to_owned())),
+            ],
+        );
+        self.push_attempt(attempt);
+        let mut receipt = Map::new();
+        receipt.insert("runId".into(), run.into());
+        receipt.insert("deliveryId".into(), pending.delivery_id.clone().into());
+        receipt.insert("duplicate".into(), false.into());
+        receipt
+    }
+
+    /// The run could not be queued: a delivery from the endpoint is recorded as rejected, the person's test is not.
+    pub fn run_refused(
+        &mut self,
+        pending: &Pending,
+        (status, message): (u16, &str),
+        now: f64,
+        keys: &mut dyn Keys,
+    ) {
+        if pending.by_person {
+            return;
+        }
+        let hook = self.hooks[pending.at].clone();
+        let attempt = self.attempt(
+            &hook,
+            &pending.event,
+            now,
+            keys,
+            ("rejected", status),
+            &[
+                ("reason", Some(cut(message, 500).unwrap_or_default())),
+                ("deliveryId", pending.event.delivery_id.clone()),
+            ],
+        );
+        self.push_attempt(attempt);
+    }
+
+    /// `rememberReport`: the chat a run reported into is where this webhook's next runs report; true when it changed.
+    pub fn remember_report(&mut self, id: &str, bot: &str, thread: &str) -> bool {
+        let Some(hook) = self.hooks.iter_mut().find(|hook| {
+            hook.get("id") == Some(&Value::from(id)) && hook.get("botId") == Some(&Value::from(bot))
+        }) else {
+            return false;
+        };
+        if hook.get("lastReportedThreadId") == Some(&Value::from(thread)) {
+            return false;
+        }
+        hook.set("lastReportedThreadId", Some(thread.into()));
+        true
+    }
+
+    /// The webhook with this id, as the list shows it.
+    pub fn shown(&self, id: &str) -> Option<Value> {
+        self.find(id).map(|at| public(&self.hooks[at]))
     }
 
     /// The test button: Node runs the webhook as its person would; this backend cannot start the run.
@@ -1284,8 +1434,9 @@ impl Webhooks {
         id: &str,
         now: f64,
         present: &dyn Fn(&str) -> bool,
+        runs: &dyn RunBook,
         keys: &mut dyn Keys,
-    ) -> Result<Option<Receipt>, Refused> {
+    ) -> Result<Option<Outcome>, Refused> {
         let Some(at) = self.find(id) else {
             return Ok(None);
         };
@@ -1301,8 +1452,10 @@ impl Webhooks {
             content_type: Some("application/json".into()),
             event_name: Some(name.to_owned()),
             delivery_id: Some(format!("test-{}", new_uuid(keys))),
+            user_agent: Some("OpenMausBot webhook tester".into()),
         };
-        self.admit(at, &event, true, now, present, keys).map(Some)
+        self.admit(at, &event, true, now, (present, runs), keys)
+            .map(Some)
     }
 }
 
