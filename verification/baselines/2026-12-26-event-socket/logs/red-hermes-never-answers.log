@@ -1,0 +1,7 @@
+test a_hermes_that_never_answers_is_ended_with_its_children_after_the_timeout ... FAILED
+test stopping_the_server_during_the_read_ends_hermes_and_its_children ... FAILED
+thread 'a_hermes_that_never_answers_is_ended_with_its_children_after_the_timeout' (24825823) panicked at tests/hermes_startup.rs:145:5:
+the port was announced while Hermes was still being read
+thread 'stopping_the_server_during_the_read_ends_hermes_and_its_children' (24825824) panicked at tests/hermes_startup.rs:103:9:
+the port was not announced within 10 s
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.59s
