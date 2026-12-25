@@ -87,6 +87,7 @@
 /api/groups/{id}/tasks/{thread}
 /api/groups/{id}/tasks/{thread}/forks
 /api/health
+/api/home-widgets/{id}
 /api/icloud-calendar
 /api/images/{*rest}
 /api/inbox/read-all
@@ -152,12 +153,16 @@
 /api/teams/import
 /api/themes
 /api/themes/{*rest}
+/api/threads/{id}/evidence
+/api/threads/{id}/evidence.tar
+/api/threads/{id}/evidence/{run}/{step}
 /api/threads/{id}/messages/{message_id}/file
 /api/threads/{id}/messages/{message_id}/reactions
 /api/threads/{id}/respond
 /api/threads/{thread}/share-skill
 /api/threads/{thread}/undo
 /api/time-zone
+/api/tts/{*rest}
 /api/usage/caps
 /api/vault
 /api/vault/{*rest}

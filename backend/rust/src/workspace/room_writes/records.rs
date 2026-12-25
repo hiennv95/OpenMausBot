@@ -19,8 +19,10 @@ use std::collections::HashSet;
 use std::io;
 
 use super::{answer, body_json, checked_responder, js_length, now_ms, refuse, set};
+use crate::workspace::DEFAULT_PAGE;
 use crate::workspace::department_file;
 use crate::workspace::projection::{self, room_chief_absent};
+use crate::workspace::snapshot_cache::{Snapshot, limit_messages};
 use crate::workspace::writable::cloud_merge::add_room;
 use crate::workspace::writable::task_create::checked_cwd;
 use crate::workspace::writable::{ConversationWrites, Gate as Lease, settings};
@@ -897,7 +899,7 @@ fn reordered(all: &[String], asked: &[String]) -> Vec<String> {
         .collect()
 }
 
-fn refresh(writes: &ConversationWrites, snapshot: &Value) {
+fn refresh(writes: &ConversationWrites, snapshot: &Snapshot) {
     writes.refresh_roster(
         snapshot["bots"].as_array().expect("projected bots"),
         snapshot["groups"].as_array().expect("projected groups"),

@@ -1,7 +1,7 @@
 //! A room's conversations: new ones, the one that is open, their settings and what has been read (pinned Node's room parts of
 //! `routes/channels.ts`).
 
-use super::{answer, body_json, js_length, now_ms, refuse, set, word};
+use super::{answer, body_json, now_ms, refuse, set, word};
 use crate::workspace::turn_text::parse_send_id;
 use crate::workspace::writable::{
     ConversationWrites, Gate as Lease, publish_read_notifications, settings,

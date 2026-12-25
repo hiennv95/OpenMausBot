@@ -511,14 +511,15 @@ fn answer(burgers: &WorkspaceBurgers, caller: &Caller, asked: &Asked) -> Respons
     }
 }
 
+fn query(request: &Request, key: &str) -> Option<String> {
+    url::form_urlencoded::parse(request.uri().query().unwrap_or_default().as_bytes())
+        .find(|(name, _)| name == key)
+        .map(|(_, value)| value.into_owned())
+}
+
 async fn serve(burgers: Arc<WorkspaceBurgers>, name: Option<String>, request: Request) -> Response {
     let caller = Caller::of(request.extensions());
-    let query = |key: &str| {
-        url::form_urlencoded::parse(request.uri().query().unwrap_or_default().as_bytes())
-            .find(|(name, _)| name == key)
-            .map(|(_, value)| value.into_owned())
-    };
-    let (runner, sha256) = (query("runner"), query("sha256"));
+    let (runner, sha256) = (query(&request, "runner"), query(&request, "sha256"));
     let method = request.method().clone();
     let body = if matches!(method, Method::POST | Method::PATCH) {
         let Ok(bytes) = axum::body::to_bytes(request.into_body(), BODY_MAX).await else {

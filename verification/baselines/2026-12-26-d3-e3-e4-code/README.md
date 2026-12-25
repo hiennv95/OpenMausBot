@@ -4,9 +4,15 @@
 and no Node comparison was made; the situations to compare are listed below for the last full pass before a release.
 Nothing here closes a plan item.
 
-**Not compiled yet.** The locked crates were not on the machine this was written on, so `cargo check` and the unit tests
-have not run. Only `cargo fmt` (the files parse) and `node --check` on the edited test files have. Replace this paragraph
-with the result once they have run.
+**Đã biên dịch, chưa so với Node.** After the merge with `codex/rust-backend-replay-baseline` (2026-12-26, macOS arm64,
+Rust 1.100.1): `cargo fmt` and `cargo check --all-features --all-targets` pass with no warning. Unit tests run with
+`--all-features`: the library, the binary, and the integration tests for permissions, paths, stored data and secrets (memory,
+skills, Skill Burgers, registry, workspace lease, settings, secret properties, `write_routes`, `outside_json`, `unsafe_sites`).
+All pass. The tests named in `tests/needs-node.txt` were left out, and so were `skill_burger_kill` and `skill_share*`.
+
+Fixed on the way: paired phones were refused at `/api/profile/learned` by the memory gate although `companion/src/routes.ts`
+lets them through; opening a memory folder now reads its body with `json_input`; the freeze list names the home widget,
+evidence and voice routes that the base had left out.
 
 ## What was written
 

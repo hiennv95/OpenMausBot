@@ -8,6 +8,7 @@ use serde_json::Value;
 
 use super::reach::shared_name_choices;
 use super::roster::Bot;
+use crate::engine::prompt::peer_name;
 
 const MINUTE: u64 = 60_000;
 const SENDER_MAX: usize = 10;

@@ -551,6 +551,7 @@ fn rule(method: &Method, path: &str) -> (Scope, bool) {
         ("GET", _, Class::Inner | Class::Upkeep)
             | ("PUT", "file", Class::Inner)
             | ("POST", "revert", Class::Inner)
+            | (_, _, Class::Learned)
     );
     (if client { Scope::Client } else { Scope::Admin }, companion)
 }
@@ -611,7 +612,7 @@ async fn blocking(work: impl FnOnce() -> Response + Send + 'static) -> Response 
 
 /// What bots learned into the server's one About me. A person who signs in with an address of their own may have an About
 /// me of their own on Node, which this backend does not hold.
-async fn learned_facts(front: &Front, request: &Request) -> Response {
+async fn learned_facts(front: &Front, request: Request) -> Response {
     if let Caller::Session(session) = Caller::of(request.extensions())
         && session.email.is_some()
     {
@@ -720,7 +721,7 @@ async fn open_folder(front: &Front, bot: &str, request: Request) -> Response {
     let target = axum::body::to_bytes(request.into_body(), OPEN_BODY_MAX)
         .await
         .ok()
-        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .and_then(|bytes| omb_backend::json_input::from_slice::<Value>(&bytes).ok())
         .and_then(|body| match body["target"].as_str()? {
             "obsidian" => Some(Target::Obsidian),
             "folder" => Some(Target::Folder),
@@ -765,7 +766,7 @@ async fn serve(State(front): State<Arc<Front>>, request: Request) -> Response {
         Class::NoRoute => no_route(&method, &path),
         Class::NotFound => reply(StatusCode::NOT_FOUND, &json!({ "error": "not found" })),
         Class::NoSuchBot => reply(StatusCode::NOT_FOUND, &json!({ "error": "no such bot" })),
-        Class::Learned => learned_facts(&front, &request).await,
+        Class::Learned => learned_facts(&front, request).await,
         Class::Upkeep => upkeep_routes(&front, bot.unwrap_or_default(), request).await,
         Class::InnerThread(thread) => {
             let bot = bot.unwrap_or_default();
