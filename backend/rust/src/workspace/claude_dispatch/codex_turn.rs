@@ -536,6 +536,7 @@ pub(super) async fn run(
     let mut interrupt = None;
     let mut recorded = false;
     let mut failure: Option<io::Error> = None;
+    let mut after_delta = None;
     loop {
         let event = tokio::select! {
             biased;
@@ -560,9 +561,15 @@ pub(super) async fn run(
                     .await;
                 continue;
             }
-            event = events.recv() => event,
+            event = async {
+                match after_delta.take() {
+                    Some(event) => Some(event),
+                    None => events.recv().await,
+                }
+            } => event,
         };
-        let Some(event) = event else { break };
+        let Some(mut event) = event else { break };
+        after_delta = merge_deltas(&mut event, &mut events).await;
         ran = true;
         if !recorded
             && let Some(group) = handle.pid().and_then(|pid| RunnerGroup::leader(pid as i32))
@@ -707,6 +714,31 @@ async fn settle_signed_out(
             );
         }
     }
+}
+
+/// Node's event bus hands on a reply's text in pieces at least this long in time.
+const DELTA_MERGE: Duration = Duration::from_millis(50);
+
+/// Adds the deltas of the same stream that arrive in time to `first`; returns the event that ended them.
+async fn merge_deltas(
+    first: &mut Value,
+    events: &mut mpsc::UnboundedReceiver<Value>,
+) -> Option<Value> {
+    if first["type"] != "content.delta" {
+        return None;
+    }
+    let until = tokio::time::Instant::now() + DELTA_MERGE;
+    let stream = ["type", "turnId", "itemId", "streamKind", "synthetic"];
+    while let Ok(Some(next)) = tokio::time::timeout_at(until, events.recv()).await {
+        if stream.iter().any(|key| next[*key] != first[*key]) {
+            return Some(next);
+        }
+        let (Some(text), Some(more)) = (first["delta"].as_str(), next["delta"].as_str()) else {
+            return Some(next);
+        };
+        first["delta"] = json!(format!("{text}{more}"));
+    }
+    None
 }
 
 fn interrupt_requested(seen: &Seen) -> bool {
@@ -1106,4 +1138,21 @@ async fn tool_completed(
     })
     .await
     .map_err(io::Error::other)?
+}
+
+#[cfg(test)]
+mod merge_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn deltas_of_one_stream_merge_until_anything_else_arrives() {
+        let delta = |item: &str, text: &str| json!({"type": "content.delta", "streamKind": "assistant_text", "itemId": item, "delta": text});
+        let (tx, mut events) = mpsc::unbounded_channel();
+        let mut first = delta("a", "he");
+        tx.send(delta("a", "ron")).unwrap();
+        tx.send(delta("b", "x")).unwrap();
+        let ended = merge_deltas(&mut first, &mut events).await;
+        assert_eq!(first["delta"], "heron");
+        assert_eq!(ended, Some(delta("b", "x")));
+    }
 }
