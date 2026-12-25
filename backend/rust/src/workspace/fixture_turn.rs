@@ -360,6 +360,13 @@ async fn send(
     if let Some(response) = pause_refusal(&app.app.workspace, &lease, &bot) {
         return response;
     }
+    if let Some(words) = super::claude_dispatch::picture_refusal(&lease, &target.text.text) {
+        return (
+            StatusCode::PAYLOAD_TOO_LARGE,
+            Json(json!({ "error": words })),
+        )
+            .into_response();
+    }
     start_prepared(app, lease, slot, target).await
 }
 

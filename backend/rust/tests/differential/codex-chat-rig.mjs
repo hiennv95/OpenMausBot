@@ -11,7 +11,10 @@ import { copyVerificationWorkspace, launchVerificationServer, upstreamPath } fro
 import { removeTempDir, waitForExit } from "../../../../server/testing/cleanup.ts";
 import { openSse } from "../../../../server/testing/sse.ts";
 import { copyFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { ownerHeader, request, seedFixture, startRust, waitFor } from "./handoff-run-rig.mjs";
+
+const errorsProxy = fileURLToPath(new URL("./codex-fake-errors.mjs", import.meta.url));
 
 export { request, waitFor };
 const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
@@ -27,7 +30,7 @@ async function fakeCodex(root, fake) {
     `export FAKE_CODEX_DUMP=${quote(join(root, "dump.json"))} FAKE_CODEX_CALL_LOG=${quote(join(root, "calls.jsonl"))} FAKE_CODEX_STATE=${quote(join(root, "state"))}`,
     "export FAKE_CODEX_THREAD_IDS=distinct",
     ...Object.entries(fake).map(([key, value]) => `export ${key}=${quote(String(value).replaceAll("<root>", root))}`),
-    `exec ${quote(server)} "$@"`, "",
+    fake.FAKE_CODEX_ERRORS_BEFORE_COMPLETED ? `exec ${quote(process.execPath)} ${quote(errorsProxy)} ${quote(server)} "$@"` : `exec ${quote(server)} "$@"`, "",
   ].join("\n"), { mode: 0o700 });
   return cli;
 }
@@ -37,7 +40,7 @@ async function fakeCodex(root, fake) {
 const ZONE = "Europe/Berlin";
 
 export async function startCodexPlace(kind, format, { fake = {}, level = "ask", names = ["chat"], patches = {}, config = {}, prepare, env = {} } = {}) {
-  const root = await mkdtemp(join(tmpdir(), "omb-codex-chat-"));
+  const root = await mkdtemp(join(tmpdir(), "openmausbot-codex-chat-"));
   const owner = randomBytes(32).toString("base64url");
   const selection = { instanceId: "codex", model: MODEL };
   const seeded = await seedFixture(root, format, names, Object.fromEntries(names.map((name) => [name, { modelSelection: selection, approvalMode: level, autoApprove: false, ...patches[name] }])));

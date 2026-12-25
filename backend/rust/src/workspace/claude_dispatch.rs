@@ -1,5 +1,7 @@
 mod agents_mount;
 pub(super) mod asks;
+mod codex_images;
+mod codex_notice;
 mod codex_turn;
 mod control;
 mod edit;
@@ -7,6 +9,11 @@ mod floor;
 mod grants;
 mod live_step;
 pub(super) use grants::outbound;
+
+/// Node's 413 for a message that carries too many or too large pictures.
+pub(super) fn picture_refusal(lease: &WorkspaceLease, text: &str) -> Option<String> {
+    codex_images::extract(text, &lease.configured_directory().join("attachments")).err()
+}
 mod late;
 mod native_skills;
 mod prepare;
@@ -1720,7 +1727,15 @@ impl RunningTurn {
                 } else {
                     LiveOutcome::Stopped
                 }),
-                stopped_event(cost),
+                {
+                    let mut event = stopped_event(cost);
+                    if let Some((_, facts)) = self.reason.lock().expect("turn reason").as_ref()
+                        && facts["stopReason"].is_string()
+                    {
+                        event["stopReason"] = facts["stopReason"].clone();
+                    }
+                    event
+                },
             ),
             Err(cause) => {
                 failed_result = cause
@@ -1740,6 +1755,15 @@ impl RunningTurn {
                     .and_then(|result| result.completion.usage.as_ref())
                 {
                     event["usage"] = json!(usage);
+                }
+                if self
+                    .reason
+                    .lock()
+                    .expect("turn reason")
+                    .as_ref()
+                    .is_some_and(|(_, facts)| facts["unsent"] == true)
+                {
+                    event["unsent"] = json!(true);
                 }
                 (None, event)
             }
@@ -1793,6 +1817,7 @@ impl RunningTurn {
             }
             self.publish_settlement(held, &saved, provider.map(|provider| (provider, event)));
         } else {
+            let mut notices = None;
             let (partial, failure, digest) = if let Some(provider) = provider {
                 let reason = self.reason.lock().expect("turn reason").clone();
                 let stored = writer.fail_running_bot_turn(
@@ -1808,7 +1833,10 @@ impl RunningTurn {
                     failed_result.as_ref().map(|result| &result.completion),
                 );
                 match stored {
-                    Ok((partial, failure, digest)) => (partial, failure, Some(digest)),
+                    Ok((partial, failure, notice, digest)) => {
+                        notices = notice;
+                        (partial, failure, Some(digest))
+                    }
                     Err(cause) => {
                         let mut state = workspace.state.lock().expect("workspace lock");
                         self.set_activity(&mut state, None);
@@ -1828,7 +1856,7 @@ impl RunningTurn {
             } else {
                 (
                     None,
-                    writer.fail_bot_turn_start(
+                    Some(writer.fail_bot_turn_start(
                         held,
                         &self.target,
                         &self.request_id,
@@ -1841,7 +1869,7 @@ impl RunningTurn {
                             |(_, message)| message,
                         ),
                         setup.is_some(),
-                    )?,
+                    )?),
                     None,
                 )
             };
@@ -1873,7 +1901,12 @@ impl RunningTurn {
                     json!({"type": "runtime.error", "setup": true, "message": message}),
                 );
             }
-            self.message(&mut state, "message", &failure, &failure);
+            if let Some(failure) = &failure {
+                self.message(&mut state, "message", failure, failure);
+            }
+            if let Some(notice) = &notices {
+                self.message(&mut state, "message", notice, notice);
+            }
             if let Some(provider) = provider {
                 self.publish_runtime(&mut state, provider, &self.created_at, event);
             }

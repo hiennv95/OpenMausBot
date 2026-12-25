@@ -281,7 +281,7 @@ impl MessageWriter {
         user_id: &str,
         (public_cause, facts): (&str, &Value),
         completion: Option<&Completion>,
-    ) -> io::Result<(Option<Value>, Value, Value)> {
+    ) -> io::Result<FailedTurn> {
         held.ensure_current()?;
         self.write(held, |tx| {
             let thread = &target.thread;
@@ -298,19 +298,38 @@ impl MessageWriter {
                 .transpose()?;
             let parent = active_leaf(tx, thread)?
                 .ok_or_else(|| io::Error::other("missing live turn leaf"))?;
-            let id = uuid::Uuid::new_v4().to_string();
-            let activity = json!({
-                "id": id, "at": at, "parentId": parent, "role": "bot", "kind": "activity",
-                "requestMessageId": user_id,
-                "tool": failure_tool(public_cause, facts),
-            });
-            insert_live_summary(tx, thread, &activity)?;
+            let mut id = parent;
+            let activity = (facts["written"] != true)
+                .then(|| {
+                    let row = json!({
+                        "id": uuid::Uuid::new_v4().to_string(), "at": at, "parentId": id, "role": "bot", "kind": "activity",
+                        "requestMessageId": user_id,
+                        "tool": failure_tool(public_cause, facts),
+                    });
+                    insert_live_summary(tx, thread, &row)?;
+                    Ok::<_, io::Error>(row)
+                })
+                .transpose()?;
+            if let Some(row) = &activity {
+                id = row["id"].as_str().unwrap_or_default().to_owned();
+            }
+            let notice = facts["notice"]
+                .as_object()
+                .map(|tool| {
+                    let row = json!({
+                        "id": uuid::Uuid::new_v4().to_string(), "at": at, "parentId": id, "role": "bot",
+                        "kind": "activity", "tool": tool,
+                    });
+                    insert_live_summary(tx, thread, &row)?;
+                    Ok::<_, io::Error>(row)
+                })
+                .transpose()?;
             let digest = append_plain_turn_digest(
                 tx,
                 (thread, &target.bot_id, turn),
                 &user,
                 terminal.as_ref(),
-                &id,
+                notice.as_ref().map_or(&id, |row| row["id"].as_str().unwrap_or_default()),
                 PlainTurnDigest {
                     at,
                     succeeded: false,
@@ -318,7 +337,7 @@ impl MessageWriter {
                     completion,
                 },
             )?;
-            Ok((terminal, activity, digest))
+            Ok((terminal, activity, notice, digest))
         })
     }
 
@@ -952,6 +971,9 @@ enum RowView {
     Page,
     Full,
 }
+
+/// The partial reply, the failure row, the notice row and the digest a failed turn left.
+pub(super) type FailedTurn = (Option<Value>, Option<Value>, Option<Value>, Value);
 
 impl History {
     pub(super) fn claude_prompt_history(
@@ -1969,7 +1991,7 @@ struct PlainTurnDigest<'a> {
 }
 
 /// Node's `failedTurnTool`: `facts` is what the engine's error event said about itself.
-fn failure_tool(public_cause: &str, facts: &Value) -> Value {
+pub(in crate::workspace) fn failure_tool(public_cause: &str, facts: &Value) -> Value {
     let cause = if public_cause.encode_utf16().count() > 600 {
         let kept: Vec<u16> = public_cause.encode_utf16().take(599).collect();
         format!("{}…", String::from_utf16_lossy(&kept))
@@ -3836,7 +3858,9 @@ mod tests {
             committed["id"].as_str()
         );
         sql(fault.execute_batch("DROP TRIGGER reject_failure_activity"))?;
-        let (terminal, activity, digest) = fail()?;
+        let (terminal, activity, notice, digest) = fail()?;
+        assert!(notice.is_none());
+        let activity = activity.expect("failure row");
         let terminal = terminal.expect("partial reply");
         assert_eq!(terminal["id"], committed["id"]);
         assert_eq!(terminal["text"], "partial reply");
