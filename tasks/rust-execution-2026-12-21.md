@@ -165,6 +165,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `community-packages`, `community-publishing`, `org-library`
 
 - [ ] **E6 · Trình duyệt và app cục bộ** — Đối chiếu cấp và thu hồi quyền extension, browser, computer và app trong chat. Thử sai origin, đổi session và hủy thao tác.
+  Tiến độ 26/12: đăng nhập extension vào máy này và gỡ phiên theo bản cài đã viết, có unit test, chưa so với Node; các route app cục bộ, trình duyệt và máy tính trả 501 không đổi gì ([bằng chứng](../verification/baselines/2026-12-26-e6-local-apps/README.md)).
 
   `browser-and-computer`, `browser-extension-access`, `chat-and-local-apps`
 

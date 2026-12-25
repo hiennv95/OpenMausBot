@@ -88,6 +88,8 @@ mod email;
 #[cfg(unix)]
 mod engine_fill;
 #[cfg(unix)]
+mod extension_login;
+#[cfg(unix)]
 mod first_bot;
 #[cfg(unix)]
 mod github_sign_in;
@@ -124,6 +126,8 @@ mod themes;
 #[cfg(unix)]
 mod turn_target;
 mod turn_text;
+#[cfg(unix)]
+mod unserved_surfaces;
 #[cfg(unix)]
 mod usage;
 #[cfg(unix)]
@@ -1547,7 +1551,9 @@ pub(super) async fn owned_reads(
             lease.clone(),
             directory.to_path_buf(),
         ))
-        .merge(x_connector::router(desktop.clone(), lease.clone()));
+        .merge(x_connector::router(desktop.clone(), lease.clone()))
+        .merge(extension_login::router(desktop.clone()))
+        .merge(unserved_surfaces::router(desktop.clone()));
     let mut present = false;
     for name in [
         "data-format.json",

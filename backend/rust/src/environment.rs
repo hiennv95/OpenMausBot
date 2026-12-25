@@ -35,13 +35,27 @@ pub(crate) fn version_for(app_version: Option<&str>) -> String {
         .to_owned()
 }
 
+/// `chrome-extension://<id>` origins of `OMB_EXTENSION_IDS`: 32 letters a-p each, anything else dropped.
+pub(crate) fn extension_origins_of(ids: Option<&str>) -> std::collections::BTreeSet<String> {
+    ids.unwrap_or_default()
+        .split(',')
+        .map(str::trim)
+        .filter(|id| id.len() == 32 && id.bytes().all(|byte| (b'a'..=b'p').contains(&byte)))
+        .map(|id| format!("chrome-extension://{id}"))
+        .collect()
+}
+
+pub(crate) fn extension_origins() -> std::collections::BTreeSet<String> {
+    extension_origins_of(std::env::var("OMB_EXTENSION_IDS").ok().as_deref())
+}
+
 pub(crate) fn desktop_descriptor(
     environment_id: &str,
     label: String,
     platform: &str,
     version: String,
 ) -> Value {
-    json!({
+    let mut descriptor = json!({
         "environmentId": environment_id,
         "label": label,
         "platform": platform,
@@ -53,7 +67,19 @@ pub(crate) fn desktop_descriptor(
             "emailSignIn": false,
             "jobs": true,
         },
-    })
+    });
+    if !extension_origins().is_empty() {
+        descriptor["capabilities"]["extension"] = json!({
+            "protocol": { "min": 1, "max": 1 },
+            "minExtensionVersion": "0.1.195",
+            "login": true,
+            "link": false,
+            "emailApp": false,
+            "hostedApp": false,
+            "bind": true,
+        });
+    }
+    descriptor
 }
 
 #[cfg(unix)]
