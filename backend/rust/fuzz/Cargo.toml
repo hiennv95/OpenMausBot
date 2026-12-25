@@ -163,3 +163,10 @@ path = "fuzz_targets/codex_messages.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "bot_api_call"
+path = "fuzz_targets/bot_api_call.rs"
+test = false
+doc = false
+bench = false
