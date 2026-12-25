@@ -35,3 +35,35 @@ Image, video, speech and live-call routes and tools (`/api/tts/*`, `/api/images/
 `/api/media/models`, `image-tools`, `video-tools`, `speech-tools`, call route), the outside-service requests and
 the fake loopback service for them, and the whole `meetings` group (`/api/internal/meetings/*`, the manager, the
 `meetings/` store). No ffmpeg, whisper or other program was started.
+
+## Inventory for the rest of E8 (nothing ported)
+- Meetings run only when a Boat (cloud computer) account is configured; Node's `OMB_BOAT_API` sets its address, so a
+  fake loopback Boat is possible. The manager drives a meet bot script on that computer, writes `meetings/`, and its
+  five routes (`/api/internal/meetings/{join,status,chat,leave,notes}`) are called by the agents tool process on a live
+  turn with an internal capability. Rust's agents tool bridge answers these tools as not ported and reports
+  `OMB_MEETINGS` off, which matches Node on a server with no Boat account.
+- `/api/media/models`, `/api/images/*`, `/api/videos/*` ask OpenRouter, ModelGo and key-check endpoints at fixed
+  addresses; only keys connected make requests (none connected: an empty list, no network). `OMB_ELEVENLABS_API`,
+  `OMB_DEEPSEEK_SPEECH_API`, `OMB_GEMINI_TTS_API`, `OMB_XAI_TTS_API`, `OMB_FISH_AUDIO_API` move the speech hosts.
+
+## 26/12, trên cloud Linux: phần dở của nhánh `rust/e8-media`
+
+**Trạng thái: đã viết, chưa so với Node.** Gộp nhánh vào `codex/rust-backend-replay-baseline`:
+
+- Bỏ `message_file/image_target.rs` và fuzz target `image_target` của nhánh: baseline đã đọc đích ảnh bằng markdown-rs (`markdown_links::image_target_at`), nên hai file này không còn ai dùng. `message_file.rs` và `media.rs` giữ bản của baseline.
+- Router cài đặt media (`workspace/wired/media.rs`, đã nối trong `main.rs`): `GET /api/media/models`, `POST /api/images/test`, `POST /api/videos/test` trả lời như Node khi chưa nối khóa; khi có khóa thì trả 501 trước mọi request ra mạng (Node hỏi địa chỉ chính thức cố định). Ba catalogue model (`/api/images/openrouter-models`, `/api/images/modelgo-models`, `/api/videos/models`) trả 501. Quyền: admin, trừ ba route giọng nói mà Node mở cho phiên chat (chưa có route).
+- `media_http.rs`: một lần hỏi có giới hạn tới dịch vụ giọng nói, ảnh hoặc clip. https kiểm bằng gốc Mozilla, redirect là lỗi như `redirect: "error"` của Node, khóa chỉ nằm trong header của đúng request đó.
+- `speech.rs`: đọc thành tiếng với ElevenLabs, DeepSeek, Gemini, Grok và Fish Audio (các nhà cung cấp có biến `OMB_*_API` để dời địa chỉ), theo `server/tts/*.ts`. Đã sửa cho biên dịch được (một lỗi mượn ở `fish_synthesis`), bỏ dòng thừa, lỗi hết giờ của DeepSeek trả 504 như Node. Chưa có route nào gọi `speak`.
+
+Đã chạy trước commit: `cargo fmt`; `cargo check --locked --all-features --all-targets` trên Linux; `cargo check --locked --all-targets` cho `aarch64-apple-darwin`; 10 unit test (`wired::media` 1 bài về quyền; `media_http::` 6 bài với máy chủ giả trên loopback và khóa giả: khóa chỉ đi trong header, redirect không bị theo, body quá giới hạn, body bị cắt, scheme lạ và cổng đóng, hết giờ; `speech::` 3 bài). Thử bỏ kiểm redirect: test bắt được.
+
+Còn mở (Gap):
+- Route `/api/tts/voices`, `/api/tts/prepare`, `/api/tts/speak`, `/api/tts/transcribe`, `/api/tts/voice-memo`, nghe giọng (ASR), danh sách giọng, kiểm khóa giọng nói. Khi làm, Companion mở `GET /api/tts/voices`, `POST /api/tts/prepare`, `POST /api/tts/speak` và `voice-memo` cho điện thoại; `rule()` hiện trả `false` cho điện thoại ở cả ba.
+- OpenAI, Cartesia, Chatterbox, giọng có sẵn của máy và relay giọng đi kèm: không có biến dời địa chỉ nên không thử được bằng máy chủ giả; `speak` trả "not served".
+- ElevenLabs: Node đọc âm thanh không giới hạn kích thước và trả đoạn đầu trước khi xong (`firstAudio`); Rust đọc hết rồi mới trả, cũng không giới hạn.
+- Ảnh, video, công cụ media của bot, cuộc họp: như mục "Inventory" ở trên.
+
+Bài cho lượt cuối:
+1. `backend/rust/tests/differential/media-settings.test.mjs` (đã viết từ trước, chưa chạy).
+2. So `speak` của từng nhà cung cấp với `server/tts/*.ts` qua máy chủ giả trên loopback: request gửi đi, mã trả lời, câu lỗi, âm thanh trả về, hết giờ, bị cắt, quá lớn.
+3. Clippy `--all-features`.

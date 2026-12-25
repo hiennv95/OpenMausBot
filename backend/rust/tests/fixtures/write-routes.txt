@@ -86,6 +86,7 @@
 /api/groups/{id}/tasks/{thread}/forks
 /api/health
 /api/icloud-calendar
+/api/images/{*rest}
 /api/inbox/read-all
 /api/inbox/{id}/{action}
 /api/instances
@@ -105,6 +106,7 @@
 /api/mcp/servers/{name}/sign-in/{flow}
 /api/mcp/servers/{name}/sign-out
 /api/mcp/servers/{name}/sign-out/{flow}
+/api/media/models
 /api/move/freeze
 /api/notifications/clear
 /api/notifications/read-all
@@ -157,6 +159,7 @@
 /api/usage/caps
 /api/vault
 /api/vault/{*rest}
+/api/videos/{*rest}
 /api/webhooks
 /api/webhooks/{*rest}
 /api/workspace-backup/{*rest}

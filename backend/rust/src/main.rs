@@ -239,7 +239,8 @@ async fn serve() -> io::Result<()> {
                     .merge(workspace::wired::burgers_router(
                         owner.clone(),
                         burgers.clone(),
-                    ));
+                    ))
+                    .merge(workspace::wired::media_router(owner.clone(), lease.clone()));
             }
             #[cfg(all(unix, feature = "companion-direct"))]
             {

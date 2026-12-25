@@ -179,6 +179,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
 - [ ] **E8 · Media và cuộc họp** — Thử ảnh, video, giọng nói, ghi chú họp, quyền tệp, hủy và mở lại kết quả từ client.
   Tiến độ 25/12: xem trước ảnh, phát video và âm thanh từ tin nhắn theo từng đoạn khớp Node trên format 2 và 3 và sau khởi động lại ([bằng chứng](../verification/baselines/2026-12-25-e8-media/README.md)). Còn: cài đặt và công cụ giọng nói, ảnh, video, và toàn bộ cuộc họp.
+  Tiến độ 26/12: router cài đặt media, client HTTP cho dịch vụ media và phần đọc thành tiếng của năm nhà cung cấp đã viết và biên dịch, có unit test, chưa so với Node; chưa có route giọng nói nào gọi tới ([bằng chứng](../verification/baselines/2026-12-25-e8-media/README.md)).
 
   `media-and-voice`, `meetings`
 
