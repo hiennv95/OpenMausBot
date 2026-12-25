@@ -521,6 +521,14 @@ fn query_value(request: &Request, key: &str) -> Option<String> {
         .map(|(_, value)| value.into_owned())
 }
 
+async fn all_bots(request: Request) -> Response {
+    let (method, path) = (request.method().clone(), request.uri().path().to_owned());
+    if method == Method::POST || method == Method::DELETE {
+        return unported("a skill on all of a person's bots");
+    }
+    no_route(&method, &path)
+}
+
 async fn serve(State(front): State<Arc<Front>>, request: Request) -> Response {
     let (method, path) = (request.method().clone(), request.uri().path().to_owned());
     if path == "/api/skills" {
@@ -707,6 +715,7 @@ pub(crate) fn skills_router(desktop: Arc<Desktop>, skills: WorkspaceSkills) -> R
         .route("/api/bots/{id}/skills", any(serve))
         .route("/api/bots/{id}/skills/{name}", any(serve))
         .route("/api/bots/{id}/skill-template", any(serve))
+        .route("/api/bots/{id}/skills/{name}/all-bots", any(all_bots))
         .route("/api/skills-library", any(serve))
         .route("/api/skills-library/{name}", any(serve))
         .route("/api/bots/{id}/skills-library", any(serve))

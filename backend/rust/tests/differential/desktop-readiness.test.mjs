@@ -1005,13 +1005,13 @@ test("the default backend matches Node's snapshot of a settled format-3 workspac
 });
 
 const DEFAULT_WRITE_ROUTES = [
-  "DELETE /api/attachments/{name}", "DELETE /api/auth/pairing/{id}", "DELETE /api/auth/sessions/{id}", "DELETE /api/bot-moves/{id}", "DELETE /api/bots/{id}", "DELETE /api/bots/{id}/skills-library/{name}", "DELETE /api/bots/{id}/skills/{name}", "DELETE /api/move/freeze", "DELETE /api/push/activity", "DELETE /api/themes", "DELETE /api/themes/{*rest}",
+  "DELETE /api/attachments/{name}", "DELETE /api/auth/pairing/{id}", "DELETE /api/auth/sessions/{id}", "DELETE /api/bot-moves/{id}", "DELETE /api/bots/{id}", "DELETE /api/bots/{id}/skills-library/{name}", "DELETE /api/bots/{id}/skills/{name}", "DELETE /api/bots/{id}/skills/{name}/all-bots", "DELETE /api/move/freeze", "DELETE /api/push/activity", "DELETE /api/themes", "DELETE /api/themes/{*rest}",
   "DELETE /api/workspace-backup/{*rest}",
   "DELETE /api/workspace/banner", "PATCH /api/bots/{id}/profile", "PATCH /api/bots/{id}/skills/{name}", "PATCH /api/bots/{id}/tasks/{thread}", "PATCH /api/push/activity", "PATCH /api/skills-library/{name}", "PATCH /api/themes", "PATCH /api/themes/{*rest}",
   "PATCH /api/workspace-backup/{*rest}",
   "POST /api/attachments", "POST /api/auth/logout", "POST /api/auth/pair", "POST /api/auth/pairing", "POST /api/auth/stream-ticket",
   "POST /api/bot-moves/{id}", "POST /api/bots", "POST /api/bots/{id}/active-branch", "POST /api/bots/{id}/bot-api", "POST /api/bots/{id}/bot-api/{action}", "POST /api/bots/{id}/messages",
-  "POST /api/bots/{id}/read", "POST /api/bots/{id}/skill-template", "POST /api/bots/{id}/skills", "POST /api/bots/{id}/skills/{name}/share", "POST /api/bots/{id}/tasks", "POST /api/bots/{id}/tasks/{thread}", "POST /api/bots/{id}/tasks/{thread}/forks", "POST /api/diagnostics/launch", "POST /api/diagnostics/storage/measure",
+  "POST /api/bots/{id}/read", "POST /api/bots/{id}/skill-template", "POST /api/bots/{id}/skills", "POST /api/bots/{id}/skills/{name}/all-bots", "POST /api/bots/{id}/skills/{name}/share", "POST /api/bots/{id}/tasks", "POST /api/bots/{id}/tasks/{thread}", "POST /api/bots/{id}/tasks/{thread}/forks", "POST /api/diagnostics/launch", "POST /api/diagnostics/storage/measure",
   "POST /api/files", "POST /api/move/freeze", "POST /api/notifications/clear",
   "POST /api/notifications/read-all", "POST /api/notifications/{id}/read", "POST /api/pair",
   "POST /api/push/activity", "POST /api/share/export", "POST /api/share/import", "POST /api/share/{id}/save", "POST /api/skills-library", "POST /api/stop-line", "POST /api/themes", "POST /api/threads/{id}/messages/{message_id}/file", "POST /api/threads/{thread}/share-skill", "POST /api/threads/{thread}/undo", "POST /api/workspace-backup/{*rest}",

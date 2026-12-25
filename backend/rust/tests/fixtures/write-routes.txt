@@ -37,6 +37,7 @@
 /api/bots/{id}/skills-library
 /api/bots/{id}/skills-library/{name}
 /api/bots/{id}/skills/{name}
+/api/bots/{id}/skills/{name}/all-bots
 /api/bots/{id}/skills/{name}/share
 /api/bots/{id}/tasks
 /api/bots/{id}/tasks/{thread}
