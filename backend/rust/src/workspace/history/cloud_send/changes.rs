@@ -75,7 +75,7 @@ pub(super) async fn changes_get(reads: &Reads, uri: &Uri) -> Response {
         let Some(instances) = instances_of(&root)? else {
             return Ok(unserved());
         };
-        if stores::imported_held(&root) || stores::all_bots_skills_held(&root) {
+        if stores::all_bots_skills_held(&root) {
             return Ok(unserved());
         }
         let own = omb_backend::skills::own::OwnSkills::new(dir.clone());

@@ -1336,6 +1336,9 @@ async fn kind_put(reads: &Reads, caller: &Caller, body: Body) -> Response {
         Some(key) if key.kind == kinds::Kind::LibrarySkill => {
             kind_library::put(reads, key.id, &sent).await
         }
+        Some(key) if key.kind == kinds::Kind::ImportedSkill => {
+            kind_library::put_imported(reads, key.id, &sent).await
+        }
         Some(key) if key.kind == kinds::Kind::Routine => {
             automations::put(reads, false, key.id, &sent).await
         }

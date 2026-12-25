@@ -12,6 +12,10 @@ Trạng thái: **đã viết, chưa so với Node**. No comparison has been run.
 - A bot kind with `chiefOfStaff: true` or `defaultBot` hands over the crown and the MausBot mark and retires the
   unused starter. Still refused: a first copy that may crown (`copy`, `first`, `defaultBot`), because a look at
   everything done at the place is not ported.
+- `PUT` of an imported skill writes the folder, its modes and the index as Node does. Refused: a name of digits
+  alone, or an index this server cannot read whole. `/changes` no longer refuses for imported skills (Node's facts
+  never read them). The digest of a stored folder is computed in `cloud_send/imported.rs`; `skills/imported.rs` has
+  the same one, private.
 - A release or arrival that would switch on a once routine whose time passed answers Node's 400.
 
 ## Refused, nothing written
@@ -34,5 +38,5 @@ Trạng thái: **đã viết, chưa so với Node**. No comparison has been run.
 ## For the final run
 
 `backend/rust/tests/differential/`: `move-arrived`, `move-automations-off` (new), `bot-move-states`, `bot-move-rest`,
-`bot-link`, `move-freeze`, `move-frozen`, `move-routines`, `move-summary`, `move-manifest`, `move-kinds`, `move-kind-bot`, `move-kind-bot-writes` (`.test.mjs`). `move-freeze` may still expect 501 for
+`bot-link`, `move-freeze`, `move-frozen`, `move-routines`, `move-summary`, `move-manifest`, `move-kinds`, `move-kind-bot`, `move-kind-bot-writes`, `move-skills`, `move-changes` (`.test.mjs`). `move-freeze` may still expect 501 for
 `{automations: "off"}`.

@@ -1,9 +1,9 @@
-//! `PUT /api/cloud-send/kind` for a `library-skill:` key. Pinned Node: server/cloud-send-kinds.ts.
+//! `PUT /api/cloud-send/kind` for a `library-skill:` or `imported-skill:` key. Pinned Node: server/cloud-send-kinds.ts.
 
-use super::{Reads, answer, io_failed, say};
+use super::{Reads, answer, io_failed, say, unserved};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use omb_backend::cloud_send::library_skill;
+use omb_backend::cloud_send::{imported, library_skill};
 use omb_backend::skills::library::{Install, Library};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -19,6 +19,7 @@ enum Done {
     Failed(String),
     Stale,
     Held,
+    Unkept,
 }
 
 fn said(message: &str) -> Response {
@@ -93,13 +94,55 @@ pub(super) async fn put(reads: &Reads, id: String, sent: &Value) -> Response {
         Ok(Ok(Done::NoRecord)) => say(StatusCode::BAD_REQUEST, "send the item's record"),
         Ok(Ok(Done::Failed(message))) => said(&message),
         Ok(Ok(Done::Stale)) => say(StatusCode::CONFLICT, STALE),
-        Ok(Ok(Done::Held)) => answer(
-            StatusCode::CONFLICT,
-            json!({"error": "My Cloud has its own of this already.", "held": true}),
-        ),
+        Ok(Ok(Done::Unkept)) => unserved(),
+        Ok(Ok(Done::Held)) => held(),
         Ok(Err(cause)) => io_failed("skills", &cause),
         Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
     }
+}
+
+pub(super) async fn put_imported(reads: &Reads, id: String, sent: &Value) -> Response {
+    let record = sent["record"].clone();
+    let absent = sent["absent"] == true;
+    let lease = reads.lease.clone().lock_owned().await;
+    let done = tokio::task::spawn_blocking(move || -> io::Result<Done> {
+        lease.ensure_current()?;
+        let dir = lease.directory();
+        if absent && imported::held(dir, &id) {
+            return Ok(Done::Held);
+        }
+        if !record.is_object() {
+            return Ok(Done::NoRecord);
+        }
+        let Some(skill) = imported::parse(&record).filter(|skill| skill.name == id) else {
+            return Ok(Done::Invalid);
+        };
+        Ok(if imported::store(dir, skill)? {
+            Done::Saved
+        } else {
+            Done::Unkept
+        })
+    })
+    .await;
+    match done {
+        Ok(Ok(Done::Saved)) => answer(StatusCode::OK, json!({"v": 1, "ok": true})),
+        Ok(Ok(Done::Invalid)) => say(
+            StatusCode::BAD_REQUEST,
+            "send the skill's files as this computer holds them",
+        ),
+        Ok(Ok(Done::NoRecord)) => say(StatusCode::BAD_REQUEST, "send the item's record"),
+        Ok(Ok(Done::Held)) => held(),
+        Ok(Ok(_)) => unserved(),
+        Ok(Err(cause)) => io_failed("skills", &cause),
+        Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    }
+}
+
+fn held() -> Response {
+    answer(
+        StatusCode::CONFLICT,
+        json!({"error": "My Cloud has its own of this already.", "held": true}),
+    )
 }
 
 /// A held skill whose text changed and whose review state differs from what arrives gets that state after the update.
