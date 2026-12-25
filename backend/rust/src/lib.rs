@@ -18,6 +18,7 @@ pub mod json_input;
 pub mod launch_timings;
 pub mod memory;
 pub mod registry;
+pub mod routines;
 pub mod runtime_record;
 #[cfg(unix)]
 pub mod sentinel;
