@@ -1153,12 +1153,14 @@ dependencies = [
  "hmac 0.12.1",
  "libfuzzer-sys",
  "omb-backend",
+ "regex",
  "rusqlite",
  "saphyr-parser",
  "serde_json",
  "sha2 0.10.9",
  "snow",
  "tempfile",
+ "url",
 ]
 
 [[package]]

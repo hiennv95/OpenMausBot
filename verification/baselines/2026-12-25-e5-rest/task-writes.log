@@ -1,0 +1,181 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 145
+Progress: resolved 613, reused 613, downloaded 0, added 283
+Progress: resolved 613, reused 613, downloaded 0, added 414
+Progress: resolved 613, reused 613, downloaded 0, added 575
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 5.2s using pnpm v10.33.0
+template installation failed: fixture import rejected
+template installation failed: fixture department second row
+✖ a personal BotMRR package runs in Rust, downloads for Node reimport, and survives Node switchback (5163.573375ms)
+✔ a BotMRR team with skills and paused routines installs on Rust and reads back on Node (5350.923666ms)
+template installation failed: fixture room rejected
+fixture room task write failed: fixture task rejected
+✔ a BotMRR team installs its rooms atomically and Node can resume them (4204.96975ms)
+fixture room selection failed: fixture selection rejected
+✔ switching room threads reads the chosen branch and survives a Node rollback (3536.905375ms)
+✔ a mentions-only room records unaddressed text without starting a turn (4872.19825ms)
+✔ room mentions select the longest Unicode bot name and keep the receipt (5508.673625ms)
+✔ a room streams its configured lead's answer on the requested thread and keeps its receipt (5458.661417ms)
+✔ a room Stop retry cannot interrupt a replacement turn (3660.287208ms)
+✔ room follow-ups keep durable receipts, cancel, and drain consecutive lines once (5524.283459ms)
+✔ room queue dispatch rolls back together and a restart drains the pending batch (3130.424416ms)
+✔ a room steers its queue head through the live engine exactly once (6665.991042ms)
+✔ pinned Node exposes the order, context and cancellation of a room round (3012.159ms)
+✔ room steer resolves the addressed bot across the queued lines (2842.429834ms)
+✔ room Stop settles the committed reply behind steered lines (4497.535416ms)
+✔ room steer recovery preserves uncertain words and never resends them to the engine (2419.663667ms)
+✔ paired phones can answer a one-time tool card through either Companion (5287.465958ms)
+task creation failed: fixture rejected insert
+HTTP shutdown deadline reached
+✔ owned SQLite snapshot, task POST, SSE and restart match Node (13410.611125ms)
+﹣ default unselected Ask task creation matches pinned Node (0.069209ms) # SKIP
+﹣ default unselected Ask task creation matches pinned Node on format 2 (0.017291ms) # SKIP
+﹣ default selected Ask task creation matches pinned Node on format 2 (0.013ms) # SKIP
+﹣ default implicit task creation matches pinned Node on format 2 (0.012875ms) # SKIP
+﹣ default selected Ask task creation matches pinned Node on format 3 (0.011584ms) # SKIP
+﹣ default implicit task creation matches pinned Node on format 3 (0.012083ms) # SKIP
+﹣ default implicit task creation uses a saved model pick like pinned Node (0.012708ms) # SKIP
+✔ paired phones rename, pin and archive an existing conversation through either Companion (4691.533958ms)
+conversation edit failed: fixture rejected clearing pin
+✔ message pins belong to their conversation and follow its selection through Node rollback (4130.702708ms)
+﹣ default message pin follows selection and survives Node reopen on format 2 (0.087917ms) # SKIP
+﹣ default message pin follows selection and survives Node reopen on format 3 (0.017084ms) # SKIP
+conversation edit failed: fixture rejected metadata
+✔ desktop renames and pins a saved conversation without moving it (4058.330625ms)
+✔ Rust opens an archived Node conversation without making it main or unread (3995.59175ms)
+conversation edit failed: fixture rejected archive journal
+✔ desktop archives and restores the main conversation across Rust restart and Node switchback (4176.22625ms)
+﹣ default archive and restore follows Node through restart on format 2 (0.095959ms) # SKIP
+﹣ default archive and restore follows Node through restart on format 3 (0.019375ms) # SKIP
+✔ conversation links follow successful replies until the person sets or clears one (4831.079958ms)
+﹣ default conversation links follow successful replies through restart on format 2 (0.094167ms) # SKIP
+﹣ default conversation links follow successful replies through restart on format 3 (0.018042ms) # SKIP
+✔ conversation snoozes expire in cached snapshots and wake on unread activity (6513.520375ms)
+﹣ default snooze expiration and clearing matches Node through restart on format 2 (0.088625ms) # SKIP
+﹣ default snooze expiration and clearing matches Node through restart on format 3 (0.017667ms) # SKIP
+﹣ default snooze wakes on a successful reply and stays awake after renaming on format 2 (0.017958ms) # SKIP
+﹣ default snooze wakes on a successful reply and stays awake after renaming on format 3 (0.013ms) # SKIP
+fixture main conversation save failed: fixture rejected main choice journal
+✔ desktop chooses and clears main without switching the active conversation (4573.800083ms)
+thread selection failed: fixture rejected selection
+✔ desktop switches a saved conversation and Node reopens the Rust selection (4971.058459ms)
+✔ desktop presence activation matches Node through either Companion and leaves state untouched (4532.145584ms)
+✔ desktop notification actions match Node and leave imported private notifications untouched (3987.000167ms)
+✔ bot read uses the active branch, preserves a held mark on seen, and survives Node switchback (3996.830209ms)
+fixture branch selection failed: fixture rejected rewind
+✔ choosing a conversation version on format 3 persists its leaf and protects a busy thread (5191.532209ms)
+Error: Custom { kind: InvalidData, error: "task writes require workspace format 3" }
+✖ choosing a conversation version on format 2 persists its leaf and protects a busy thread (2482.949542ms)
+✔ editing a request on format 3 reruns a sibling once and Node can retry the Rust receipt (4297.787084ms)
+Error: Custom { kind: InvalidData, error: "task writes require workspace format 3" }
+✖ editing a request on format 2 reruns a sibling once and Node can retry the Rust receipt (2208.3505ms)
+Could not append Bot API settings activity
+✔ desktop Bot API key changes remain private and Node can use or revoke the same keys (2289.026792ms)
+✔ desktop Bot API switch validation matches pinned Node (2237.829292ms)
+✔ Bot API transcripts remain readable without admitting execution or consuming their queues (2478.466125ms)
+✔ retry on format 3 keeps an automation line and its wait identity only when the words match (5227.423125ms)
+Error: Custom { kind: InvalidData, error: "task writes require workspace format 3" }
+✖ retry on format 2 keeps an automation line and its wait identity only when the words match (3176.026ms)
+✔ a persisted global pause refuses new direct chat before writing the transcript (2357.974333ms)
+✔ Data drafts reach the engine as context and survive send, edit, retry and rollback (5339.513834ms)
+✔ desktop holds unread on the active branch and a live reply releases it (4680.877875ms)
+✔ desktop startup opens a Node workspace with a selected conversation separate from main (2777.489041ms)
+✔ desktop startup opens the last bot at full depth and keeps the default snapshot cached (3676.029209ms)
+✔ Rust pages real Node chat history with older branches and a fake engine reply (2649.69675ms)
+✔ Rust refuses Claude permission requests before interactive approval is available (2697.121584ms)
+✔ decision history reads Node journals, keeps the newest rows in storage order, and denies remote readers (2432.927375ms)
+✔ journal retention expires whole UTC months and old legacy files on fixture startup (2222.453625ms)
+Could not append Claude approval decision
+Could not append Claude approval decision
+✔ owner approval reaches the exact Claude turn once, and Stop closes its card (5319.915ms)
+✔ Rust persists a multipart desktop reply and Node can replay its receipt (4558.282209ms)
+✔ a pinned Stop settles only the named live turn (5013.729042ms)
+✔ Stop preserves committed text and its digest (18166.216833ms)
+✔ a committed live reply survives abrupt backend exit and receipt retry (1466.179083ms)
+✔ Rust restores and cancels a durable Node follow-up (4814.230834ms)
+✔ explicit desktop follow-ups queue, cancel and drain together (6887.991458ms)
+✔ boot settles a queued message for a paused bot without launching the engine (3030.425291ms)
+✔ boot recovers an uncertain queue claim and runs each still-pending send once (4258.642833ms)
+✔ steering a queued message delivers its whole queue to the current native turn (7243.66425ms)
+✔ steering a queued message waits for a separate native continuation (5540.540125ms)
+✔ desktop Steer now sends one live message and leaves the queue intact (6998.471375ms)
+✔ desktop Restart turn queues once, interrupts the old turn and leaves its successor running (5692.355583ms)
+✔ desktop and paired phones record presence arrivals without opening the brief (5044.785416ms)
+ℹ tests 78
+ℹ suites 0
+ℹ pass 57
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 17
+ℹ todo 0
+ℹ duration_ms 282134.3205
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:103:1
+✖ a personal BotMRR package runs in Rust, downloads for Node reimport, and survives Node switchback (5163.573375ms)
+  [TypeError [Error]: fetch failed] {
+    [cause]: Error: connect ECONNREFUSED 127.0.0.1:61110
+        at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2083:16) {
+      errno: -61,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 61110
+    }
+  }
+
+test at backend/rust/tests/differential/task-writes.test.mjs:4414:1
+✖ choosing a conversation version on format 2 persists its leaf and protects a busy thread (2482.949542ms)
+  AssertionError [ERR_ASSERTION]: Rust exited before listening: 1
+      at file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:76:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async rustFixture (file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:74:26)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:4453:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/task-writes.test.mjs:4541:1
+✖ editing a request on format 2 reruns a sibling once and Node can retry the Rust receipt (2208.3505ms)
+  AssertionError [ERR_ASSERTION]: Rust exited before listening: 1
+      at file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:76:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async rustFixture (file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:74:26)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:4569:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/task-writes.test.mjs:4952:1
+✖ retry on format 2 keeps an automation line and its wait identity only when the words match (3176.026ms)
+  AssertionError [ERR_ASSERTION]: Rust exited before listening: 1
+      at file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:76:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async rustFixture (file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:74:26)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/task-writes.test.mjs:4977:33)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }

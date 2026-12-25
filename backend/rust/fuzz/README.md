@@ -23,6 +23,7 @@ libFuzzer targets for the parsers that read input from outside the backend. None
 | `hermes_config` | Hermes' `config.yaml` read for its default model and provider, and its command line split into words |
 | `codex_messages` | The lines a Codex app-server prints (replies, notifications, permission and question requests), the turn the server hands the driver, and the Codex settings |
 | `droid_models` | The text of `droid exec --help`, then the text of Droid's `settings.json` merged over what it listed |
+| `github_link` | The address of a GitHub template link (the checks of Node's `githubTemplateSource` and `repoFolderOf`), the files a manifest's front matter names, a fetched file's bytes and a `content-length` value, and the request path written for a skill file |
 
 ```sh
 rustup toolchain install nightly --profile minimal

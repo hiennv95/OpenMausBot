@@ -1,0 +1,30 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 191
+Progress: resolved 613, reused 613, downloaded 0, added 385
+Progress: resolved 613, reused 613, downloaded 0, added 538
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 4.4s using pnpm v10.33.0
+workspace lease release failed: workspace lease owner changed
+✔ community packages, the rest, on format 2: import sources, version 2 package JSON, unknown fields and deleting a template match pinned Node (7852.584291ms)
+workspace lease release failed: workspace lease owner changed
+✔ community packages, the rest, on format 3: import sources, version 2 package JSON, unknown fields and deleting a template match pinned Node (2793.136209ms)
+workspace lease release failed: workspace lease owner changed
+✔ community packages, full export on format 2: any bot and any department match pinned Node (7762.06025ms)
+workspace lease release failed: workspace lease owner changed
+✔ community packages, /api/teams/import on format 2: refusals, packages, visibility and project mode match pinned Node (7878.545208ms)
+workspace lease release failed: workspace lease owner changed
+✔ community packages, full export on format 3: any bot and any department match pinned Node (3937.482042ms)
+workspace lease release failed: workspace lease owner changed
+✔ community packages, /api/teams/import on format 3: refusals, packages, visibility and project mode match pinned Node (4974.975708ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 35860.7315

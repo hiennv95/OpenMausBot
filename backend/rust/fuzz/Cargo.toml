@@ -20,6 +20,8 @@ saphyr-parser = "0.4.1"
 rusqlite = "0.32.1"
 tempfile = "3"
 sha2 = "0.10.9"
+url = "2.5.8"
+regex = { version = "1", default-features = false, features = ["std", "perf-dfa", "perf-literal"] }
 hmac = "0.12.1"
 base64 = "0.22.1"
 snow = { version = "0.10.3", default-features = false, features = ["std", "use-p256", "use-curve25519", "use-aes-gcm", "use-sha2", "use-getrandom"] }
@@ -188,6 +190,13 @@ bench = false
 [[bin]]
 name = "published_pages_store"
 path = "fuzz_targets/published_pages_store.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "github_link"
+path = "fuzz_targets/github_link.rs"
 test = false
 doc = false
 bench = false

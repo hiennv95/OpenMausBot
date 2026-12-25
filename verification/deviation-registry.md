@@ -187,3 +187,13 @@ The desktop starts the Node server by default and starts the bundled `omb-backen
 | Signing out of an MCP server; iCloud sign-in; checking a Postiz key | Gap | | `connectors-mcp-sign-in.test.mjs`, `icloud-postiz-x.test.mjs` | 501. | |
 | Composio | Gap | | `connectors-mcp-sign-in.test.mjs` | Off, as the owner decided: no Composio connection is listed. | |
 | Data: absolute paths outside the conversation's folders | Deliberate | | `wire-data` | Refused; Node loads them. Owner decision (2026-12-25). | |
+| Package import: unknown fields (`modelSelection` and others) | Match | | `task-writes.test.mjs` | Dropped, never stored or returned, as Node does. Owner decision (2026-12-25). | |
+| Installed bots and permissions | Deliberate | | `share::template::tests::a_bot_from_a_package_keeps_ask_permission` | A bot installed from a package always keeps `ask`, whatever the package says; an install that would loosen it fails. | |
+| GitHub link import: private repositories through the GitHub connection | Gap | | `github-link-import.test.mjs` | Answered as Node does with no connection: 404 and "If the repository is private, connect GitHub in Apps first." (not sent to a paired device). | |
+| GitHub link import: a body that stalls or is cut short after the headers | Deliberate | | `github_link` unit tests | Node's route throws (500); Rust answers 502 "Couldn't reach GitHub. Check that you're online and try again." | |
+| GitHub link import: a body over the limit | Match, earlier | | `github_link` unit tests | Refused as soon as the limit is passed; Node reads it all first. Same 413. | |
+| GitHub link import: front matter that is not a mapping | Deliberate | | `github_link` unit tests | "invalid YAML frontmatter" where Node says "Missing template fields". | |
+| Team library and public publishing | Gap | | none | Not ported, as the owner decided. | |
+| Export of brief, playbook, `tools.off` and routine schedules, read back on Rust | Gap | | `community-packages-rest.test.mjs` | Rust writes them as Node does; importing them on Rust still answers 422. | |
+| `/api/teams/import`: a body that is not a team file or a package | Match | | `community-packages-rest.test.mjs`, `share::teams_import::tests` | The first checks of Node's `parseTeamManifest` (not an object, version, format, missing `team`) answer in Node's words. | |
+| `/api/teams/import`: a team file that fails deeper checks | Gap | | none | Rust answers 400 "Invalid bot package"; Node names the first failing field in zod's words. The status is the same and nothing is written. | |

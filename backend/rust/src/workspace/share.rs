@@ -10,6 +10,9 @@ use std::sync::Arc;
 use tokio::sync::{Mutex, Semaphore};
 
 mod bot_files;
+mod github_link;
+mod import_source;
+mod teams_import;
 mod template;
 mod template_export;
 mod template_files;
@@ -34,11 +37,15 @@ pub(super) fn router(
 ) -> Router {
     Router::new()
         .route("/api/share/import", post(template::install))
+        .route("/api/teams/import", post(teams_import::import))
         .route(
             "/api/share/export",
             post(template_export::create).layer(DefaultBodyLimit::max(8192)),
         )
-        .route("/api/share/{id}", get(template_export::details))
+        .route(
+            "/api/share/{id}",
+            get(template_export::details).delete(template_export::delete),
+        )
         .route("/api/share/{id}/download", get(template_export::download))
         .route(
             "/api/share/{id}/save",
