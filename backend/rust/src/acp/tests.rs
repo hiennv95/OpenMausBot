@@ -178,7 +178,7 @@ fn a_dialled_up_approval_level_and_an_unasking_engine_are_refused() {
         let refused = start(&driver, turn(json!({"approvalMode": mode})));
         assert!(refused.contains("Ask level"), "{refused}");
     }
-    for kind in ["customAcp", "ompAgent", "opencodeGo"] {
+    for kind in ["customAcp", "ompAgent", "opencodeGo", "pi"] {
         let refused = start(&driver(kind, false), turn(json!({})));
         assert!(refused.contains("without asking"), "{kind}: {refused}");
     }
@@ -234,6 +234,7 @@ fn host(unasked: bool) -> Host {
         engine_tag: None,
         version: "0".to_owned(),
         usage_data: true,
+        pi_extension: None,
         unasked_commands: unasked,
     }
 }
@@ -311,9 +312,15 @@ fn an_mcp_file_is_private() {
     )
     .mcp;
     for shape in [spec::McpFile::Flag, spec::McpFile::Env("X")] {
-        let file = run::mcp_file(shape, &servers)
-            .expect("write")
-            .expect("file");
+        let file = run::mcp_file(
+            &spec::Spec {
+                mcp_file: shape,
+                ..spec::BASE
+            },
+            &servers,
+        )
+        .expect("write")
+        .expect("file");
         let mode = file
             .as_file()
             .metadata()
@@ -377,4 +384,52 @@ fn a_command_line_is_split_as_node_splits_it() {
         ["agent", "--flag", "two words", "and three more"]
     );
     assert!(run::split_cli("  ").is_empty());
+}
+
+#[test]
+fn pi_resumes_only_a_file_of_its_own_conversation() {
+    let data = tempfile::tempdir().expect("data");
+    let one = pi::session_dir(data.path(), "i", &turn(json!({"botId": "a"})));
+    let other = pi::session_dir(data.path(), "i", &turn(json!({"botId": "b"})));
+    assert_ne!(one, other);
+    for dir in [&one, &other] {
+        std::fs::create_dir_all(dir).expect("folder");
+        std::fs::write(dir.join("s.jsonl"), "").expect("session");
+    }
+    let resumed = |path: &std::path::Path| pi::session_path(&one, path.to_str());
+    assert!(resumed(&one.join("s.jsonl")).is_some());
+    assert!(resumed(&other.join("s.jsonl")).is_none());
+    assert!(resumed(&one.join("missing.jsonl")).is_none());
+    std::os::unix::fs::symlink(other.join("s.jsonl"), one.join("link.jsonl")).expect("link");
+    assert!(resumed(&one.join("link.jsonl")).is_none());
+    assert!(resumed(&one.join("../x")).is_none());
+}
+
+#[test]
+fn pi_confirms_only_when_the_person_allows() {
+    let lines = [
+        json!({"type": "response", "id": "get_state", "success": true, "data": {"sessionId": "s"}}),
+        json!({"type": "response", "id": "prompt", "success": true}),
+        json!({"type": "extension_ui_request", "id": "c", "method": "confirm", "title": "Run it?"}),
+    ]
+    .map(|line| line.to_string())
+    .join("\n");
+    let sent = |answer| {
+        let (events, writes) = replay_output(engine("pi"), turn(json!({})), &lines, answer);
+        assert!(events.iter().any(|e| e["type"] == "request.opened"));
+        writes.into_iter().find(|write| write["id"] == "c")
+    };
+    assert!(sent(None).is_none());
+    assert_eq!(
+        sent(Some(Decision::Allow)).expect("reply")["confirmed"],
+        true
+    );
+    assert_eq!(
+        sent(Some(Decision::Deny)).expect("reply")["cancelled"],
+        true
+    );
+    assert_eq!(
+        sent(Some(Decision::Answer)).expect("reply")["cancelled"],
+        true
+    );
 }

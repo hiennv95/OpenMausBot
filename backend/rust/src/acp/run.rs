@@ -4,7 +4,7 @@ use super::core::{Core, Out, Setup};
 use super::preview::redact_text;
 use super::spec::{Launch, McpFile, Spec};
 use super::text::slice_utf16;
-use super::{Config, Control, Handle, Host, Sink, Turn, env};
+use super::{Config, Control, Decision, Handle, Host, Respond, Sink, Turn, env, pi};
 use crate::engine::claude_invocation::Entries;
 use crate::engine::probe_process::ProbeProcess;
 use regex::Regex;
@@ -13,7 +13,8 @@ use serde_json::{Map, Value, json};
 use std::{
     collections::{HashSet, VecDeque},
     io,
-    path::Path,
+    os::unix::fs::DirBuilderExt,
+    path::{Path, PathBuf},
     process::Stdio,
     sync::{
         Arc, LazyLock, Mutex, PoisonError,
@@ -32,6 +33,25 @@ const MAX_LINE: usize = 64 * 1024 * 1024;
 const PARTIAL_STDERR: usize = 64 * 1024;
 const TERMINATE_GRACE: Duration = Duration::from_secs(5);
 const DEFAULT_IDLE_MS: u64 = 15 * 60_000;
+
+/// One turn's protocol, fed with what the engine prints and what the person does.
+pub(super) trait Machine: Send {
+    fn start(&mut self, now: u64);
+    fn message(&mut self, message: Value, now: u64);
+    fn tick(&mut self, now: u64);
+    fn next_deadline(&self) -> Option<u64>;
+    fn interrupt(&mut self, now: u64);
+    fn respond(
+        &mut self,
+        request_id: &str,
+        decision: Decision,
+        text: Option<&str>,
+        now: u64,
+    ) -> Respond;
+    fn exit(&mut self, how: &str, detail: &str);
+    fn take(&mut self) -> Vec<Out>;
+    fn finished(&self) -> bool;
+}
 
 static EVENTS: AtomicU64 = AtomicU64::new(0);
 
@@ -111,6 +131,7 @@ fn idle_ms(env: &Entries<String>) -> u64 {
 
 struct Emitter {
     spec: &'static Spec,
+    instance: String,
     thread: String,
     turn: String,
     sink: Sink,
@@ -126,6 +147,9 @@ impl Emitter {
             json!(format!("ev-acp-{}-{count}", now.as_millisecond())),
         );
         event.insert("provider".into(), json!(self.spec.kind));
+        if self.spec.kind == pi::SPEC.kind {
+            event.insert("providerInstanceId".into(), json!(self.instance));
+        }
         event.insert("threadId".into(), json!(self.thread));
         event.insert("turnId".into(), json!(self.turn));
         event.insert(
@@ -151,9 +175,10 @@ impl Emitter {
 /// The MCP servers of an engine that reads them from a file. The file holds the servers' tokens: it is private to
 /// this user and removed with the turn.
 pub(super) fn mcp_file(
-    shape: McpFile,
+    spec: &Spec,
     servers: &[Value],
 ) -> io::Result<Option<tempfile::NamedTempFile>> {
+    let shape = spec.mcp_file;
     if shape == McpFile::No {
         return Ok(None);
     }
@@ -167,6 +192,9 @@ pub(super) fn mcp_file(
             .collect();
         let (command, args) = (&server["command"], &server["args"]);
         let entry = match shape {
+            _ if spec.kind == pi::SPEC.kind => {
+                json!({"command": command, "args": args, "env": env})
+            }
             McpFile::Flag => {
                 json!({"type": "local", "command": command, "args": args, "env": env, "tools": ["*"]})
             }
@@ -183,7 +211,12 @@ pub(super) fn mcp_file(
         .prefix("omb-acp-mcp-")
         .suffix(".json")
         .tempfile()?;
-    serde_json::to_writer(file.as_file(), &json!({"mcpServers": named}))?;
+    let config = if spec.kind == pi::SPEC.kind {
+        pi::mcp_config(named)
+    } else {
+        json!({"mcpServers": named})
+    };
+    serde_json::to_writer(file.as_file(), &config)?;
     Ok(Some(file))
 }
 
@@ -194,6 +227,8 @@ struct Prepared {
     cwd: String,
     saved_model: Option<String>,
     cli_args: Vec<String>,
+    /// The session file a Pi launch resumes.
+    session: Option<PathBuf>,
 }
 
 /// Every refusal that is decided before a process starts.
@@ -230,11 +265,27 @@ fn prepare(shared: &Shared, turn: &Turn) -> Result<Prepared, String> {
     }
     let mut env = env::child_env(host, spec);
     let saved_model = (spec.env)(&mut env, host, &cli_args);
-    let args = (spec.args)(&Launch {
-        turn,
-        env: &env,
-        saved_model: saved_model.as_deref(),
-    });
+    let mut session = None;
+    let args = if spec.kind == pi::SPEC.kind {
+        let extension = host
+            .pi_extension
+            .as_deref()
+            .ok_or("Pi's MCP extension is not installed with this server.")?;
+        let dir = pi::session_dir(&host.data_dir, &host.instance_id, turn);
+        std::fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(&dir)
+            .map_err(|_| "Pi's session folder could not be made.")?;
+        session = pi::session_path(&dir, turn.resume_cursor.as_deref());
+        pi::args(&dir, session.as_deref(), turn, extension)
+    } else {
+        (spec.args)(&Launch {
+            turn,
+            env: &env,
+            saved_model: saved_model.as_deref(),
+        })
+    };
     Ok(Prepared {
         program,
         args,
@@ -242,6 +293,7 @@ fn prepare(shared: &Shared, turn: &Turn) -> Result<Prepared, String> {
         cwd,
         saved_model,
         cli_args,
+        session,
     })
 }
 
@@ -269,6 +321,7 @@ pub(super) fn send_turn(shared: &Arc<Shared>, turn: Turn, sink: Sink) -> Result<
     };
     let emitter = Emitter {
         spec: shared.spec,
+        instance: shared.host.instance_id.clone(),
         thread: turn.thread_id.clone(),
         turn: turn_id,
         sink,
@@ -296,7 +349,7 @@ async fn run(
     pid: Arc<Mutex<Option<u32>>>,
 ) {
     let spec = shared.spec;
-    let file = match mcp_file(spec.mcp_file, &turn.mcp) {
+    let file = match mcp_file(spec, &turn.mcp) {
         Ok(file) => file,
         Err(_) => {
             return emitter.unsent(
@@ -371,9 +424,10 @@ async fn run(
     });
     let started = Instant::now();
     let now = |at: Instant| at.duration_since(started).as_millis() as u64;
-    let mut core = Core::new(
-        spec,
-        Setup {
+    let mut core: Box<dyn Machine> = if spec.kind == pi::SPEC.kind {
+        Box::new(pi::Pi::new(turn, prepared.session))
+    } else {
+        let setup = Setup {
             mcp: turn.mcp.clone(),
             turn,
             env: prepared.env,
@@ -382,8 +436,9 @@ async fn run(
             saved_model: prepared.saved_model,
             version: shared.host.version.clone(),
             idle_ms: idle_ms(&shared.host.env),
-        },
-    );
+        };
+        Box::new(Core::new(spec, setup))
+    };
     core.start(0);
     let mut tail = Tail::default();
     let mut line = Vec::new();
@@ -394,7 +449,7 @@ async fn run(
     let mut waiters: Vec<oneshot::Sender<()>> = Vec::new();
     let mut exited = false;
     loop {
-        deliver(&mut core, &emitter, &writes);
+        deliver(core.as_mut(), &emitter, &writes);
         if core.finished() {
             break;
         }
@@ -433,7 +488,7 @@ async fn run(
                                     .and_then(|text| crate::json_input::from_str::<Value>(text.trim()).ok())
                             {
                                 core.message(message, now(Instant::now()));
-                                deliver(&mut core, &emitter, &writes);
+                                deliver(core.as_mut(), &emitter, &writes);
                             }
                             line.clear();
                             skipping = false;
@@ -483,7 +538,7 @@ async fn run(
     }
 }
 
-fn deliver(core: &mut Core, emitter: &Emitter, writes: &mpsc::UnboundedSender<Vec<u8>>) {
+fn deliver(core: &mut dyn Machine, emitter: &Emitter, writes: &mpsc::UnboundedSender<Vec<u8>>) {
     for effect in core.take() {
         match effect {
             Out::Send(message) => {

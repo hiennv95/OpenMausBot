@@ -2,6 +2,7 @@
 
 use super::permission::{self, Card};
 use super::preview::{command_summary, redact_text, tool_detail_preview};
+use super::run::Machine;
 use super::spec::{Launch, McpFile, Session, Spec, Step};
 use super::text::{slice_utf16, trim};
 use super::{Decision, Respond, Turn};
@@ -354,26 +355,6 @@ impl Core {
         }
     }
 
-    pub fn take(&mut self) -> Vec<Out> {
-        std::mem::take(&mut self.out)
-    }
-
-    pub fn finished(&self) -> bool {
-        self.phase == Phase::Done
-    }
-
-    /// The time at which `tick` has something to do.
-    pub fn next_deadline(&self) -> Option<u64> {
-        if self.finished() {
-            return None;
-        }
-        self.asks
-            .iter()
-            .map(|ask| ask.deadline)
-            .chain(self.deadline)
-            .min()
-    }
-
     fn emit(&mut self, event: Value) {
         self.out.push(Out::Event(event));
     }
@@ -392,53 +373,6 @@ impl Core {
         self.out.push(Out::Send(
             json!({"jsonrpc": "2.0", "method": method, "params": params}),
         ));
-    }
-
-    pub fn start(&mut self, now: u64) {
-        self.now = now;
-        self.emit(json!({"type": "turn.started"}));
-        let mut capabilities = json!({
-            "fs": {"readTextFile": false, "writeTextFile": false},
-            "terminal": false,
-        });
-        if let Some(meta) = self.spec.capabilities_meta {
-            capabilities["_meta"] = meta();
-        }
-        let mut params = json!({
-            "protocolVersion": 1,
-            "clientInfo": {"name": "openmausbot", "version": self.setup.version},
-            "clientCapabilities": capabilities,
-        });
-        if let Some(meta) = self.spec.initialize_meta {
-            params["_meta"] = meta();
-        }
-        self.request(Phase::Initialize, "initialize", params, INITIALIZE_MS);
-    }
-
-    pub fn message(&mut self, message: Value, now: u64) {
-        self.now = now;
-        if self.finished() || !message.is_object() {
-            return;
-        }
-        let id = message.get("id").filter(|id| !id.is_null());
-        match message.get("method").and_then(Value::as_str) {
-            Some(method) => match id {
-                Some(id) => {
-                    let id = id.clone();
-                    self.server_request(&id, method, &message["params"]);
-                }
-                None => self.notification(method, &message["params"]),
-            },
-            None if self.pending != 0 && id.and_then(Value::as_u64) == Some(self.pending) => {
-                self.pending = 0;
-                match message.get("error").filter(|error| !error.is_null()) {
-                    Some(error) => self.refused(error),
-                    None => self.answered(&message["result"]),
-                }
-            }
-            None => {}
-        }
-        self.arm_prompt();
     }
 
     /// Every message puts the silence guard off; a running tool or an open card holds it.
@@ -1011,144 +945,11 @@ impl Core {
         self.emit(json!({"type": "request.resolved", "requestId": id, "behavior": behavior, "source": source}));
     }
 
-    pub fn respond(
-        &mut self,
-        request_id: &str,
-        decision: Decision,
-        text: Option<&str>,
-        now: u64,
-    ) -> Respond {
-        self.now = now;
-        let Some(index) = self.asks.iter().position(|ask| ask.id == request_id) else {
-            return Respond::Unavailable;
-        };
-        if self.finished() {
-            return Respond::Unavailable;
-        }
-        let ask = self.asks.remove(index);
-        let (outcome, behavior, answered) = match decision {
-            Decision::Answer if ask.card.question => {
-                let answer = trim(text.unwrap_or_default());
-                match ask.card.choices.iter().find(|(name, _)| name == answer) {
-                    Some((_, option)) => (selected(option), "answer", Respond::Answered),
-                    None => {
-                        self.out.push(reply(&ask.rpc, cancelled()));
-                        self.resolved(&ask.id, "deny", "user");
-                        self.emit(json!({"type": "runtime.error", "message": "That answer isn't one of the choices this AI can take, so the question was closed and the turn stopped. Ask again and pick one of the options."}));
-                        self.interrupt(now);
-                        return Respond::Rejected;
-                    }
-                }
-            }
-            Decision::Allow if !ask.card.question => match &ask.card.allow {
-                Some(option) => (selected(option), "allow", Respond::AllowedOnce),
-                None => (cancelled(), "deny", Respond::Unavailable),
-            },
-            _ => (
-                ask.card.reject.as_deref().map_or_else(cancelled, selected),
-                "deny",
-                Respond::Rejected,
-            ),
-        };
-        self.out.push(reply(&ask.rpc, outcome));
-        self.resolved(&ask.id, behavior, "user");
-        self.arm_prompt();
-        answered
-    }
-
     fn close_asks(&mut self) {
         for ask in std::mem::take(&mut self.asks) {
             self.out.push(reply(&ask.rpc, cancelled()));
             self.resolved(&ask.id, "deny", "system");
         }
-    }
-
-    pub fn interrupt(&mut self, now: u64) {
-        self.now = now;
-        if self.finished() || self.stopped {
-            return;
-        }
-        self.stopped = true;
-        self.close_asks();
-        if self.prompt_sent {
-            let mut params = json!({"sessionId": self.session_id});
-            if let Some(meta) = self.spec.cancel_meta {
-                params["_meta"] = meta();
-            }
-            self.notify("session/cancel", params);
-            self.deadline = Some(now.saturating_add(CANCEL_MS));
-        } else {
-            self.settle(true, Some("cancelled"), None);
-        }
-    }
-
-    pub fn tick(&mut self, now: u64) {
-        self.now = now;
-        while let Some(index) = self.asks.iter().position(|ask| ask.deadline <= now) {
-            let ask = self.asks.remove(index);
-            self.emit(json!({"type": "runtime.error", "message": NOBODY_ANSWERED}));
-            let outcome = ask.card.reject.as_deref().map_or_else(cancelled, selected);
-            self.out.push(reply(&ask.rpc, outcome));
-            self.resolved(&ask.id, "deny", "timeout");
-            self.arm_prompt();
-        }
-        if self.finished() || self.deadline.is_none_or(|deadline| deadline > now) {
-            return;
-        }
-        self.deadline = None;
-        if self.stopped {
-            return self.settle(true, Some("cancelled"), None);
-        }
-        match self.phase {
-            Phase::Prompt => match self.completion.take() {
-                Some(result) => self.finish_prompt(&result),
-                None => {
-                    let ms = self.setup.idle_ms;
-                    let limit = if ms >= 120_000 && ms % 60_000 == 0 {
-                        format!("{} min", ms / 60_000)
-                    } else {
-                        format!("{} s", (ms + 500) / 1000)
-                    };
-                    let message = format!(
-                        "{} sent nothing for {limit} with no tool running, so the turn was stopped as stuck. Send the message again to retry.",
-                        self.spec.name
-                    );
-                    self.notify("session/cancel", json!({"sessionId": self.session_id}));
-                    self.fail(json!({"message": message}), "rpc_error", false);
-                }
-            },
-            Phase::Resume if self.replayed => {
-                self.pending = 0;
-                self.answered(&json!({}));
-            }
-            Phase::Resume => {
-                self.pending = 0;
-                self.rebuild();
-            }
-            phase => {
-                let message = format!(
-                    "{} did not answer {} in time",
-                    self.spec.name,
-                    phase.method()
-                );
-                self.fail(json!({"message": message}), "rpc_error", false);
-            }
-        }
-    }
-
-    /// The process ended before the turn did.
-    pub fn exit(&mut self, how: &str, detail: &str) {
-        if self.finished() {
-            return;
-        }
-        if self.stopped {
-            return self.settle(true, Some("cancelled"), None);
-        }
-        let message = format!(
-            "{} exited {how} before the prompt result{detail}",
-            self.spec.name
-        );
-        self.fail(json!({"message": message}), "exit_before_result", false);
     }
 
     fn fail(&mut self, error: Value, reason: &str, setup: bool) {
@@ -1246,5 +1047,207 @@ impl Core {
         self.phase = Phase::Done;
         self.deadline = None;
         self.out.push(Out::Finished);
+    }
+}
+
+impl Machine for Core {
+    fn take(&mut self) -> Vec<Out> {
+        std::mem::take(&mut self.out)
+    }
+
+    fn finished(&self) -> bool {
+        self.phase == Phase::Done
+    }
+
+    /// The time at which `tick` has something to do.
+    fn next_deadline(&self) -> Option<u64> {
+        if self.finished() {
+            return None;
+        }
+        self.asks
+            .iter()
+            .map(|ask| ask.deadline)
+            .chain(self.deadline)
+            .min()
+    }
+
+    fn start(&mut self, now: u64) {
+        self.now = now;
+        self.emit(json!({"type": "turn.started"}));
+        let mut capabilities = json!({
+            "fs": {"readTextFile": false, "writeTextFile": false},
+            "terminal": false,
+        });
+        if let Some(meta) = self.spec.capabilities_meta {
+            capabilities["_meta"] = meta();
+        }
+        let mut params = json!({
+            "protocolVersion": 1,
+            "clientInfo": {"name": "openmausbot", "version": self.setup.version},
+            "clientCapabilities": capabilities,
+        });
+        if let Some(meta) = self.spec.initialize_meta {
+            params["_meta"] = meta();
+        }
+        self.request(Phase::Initialize, "initialize", params, INITIALIZE_MS);
+    }
+
+    fn message(&mut self, message: Value, now: u64) {
+        self.now = now;
+        if self.finished() || !message.is_object() {
+            return;
+        }
+        let id = message.get("id").filter(|id| !id.is_null());
+        match message.get("method").and_then(Value::as_str) {
+            Some(method) => match id {
+                Some(id) => {
+                    let id = id.clone();
+                    self.server_request(&id, method, &message["params"]);
+                }
+                None => self.notification(method, &message["params"]),
+            },
+            None if self.pending != 0 && id.and_then(Value::as_u64) == Some(self.pending) => {
+                self.pending = 0;
+                match message.get("error").filter(|error| !error.is_null()) {
+                    Some(error) => self.refused(error),
+                    None => self.answered(&message["result"]),
+                }
+            }
+            None => {}
+        }
+        self.arm_prompt();
+    }
+
+    fn respond(
+        &mut self,
+        request_id: &str,
+        decision: Decision,
+        text: Option<&str>,
+        now: u64,
+    ) -> Respond {
+        self.now = now;
+        let Some(index) = self.asks.iter().position(|ask| ask.id == request_id) else {
+            return Respond::Unavailable;
+        };
+        if self.finished() {
+            return Respond::Unavailable;
+        }
+        let ask = self.asks.remove(index);
+        let (outcome, behavior, answered) = match decision {
+            Decision::Answer if ask.card.question => {
+                let answer = trim(text.unwrap_or_default());
+                match ask.card.choices.iter().find(|(name, _)| name == answer) {
+                    Some((_, option)) => (selected(option), "answer", Respond::Answered),
+                    None => {
+                        self.out.push(reply(&ask.rpc, cancelled()));
+                        self.resolved(&ask.id, "deny", "user");
+                        self.emit(json!({"type": "runtime.error", "message": "That answer isn't one of the choices this AI can take, so the question was closed and the turn stopped. Ask again and pick one of the options."}));
+                        self.interrupt(now);
+                        return Respond::Rejected;
+                    }
+                }
+            }
+            Decision::Allow if !ask.card.question => match &ask.card.allow {
+                Some(option) => (selected(option), "allow", Respond::AllowedOnce),
+                None => (cancelled(), "deny", Respond::Unavailable),
+            },
+            _ => (
+                ask.card.reject.as_deref().map_or_else(cancelled, selected),
+                "deny",
+                Respond::Rejected,
+            ),
+        };
+        self.out.push(reply(&ask.rpc, outcome));
+        self.resolved(&ask.id, behavior, "user");
+        self.arm_prompt();
+        answered
+    }
+
+    fn interrupt(&mut self, now: u64) {
+        self.now = now;
+        if self.finished() || self.stopped {
+            return;
+        }
+        self.stopped = true;
+        self.close_asks();
+        if self.prompt_sent {
+            let mut params = json!({"sessionId": self.session_id});
+            if let Some(meta) = self.spec.cancel_meta {
+                params["_meta"] = meta();
+            }
+            self.notify("session/cancel", params);
+            self.deadline = Some(now.saturating_add(CANCEL_MS));
+        } else {
+            self.settle(true, Some("cancelled"), None);
+        }
+    }
+
+    fn tick(&mut self, now: u64) {
+        self.now = now;
+        while let Some(index) = self.asks.iter().position(|ask| ask.deadline <= now) {
+            let ask = self.asks.remove(index);
+            self.emit(json!({"type": "runtime.error", "message": NOBODY_ANSWERED}));
+            let outcome = ask.card.reject.as_deref().map_or_else(cancelled, selected);
+            self.out.push(reply(&ask.rpc, outcome));
+            self.resolved(&ask.id, "deny", "timeout");
+            self.arm_prompt();
+        }
+        if self.finished() || self.deadline.is_none_or(|deadline| deadline > now) {
+            return;
+        }
+        self.deadline = None;
+        if self.stopped {
+            return self.settle(true, Some("cancelled"), None);
+        }
+        match self.phase {
+            Phase::Prompt => match self.completion.take() {
+                Some(result) => self.finish_prompt(&result),
+                None => {
+                    let ms = self.setup.idle_ms;
+                    let limit = if ms >= 120_000 && ms % 60_000 == 0 {
+                        format!("{} min", ms / 60_000)
+                    } else {
+                        format!("{} s", (ms + 500) / 1000)
+                    };
+                    let message = format!(
+                        "{} sent nothing for {limit} with no tool running, so the turn was stopped as stuck. Send the message again to retry.",
+                        self.spec.name
+                    );
+                    self.notify("session/cancel", json!({"sessionId": self.session_id}));
+                    self.fail(json!({"message": message}), "rpc_error", false);
+                }
+            },
+            Phase::Resume if self.replayed => {
+                self.pending = 0;
+                self.answered(&json!({}));
+            }
+            Phase::Resume => {
+                self.pending = 0;
+                self.rebuild();
+            }
+            phase => {
+                let message = format!(
+                    "{} did not answer {} in time",
+                    self.spec.name,
+                    phase.method()
+                );
+                self.fail(json!({"message": message}), "rpc_error", false);
+            }
+        }
+    }
+
+    /// The process ended before the turn did.
+    fn exit(&mut self, how: &str, detail: &str) {
+        if self.finished() {
+            return;
+        }
+        if self.stopped {
+            return self.settle(true, Some("cancelled"), None);
+        }
+        let message = format!(
+            "{} exited {how} before the prompt result{detail}",
+            self.spec.name
+        );
+        self.fail(json!({"message": message}), "exit_before_result", false);
     }
 }

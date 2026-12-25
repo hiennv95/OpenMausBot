@@ -4,6 +4,7 @@
 mod core;
 mod env;
 mod permission;
+mod pi;
 #[path = "codex/preview.rs"]
 #[allow(dead_code)]
 mod preview;
@@ -36,6 +37,7 @@ mod engines {
 
 pub use crate::codex::{Decision, Respond};
 use crate::engine::claude_invocation::Entries;
+use run::Machine;
 use serde_json::{Value, json};
 use spec::Spec;
 use std::{
@@ -47,7 +49,7 @@ use std::{
 };
 use tokio::sync::{mpsc, oneshot};
 
-const TURN_FIELDS: [&str; 17] = [
+const TURN_FIELDS: [&str; 18] = [
     "threadId",
     "text",
     "cwd",
@@ -58,6 +60,7 @@ const TURN_FIELDS: [&str; 17] = [
     "system",
     "systemStable",
     "systemVolatile",
+    "botId",
     "effort",
     "noEngineImages",
     "mentionTurn",
@@ -67,7 +70,7 @@ const TURN_FIELDS: [&str; 17] = [
     "recoveryText",
 ];
 
-const ENGINES: [&Spec; 17] = [
+const ENGINES: [&Spec; 18] = [
     &engines::cline::SPEC,
     &engines::command_code::SPEC,
     &engines::copilot::SPEC,
@@ -83,6 +86,7 @@ const ENGINES: [&Spec; 17] = [
     &engines::mistral::SPEC,
     &engines::omp::SPEC,
     &engines::opencode::SPEC,
+    &pi::SPEC,
     &engines::qoder::SPEC,
     &engines::qwen::SPEC,
 ];
@@ -119,6 +123,8 @@ pub struct Host {
     pub version: String,
     /// The saved usage-data setting; off sends each engine its telemetry opt-out.
     pub usage_data: bool,
+    /// The MCP extension Pi is loaded with; without it Pi is refused.
+    pub pi_extension: Option<PathBuf>,
     /// Security: an engine that runs some commands without asking is refused unless this is set.
     pub unasked_commands: bool,
 }
@@ -159,6 +165,8 @@ impl Config {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Turn {
     pub thread_id: String,
+    /// Pi keeps one session folder for each bot and conversation.
+    pub bot_id: Option<String>,
     pub text: String,
     pub cwd: Option<String>,
     pub model: Option<String>,
@@ -213,6 +221,7 @@ impl Turn {
         let named = |key| Ok::<_, String>(string(key)?.filter(|value| !value.is_empty()));
         Ok(Self {
             thread_id: named("threadId")?.ok_or("A turn needs a threadId.")?,
+            bot_id: named("botId")?,
             text: string("text")?.ok_or("A turn needs its text.")?,
             cwd: named("cwd")?,
             model: named("model")?,
@@ -374,7 +383,11 @@ pub fn replay_output(
         version: "0.0.0".to_owned(),
         idle_ms: Duration::from_secs(900).as_millis() as u64,
     };
-    let mut core = core::Core::new(engine.0, setup);
+    let mut core: Box<dyn Machine> = if engine.kind() == pi::SPEC.kind {
+        Box::new(pi::Pi::new(setup.turn, None))
+    } else {
+        Box::new(core::Core::new(engine.0, setup))
+    };
     core.start(0);
     let (mut events, mut writes) = (Vec::new(), Vec::new());
     let mut lines = lines.lines();
