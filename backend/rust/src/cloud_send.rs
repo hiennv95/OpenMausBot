@@ -10,6 +10,7 @@ pub mod copied;
 pub mod file_writes;
 pub mod files;
 pub mod kinds;
+pub mod library_skill;
 pub mod made;
 pub mod manifest;
 pub mod memory;

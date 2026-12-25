@@ -423,7 +423,7 @@ impl OwnSkills {
     }
 
     /// `manifestIfReadable`: None when the protected manifest exists but can't be read, where `manifest` answers empty.
-    pub(crate) fn manifest_if_readable(&self, bot_id: &str) -> Option<Map<String, Value>> {
+    pub fn manifest_if_readable(&self, bot_id: &str) -> Option<Map<String, Value>> {
         let path = self.manifest_path(bot_id);
         match fs::symlink_metadata(&path) {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {

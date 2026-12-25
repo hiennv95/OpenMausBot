@@ -248,12 +248,118 @@ fn engine_of(
     }
 }
 
+const PERSONAL_SECRETS: &[&str] = &[
+    ".ssh",
+    ".gnupg",
+    ".aws",
+    ".azure",
+    ".kube",
+    ".docker",
+    ".netrc",
+    ".git-credentials",
+    ".gitconfig",
+    ".npmrc",
+    ".pypirc",
+    ".profile",
+    ".bashrc",
+    ".bash_profile",
+    ".bash_login",
+    ".bash_logout",
+    ".zshenv",
+    ".zprofile",
+    ".zshrc",
+    ".zlogin",
+    ".zlogout",
+    ".claude",
+    ".claude.json",
+    ".codex",
+    ".mozilla",
+    ".local/share/keyrings",
+    ".local/bin",
+    ".config/gh",
+    ".config/gcloud",
+    ".config/op",
+    ".config/git",
+    ".config/fish",
+    ".config/autostart",
+    ".config/systemd",
+    ".config/google-chrome",
+    ".config/chromium",
+    ".config/BraveSoftware",
+    ".config/microsoft-edge",
+    "Library/Keychains",
+    "Library/Cookies",
+    "Library/LaunchAgents",
+    "Library/Safari",
+    "Library/Application Support/Google/Chrome",
+    "Library/Application Support/Chromium",
+    "Library/Application Support/BraveSoftware",
+    "Library/Application Support/Microsoft Edge",
+    "Library/Application Support/Firefox",
+    "Library/Application Support/Arc",
+    ".cua",
+    "AppData/Local/Google/Chrome/User Data",
+    "AppData/Local/Microsoft/Edge/User Data",
+    "AppData/Local/BraveSoftware/Brave-Browser/User Data",
+    "AppData/Roaming/Mozilla",
+    "AppData/Local/Mozilla",
+    "AppData/Roaming/Microsoft/Credentials",
+    "AppData/Local/Microsoft/Credentials",
+    "AppData/Roaming/Microsoft/Protect",
+    "AppData/Roaming/Microsoft/Vault",
+    "AppData/Local/Microsoft/Vault",
+    "AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup",
+    "Documents/PowerShell",
+    "Documents/WindowsPowerShell",
+];
+
+/// JavaScript's `\s`.
+const JS_SPACE: &str =
+    r"\t-\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}";
+
+static HOME_PATH: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+    let space = JS_SPACE;
+    regex::Regex::new(&format!(
+        r#"(?:~|\$HOME|\$\{{HOME\}}|%USERPROFILE%|/Users/[^/{space}"'`]+|/home/[^/{space}"'`]+|[A-Za-z]:\\Users\\[^\\{space}"'`]+)[/\\]([^{space}"'`)\]]+)"#
+    ))
+    .expect("the home path pattern")
+});
+
+/// The places in the person's home a skill's text reads that no lent folder reaches, each as `~/<place>`.
+pub fn hidden_folders_in(text: &str) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for caught in HOME_PATH.captures_iter(text) {
+        let rest = caught[1].replace('\\', "/");
+        let rest = rest.trim_end_matches(['/', '.', ',', ';', ':']);
+        if let Some(place) = PERSONAL_SECRETS.iter().find(|entry| {
+            rest == **entry
+                || rest
+                    .strip_prefix(**entry)
+                    .is_some_and(|tail| tail.starts_with('/'))
+        }) {
+            let place = format!("~/{place}");
+            if !found.contains(&place) {
+                found.push(place);
+            }
+        }
+    }
+    found
+}
+
+/// A bot's skill as the facts read it: its name, whether it is on, and its text where that reads back.
+pub struct SkillText {
+    pub name: String,
+    pub enabled: bool,
+    pub text: Option<String>,
+}
+
 /// The facts of the choice, `Ok(None)` where it names no bot here, and `Err` where this server cannot say as Node does.
 pub fn facts(
     bots: &[Value],
     instances: &serde_json::Map<String, Value>,
     ids: &[String],
     now: f64,
+    skills_of: &dyn Fn(&str) -> Vec<SkillText>,
 ) -> Result<Option<Value>, Unsaid> {
     let asked: HashSet<&str> = ids.iter().map(String::as_str).collect();
     let chosen: Vec<&Value> = bots
@@ -285,14 +391,35 @@ pub fn facts(
             paths.push(folder);
         }
     }
+    let mut skills: Vec<String> = Vec::new();
+    let mut hidden: Vec<String> = Vec::new();
+    for bot in &chosen {
+        for skill in skills_of(bot["id"].as_str().unwrap_or_default()) {
+            let Some(text) = skill.text.filter(|text| skill.enabled && !text.is_empty()) else {
+                continue;
+            };
+            let found = hidden_folders_in(&text);
+            if found.is_empty() {
+                continue;
+            }
+            if !skills.contains(&skill.name) {
+                skills.push(skill.name);
+            }
+            for folder in found {
+                if !hidden.contains(&folder) {
+                    hidden.push(folder);
+                }
+            }
+        }
+    }
     Ok(Some(json!({
         "folder": folders.first(),
         "folders": folders.len(),
         "paths": paths.iter().take(NAMED_MAX).collect::<Vec<_>>(),
         "engine": engine,
         "tools": [],
-        "skills": [],
-        "hidden": [],
+        "skills": skills.iter().take(NAMED_MAX).collect::<Vec<_>>(),
+        "hidden": hidden.iter().take(NAMED_MAX).collect::<Vec<_>>(),
         "teammates": teammates(&chosen, bots, now),
     })))
 }

@@ -31,8 +31,28 @@ Masked: the frame counter `seq` (each server counts its own frames); times (`tim
 Kept differences: a `bot` frame never carries `assignedSkills` (wire-private on both). On a workspace whose bots are not kept in memory the
 snapshot is patched directly instead of re-projected.
 
+## Slice 2: skills of a moved bot
+
+Served now (were 501): own skills as `skill:{bot}:{name}` items (hash of the text and on/off, `returning` with the bot) in the manifest and the
+summary (also under `?item=bot:ID`), library skills as `library-skill:{name}` items in a full move summary (and, with `?bot=`, only the ones the bot is
+assigned), `GET /api/cloud-send/kind?key=library-skill:NAME`, `PUT ...kind` for `library-skill:` (install, same text with another review state,
+update, `absent`, name and schema refusals as Node's `librarySkillSchema`), and the `skills` and `hidden` facts of `/changes` (the skill text
+read for places in the home folder no lent folder reaches, Node's `PERSONAL_SECRETS` and `HOME_PATH`).
+
+Still 501, nothing written: `imported-skill`, the imported skills folder and its state, a workspace-only legacy skills folder, an `allBots`
+mark in a bot's skill state, a skills library that cannot be read.
+
+| Test | Result |
+| --- | --- |
+| `move-skills.test.mjs` (formats 2 and 3: every caller, summary and manifest variants, library kind reads, library PUT writes, refusals, frozen folder, kill -9 then cross-open) | 12 pass in the last run of the PUT part; 28 in the reads part, all passing |
+| `move-summary`, `move-manifest`, `move-changes` (the skill cases that expected 501 now expect Node's answer; the legacy workspace skills folder and the unreadable cases still expect 501) | pass |
+| `move-kind-bot`, `move-kind-bot-writes` | 43 pass with `move-changes` |
+
+Masked: description-history `until` and library `importedAt` clocks. Fixed on the way: the library's description history wrote `until` as a float
+(`1.7e12` with a fraction) where Node writes an integer.
+
 ## Not done in this branch
 
-Slices 2 (skills of a moved bot: `imported-skill` and `library-skill` kinds, skill state, manifest/changes with skills), 3 (credentials and
-connections beyond `verify-secrets`) and 4 (file tags in quotes/lists/HTML, `scope`/`lease`/`home` cases that depend on them, the waiting
-note and `closesAt`) are not started. Their routes still answer 501 with nothing written, as before.
+Slices 3 (credentials and connections beyond `verify-secrets`), 4 (file tags in quotes/lists/HTML, `scope`/`lease`/`home` cases that depend on
+them, the waiting note and `closesAt`) and 5 (routines and webhooks of a moved bot) are not started. Their routes still answer 501 with
+nothing written, as before.

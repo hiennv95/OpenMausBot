@@ -51,6 +51,10 @@ fuzz_target!(|data: &[u8]| {
             assert!(copied.bots.len() <= 10_000 && copied.seen.len() <= 10_000);
             assert!(copied.from.label.chars().count() <= 120 && !copied.from.environment_id.is_empty());
         }
+        if let Some((name, arriving)) = omb_backend::cloud_send::library_skill::parse(&value) {
+            assert!(omb_backend::skills::md::is_skill_name(&name) && arriving.text.chars().count() <= 512 * 1024);
+            assert!(arriving.tags.is_none_or(|tags| tags.len() <= 40) && arriving.warnings.is_none_or(|all| all.len() <= 100));
+        }
         if let Some(listed) = names(&value) {
             assert!(listed.len() <= 2000);
         }

@@ -82,7 +82,15 @@ pub(super) async fn summary_get(
         let listed = summary["items"].as_array().cloned().unwrap_or_default();
         let items: Vec<Value> = listed
             .into_iter()
-            .filter(|entry| item.as_deref().is_none_or(|item| entry["key"] == item))
+            .filter(|entry| {
+                item.as_deref().is_none_or(|item| {
+                    entry["key"] == item
+                        || (entry["kind"] == "skill"
+                            && entry["bot"]
+                                .as_str()
+                                .is_some_and(|bot| item == format!("bot:{bot}")))
+                })
+            })
             .map(|mut entry| {
                 if let Some(made) = &made
                     && Some(entry["key"].as_str().unwrap_or_default()) == item.as_deref()

@@ -51,6 +51,19 @@ pub fn vault_held(root: &File) -> bool {
     VAULT_FILES.iter().any(|name| exists(root, name))
 }
 
+/// Whether the person's imported skills are kept, which this server does not list.
+pub fn imported_held(root: &File) -> bool {
+    ["imported-skills", "skill-state/imported-skills.json"]
+        .iter()
+        .any(|path| exists(root, path))
+}
+
+/// Whether a bot keeps skills where this server does not read them: only in its workspace, as an older server kept them.
+pub fn legacy_skills_held(root: &File, bot: &str) -> bool {
+    exists(root, &format!("workspaces/{bot}/skills"))
+        && !exists(root, &format!("skill-state/{bot}/skills.json"))
+}
+
 /// Whether a skill is kept for the bot, in its own state, its workspace or the library every bot shares; and the
 /// imported skills of the person.
 pub fn skills_held(root: &File, bots: &[&str]) -> bool {

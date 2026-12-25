@@ -75,17 +75,46 @@ pub(super) async fn changes_get(reads: &Reads, uri: &Uri) -> Response {
         let Some(instances) = instances_of(&root)? else {
             return Ok(unserved());
         };
-        if stores::skills_held(&root, &chosen) {
+        if stores::imported_held(&root)
+            || chosen
+                .iter()
+                .any(|bot| stores::legacy_skills_held(&root, bot))
+        {
             return Ok(unserved());
         }
+        let own = omb_backend::skills::own::OwnSkills::new(dir.clone());
+        if chosen.iter().any(|bot| {
+            own.manifest_if_readable(bot).is_none_or(|manifest| {
+                manifest
+                    .values()
+                    .any(|entry| entry.get("allBots").is_some())
+            })
+        }) {
+            return Ok(unserved());
+        }
+        let skills_of = |bot: &str| -> Vec<changes::SkillText> {
+            own.list(bot)
+                .iter()
+                .map(|skill| {
+                    let name = skill["name"].as_str().unwrap_or_default().to_owned();
+                    changes::SkillText {
+                        enabled: skill["enabled"] == true,
+                        text: own.read_file(bot, &name),
+                        name,
+                    }
+                })
+                .collect()
+        };
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0.0, |elapsed| elapsed.as_millis() as f64);
-        Ok::<_, io::Error>(match changes::facts(&bots, &instances, &ids, now) {
-            Ok(Some(facts)) => answer(StatusCode::OK, json!({ "v": 1, "facts": facts })),
-            Ok(None) => say(StatusCode::NOT_FOUND, NOBODY),
-            Err(changes::Unsaid) => unserved(),
-        })
+        Ok::<_, io::Error>(
+            match changes::facts(&bots, &instances, &ids, now, &skills_of) {
+                Ok(Some(facts)) => answer(StatusCode::OK, json!({ "v": 1, "facts": facts })),
+                Ok(None) => say(StatusCode::NOT_FOUND, NOBODY),
+                Err(changes::Unsaid) => unserved(),
+            },
+        )
     })
     .await;
     match result {

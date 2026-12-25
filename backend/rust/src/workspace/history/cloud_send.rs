@@ -22,6 +22,7 @@ mod attachment;
 mod changes;
 mod config_save;
 mod kind_bot;
+mod kind_library;
 mod manifest;
 mod memory_route;
 mod summary;
@@ -1043,7 +1044,21 @@ async fn kind_get(reads: &Reads, uri: &Uri) -> Response {
                 )
             }
         },
-        kinds::Kind::ImportedSkill | kinds::Kind::LibrarySkill => unserved(),
+        kinds::Kind::LibrarySkill => match directory(reads).await {
+            Err(cause) => io_failed("skills", &cause),
+            Ok(dir) => {
+                let library = omb_backend::skills::library::Library::new(dir.clone());
+                let held = library.index().get(&key.id).cloned();
+                match held.zip(library.read_file(&key.id)) {
+                    None => kind_not_here(),
+                    Some((entry, text)) => answer(
+                        StatusCode::OK,
+                        json!({"v": 1, "dataDir": dir.to_string_lossy(), "record": {"entry": entry, "text": text}}),
+                    ),
+                }
+            }
+        },
+        kinds::Kind::ImportedSkill => unserved(),
         kind => match names_in_stores(reads, kind, &key.id).await {
             Ok(true) => unserved(),
             Ok(false) => kind_not_here(),
@@ -1096,6 +1111,9 @@ async fn kind_put(reads: &Reads, caller: &Caller, body: Body) -> Response {
             "send { v: 1, key, dataDir, record }",
         ),
         Some(key) if key.kind == kinds::Kind::Bot => kind_bot::put(reads, key.id, &sent).await,
+        Some(key) if key.kind == kinds::Kind::LibrarySkill => {
+            kind_library::put(reads, key.id, &sent).await
+        }
         Some(_) => unserved(),
     }
 }
