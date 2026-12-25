@@ -979,6 +979,92 @@ fn told_answer(done: io::Result<Option<usize>>) -> Response {
     }
 }
 
+/// The webhooks here with their bot's own chat, or None where a line about one cannot be written as Node writes it.
+fn told_hooks(
+    reads: &Reads,
+    lease: &omb_backend::workspace_lease::WorkspaceLease,
+) -> io::Result<Option<Vec<arrived::Hook>>> {
+    let root = lease.open_root()?;
+    let config = crate::workspace::provider_settings::read_config(&root)?;
+    let config: Value = omb_backend::json_input::from_slice(&config).unwrap_or(Value::Null);
+    let foreign = config["language"].as_str().is_some_and(|tag| {
+        !tag.is_empty() && !tag.eq_ignore_ascii_case("en") && !tag.starts_with("en-")
+    });
+    if foreign || reads.app.workspace.writes.get().is_none() {
+        return Ok(None);
+    }
+    let Some(held) = crate::workspace::history::cloud_send::automations::read(&root)? else {
+        return Ok(None);
+    };
+    let (bots, _, _) = roster_in(reads, lease)?;
+    let hooks: Vec<arrived::Hook> = held
+        .webhooks
+        .list()
+        .iter()
+        .filter_map(|hook| {
+            let bot = bots.iter().find(|bot| bot["id"] == hook["botId"])?;
+            Some(arrived::Hook {
+                id: hook["id"].as_str()?.to_owned(),
+                name: hook["name"].as_str()?.to_owned(),
+                thread: bot["threadId"].as_str()?.to_owned(),
+            })
+        })
+        .collect();
+    let secret = hooks.iter().any(|hook| {
+        omb_backend::template_privacy::redact_credentials(&hook.name, &[]) != hook.name
+    });
+    Ok((!secret).then_some(hooks))
+}
+
+/// Whether the person would also be told what stayed on the computer, which this server does not write.
+fn something_stayed(lease: &omb_backend::workspace_lease::WorkspaceLease) -> io::Result<bool> {
+    let config = crate::workspace::provider_settings::read_config(&lease.open_root()?)?;
+    let config: Value = omb_backend::json_input::from_slice(&config).unwrap_or(Value::Null);
+    Ok(config["mcpServers"]
+        .as_object()
+        .is_some_and(|servers| servers.values().any(|server| !server["runsOn"].is_null())))
+}
+
+/// One line of the server's own in a bot's chat.
+fn say_in_chat(
+    reads: &Reads,
+    lease: &omb_backend::workspace_lease::WorkspaceLease,
+    thread: &str,
+    body: Value,
+) -> io::Result<()> {
+    let Some(writes) = reads.app.workspace.writes.get() else {
+        return Ok(());
+    };
+    let row = writes
+        .writable
+        .messages
+        .append_activity(lease, thread, body)?;
+    let mut state = reads.app.workspace.state.lock().expect("workspace lock");
+    if let Some(bot) = state.snapshot["bots"]
+        .as_array_mut()
+        .expect("projected bots")
+        .iter_mut()
+        .find(|bot| bot["threadId"] == thread)
+    {
+        crate::workspace::projection::append_snapshot(bot, &row);
+    }
+    reads.app.workspace.publish_frame(
+        &mut state,
+        "message",
+        json!({"threadId": thread, "message": row}),
+    );
+    Ok(())
+}
+
+async fn told_lease(
+    reads: &Reads,
+) -> tokio::sync::OwnedMutexGuard<omb_backend::workspace_lease::WorkspaceLease> {
+    match reads.app.workspace.writes.get() {
+        Some(writes) => writes.writable.lease.clone().lock_owned().await,
+        None => reads.lease.clone().lock_owned().await,
+    }
+}
+
 async fn arrived_route(reads: &Reads, caller: &Caller, body: Body) -> Response {
     if !caller.owner {
         return say(
@@ -993,14 +1079,31 @@ async fn arrived_route(reads: &Reads, caller: &Caller, body: Body) -> Response {
     let Some(asked) = arrived::arrived_asked(&sent) else {
         return say(StatusCode::BAD_REQUEST, "send { v: 1, computer, webhooks }");
     };
-    let done = async {
-        let root = data_root(reads).await?;
-        let now = now_ms()?;
-        tokio::task::spawn_blocking(move || arrived::arrive(&root, &asked, now))
-            .await
-            .map_err(io::Error::other)?
-    }
-    .await;
+    let lease = told_lease(reads).await;
+    let reads = reads.clone();
+    let done = tokio::task::spawn_blocking(move || -> io::Result<Option<usize>> {
+        lease.ensure_current()?;
+        if something_stayed(&lease)? {
+            return Ok(None);
+        }
+        let hooks = told_hooks(&reads, &lease)?;
+        let root = lease.open_root()?;
+        let Some(telling) = arrived::arrive(&root, &asked, now_ms()?, hooks.as_deref())? else {
+            return Ok(None);
+        };
+        let place = asked.place.as_deref().unwrap_or("My Cloud");
+        for hook in &telling {
+            let name = &hook.name;
+            let text = format!(
+                "Now that I live on {place}, my webhook \"{name}\" has a new address. Open Automations, choose Copy address on \"{name}\", and paste it into the app that sends to it."
+            );
+            say_in_chat(&reads, &lease, &hook.thread, json!({"kind": "text", "text": text}))?;
+        }
+        Ok(Some(telling.len()))
+    })
+    .await
+    .map_err(io::Error::other)
+    .and_then(|done| done);
     told_answer(done)
 }
 
@@ -1012,13 +1115,28 @@ async fn home_route(reads: &Reads, body: Body) -> Response {
     let Some(only) = arrived::home_asked(&sent) else {
         return say(StatusCode::BAD_REQUEST, "send { v: 1 }");
     };
-    let done = async {
-        let root = data_root(reads).await?;
-        tokio::task::spawn_blocking(move || arrived::home(&root, only.as_ref()))
-            .await
-            .map_err(io::Error::other)?
-    }
-    .await;
+    let lease = told_lease(reads).await;
+    let reads = reads.clone();
+    let done = tokio::task::spawn_blocking(move || -> io::Result<Option<usize>> {
+        lease.ensure_current()?;
+        let hooks = told_hooks(&reads, &lease)?;
+        let root = lease.open_root()?;
+        let Some(telling) = arrived::home(&root, only.as_ref(), hooks.as_deref())? else {
+            return Ok(None);
+        };
+        for hook in &telling {
+            let name = &hook.name;
+            let text = format!(
+                "I'm back on this computer, so my webhook \"{name}\" has an address here again. Open Automations, choose Copy address on \"{name}\", and paste it into the app that sends to it."
+            );
+            let body = json!({"kind": "text", "text": text, "textCode": "chat.notice.webhookHome", "textParams": {"name": name}});
+            say_in_chat(&reads, &lease, &hook.thread, body)?;
+        }
+        Ok(Some(telling.len()))
+    })
+    .await
+    .map_err(io::Error::other)
+    .and_then(|done| done);
     told_answer(done)
 }
 

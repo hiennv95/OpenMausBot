@@ -139,39 +139,32 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
 }
 
 for (const format of [2, 3]) {
-  test(`a webhook a bot would be told about is refused whole, and nothing else, format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
+  test(`a webhook that moved is told once in its bot's chat, and once when it comes home, format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
     const found = await callers(t, format, {
       names: ["one"],
       files: (ids) => ({ "webhooks.json": { version: 1, deliveries: [], webhooks: [hook("hook-one", ids.one, "Orders"), hook("hook-ghost", "no-such-bot", "Gone")] } }),
     });
     const ask = asking(found);
-    const rust = found.sides[1];
-    const after = async (path, body) => {
-      const [theirs, ours] = await fetchBoth(found, owner, "POST", path, JSON.stringify(body));
-      return { node: theirs.status, rust: ours.status, body: JSON.parse(ours.bytes.toString()) };
+    /** The words each side's bot has said since it was made, without ids and times. */
+    const said = async () => {
+      const answers = await fetchBoth(found, owner, "GET", "/api/bots?messages=50");
+      return answers.map((answer) => JSON.parse(answer.bytes.toString()).bots.flatMap((bot) => bot.messages.map((row) => ({ name: bot.name, role: row.role, kind: row.kind, text: row.text, textCode: row.textCode, textParams: row.textParams }))));
     };
-    await t.test("a webhook that is not named is arrived as Node does", async () => {
-      await ask(owner, "POST", ARRIVED, { v: 1, computer: "Mac", webhooks: ["hook-unknown"] }, "named, not a hook");
-      await ask(owner, "POST", HOME, { v: 1 }, "clear");
-    });
-    await t.test("a webhook that exists is told by Node and refused by Rust, which keeps nothing", async () => {
-      for (const webhooks of [["hook-one"], ["hook-ghost"], ["hook-one", "hook-ghost"]]) {
-        const answers = await after(ARRIVED, { v: 1, computer: "Mac", webhooks });
-        assert.deepEqual([answers.node, answers.rust], [200, 501], webhooks.join());
-        assert.match(answers.body.error, /not available on this server yet/u);
-        assert.equal(kept(rust), null);
-        rmSync(join(found.sides[0].dir, FILE), { force: true });
-      }
-    });
-    await t.test("a record that names a webhook is kept by a refused home", async () => {
-      for (const side of found.sides) writeFileSync(join(side.dir, FILE), `{"computer":"Mac","at":5,"told":["hook-one","other"]}`);
-      const answers = await after(HOME, { v: 1 });
-      assert.deepEqual([answers.node, answers.rust], [200, 501]);
-      assert.equal(kept(rust), `{"computer":"Mac","at":5,"told":["hook-one","other"]}`);
-      const only = await after(HOME, { v: 1, webhooks: ["other"] });
-      assert.deepEqual([only.node, only.rust], [200, 200], "a record whose named webhooks are not told is taken away");
-      assert.equal(kept(rust), null);
-    });
+    const same = async (what) => {
+      const [node, rust] = await said();
+      assert.deepEqual(rust, node, what);
+      return node;
+    };
+    const before = (await same("before")).length;
+    for (const webhooks of [["hook-one"], ["hook-ghost"], ["hook-one", "hook-ghost"]]) {
+      await ask(owner, "POST", ARRIVED, { v: 1, computer: "Mac", webhooks }, "arrived");
+      await same(`arrived ${webhooks.join()}`);
+    }
+    assert.equal((await same("told")).length, before + 1, "told once");
+    await ask(owner, "POST", HOME, { v: 1, webhooks: ["other"] }, "home of another");
+    await ask(owner, "POST", ARRIVED, { v: 1, computer: "Mac", webhooks: ["hook-one"], place: "Study server" }, "told again after the record went");
+    await ask(owner, "POST", HOME, { v: 1 }, "home");
+    assert.equal((await same("home")).length, before + 3);
   });
 }
 

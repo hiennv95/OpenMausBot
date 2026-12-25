@@ -104,10 +104,28 @@ pub struct Listed {
     pub item: Value,
 }
 
-fn item(kind: &str, record: &Value, parts: Value) -> Value {
+/// `name.slice(0, 200)`, in UTF-16 units; a cut inside a surrogate pair cannot be written as Node writes it.
+fn label(name: &str) -> Option<&str> {
+    let mut units = 0;
+    for (at, c) in name.char_indices() {
+        if units == 200 {
+            return Some(&name[..at]);
+        }
+        units += c.len_utf16();
+        if units > 200 {
+            return None;
+        }
+    }
+    Some(name)
+}
+
+fn item(kind: &str, record: &Value, parts: Value) -> Result<Value, Unsupported> {
     let id = text(record, "id");
-    let label: String = text(record, "name").chars().take(200).collect();
-    json!({"key": format!("{kind}:{id}"), "kind": kind, "label": label, "id": id, "bot": record["botId"], "parts": parts})
+    let name = text(record, "name");
+    let label = label(&name).ok_or(Unsupported)?;
+    Ok(
+        json!({"key": format!("{kind}:{id}"), "kind": kind, "label": label, "id": id, "bot": record["botId"], "parts": parts}),
+    )
 }
 
 pub fn routine_item(routine: &Value, data_dir: &str) -> Result<Listed, Unsupported> {
@@ -116,7 +134,7 @@ pub fn routine_item(routine: &Value, data_dir: &str) -> Result<Listed, Unsupport
     Ok(Listed {
         bots: vec![text(routine, "botId")],
         routine: true,
-        item: item("routine", routine, parts),
+        item: item("routine", routine, parts)?,
     })
 }
 
@@ -125,7 +143,7 @@ pub fn webhook_item(webhook: &Value, data_dir: &str) -> Result<Listed, Unsupport
     Ok(Listed {
         bots: vec![text(webhook, "botId")],
         routine: false,
-        item: item("webhook", webhook, json!({ "def": def })),
+        item: item("webhook", webhook, json!({ "def": def }))?,
     })
 }
 
