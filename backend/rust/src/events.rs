@@ -4,8 +4,8 @@ use std::collections::VecDeque;
 
 const MAX_FRAMES: usize = 500;
 const MAX_CHARS: usize = 8_000_000;
-/// What a connected stream may fall behind by before it is cut loose.
-const MAX_BEHIND_CHARS: usize = 4 * 1024 * 1024;
+/// What a connected stream may fall behind by before it is cut loose: the bytes pinned Node buffers for a socket.
+const MAX_BEHIND_BYTES: usize = 4 * 1024 * 1024;
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -21,6 +21,8 @@ pub struct ReplayFrame {
     pub kind: String,
     pub json: Option<String>,
     pub client_json: Option<String>,
+    /// Never read: the upstream budget charges a frame's payload object as a second copy of its serialization, so
+    /// its presence alone is what counts.
     pub payload: Option<Map<String, Value>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub person: Option<String>,
@@ -29,6 +31,10 @@ pub struct ReplayFrame {
 }
 
 impl ReplayFrame {
+    fn wire_bytes(&self) -> usize {
+        self.json.as_deref().map_or(0, str::len)
+    }
+
     fn retained_chars(&self) -> usize {
         // The upstream budget counts JavaScript string length in UTF-16 code units.
         let chars = self
@@ -49,9 +55,10 @@ impl ReplayFrame {
 pub struct ReplayBuffer {
     frames: VecDeque<(ReplayFrame, usize)>,
     chars: usize,
+    bytes: usize,
     /// Past the replay window, for streams already connected.
-    older: VecDeque<(ReplayFrame, usize)>,
-    older_chars: usize,
+    older: VecDeque<ReplayFrame>,
+    older_bytes: usize,
     max_frames: usize,
     max_chars: usize,
 }
@@ -67,8 +74,9 @@ impl ReplayBuffer {
         Self {
             frames: VecDeque::new(),
             chars: 0,
+            bytes: 0,
             older: VecDeque::new(),
-            older_chars: 0,
+            older_bytes: 0,
             max_frames,
             max_chars,
         }
@@ -82,20 +90,23 @@ impl ReplayBuffer {
         }
         let chars = frame.retained_chars();
         self.chars += chars;
+        self.bytes += frame.wire_bytes();
         self.frames.push_back((frame, chars));
         while self.frames.len() > 1
             && (self.frames.len() > self.max_frames || self.chars > self.max_chars)
         {
             if let Some((frame, evicted_chars)) = self.frames.pop_front() {
+                let bytes = frame.wire_bytes();
                 self.chars -= evicted_chars;
-                self.older_chars += evicted_chars;
-                self.older.push_back((frame, evicted_chars));
+                self.bytes -= bytes;
+                self.older_bytes += bytes;
+                self.older.push_back(frame);
             }
         }
-        while self.older_chars + self.chars > MAX_BEHIND_CHARS
-            && let Some((_, dropped)) = self.older.pop_front()
+        while self.older_bytes + self.bytes > MAX_BEHIND_BYTES
+            && let Some(dropped) = self.older.pop_front()
         {
-            self.older_chars -= dropped;
+            self.older_bytes -= dropped.wire_bytes();
         }
     }
 
@@ -113,17 +124,16 @@ impl ReplayBuffer {
             || self
                 .older
                 .front()
-                .is_some_and(|(frame, _)| frame.seq <= since.saturating_add(1))
+                .is_some_and(|frame| frame.seq <= since.saturating_add(1))
     }
 
     /// The frames after `since`, oldest first.
     pub fn after(&self, since: u64) -> impl Iterator<Item = &ReplayFrame> {
-        let older = self.older.partition_point(|(frame, _)| frame.seq <= since);
+        let older = self.older.partition_point(|frame| frame.seq <= since);
         let recent = self.frames.partition_point(|(frame, _)| frame.seq <= since);
         self.older
             .range(older..)
-            .chain(self.frames.range(recent..))
-            .map(|(frame, _)| frame)
+            .chain(self.frames.range(recent..).map(|(frame, _)| frame))
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &ReplayFrame> {
@@ -181,6 +191,24 @@ mod tests {
         }
         assert!(!buffer.can_follow_from(3, 2_605));
         assert!(buffer.can_follow_from(2_605, 2_605));
+    }
+
+    #[test]
+    fn a_connected_stream_may_fall_behind_by_as_many_bytes_as_node_buffers() {
+        let frame = |seq| ReplayFrame {
+            payload: Some(Map::new()),
+            ..text_frame(seq, &"x".repeat(1000))
+        };
+        let mut buffer = ReplayBuffer::default();
+        for seq in 1..=4_000 {
+            buffer.push(frame(seq));
+        }
+        assert!(buffer.can_follow_from(3, 4_000));
+        for seq in 4_001..=4_300 {
+            buffer.push(frame(seq));
+        }
+        assert!(!buffer.can_follow_from(3, 4_300));
+        assert!(buffer.can_follow_from(300, 4_300));
     }
 
     #[test]

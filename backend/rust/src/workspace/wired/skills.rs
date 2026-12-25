@@ -256,6 +256,13 @@ impl SkillsSource for WorkspaceSkills {
         flag(&self.config(), "skillsLibrary") == Some(true)
     }
 
+    /// Node's `fromPairedDevice`: the mark only narrows, so anyone may set it.
+    fn paired_device(&self, headers: &HeaderMap) -> bool {
+        headers
+            .get("x-openmausbot-companion")
+            .is_some_and(|mark| mark == "1")
+    }
+
     fn device_ids(&self, bot: &SkillBot) -> Vec<String> {
         let away = self.raw_bot(&bot.id).is_some_and(|bot| {
             ["computer", "cloudBackend"]
@@ -289,12 +296,6 @@ impl SkillsSource for WorkspaceSkills {
 
     fn skill_burger(&self) -> bool {
         flag(&self.config(), "skillBurger") != Some(false)
-    }
-
-    fn paired_device(&self, headers: &axum::http::HeaderMap) -> bool {
-        headers
-            .get("x-openmausbot-companion")
-            .is_some_and(|value| value == "1")
     }
 }
 
@@ -499,17 +500,7 @@ fn query_value(request: &Request, key: &str) -> Option<String> {
         .map(|(_, value)| value.into_owned())
 }
 
-async fn serve(State(front): State<Arc<Front>>, mut request: Request) -> Response {
-    if request
-        .extensions()
-        .get::<omb_backend::companion::direct::origin::CompanionRead>()
-        .is_some()
-    {
-        request.headers_mut().insert(
-            "x-openmausbot-companion",
-            header::HeaderValue::from_static("1"),
-        );
-    }
+async fn serve(State(front): State<Arc<Front>>, request: Request) -> Response {
     let (method, path) = (request.method().clone(), request.uri().path().to_owned());
     if path == "/api/skills" {
         return if method == Method::GET {

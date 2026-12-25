@@ -30,6 +30,10 @@ const ARRANGE = `
   store.createTask(bots.one, "Side chat", false);
 `;
 
+/** The moment each server took an uploaded folder in. */
+const timeless = (answer) => JSON.parse(JSON.stringify(answer).replace(/(\\?"importedAt\\?":\\?")[^"\\]*/g, "$1<x>"));
+const UPLOAD = { files: [{ path: "SKILL.md", base64: Buffer.from("---\nname: uploaded\ndescription: From a folder\n---\n# Uploaded\n").toString("base64"), executable: false }] };
+
 /** Pinned Node's answers are the standard; where Rust answers differently it must say so with 501. */
 const refused = ({ status }) => status === 401 || status === 403;
 
@@ -62,6 +66,8 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
       ["GET", "/api/skills-library/alpha"], ["PATCH", "/api/skills-library/alpha", "{}"], ["PUT", `/api/bots/${bot}/skills-library`, "{}"],
       ["DELETE", `/api/bots/${bot}/skills-library/alpha`, undefined],
       ["PUT", base, "{}"], ["DELETE", base], ["POST", `${base}/alpha`, "{}"], ["PUT", `${base}/alpha`, "{}"],
+      ["POST", `${base}?from=folder`, json({ files: [] })], ["POST", `${base}?from=folder`, json(UPLOAD)], ["POST", `${base}?from=folder`, json(UPLOAD)],
+      ["GET", base],
     ];
     // The first two are in the Skills routes' own mount, so they say 501; the rest are routes this server does not serve at all.
     const UNPORTED = [
@@ -74,7 +80,7 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
     for (const caller of found.who) {
       for (const [method, path, body] of SERVED) {
         const [theirs, ours] = await fetchBoth(found, caller, method, path, body);
-        assert.deepEqual(view(rust, ours), view(node, theirs), `${caller} ${method} ${path}`);
+        assert.deepEqual(timeless(view(rust, ours)), timeless(view(node, theirs)), `${caller} ${method} ${path}`);
         compared++;
         if (refused(theirs)) refusals++;
       }
@@ -84,7 +90,7 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
         const gateRefusal = refused(theirs) && JSON.stringify(view(rust, ours)) === JSON.stringify(view(node, theirs));
         if (gateRefusal) refusals++;
         else if (ours.status === 501) assert.match(JSON.parse(ours.bytes.toString()).error, /not ported to the Rust backend/, `${caller} ${method} ${path}`);
-        else if (path === base || path.startsWith(`${base}?`)) assert.fail(`${caller} ${method} ${path}: the import route answers 501 or Node's refusal`);
+        else if (path === base) assert.deepEqual(view(rust, ours), view(node, theirs), `${caller} ${method} ${path} ${body}`);
         else assert.ok(ours.status >= 400, `${caller} ${method} ${path}: a route nothing serves is never answered as served`);
         compared++;
       }
@@ -200,7 +206,7 @@ test("skills_list and skill_manage: the same answers, cards and person's answer 
     await step("delete alpha", rigged.tools("skill_manage", { action: "delete", skill_name: "alpha" }));
     await step("disable of nothing", rigged.tools("skill_manage", { action: "disable", skill_name: "nothing-here" }));
     await step("bad action", rigged.tools("skill_manage", { action: "explode" }));
-    out.batch = JSON.stringify(await rigged.tools("skill_manage", { action: "batch", skills: [{ action: "create", skill_md: SKILL_MD, source: "conversation" }, { action: "create", skill_md: SKILL_MD.replace("weekly-report", "daily-note"), source: "conversation" }] }));
+    await step("batch", rigged.tools("skill_manage", { action: "batch", skills: [{ action: "create", skill_md: SKILL_MD, source: "conversation" }, { action: "create", skill_md: SKILL_MD.replace("weekly-report", "daily-note"), source: "conversation" }] }));
     await step("cards", messages());
     const cards = (await messages()).messages.filter((message) => message.card?.skillRequest);
     out.switches = cards.filter((message) => ["enable", "disable", "delete"].includes(message.card.skillRequest.action)).length;
@@ -217,8 +223,6 @@ test("skills_list and skill_manage: the same answers, cards and person's answer 
     await step("page", call(rigged.server, "GET", `/api/bots/${bot}/skills`).then(({ status, body }) => ({ status, body })));
     return out;
   });
-  const walked = (side) => normalized()(JSON.parse(side.batch));
-  assert.deepEqual(walked(rust), walked(node), "a batch");
   assert.ok(node.switches >= 3, "three switch cards were answered");
   for (const answers of rust.created) for (const answer of answers) assert.equal(answer.status, 501);
   for (const [index, [label, value]] of node.steps.entries()) assert.deepEqual(rust.steps[index], [label, value], label);

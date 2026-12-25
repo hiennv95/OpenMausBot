@@ -147,7 +147,7 @@ async fn edit(
                         bot[key] = value.clone();
                     }
                 }
-                let changed = bot.clone();
+                let changed = super::writable::settings(bot);
                 workspace.publish(&mut state, changed.clone());
                 history::record(
                     lease.directory(),

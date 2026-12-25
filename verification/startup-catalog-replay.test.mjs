@@ -713,13 +713,26 @@ if (process.argv[2] === "acp") fs.writeFileSync(process.env.HOME + "/hermes-acp-
 console.log("1.0.0");
 `;
 
-async function hermesStartup(t, { config, env: dotenv, installed = true }) {
+const hermesAcpScript = (models, { refuse = false, leave = false } = {}) => `#!${process.execPath}
+const fs = require("fs");
+const log = process.env.HOME + "/hermes-acp-log";
+require("readline").createInterface({ input: process.stdin }).on("line", (line) => {
+  fs.appendFileSync(log, line.split(process.env.HOME).join("<home>") + "\\n");
+  const { id, method } = JSON.parse(line);
+  if (${leave}) process.exit(0);
+  if (${refuse}) return process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, error: { code: -1, message: "no" } }) + "\\n");
+  const result = method === "initialize" ? { protocolVersion: 1 } : { sessionId: "s", models: { availableModels: ${JSON.stringify(models)} } };
+  process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, result }) + "\\n");
+});
+`;
+
+async function hermesStartup(t, { config, env: dotenv, installed = true, script = hermesScript, acp = false }) {
   const path = "providers/engine-models/fixture-Hermes.json";
   const bin = await mkdtemp(join(tmpdir(), "omb-hermes-bin-"));
   const home = await mkdtemp(join(tmpdir(), "omb-hermes-home-"));
   t.after(() => Promise.all([removeTempDir(bin), removeTempDir(home)]));
   const cli = installed ? join(bin, "hermes") : join(bin, "missing", "hermes");
-  if (installed) await writeFile(cli, hermesScript, { mode: 0o700 });
+  if (installed) await writeFile(cli, script, { mode: 0o700 });
   const files = { ...(config === undefined ? {} : { "config.yaml": config }), ...(dotenv === undefined ? {} : { ".env": dotenv }) };
   await mkdir(join(home, ".hermes"));
   for (const [name, text] of Object.entries(files)) await writeFile(join(home, ".hermes", name), text);
@@ -745,6 +758,12 @@ async function hermesStartup(t, { config, env: dotenv, installed = true }) {
   assert.deepEqual(nodeEvents, [{ kind: "config", seq: 1 }]);
   assert.deepEqual(rustEvents, nodeEvents);
   assert.deepEqual(await saved(root), expected);
+  if (acp) {
+    const asked = (directory) => readFile(join(directory, "hermes-acp-log"), "utf8");
+    assert.match(await asked(node.info.dataDir), /"method":"initialize"/);
+    assert.equal(await asked(home), await asked(node.info.dataDir));
+    return expected;
+  }
   for (const directory of [node.info.dataDir, home]) {
     await assert.rejects(readFile(join(directory, "hermes-acp-called")), { code: "ENOENT" });
   }
@@ -770,6 +789,23 @@ for (const [name, options] of [
     skip: !binary, timeout: 60_000,
   }, async (t) => {
     await hermesStartup(t, options);
+  });
+}
+
+const hermesModels = [{ modelId: "fixture/one", name: " One " }, { modelId: "fixture/two" }, { modelId: "hermes-default", name: "dup" }, { modelId: "", name: "none" }, { name: "no id" }];
+for (const [name, options] of [
+  ["names a hosted model", { config: "model:\n  default: gpt-fixture\n  provider: openrouter\n" }],
+  ["has a hosted key and no config", { env: "OPENROUTER_API_KEY=sk-fixture\n" }],
+  ["names a hosted model and its models are an empty list", { config: "model: gpt-fixture\nprovider: openrouter\n", models: [] }],
+  ["names a hosted model and refuses to start", { config: "model: gpt-fixture\nprovider: openrouter\n", acpOptions: { refuse: true } }],
+  ["names a hosted model and exits at once", { config: "model: gpt-fixture\nprovider: openrouter\n", acpOptions: { leave: true } }],
+]) {
+  test(`a stale Hermes catalog reads the models of the account like pinned Node when Hermes ${name}`, {
+    skip: !binary, timeout: 60_000,
+  }, async (t) => {
+    const { models = hermesModels, acpOptions, ...rest } = options;
+    const saved = await hermesStartup(t, { ...rest, script: hermesAcpScript(models, acpOptions), acp: true });
+    assert.ok(saved.options.some((option) => option.id === "hermes-default"), JSON.stringify(saved));
   });
 }
 
