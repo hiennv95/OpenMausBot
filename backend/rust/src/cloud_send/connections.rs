@@ -68,13 +68,16 @@ pub fn fingerprints(nonce: &str, config: &Value) -> Option<Map<String, Value>> {
         if *name == "anthropic" {
             fields.push(("everyClaudeBot", "false".to_owned()));
         }
-        if *name == "anthropic" || KEYED_URL.contains(name) {
-            if let Some(url) = text(entry, "url").ok()?.filter(|url| !url.is_empty()) {
-                if !js_trim(url).is_empty() && address_here(url) {
-                    continue;
-                }
-                fields.push(("url", quoted(url)));
+        let url = if *name == "anthropic" || KEYED_URL.contains(name) {
+            text(entry, "url").ok()?.filter(|url| !url.is_empty())
+        } else {
+            None
+        };
+        if let Some(url) = url {
+            if !js_trim(url).is_empty() && address_here(url) {
+                continue;
             }
+            fields.push(("url", quoted(url)));
         }
         fields.sort_by_key(|(field, _)| *field);
         let body: Vec<String> = fields
