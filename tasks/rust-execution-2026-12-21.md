@@ -117,6 +117,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
 - [ ] **D3 · API và công cụ nội bộ** — So quyền Bot API, rotate/revoke key, hook, MCP, ACP và phạm vi tool theo bot. Giải thích chênh lệch MCP data trong log merge bằng fixture có và không có quyền.
   Đợt ba 22/12: đã kiểm kê công cụ nội bộ của bot và quyền gọi từng route. `list_bots`, `list_rooms`, `tool_result_read`, `session_read` và `session_search` trong hội thoại khớp Node, gồm bot lưu trữ, quy tắc phòng ban và token hết hạn ([bằng chứng](../verification/baselines/2026-12-22-agents-tools/README.md)). Còn: các công cụ đọc và ghi khác, cổng nhận Bot API từ ngoài (kiểm tra khóa, giới hạn tần suất).
+  Tiến độ 25/12: cổng Bot API nhận gọi từ ngoài đã có, kiểm tra khóa, giới hạn 10 lần mỗi phút, xoay và thu hồi khóa, đọc lại câu trả lời như Node; quyền gọi của mọi route nội bộ khớp Node ([bằng chứng](../verification/baselines/2026-12-25-d3-bot-api/README.md)). Gọi hợp lệ vẫn trả 501 vì chưa có điểm vào chạy lượt bot. Còn: công cụ đọc và ghi nội bộ khác, hợp đồng hook, MCP và ACP, chênh lệch MCP data.
 
   `bot-api`, `internal-agent-contracts`
 
@@ -155,6 +156,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `connected-apps`, `netlify-publishing`, `email-integrations`
 
 - [ ] **E8 · Media và cuộc họp** — Thử ảnh, video, giọng nói, ghi chú họp, quyền tệp, hủy và mở lại kết quả từ client.
+  Tiến độ 25/12: xem trước ảnh, phát video và âm thanh từ tin nhắn theo từng đoạn khớp Node trên format 2 và 3 và sau khởi động lại ([bằng chứng](../verification/baselines/2026-12-25-e8-media/README.md)). Còn: cài đặt và công cụ giọng nói, ảnh, video, và toàn bộ cuộc họp.
 
   `media-and-voice`, `meetings`
 
