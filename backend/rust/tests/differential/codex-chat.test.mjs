@@ -1,5 +1,6 @@
 // Plays the same chat through pinned Node and the Rust server, each with a Codex bot over the repository's fake app-server,
 // and compares what the person sees (HTTP answers, rows in messages.db, runtime events) and what the fake received.
+import { randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
 import { realpathSync } from "node:fs";
 import { join } from "node:path";
@@ -97,6 +98,11 @@ const equalToNode = (title, steps, options, todo) => {
     test(`Codex ${title} on a format ${format} directory matches Node`, { timeout: 240_000, ...(todo ? { todo } : {}) }, async () => {
       const { node, rust } = await both(format, steps, options);
       assert.equal(node.answers[0].status, 202, JSON.stringify(node.answers));
+      if (options.masked) {
+        const rows = JSON.stringify(node.rows);
+        assert.match(rows, /«redacted/u, "Node masked the credential");
+        assert.ok(!rows.includes(options.masked), "no credential is left in the rows");
+      }
       assert.deepEqual(rust, node);
     });
   }
@@ -114,6 +120,13 @@ equalToNode("second send resuming a session the app-server still has", async ({ 
 }, { fake: { FAKE_CODEX_MODE: "resume" } });
 equalToNode("signed-out", async ({ send }) => { await send("Say hello"); }, { fake: { FAKE_CODEX_MODE: "logged-out" }, rests: ["waiting-on-you"] },
   "Node also marks the request unsent and writes a sign-in notice row first (limit-notices.ts); the Rust server does neither yet");
+// Built at run time so no credential-shaped text sits in this file.
+const secret = randomBytes(9).toString("hex");
+const credential = () => `${["API", "KEY"].join("_")}=${secret}`;
+equalToNode("tool input with a credential, one inside quotes", async ({ send }) => { await send("Say hello"); },
+  { fake: { FAKE_CODEX_COMMAND: `echo "${credential()}" && echo '${credential()}' && ${credential()} ls` }, masked: secret });
+equalToNode("error message carrying a credential", async ({ send }) => { await send("Say hello"); },
+  { fake: { FAKE_CODEX_START_ERROR: JSON.stringify({ code: -32603, message: `refused: "${credential()}" and ${credential()}` }) }, rests: ["idle", "waiting-on-you"], masked: secret });
 equalToNode("usage limit", async ({ send }) => { await send("Say hello"); }, { fake: { FAKE_CODEX_MODE: "usage-limit" } });
 equalToNode("app-server crash with a retry", async ({ send }) => { await send("Say hello"); }, { fake: { FAKE_CODEX_LAUNCH_CRASHES: "1" } });
 equalToNode("app-server crash on every try", async ({ send }) => { await send("Say hello"); }, { fake: { FAKE_CODEX_LAUNCH_CRASHES: "9" } });

@@ -619,7 +619,7 @@ async fn observe(
                     .filter(|key| !event[**key].is_null())
                     .map(|key| ((*key).to_owned(), event[*key].clone()))
                     .collect();
-                let _ = turn.reason.set((safe, Value::Object(facts)));
+                *turn.reason.lock().expect("turn reason") = Some((safe, Value::Object(facts)));
             }
             turn.runtime(provider, &turn.created_at, event);
         }
@@ -644,7 +644,7 @@ async fn observe(
             turn.runtime(provider, &turn.created_at, event);
         }
         "item.started" if event["itemType"] == "tool" => {
-            tool_started(turn, &seen.gate, provider, event, held).await?;
+            tool_started(turn, &seen.gate, provider, event).await?;
         }
         "item.completed" if event["itemType"] == "tool" => {
             tool_completed(turn, provider, event, held).await?;
@@ -678,6 +678,9 @@ async fn observe(
             turn.runtime(provider, &turn.created_at, event);
         }
         "turn.completed" => {
+            if event["ok"] == true {
+                *turn.reason.lock().expect("turn reason") = None;
+            }
             if let Some(usage) = event.get("usage").filter(|usage| usage.is_object()) {
                 seen.usage = Some(TurnUsage {
                     input: usage["input"].as_u64().unwrap_or(0),
@@ -692,10 +695,34 @@ async fn observe(
     Ok(())
 }
 
+/// Node's `redactBotAuthored` over a tool row: its name, summary and their params.
+fn bot_authored(mut tool: Value, held: &[String]) -> Value {
+    let held: Vec<&str> = held.iter().map(String::as_str).collect();
+    for key in ["name", "summary"] {
+        if let Some(text) = tool[key].as_str() {
+            tool[key] = json!(redact_credentials(text, &held));
+        }
+    }
+    for key in ["nameParams", "summaryParams"] {
+        if let Some(params) = tool.get_mut(key).and_then(Value::as_object_mut) {
+            for value in params.values_mut() {
+                if let Some(text) = value.as_str() {
+                    *value = json!(redact_credentials(text, &held));
+                }
+            }
+        }
+    }
+    tool
+}
+
 const RETRY_MAX_ATTEMPTS: u64 = 3;
 
 /// `turn_id`: a retry line is not tied to its turn, as Node leaves it.
 async fn activity_row(turn: &Arc<RunningTurn>, tool: Value, tied: bool) -> io::Result<()> {
+    let tool = bot_authored(
+        tool,
+        &turn.credentials.lock().expect("turn credentials lock"),
+    );
     let owner = turn.clone();
     tokio::task::spawn_blocking(move || {
         let held = owner.conversations.writable.lease.blocking_lock();
@@ -725,7 +752,6 @@ async fn tool_started(
     gate: &Arc<Mutex<Gate>>,
     provider: &str,
     event: Value,
-    held: &[String],
 ) -> io::Result<()> {
     let mut event = event;
     let name = event["title"].as_str().unwrap_or("tool").to_owned();
@@ -753,10 +779,7 @@ async fn tool_started(
         .or_else(|| event["eventId"].as_str())
         .unwrap_or_default();
     tool.insert("itemId".into(), json!(item));
-    let tool: Value = serde_json::from_str(&redact_credentials(
-        &Value::Object(tool).to_string(),
-        &held.iter().map(String::as_str).collect::<Vec<_>>(),
-    ))?;
+    let tool = Value::Object(tool);
     let progress = event["itemId"].clone();
     turn.runtime(provider, &turn.created_at, event);
     activity_row(turn, tool, true).await?;
@@ -789,7 +812,7 @@ async fn tool_completed(
         let held = owner.conversations.writable.lease.blocking_lock();
         let row = owner.conversations.writable.messages.complete_tool(
             &held,
-            (&owner.target.thread, &owner.turn_id),
+            (&owner.target.thread, &owner.turn_id, &owner.request_id),
             &item,
             (ok, output.as_deref()),
         )?;

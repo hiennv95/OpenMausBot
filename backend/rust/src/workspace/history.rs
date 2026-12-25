@@ -483,7 +483,7 @@ impl MessageWriter {
     pub(super) fn complete_tool(
         &self,
         held: &WorkspaceLease,
-        (thread, turn): (&str, &str),
+        (thread, turn, request): (&str, &str, &str),
         item: &str,
         done: (bool, Option<&str>),
     ) -> io::Result<Option<Value>> {
@@ -491,8 +491,9 @@ impl MessageWriter {
             let Some(raw) = sql(tx
                 .query_row(
                     "SELECT json FROM messages WHERE thread_id = ?1 AND json_extract(json, '$.tool.itemId') = ?2
-                     AND json_extract(json, '$.turnId') = ?3",
-                    params![thread, item, turn],
+                     AND json_extract(json, '$.turnId') = ?3
+                     AND rowid >= (SELECT rowid FROM messages WHERE thread_id = ?1 AND id = ?4)",
+                    params![thread, item, turn, request],
                     |row| row.get::<_, String>(0),
                 )
                 .optional())?
@@ -1895,12 +1896,17 @@ impl Previews {
 }
 
 /// `buildTurnDigest`'s tool list: the turn's tool rows grouped by identity, the commonest first.
-fn previewed_tools(tx: &Connection, thread: &str, turn: &str) -> io::Result<Previews> {
+fn previewed_tools(
+    tx: &Connection,
+    thread: &str,
+    (turn, request): (&str, &str),
+) -> io::Result<Previews> {
     let mut query = sql(tx.prepare(
         "SELECT json FROM messages WHERE thread_id = ?1 AND json_extract(json, '$.kind') = 'activity'
-         AND json_extract(json, '$.turnId') = ?2 AND json_extract(json, '$.tool.itemId') IS NOT NULL ORDER BY rowid",
+         AND json_extract(json, '$.turnId') = ?2 AND json_extract(json, '$.tool.itemId') IS NOT NULL
+         AND rowid >= (SELECT rowid FROM messages WHERE thread_id = ?1 AND id = ?3) ORDER BY rowid",
     ))?;
-    let rows = sql(query.query_map((thread, turn), |row| row.get::<_, String>(0)))?;
+    let rows = sql(query.query_map((thread, turn, request), |row| row.get::<_, String>(0)))?;
     let mut tools: Vec<Value> = Vec::new();
     for raw in rows {
         let row: Value = serde_json::from_str(&sql(raw)?)?;
@@ -1987,7 +1993,7 @@ fn append_plain_turn_digest(
     } = data;
     let reply = reply_excerpt(terminal.and_then(|row| row["text"].as_str()).unwrap_or(""));
     let previews = if completion.is_some_and(|completion| completion.previewed) {
-        previewed_tools(tx, thread, turn)?
+        previewed_tools(tx, thread, (turn, user["id"].as_str().unwrap_or_default()))?
     } else {
         Previews {
             tools: Vec::new(),

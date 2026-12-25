@@ -544,7 +544,7 @@ impl Dispatch {
             answer: Mutex::default(),
             cut: AtomicBool::new(false),
             driver: OnceLock::new(),
-            reason: OnceLock::new(),
+            reason: Mutex::default(),
         });
         active.bind(turn.clone());
         if !earlier.is_empty() {
@@ -882,7 +882,7 @@ async fn stop(
                     answer: Mutex::default(),
                     cut: AtomicBool::new(false),
                     driver: OnceLock::new(),
-                    reason: OnceLock::new(),
+                    reason: Mutex::default(),
                 };
                 let mut state = conversations
                     .app
@@ -971,7 +971,7 @@ fn recover_stop(
         answer: Mutex::default(),
         cut: AtomicBool::new(false),
         driver: OnceLock::new(),
-        reason: OnceLock::new(),
+        reason: Mutex::default(),
     };
     recovered.publish_settlement(held, &saved, None);
     Ok(true)
@@ -1225,7 +1225,8 @@ struct RunningTurn {
     /// The engine's driver as runtime events name it; unset for a Claude turn.
     driver: OnceLock<&'static str>,
     /// What the engine itself said a failed turn failed on.
-    reason: OnceLock<(String, Value)>,
+    /// The latest engine error of the turn; a turn that then completes has none.
+    reason: Mutex<Option<(String, Value)>>,
 }
 
 impl RunningTurn {
@@ -1777,12 +1778,13 @@ impl RunningTurn {
             self.publish_settlement(held, &saved, provider.map(|provider| (provider, event)));
         } else {
             let (partial, failure, digest) = if let Some(provider) = provider {
+                let reason = self.reason.lock().expect("turn reason").clone();
                 let stored = writer.fail_running_bot_turn(
                     held,
                     &self.target,
                     &self.turn_id,
                     &self.request_id,
-                    match self.reason.get() {
+                    match &reason {
                         _ if cut => (RESTART_INTERRUPTED, &Value::Null),
                         Some((cause, facts)) => (cause.as_str(), facts),
                         None => ("Claude turn failed.", &Value::Null),
@@ -1893,8 +1895,9 @@ impl RunningTurn {
             .find(|bot| bot["id"] == bot_id)
             .and_then(|bot| bot["tasks"].as_array_mut())
             .and_then(|tasks| tasks.iter_mut().find(|task| task["threadId"] == thread))
+            && let Some(usage) = fields.get("usage")
         {
-            task["usage"] = fields["usage"].clone();
+            task["usage"] = usage.clone();
         }
     }
 
@@ -1942,7 +1945,9 @@ impl RunningTurn {
         let waiting = self.left_question.load(Ordering::Relaxed);
         let unusable = self
             .reason
-            .get()
+            .lock()
+            .expect("turn reason")
+            .as_ref()
             .is_some_and(|(_, facts)| facts["setup"] == true);
         let resting = if waiting || unusable {
             "waiting-on-you"
