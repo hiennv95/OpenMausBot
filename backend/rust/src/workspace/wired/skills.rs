@@ -3,20 +3,24 @@ use std::sync::{Arc, Weak};
 
 use axum::Router;
 use axum::extract::{Request, State};
-use axum::http::{Method, StatusCode, header};
+use axum::http::{HeaderMap, Method, StatusCode, header};
+use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
 use omb_backend::registry::{self, Part};
 use omb_backend::skills::bot::{BotSkills, SkillBot, SkillsSource, TaskPlace};
 use omb_backend::skills::library::{DepartmentSource, Library, RenameBot};
+use omb_backend::skills::manage::SkillCards;
 use omb_backend::skills::migration::{SweepBot, boot_sweep, rollback_sweep};
 use omb_backend::skills::native::Engine;
 use omb_backend::skills::own::OwnSkills;
+use omb_backend::skills::share_routes::ShareRoutes;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
 use super::departments;
 use super::gate::{Gate, Rule, Scope, gate};
+use super::skill_tools::{WorkspaceCards, speaks_other_than_english};
 use crate::desktop::Desktop;
 use crate::workspace::Workspace;
 
@@ -281,6 +285,10 @@ impl SkillsSource for WorkspaceSkills {
 
     fn env(&self, key: &str) -> Option<String> {
         std::env::var(key).ok()
+    }
+
+    fn skill_burger(&self) -> bool {
+        flag(&self.config(), "skillBurger") != Some(false)
     }
 
     fn paired_device(&self, headers: &axum::http::HeaderMap) -> bool {
@@ -581,10 +589,67 @@ async fn offer_all_bots(skills: &WorkspaceSkills, bot: &str, response: Response)
     response
 }
 
+/// The Share buttons of a learned skill.
+struct Share {
+    skills: BotSkills,
+    cards: WorkspaceCards,
+    source: WorkspaceSkills,
+}
+
+impl ShareRoutes for Share {
+    fn skills(&self) -> &BotSkills {
+        &self.skills
+    }
+
+    fn cards(&self) -> &dyn SkillCards {
+        &self.cards
+    }
+
+    fn bot_exists(&self, bot_id: &str) -> bool {
+        self.source.raw_bot(bot_id).is_some()
+    }
+
+    /// Past the gate the caller is the owner or an admin session, whom `cardAnswerRefusal` never refuses; Rust has no
+    /// service-trust loopback.
+    fn card_refusal(&self, _: &HeaderMap, _: &str, _: &str) -> Option<String> {
+        None
+    }
+}
+
+async fn english_only(
+    State(skills): State<WorkspaceSkills>,
+    request: Request,
+    next: Next,
+) -> Response {
+    if speaks_other_than_english(&skills) {
+        return unported("skill lines in a language other than English");
+    }
+    next.run(request).await
+}
+
+fn skills_share_router(skills: &WorkspaceSkills) -> Router {
+    let share = Arc::new(Share {
+        skills: BotSkills::new(skills.directory.clone(), skills.clone()),
+        cards: WorkspaceCards {
+            workspace: skills.workspace.clone(),
+            skills: skills.clone(),
+        },
+        source: skills.clone(),
+    });
+    omb_backend::skills::share_routes::router(share).layer(axum::middleware::from_fn_with_state(
+        skills.clone(),
+        english_only,
+    ))
+}
+
 /// The Skills page's routes behind the workspace's gate.
 pub(crate) fn skills_router(desktop: Arc<Desktop>, skills: WorkspaceSkills) -> Router {
     let inner = BotSkills::new(skills.directory.clone(), skills.clone()).router();
-    let front = Arc::new(Front { inner, skills });
+    let share = skills_share_router(&skills);
+    let front = Arc::new(Front {
+        inner,
+        skills: skills.clone(),
+    });
     let rule: Rule = rule;
     Router::new()
         .route("/api/skills", any(serve))
@@ -596,6 +661,7 @@ pub(crate) fn skills_router(desktop: Arc<Desktop>, skills: WorkspaceSkills) -> R
         .route("/api/bots/{id}/skills-library", any(serve))
         .route("/api/bots/{id}/skills-library/{name}", any(serve))
         .with_state(front)
+        .merge(share)
         .layer(axum::middleware::from_fn_with_state(
             Gate { desktop, rule },
             gate,

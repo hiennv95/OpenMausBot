@@ -57,6 +57,7 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
       ["DELETE", `${base}/beta`], ["DELETE", `${base}/beta`], ["DELETE", `${base}/none`], ["DELETE", `/api/bots/nobody/skills/alpha`],
       ["GET", base], ["GET", `/api/bots/${found.live.ids.two}/skills`],
       ["POST", `${base}?from=folder`, json({ files: [] })], ["POST", base, "{}"],
+      ["POST", `${base}/alpha/share`, "{}"], ["POST", `/api/threads/${main}/share-skill`, "{}"], ["POST", `/api/threads/${main}/share-skill`, json({ requestId: "x" })],
       ["POST", `/api/bots/${bot}/skill-template`, "{}"], ["GET", "/api/skills-library"], ["POST", "/api/skills-library", "{}"],
       ["GET", "/api/skills-library/alpha"], ["PATCH", "/api/skills-library/alpha", "{}"], ["PUT", `/api/bots/${bot}/skills-library`, "{}"],
       ["DELETE", `/api/bots/${bot}/skills-library/alpha`, undefined],
@@ -66,8 +67,7 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
     const UNPORTED = [
       ["POST", base, json({ source: "owner/repo" })],
       ["POST", `${base}/alpha/all-bots`, "{}"], ["DELETE", `${base}/alpha/all-bots`],
-      ["POST", `${base}/alpha/share`, "{}"], ["GET", "/api/workspace-skills"], ["POST", "/api/workspace-skills/create", "{}"],
-      ["POST", `/api/threads/${main}/share-skill`, "{}"],
+      ["GET", "/api/workspace-skills"], ["POST", "/api/workspace-skills/create", "{}"],
     ];
     let compared = 0;
     let refusals = 0;

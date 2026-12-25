@@ -1,10 +1,14 @@
 use std::sync::{Arc, Weak};
 
 use axum::response::Response;
+use omb_backend::cloud_send::audience;
 use omb_backend::harness_mcp::Capability;
 use omb_backend::harness_mcp::SkillToolSource;
+use omb_backend::registry::{self, Part};
 use omb_backend::skills::bot::{BotSkills, SkillsSource};
+use omb_backend::skills::library::RenameBot;
 use omb_backend::skills::manage::{SkillCards, SkillManage, SwitchAnswer};
+use omb_backend::skills::share::ShareBot;
 use serde_json::{Value, json};
 
 use super::skills::WorkspaceSkills;
@@ -26,6 +30,26 @@ fn truthy(value: Option<&Value>) -> bool {
     }
 }
 
+/// Whether a language other than English is set or heard, which the skill lines are not ported for.
+pub(super) fn speaks_other_than_english(source: &WorkspaceSkills) -> bool {
+    let config = source.config();
+    let english = |tag: &str| {
+        tag.get(..2)
+            .is_some_and(|head| head.eq_ignore_ascii_case("en"))
+    };
+    config["language"].as_str().is_some_and(|tag| !english(tag))
+        || std::fs::read(source.directory.join("person-languages.json"))
+            .ok()
+            .and_then(|bytes| omb_backend::json_input::from_slice::<Value>(&bytes).ok())
+            .is_some_and(|file| {
+                file["people"].as_object().is_some_and(|people| {
+                    people
+                        .values()
+                        .any(|heard| heard["language"].as_str().is_none_or(|tag| !english(tag)))
+                })
+            })
+}
+
 /// The conversation's cards: written through the workspace's one message writer and announced as Node's store does.
 pub(crate) struct WorkspaceCards {
     pub(super) workspace: Weak<Workspace>,
@@ -33,6 +57,13 @@ pub(crate) struct WorkspaceCards {
 }
 
 impl WorkspaceCards {
+    fn roster(&self) -> Vec<Value> {
+        registry::read_part(&self.skills.directory, Part::Bots)
+            .ok()
+            .and_then(|bots| bots.as_array().cloned())
+            .unwrap_or_default()
+    }
+
     pub(super) fn in_room(&self, thread: &str) -> bool {
         let Some(workspace) = self.workspace.upgrade() else {
             return true;
@@ -134,6 +165,98 @@ impl SkillCards for WorkspaceCards {
             == Some("full")
     }
 
+    fn share_mode(&self) -> &'static str {
+        let config = self.skills.config();
+        if config["features"]["skillsLibrary"].as_bool() != Some(true) {
+            return "off";
+        }
+        match config["features"]["shareLearnedSkills"].as_str() {
+            Some("off") => "off",
+            Some("auto") => "auto",
+            _ => "ask",
+        }
+    }
+
+    fn share_bots(&self) -> Vec<ShareBot> {
+        self.roster()
+            .iter()
+            .map(|bot| ShareBot {
+                id: bot["id"].as_str().unwrap_or_default().to_owned(),
+                name: bot["name"].as_str().unwrap_or_default().to_owned(),
+                section: bot["section"].as_str().map(str::to_owned),
+                assigned_skills: bot["assignedSkills"].as_array().map(|names| {
+                    names
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_owned)
+                        .collect()
+                }),
+                visibility: Some(audience::stored(&bot["visibility"]).to_value()),
+            })
+            .collect()
+    }
+
+    fn rename_bots(&self) -> Option<Vec<RenameBot>> {
+        Some(
+            self.skills
+                .bots()?
+                .into_iter()
+                .map(|bot| RenameBot {
+                    id: bot.id,
+                    created_at: bot.created_at,
+                    assigned_skills: bot.assigned_skills,
+                })
+                .collect(),
+        )
+    }
+
+    fn patch_assigned(&self, bot_id: &str, assigned: &[String]) {
+        self.skills.patch_assigned(bot_id, assigned.to_vec());
+    }
+
+    fn source_audience(&self, bot: &ShareBot, thread_id: Option<&str>) -> Option<Value> {
+        let rooms = registry::read_part(&self.skills.directory, Part::Rooms).ok()?;
+        let room = thread_id.and_then(|thread| {
+            rooms.as_array()?.iter().find(|room| {
+                room["threadId"] == thread
+                    || room["tasks"]
+                        .as_array()
+                        .is_some_and(|tasks| tasks.iter().any(|task| task["threadId"] == thread))
+            })
+        });
+        let Some(room) = room else {
+            return bot.visibility.clone();
+        };
+        let roster = self.roster();
+        let members: Vec<Value> = room["memberIds"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|id| roster.iter().find(|bot| bot["id"] == *id))
+            .map(|member| audience::stored(&member["visibility"]).to_value())
+            .collect();
+        let floor = room["audienceFloor"].clone();
+        let mut all: Vec<&Value> = vec![&floor];
+        all.extend(members.iter());
+        let narrow = audience::narrowest(&all).to_value();
+        let own = bot.visibility.clone().unwrap_or(Value::Null);
+        Some(audience::intersect(&own, &narrow).to_value())
+    }
+
+    fn messages(&self, thread_id: &str) -> Vec<Value> {
+        let Some(workspace) = self.workspace.upgrade() else {
+            return Vec::new();
+        };
+        let Some(writes) = workspace.writes.get() else {
+            return Vec::new();
+        };
+        writes
+            .history
+            .full(thread_id)
+            .map(|page| page.messages)
+            .unwrap_or_default()
+    }
+
     fn owner_must_confirm(&self, bot_id: &str, thread_id: &str) -> bool {
         !self.skills.raw_bot(bot_id).is_some_and(|bot| {
             bot["threadId"] == thread_id
@@ -209,23 +332,7 @@ impl SkillToolSource for SharedSkillTools {
         if truthy(bot.get("toolsOff")) || truthy(bot.get("toolScope")) {
             return Some(TOOLS_OFF);
         }
-        let config = self.0.source.config();
-        let english = |tag: &str| {
-            tag.get(..2)
-                .is_some_and(|head| head.eq_ignore_ascii_case("en"))
-        };
-        let spoken = config["language"].as_str().is_some_and(|tag| !english(tag))
-            || std::fs::read(self.0.source.directory.join("person-languages.json"))
-                .ok()
-                .and_then(|bytes| omb_backend::json_input::from_slice::<Value>(&bytes).ok())
-                .is_some_and(|file| {
-                    file["people"].as_object().is_some_and(|people| {
-                        people
-                            .values()
-                            .any(|heard| heard["language"].as_str().is_none_or(|tag| !english(tag)))
-                    })
-                });
-        spoken.then_some(LANGUAGE)
+        speaks_other_than_english(&self.0.source).then_some(LANGUAGE)
     }
 }
 

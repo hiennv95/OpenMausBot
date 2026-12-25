@@ -34,7 +34,10 @@ const ARRANGE = `
 
 /** A folder set aside is named after its skill and a random id. */
 const ARCHIVE_ID = /\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\//;
-const CLOCK = /"(importedAt|updatedAt|at|createdAt|enabledAt|disabledAt|archivedAt|renamedAt|startedAt)":\s?("[^"]*"|\d+)/g;
+const CLOCK = /"(importedAt|updatedAt|at|createdAt|enabledAt|disabledAt|archivedAt|renamedAt|startedAt|sharedAt)":\s?("[^"]*"|\d+)/g;
+
+/** The moment a bot was last handed a skill: a skill name keyed to epoch milliseconds. */
+const MOMENT = /"([a-z0-9-]+)":\s?\d{13}\b/g;
 
 /** Every file under the library and the bots' skill state of a data folder, with the moments in it replaced. */
 async function onDisk(dir) {
@@ -43,7 +46,7 @@ async function onDisk(dir) {
     for (const entry of await readdir(join(dir, rel), { withFileTypes: true }).catch(() => [])) {
       const path = join(rel, entry.name);
       if (entry.isDirectory()) await walk(path);
-      else if (!entry.isSymbolicLink()) out[path.replace(ARCHIVE_ID, ".<id>/")] = (await readFile(join(dir, path), "utf8")).replace(CLOCK, '"$1":"<x>"');
+      else if (!entry.isSymbolicLink()) out[path.replace(ARCHIVE_ID, ".<id>/")] = (await readFile(join(dir, path), "utf8")).replace(CLOCK, '"$1":"<x>"').replace(MOMENT, '"$1":"<x>"');
     }
   };
   await walk("skills-library");
@@ -184,6 +187,9 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
       ["PUT", `/api/skills-library`, "{}"], ["DELETE", `/api/skills-library/alpha`], ["POST", `/api/skills-library/alpha`, "{}"],
       ["GET", `/api/bots/${bot}/skills-library`], ["POST", `/api/bots/${bot}/skills-library`, "{}"], ["PATCH", `/api/bots/${bot}/skills-library/alpha`, "{}"],
       ["GET", `/api/bots/${bot}/skill-template`], ["PUT", `/api/bots/${bot}/skill-template`, "{}"],
+      ["POST", `${base}/alpha/share`, "{}"], ["POST", `${base}/nothing/share`, "{}"], ["POST", `/api/bots/nobody/skills/alpha/share`, "{}"],
+      ["POST", `/api/threads/${main}/share-skill`, "{}"], ["POST", `/api/threads/${main}/share-skill`, json({ requestId: "nothing" })],
+      ["POST", `/api/threads/${main}/share-skill`, "["], ["GET", `${base}/alpha/share`], ["GET", `/api/threads/${main}/share-skill`],
     ];
     let compared = 0;
     let refusals = 0;
@@ -260,3 +266,44 @@ test("skills library start-up: a rename record that cannot be read is logged and
   assert.deepEqual(ours, theirs, "nothing moved");
   assert.equal((await request(live.live.rust.url, "/api/bots?messages=0", { headers: live.ownerHeaders(live.live.rust.url) })).status, 200);
 });
+
+for (const mode of ["ask", "auto", "off"]) {
+  test(`sharing a learned skill, mode ${mode}: the Skills page's Share leaves pinned Node's answers, assignments and frames`, { timeout: 600_000 }, async (t) => {
+    const arrange = `${ARRANGE}
+      for (const [bot, name] of ${json([["one", "learned-a"], ["one", "learned-b"], ["two", "learned-c"]])}) {
+        const instructions = "---\\nname: " + name + "\\ndescription: " + name + " helper\\n---\\n# " + name + "\\n";
+        const done = installLibrarySkill({ name, instructions, source: "learn:conversation", reviewState: "approved" });
+        if ("error" in done) throw new Error(done.error);
+        store.patchBot(bots[bot], { assignedSkills: [...(store.bot(bots[bot]).assignedSkills ?? []), name] });
+      }
+    `;
+    const { live, ask, both, botFrames, agree, same } = await rig(t, 3, { arrange, config: () => ({ features: { skillsLibrary: true, shareLearnedSkills: mode } }) });
+    const [one, two] = [live.ids.one, live.ids.two];
+    const listing = async (bot) => (await ask(live.live.rust, "GET", `/api/bots/${bot}/skills`)).body;
+
+    let step = await both("POST", `/api/bots/${one}/skills/learned-a/share`, {});
+    assert.equal(step.answer.status, mode === "off" ? 404 : 200, JSON.stringify(step.answer.body));
+    if (mode !== "off") {
+      const [theirs, ours] = await botFrames(step.mark, two);
+      assert.deepEqual(ours, theirs, "the bot frames of a share");
+    }
+    await agree("a share");
+    await both("POST", `/api/bots/${one}/skills/learned-a/share`, {});
+    await both("POST", `/api/bots/${one}/skills/learned-a/share`, "[");
+    await both("POST", `/api/bots/${one}/skills/nothing/share`, {});
+    await both("POST", `/api/bots/nobody/skills/learned-a/share`, {});
+    await both("POST", `/api/bots/${two}/skills/learned-c/share`, {});
+    await both("POST", `/api/bots/${one}/skills/learned-b/share`, {});
+    await agree("shares");
+    for (const bot of [one, two]) {
+      const [a, b] = await Promise.all([live.live.node, live.live.rust].map((side) => ask(side, "GET", `/api/bots/${bot}/skills`).then(({ body }) => same(side, body))));
+      assert.deepEqual(b, a, "the listing after a share");
+    }
+    assert.ok((await listing(two)).skills.length > 0);
+    for (const path of [`/api/threads/${(await ask(live.live.node, "GET", "/api/bots?messages=0")).body.bots[0].threadId}/share-skill`]) {
+      await both("POST", path, { requestId: "nothing" });
+      await both("POST", path, {});
+      await both("POST", path, "[");
+    }
+  });
+}
