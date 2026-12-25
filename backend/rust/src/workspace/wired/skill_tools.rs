@@ -29,34 +29,6 @@ fn truthy(value: Option<&Value>) -> bool {
     }
 }
 
-/// `personLanguages.forThread` outside a Team Cloud: the language set on this server, else the one every app that
-/// pinged it shows, else none (English).
-pub(super) fn line_language(source: &WorkspaceSkills) -> Option<String> {
-    if let Some(tag) = source.config()["language"].as_str() {
-        return Some(tag.to_owned());
-    }
-    let file: Value = omb_backend::json_input::from_slice(
-        &std::fs::read(source.directory.join("person-languages.json")).ok()?,
-    )
-    .ok()?;
-    let tag = regex::Regex::new(r"\A[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,3}\z").expect("language tag");
-    let people = file["people"]
-        .as_object()
-        .filter(|_| file["version"] == 1)?;
-    let mut heard = std::collections::BTreeSet::new();
-    for (person, entry) in people {
-        let language = entry["language"].as_str().filter(|text| tag.is_match(text));
-        let (Some(language), true) = (language, entry["at"].is_number()) else {
-            return None;
-        };
-        if person.is_empty() || person.chars().count() > 200 {
-            return None;
-        }
-        heard.insert(language.to_owned());
-    }
-    (heard.len() == 1).then(|| heard.into_iter().next().expect("one language"))
-}
-
 /// The conversation's cards: written through the workspace's one message writer and announced as Node's store does.
 pub(crate) struct WorkspaceCards {
     pub(super) workspace: Weak<Workspace>,
@@ -158,7 +130,7 @@ impl SkillCards for WorkspaceCards {
     }
 
     fn language(&self, _thread_id: &str) -> Option<String> {
-        line_language(&self.skills)
+        crate::workspace::line_language::of(&self.skills.directory)
     }
 
     fn full_access(&self, bot_id: &str, thread_id: &str) -> bool {

@@ -29,6 +29,8 @@ pub(crate) mod harness_history;
 #[cfg(unix)]
 pub(crate) mod harness_roster;
 #[cfg(unix)]
+pub(crate) mod harness_threads;
+#[cfg(unix)]
 pub(crate) mod history;
 #[cfg(all(unix, feature = "companion-direct"))]
 pub(crate) mod wired;
@@ -40,6 +42,8 @@ pub(crate) use history::{Freeze, Gate, gate as frozen_gate};
 mod inbox;
 #[cfg(unix)]
 mod limit_resets;
+#[cfg(unix)]
+mod line_language;
 #[cfg(unix)]
 mod own_home;
 mod phone_activity;

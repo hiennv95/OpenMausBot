@@ -262,6 +262,9 @@ async fn serve() -> io::Result<()> {
                 })
                 .with_attach(workspace::harness_handoffs::WorkspaceHandoffs {
                     workspace: std::sync::Arc::downgrade(events),
+                })
+                .with_threads(workspace::harness_threads::WorkspaceThreads {
+                    workspace: std::sync::Arc::downgrade(events),
                 });
             #[cfg(all(unix, feature = "companion-direct"))]
             let harness = harness

@@ -252,11 +252,6 @@ impl Runtime {
         self
     }
 
-    /// The words of the thread slot a bot lacks, if it lacks one, with no other row running.
-    pub fn without_slot(&self, bot: &str) -> Option<String> {
-        (self.slots)(bot, &HashSet::new())
-    }
-
     /// What the host will not hand to a bot now (Node's `handoffLimit.refusal`): its words, given the bot, how much
     /// hand-off work is open, and whether a person (`"user"`) or no one (`"outside"`) started the request.
     pub fn limiting(

@@ -17,6 +17,7 @@ use std::io;
 use std::sync::Arc;
 use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore};
 
+pub(super) mod bot_own;
 mod branch;
 pub(super) mod cloud_merge;
 mod model_pick;

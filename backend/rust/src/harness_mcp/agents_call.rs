@@ -48,7 +48,8 @@ pub fn call(
             | "run_workflow"
             | "workflow_edit"
             | "attach_file"
-    ) {
+    ) && !super::thread_tools::TOOLS.contains(&name)
+    {
         return None;
     }
     let arguments = if name == "session_search" {
@@ -82,6 +83,9 @@ pub fn call(
             "workflow_edit" => workflow_edit(&arguments, env).await,
             "attach_file" => attach_file(&arguments, env).await,
             "list_rooms" => list_rooms(env).await.map(|text| (text, false)),
+            name if super::thread_tools::TOOLS.contains(&name) => {
+                super::thread_tools::call(name, &arguments, env).await
+            }
             _ => list_bots(env).await.map(|text| (text, false)),
         };
         match answered {
@@ -650,7 +654,7 @@ fn line(bot: &Value) -> String {
 }
 
 /// JavaScript truthiness for a JSON value.
-fn truthy(value: Option<&Value>) -> bool {
+pub(super) fn truthy(value: Option<&Value>) -> bool {
     match value {
         None | Some(Value::Null) => false,
         Some(Value::Bool(flag)) => *flag,
@@ -661,7 +665,7 @@ fn truthy(value: Option<&Value>) -> bool {
 }
 
 /// `String(value)`, for a field a template literal reads.
-fn js_string(value: Option<&Value>) -> String {
+pub(super) fn js_string(value: Option<&Value>) -> String {
     match value {
         None => "undefined".to_owned(),
         Some(Value::Null) => "null".to_owned(),
@@ -671,7 +675,7 @@ fn js_string(value: Option<&Value>) -> String {
     }
 }
 
-fn encode(text: &str) -> String {
+pub(super) fn encode(text: &str) -> String {
     let mut out = String::new();
     for byte in text.bytes() {
         if byte.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&byte) {
@@ -739,7 +743,7 @@ async fn api_raw(
     Ok((status, body))
 }
 
-async fn api(
+pub(super) async fn api(
     env: &dyn Fn(&str) -> Option<String>,
     method: &str,
     path: &str,
@@ -1183,7 +1187,7 @@ fn render_assignment_status(answer: &Value, id: &str) -> String {
     lines.join("\n")
 }
 
-fn recently_settled_text(answer: &Value) -> String {
+pub(super) fn recently_settled_text(answer: &Value) -> String {
     let rows: Vec<&Value> = answer
         .get("recentlySettled")
         .and_then(Value::as_array)

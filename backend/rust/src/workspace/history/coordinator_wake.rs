@@ -9,6 +9,7 @@ pub(in crate::workspace) use handoff::reopen_handed;
 mod queued;
 mod returned;
 mod status;
+mod threads;
 use super::bot_link_dial::Asker;
 use super::records::Records;
 use crate::workspace::claude_dispatch::{Dispatch, Ended, SendOrigin, publish_row};

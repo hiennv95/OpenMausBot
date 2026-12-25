@@ -85,21 +85,24 @@ impl Bot<'_> {
     }
 }
 
-/// ECMAScript `String.prototype.trim`: includes U+FEFF, excludes U+0085.
+/// ECMAScript white space and line ends: includes U+FEFF, excludes U+0085.
+pub(super) fn is_js_space(character: char) -> bool {
+    matches!(
+        character,
+        '\t' | '\n' | '\u{B}' | '\u{C}' | '\r' | ' ' | '\u{A0}' | '\u{1680}' | '\u{2000}'
+            ..='\u{200A}'
+                | '\u{2028}'
+                | '\u{2029}'
+                | '\u{202F}'
+                | '\u{205F}'
+                | '\u{3000}'
+                | '\u{FEFF}'
+    )
+}
+
+/// ECMAScript `String.prototype.trim`.
 pub(super) fn js_trim(text: &str) -> &str {
-    text.trim_matches(|character: char| {
-        matches!(
-            character,
-            '\t' | '\n' | '\u{B}' | '\u{C}' | '\r' | ' ' | '\u{A0}' | '\u{1680}' | '\u{2000}'
-                ..='\u{200A}'
-                    | '\u{2028}'
-                    | '\u{2029}'
-                    | '\u{202F}'
-                    | '\u{205F}'
-                    | '\u{3000}'
-                    | '\u{FEFF}'
-        )
-    })
+    text.trim_matches(is_js_space)
 }
 
 pub(super) fn speaks_for_department(bot: &Bot, bots: &[Bot]) -> bool {

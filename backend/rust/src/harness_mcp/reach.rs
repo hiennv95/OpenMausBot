@@ -462,6 +462,34 @@ pub fn handoff_problem(
     None
 }
 
+/// `reachablePeers`: the ids of the bots `from_id` may reach, its own department first.
+pub fn reachable_ids(roster: &Roster, from_id: &str) -> Vec<String> {
+    let rules = Rules::new(roster);
+    rules.bot(from_id).map_or_else(Vec::new, |from| {
+        rules
+            .reachable(from)
+            .into_iter()
+            .map(|bot| bot.id().to_owned())
+            .collect()
+    })
+}
+
+/// `chiefTidies`' two `canManage` checks: whether `from_id` is a Chief that manages both the bot that opened a thread and
+/// the bot whose thread it is. Owned Chiefs never reach here: `supported` refuses their roster.
+pub fn chief_manages(roster: &Roster, from_id: &str, opener_id: &str, owner_id: &str) -> bool {
+    let rules = Rules::new(roster);
+    let Some(from) = rules.bot(from_id).filter(|bot| bot.coordinates()) else {
+        return false;
+    };
+    [opener_id, owner_id].into_iter().all(|id| {
+        rules.bot(id).is_some_and(|target| {
+            rules.can_reach(from, target)
+                && (target.department() == from.department()
+                    || from.in_charge_of(target.department()))
+        })
+    })
+}
+
 /// The bots of the person's other places make a name's meaning depend on a record this backend does not read.
 pub fn supported(roster: &Roster) -> Result<(), Unsupported> {
     super::roster::peers(roster, "").map(drop)

@@ -1,6 +1,7 @@
 //! One line in the requester's chat once a hand-off has been held a while, naming what holds it (pinned Node
 //! server/host/wait-words.ts `createQueuedNotes`).
 use super::handoff::{bot_of, name_of, sender_of};
+use super::status::behind_person;
 use super::{Coordinator, held, text, thread_of};
 use crate::workspace::claude_dispatch::publish_row;
 use crate::workspace::history::records;
@@ -93,26 +94,25 @@ impl Coordinator {
                 .flatten()
                 .collect();
             let engaged = |thread: &str| turns.dispatch.engaged(thread);
-            let busy = tasks
+            let busy: Vec<&str> = tasks
                 .iter()
-                .filter(|task| task["threadId"].as_str().is_some_and(engaged))
-                .count();
+                .filter_map(|task| task["threadId"].as_str())
+                .filter(|thread| engaged(thread))
+                .collect();
             let limit = bot.as_ref().map_or(usize::MAX, |bot| {
                 records::bot_limit(bot, records::thread_limit(lease.directory()))
             });
             let line = if running || engaged(thread) {
                 format!("{name} hasn't started this yet: an earlier turn in that thread is still running.")
-            } else if busy >= limit {
-                // Pinned Node says nothing here where a busy thread waits on the person's card; which
-                // card it is is not read here, so any such thread keeps this line back.
-                let behind_person = tasks.iter().any(|task| {
-                    task["activity"] == "waiting-on-you"
-                        && task["threadId"].as_str().is_some_and(engaged)
-                });
+            } else if busy.len() >= limit {
+                // Pinned Node says nothing here where a busy thread waits on the person's card.
+                let behind_person = bot
+                    .as_ref()
+                    .is_some_and(|bot| behind_person(&reads, bot, thread, &busy).is_some());
                 if behind_person {
                     return Some(AGAIN);
                 }
-                format!("{name} hasn't started this yet: it's already running {busy} of its {limit} threads at once.")
+                format!("{name} hasn't started this yet: it's already running {} of its {limit} threads at once.", busy.len())
             } else {
                 return Some(AGAIN);
             };

@@ -14,6 +14,7 @@ use super::hook;
 use super::json::Json;
 use super::roster::{self, RosterSource};
 use super::session::{self, HistorySource};
+use super::threads::{ThreadCall, ThreadSource};
 use super::tool_results::{MAX_UNITS, ToolResults};
 
 pub const MAX_BODY_BYTES: usize = 1_000_000;
@@ -32,6 +33,7 @@ pub struct Harness {
     history: Option<Arc<dyn HistorySource>>,
     handoffs: Option<Arc<dyn HandoffSource>>,
     attach: Option<Arc<dyn super::AttachSource>>,
+    threads: Option<Arc<dyn ThreadSource>>,
     memory: Option<Arc<dyn MemorySource>>,
     skills: Option<Arc<dyn SkillToolSource>>,
     burgers: Option<Arc<dyn BurgerSource>>,
@@ -112,6 +114,7 @@ impl Harness {
             history: None,
             handoffs: None,
             attach: None,
+            threads: None,
             memory: None,
             skills: None,
             burgers: None,
@@ -161,6 +164,12 @@ impl Harness {
     /// Where a bot's `attach_file` is stored and shown; without it `attach-file` answers not ported.
     pub fn with_attach(mut self, attach: impl super::AttachSource + 'static) -> Self {
         self.attach = Some(Arc::new(attach));
+        self
+    }
+
+    /// Where a bot lists, names, files and closes threads; without it those routes answer not ported.
+    pub fn with_threads(mut self, threads: impl ThreadSource + 'static) -> Self {
+        self.threads = Some(Arc::new(threads));
         self
     }
 
@@ -296,6 +305,16 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
     let query: Vec<(String, String)> = parts.uri.query().map(url_pairs).unwrap_or_default();
     if let Some(refusal) = claimed_identity_refusal(&query, &capability) {
         return error(StatusCode::FORBIDDEN, refusal);
+    }
+    if let (Some(call), Some(threads)) = (
+        ThreadCall::of(&parts.method, &path, &query),
+        harness.threads.clone(),
+    ) {
+        let (harness, capability) = (harness.clone(), capability.clone());
+        return to_the_end(
+            async move { thread_call(&harness, &capability, threads, call, body).await },
+        )
+        .await;
     }
     match (&parts.method, path.as_str()) {
         (&Method::POST, "/api/internal/phone/claim") => {
@@ -1181,6 +1200,44 @@ fn decode(text: &str) -> String {
 
 fn hex(byte: u8) -> Option<u8> {
     (byte as char).to_digit(16).map(|digit| digit as u8)
+}
+
+/// A bot's call over its own threads, checked in pinned Node's order: the conversation, then the body, then the turn.
+async fn thread_call(
+    harness: &Harness,
+    capability: &Capability,
+    threads: Arc<dyn ThreadSource>,
+    call: ThreadCall,
+    body: Body,
+) -> Response {
+    let calling = Calling::of(capability);
+    let reply = |(status, answer): (u16, serde_json::Value)| {
+        (
+            StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            [(header::CONTENT_TYPE, "application/json")],
+            answer.to_string(),
+        )
+            .into_response()
+    };
+    if let Some(refused) = threads.refusal(&calling, &call) {
+        return reply(refused);
+    }
+    let body = if call.writes() {
+        let body = match read_body(body).await {
+            Ok(body) => body,
+            Err((status, message)) => return error(status, message),
+        };
+        if !harness.capabilities.is_active(capability) {
+            return error(StatusCode::UNAUTHORIZED, TURN_ENDED_REFUSAL);
+        }
+        if let Some(refusal) = body_identity_refusal(&body, capability) {
+            return error(StatusCode::FORBIDDEN, refusal);
+        }
+        serde_json::to_value(&body).unwrap_or_default()
+    } else {
+        serde_json::Value::Null
+    };
+    reply(threads.answer(calling, call, body).await)
 }
 
 /// Runs a call that stores files and counts them even when its caller hangs up, as a stopped turn's does.

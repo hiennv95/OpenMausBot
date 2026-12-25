@@ -57,11 +57,10 @@ pub fn room_targets(
 
 /// What a route Rust does not serve needs, said in its 501, so a caller knows which call is missing.
 pub fn missing(method: &axum::http::Method, path: &str) -> Option<&'static str> {
-    let write = method == axum::http::Method::POST;
+    if method != axum::http::Method::POST && path == "/api/internal/threads" {
+        return None;
+    }
     Some(match path.strip_prefix("/api/internal/")? {
-        "threads" if !write => {
-            "the coordinator's thread activity, queue position and settled hand-offs"
-        }
         "threads" => "starting a bot's turn (startTurn) for the new thread",
         "models" => "the live engine registry: each instance's models, availability and sign-in",
         "engine-limits" => "the engines' account limit probes",
@@ -72,7 +71,6 @@ pub fn missing(method: &axum::http::Method, path: &str) -> Option<&'static str> 
         "create-bot" | "create-room" | "manage-room" => {
             "a bot or room write through the registry with the person's approval rules"
         }
-        "thread-title" | "main-thread" | "thread-close" => "a conversation edit made from a turn",
         "team-memory"
         | "trigger-requests"
         | "model-requests"

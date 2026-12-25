@@ -22,6 +22,9 @@ mod roster;
 mod routes;
 mod session;
 mod stdio;
+#[cfg(unix)]
+mod thread_tools;
+mod threads;
 mod tool_results;
 
 pub use agents::{Profile, Unported, advertised_schema, agents_tools, available_tools};
@@ -31,7 +34,7 @@ pub use capability::{
 };
 pub use handoff::{Answered, AttachSource, Calling, HandoffSource, StagedAnswer};
 pub use json::Json;
-pub use reach::{Resolved, handoff_problem, resolve, supported};
+pub use reach::{Resolved, chief_manages, handoff_problem, reachable_ids, resolve, supported};
 
 /// The Data tools pinned Node advertises, in its order.
 pub fn data_tools() -> Vec<serde_json::Value> {
@@ -52,3 +55,4 @@ pub use session::{
     tidy_snippet,
 };
 pub use stdio::{MAX_LINE_BYTES, StdioServer, serve};
+pub use threads::{PAGE as THREADS_PAGE, ThreadCall, ThreadSource, folded_title, is_project_emoji};

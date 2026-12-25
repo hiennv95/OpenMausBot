@@ -11,7 +11,8 @@
   "server.skillSwitch.disable.title": "Turn off skill \"{name}\"?",
   "server.skillSwitch.enable.body": "The bot can use this skill again.",
   "server.skillSwitch.enable.done": "Skill \"{name}\" turned on",
-  "server.skillSwitch.enable.title": "Turn on skill \"{name}\"?"
+  "server.skillSwitch.enable.title": "Turn on skill \"{name}\"?",
+  "server.teammates.closedBy": "Closed by @{bot}"
  },
  "de": {
   "server.skillBatch.body": "{count} gelernte Skills. Prüfe jeden Eintrag; genehmigte Skills werden einzeln angewendet, abgelehnte bleiben unverändert.",
@@ -25,9 +26,12 @@
   "server.skillSwitch.disable.title": "Skill „{name}“ ausschalten?",
   "server.skillSwitch.enable.body": "Der Bot kann diesen Skill wieder nutzen.",
   "server.skillSwitch.enable.done": "Skill „{name}“ eingeschaltet",
-  "server.skillSwitch.enable.title": "Skill „{name}“ einschalten?"
+  "server.skillSwitch.enable.title": "Skill „{name}“ einschalten?",
+  "server.teammates.closedBy": "Geschlossen von @{bot}"
  },
- "es": {},
+ "es": {
+  "server.teammates.closedBy": "Cerrado por @{bot}"
+ },
  "fa": {
   "server.skillSwitch.delete.body": "این مهارت و همه فایل‌هایش را برای همیشه از ربات حذف می‌کند. SKILL.md آن در زیر نشان داده شده، با پنهان کردن هر راز.",
   "server.skillSwitch.delete.done": "مهارت \"{name}\" حذف شد",
@@ -37,10 +41,15 @@
   "server.skillSwitch.disable.title": "مهارت \"{name}\" خاموش شود؟",
   "server.skillSwitch.enable.body": "ربات می‌تواند دوباره از این مهارت استفاده کند.",
   "server.skillSwitch.enable.done": "مهارت \"{name}\" روشن شد",
-  "server.skillSwitch.enable.title": "مهارت \"{name}\" روشن شود؟"
+  "server.skillSwitch.enable.title": "مهارت \"{name}\" روشن شود؟",
+  "server.teammates.closedBy": "بسته‌شده توسط @{bot}"
  },
- "fr": {},
- "hi": {},
+ "fr": {
+  "server.teammates.closedBy": "Fermé par @{bot}"
+ },
+ "hi": {
+  "server.teammates.closedBy": "@{bot} ने बंद किया"
+ },
  "id": {
   "server.skillBatch.body": "{count} skill yang dipelajari. Tinjau setiap item; skill yang disetujui diterapkan satu per satu, dan yang ditolak tidak diubah.",
   "server.skillBatch.progress": "Kumpulan skill: {applied} diterapkan, {rejected} ditolak, {failed} gagal",
@@ -53,7 +62,8 @@
   "server.skillSwitch.disable.title": "Nonaktifkan skill \"{name}\"?",
   "server.skillSwitch.enable.body": "Bot dapat menggunakan skill ini lagi.",
   "server.skillSwitch.enable.done": "Skill \"{name}\" diaktifkan",
-  "server.skillSwitch.enable.title": "Aktifkan skill \"{name}\"?"
+  "server.skillSwitch.enable.title": "Aktifkan skill \"{name}\"?",
+  "server.teammates.closedBy": "Ditutup oleh @{bot}"
  },
  "it": {
   "server.skillSwitch.delete.body": "Rimuove definitivamente questa skill e tutti i suoi file dal bot. Il suo file SKILL.md è mostrato qui sotto, con eventuali segreti nascosti.",
@@ -64,7 +74,8 @@
   "server.skillSwitch.disable.title": "Disattivare la skill \"{name}\"?",
   "server.skillSwitch.enable.body": "Il bot può usare di nuovo questa skill.",
   "server.skillSwitch.enable.done": "Skill “{name}” attivata",
-  "server.skillSwitch.enable.title": "Attivare la skill \"{name}\"?"
+  "server.skillSwitch.enable.title": "Attivare la skill \"{name}\"?",
+  "server.teammates.closedBy": "Chiuso da @{bot}"
  },
  "ja": {
   "server.skillSwitch.delete.body": "このスキルとそのすべてのファイルを、ボットから完全に削除します。SKILL.md を下に表示します（シークレットは非表示）。",
@@ -75,10 +86,15 @@
   "server.skillSwitch.disable.title": "スキル「{name}」をオフにしますか？",
   "server.skillSwitch.enable.body": "ボットは再びこのスキルを使えるようになります。",
   "server.skillSwitch.enable.done": "スキル「{name}」をオンにしました",
-  "server.skillSwitch.enable.title": "スキル「{name}」をオンにしますか？"
+  "server.skillSwitch.enable.title": "スキル「{name}」をオンにしますか？",
+  "server.teammates.closedBy": "@{bot} が閉じました"
  },
- "ko": {},
- "pl": {},
+ "ko": {
+  "server.teammates.closedBy": "@{bot}이(가) 닫았어요"
+ },
+ "pl": {
+  "server.teammates.closedBy": "Zamknięte przez @{bot}"
+ },
  "pt-br": {
   "server.skillBatch.body": "{count} habilidades aprendidas. Revise cada item; as aprovadas são aplicadas individualmente e as rejeitadas ficam intactas.",
   "server.skillBatch.progress": "Lote de habilidades: {applied} aplicadas, {rejected} rejeitadas, {failed} com falha",
@@ -91,9 +107,12 @@
   "server.skillSwitch.disable.title": "Desligar a habilidade “{name}”?",
   "server.skillSwitch.enable.body": "O bot pode voltar a usar esta habilidade.",
   "server.skillSwitch.enable.done": "Habilidade “{name}” ligada",
-  "server.skillSwitch.enable.title": "Ligar a habilidade “{name}”?"
+  "server.skillSwitch.enable.title": "Ligar a habilidade “{name}”?",
+  "server.teammates.closedBy": "Conversa encerrada por @{bot}"
  },
- "ru": {},
+ "ru": {
+  "server.teammates.closedBy": "Закрыто: @{bot}"
+ },
  "th": {
   "server.skillSwitch.delete.body": "ลบ skill นี้และไฟล์ทั้งหมดออกจากบอทอย่างถาวร โดยจะแสดง SKILL.md ด้านล่างและซ่อนข้อมูลลับไว้",
   "server.skillSwitch.delete.done": "ลบ skill \"{name}\" แล้ว",
@@ -103,7 +122,8 @@
   "server.skillSwitch.disable.title": "ปิดใช้ skill \"{name}\" ไหม",
   "server.skillSwitch.enable.body": "บอทจะใช้ skill นี้ได้อีกครั้ง",
   "server.skillSwitch.enable.done": "เปิดใช้ skill \"{name}\" แล้ว",
-  "server.skillSwitch.enable.title": "เปิดใช้ skill \"{name}\" ไหม"
+  "server.skillSwitch.enable.title": "เปิดใช้ skill \"{name}\" ไหม",
+  "server.teammates.closedBy": "ปิดโดย @{bot}"
  },
  "tr": {
   "server.skillBatch.body": "{count} öğrenilen beceriler. Her öğeyi inceleyin; Onaylanan beceriler ayrı ayrı uygulanır ve reddedilen becerilere dokunulmaz.",
@@ -117,10 +137,15 @@
   "server.skillSwitch.disable.title": "\"{name}\" becerisi kapatılsın mı?",
   "server.skillSwitch.enable.body": "Bot bu beceriyi tekrar kullanabilir.",
   "server.skillSwitch.enable.done": "\"{name}\" becerisi açıldı",
-  "server.skillSwitch.enable.title": "\"{name}\" becerisi açılsın mı?"
+  "server.skillSwitch.enable.title": "\"{name}\" becerisi açılsın mı?",
+  "server.teammates.closedBy": "@{bot} tarafından kapatıldı"
  },
- "uk": {},
- "vi": {},
+ "uk": {
+  "server.teammates.closedBy": "Закрито: @{bot}"
+ },
+ "vi": {
+  "server.teammates.closedBy": "Đã đóng bởi @{bot}"
+ },
  "zh": {
   "server.skillSwitch.delete.body": "会把这个技能及其所有文件从机器人中永久移除。下面显示它的 SKILL.md，其中的机密已被隐藏。",
   "server.skillSwitch.delete.done": "技能“{name}”已删除",
@@ -130,7 +155,8 @@
   "server.skillSwitch.disable.title": "关闭技能“{name}”？",
   "server.skillSwitch.enable.body": "机器人可以再次使用这个技能。",
   "server.skillSwitch.enable.done": "技能“{name}”已开启",
-  "server.skillSwitch.enable.title": "开启技能“{name}”？"
+  "server.skillSwitch.enable.title": "开启技能“{name}”？",
+  "server.teammates.closedBy": "由 @{bot} 关闭"
  },
  "zh-tw": {
   "server.skillBatch.body": "共學到 {count} 項技能。請逐一檢視每個項目；核准的技能會個別套用，拒絕的項目則維持不變。",
@@ -144,6 +170,7 @@
   "server.skillSwitch.disable.title": "要關閉技能「{name}」嗎？",
   "server.skillSwitch.enable.body": "機器人可以再次使用這個技能。",
   "server.skillSwitch.enable.done": "已開啟技能「{name}」",
-  "server.skillSwitch.enable.title": "要開啟技能「{name}」嗎？"
+  "server.skillSwitch.enable.title": "要開啟技能「{name}」嗎？",
+  "server.teammates.closedBy": "由 @{bot} 關閉"
  }
 }

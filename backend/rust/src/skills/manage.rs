@@ -129,6 +129,7 @@ pub fn english_line(key: &str) -> &'static str {
         "server.skillBatch.progress" => {
             "Skill batch: {applied} applied, {rejected} rejected, {failed} failed"
         }
+        "server.teammates.closedBy" => "Closed by @{bot}",
         _ => "",
     }
 }
