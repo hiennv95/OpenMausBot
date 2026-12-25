@@ -218,3 +218,17 @@ for (const format of [2, 3]) {
     t.diagnostic(`holds cut half-way: ${interrupted}`);
   });
 }
+
+for (const format of [2, 3]) {
+  test(`a routine whose time passed during a move is refused switching on as Node refuses it, format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
+    const world = await fixture(t, format, {
+      names: ["gone"],
+      arrange: `store.patchBot(bots.gone, { movedTo: { team: ${JSON.stringify(ACME)}, state: "moving", at: 1, held: ["routine:r-past"] } });`,
+      files: (ids) => ({ "routines.json": { version: 1, frozenResultsCleared: true, runs: [], routineRequestReceipts: [], webhookRunReceipts: [], noStartOffsChecked: true, oneConversationDefaulted: true,
+        routines: [routine("r-past", ids.gone, "Once", false, { type: "once", at: 1_000 })] } }),
+    });
+    const [theirs, ours] = await Promise.all([world.live.node, world.live.rust].map((side) => world.request(side.url, `/api/bot-moves/${world.ids.gone}`, { method: "DELETE", headers: world.ownerHeaders(side.url) })));
+    assert.equal(theirs.status, 400, JSON.stringify(theirs.body));
+    assert.deepEqual(ours, theirs);
+  });
+}

@@ -25,6 +25,8 @@ const HISTORY_ROWS: [&str; 3] = ["runs", "routineRequestReceipts", "webhookRunRe
 pub(super) enum Stop {
     Io(io::Error),
     Cannot(&'static str),
+    /// A routine whose time passed during the move stays off, as Node leaves it, with Node's own refusal.
+    Passed(String),
 }
 
 impl From<io::Error> for Stop {
@@ -326,6 +328,7 @@ impl Moves<'_> {
         }
         match automations::switch(self.lease, key, on)? {
             Switched::Done => Ok(()),
+            Switched::Passed(message) => Err(Stop::Passed(message)),
             Switched::Cannot => Err(CANNOT),
         }
     }

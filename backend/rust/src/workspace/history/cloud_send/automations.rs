@@ -136,6 +136,8 @@ pub(in crate::workspace) fn of_bot(held: &Held, bot: &str) -> Vec<(String, bool)
 
 pub(in crate::workspace) enum Switched {
     Done,
+    /// Node refuses to switch on a routine that runs once and whose time has passed, in these words.
+    Passed(String),
     Cannot,
 }
 
@@ -162,6 +164,11 @@ pub(in crate::workspace) fn switch(
             match held.routines.update(id, &patch, now, &zone, &present) {
                 Ok(None) => return Ok(Switched::Done),
                 Ok(Some(_)) => {}
+                Err(Refused::Status(400, message))
+                    if message.starts_with("Its time has passed") =>
+                {
+                    return Ok(Switched::Passed(message));
+                }
                 Err(_) => return CANNOT,
             }
             if !on {
