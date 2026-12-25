@@ -129,6 +129,34 @@ fn looks_like_key(model: &str) -> bool {
     })
 }
 
+pub(super) fn provider_key(
+    config: &Value,
+    env: &impl Fn(&str) -> Option<String>,
+    provider: &str,
+) -> Option<String> {
+    let image = &config["imageGen"];
+    let own = |name, var| {
+        setting(image, name, var, env)
+            .filter(|key| !trim(key).is_empty())
+            .map(|key| trim(&key).to_owned())
+    };
+    let connections = Connections::read(config, env);
+    let connected = || connections.key(provider).map(str::to_owned);
+    match provider {
+        "openai" => own("key", "OMB_OPENAI_IMAGE_KEY").or_else(connected),
+        "gemini" => own("geminiKey", "OMB_GEMINI_IMAGE_KEY").or_else(connected),
+        "custom" => own("customApiKey", "OMB_CUSTOM_IMAGE_KEY"),
+        _ => connected(),
+    }
+}
+
+pub(super) fn custom_url(config: &Value) -> String {
+    config["imageGen"]["customUrl"]
+        .as_str()
+        .and_then(normalize_url)
+        .unwrap_or_default()
+}
+
 fn normalize_url(value: &str) -> Option<String> {
     let value = trim(value);
     if value.encode_utf16().take(2049).count() > 2048 {

@@ -42,3 +42,11 @@ impl<'a> Connections<'a> {
         )
     }
 }
+
+/// Whether any provider's media key is connected.
+pub(super) fn any_connected(config: &Value, env: &impl Fn(&str) -> Option<String>) -> bool {
+    Connections::read(config, env)
+        .status()
+        .as_object()
+        .is_some_and(|all| all.values().any(|connected| connected == true))
+}

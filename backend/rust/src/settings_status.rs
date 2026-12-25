@@ -112,6 +112,50 @@ fn billing(config: &Value) -> Value {
     json!({ "currency": currency, "prices": prices })
 }
 
+/// The key `imageProviderKey` finds for an image provider; `None` when none is saved.
+pub fn image_provider_key(
+    config: &Value,
+    env: &impl Fn(&str) -> Option<String>,
+    provider: &str,
+) -> Option<String> {
+    image::provider_key(config, env, provider)
+}
+
+/// `connectionKey`: the key saved for a media connection (openai, gemini, openrouter, xai, modelgo).
+pub fn media_connection_key(
+    config: &Value,
+    env: &impl Fn(&str) -> Option<String>,
+    provider: &str,
+) -> Option<String> {
+    media::Connections::read(config, env)
+        .key(provider)
+        .map(str::to_owned)
+}
+
+/// `customImageUrl`: the normalised Custom address, or an empty string.
+pub fn custom_image_url(config: &Value) -> String {
+    image::custom_url(config)
+}
+
+/// Whether any media connection (OpenAI, Gemini, OpenRouter, xAI, ModelGo) has a key.
+pub fn any_media_key(config: &Value, env: &impl Fn(&str) -> Option<String>) -> bool {
+    media::any_connected(config, env)
+}
+
+/// The provider `videoProvider` picks, and whether its key is connected.
+pub fn video_provider(
+    config: &Value,
+    env: &impl Fn(&str) -> Option<String>,
+    chosen: Option<&str>,
+) -> (String, bool) {
+    let view = video::status(config, env);
+    let provider = chosen
+        .map(str::to_owned)
+        .unwrap_or_else(|| view["provider"].as_str().unwrap_or("openrouter").to_owned());
+    let ready = view["connections"][provider.as_str()] == true;
+    (provider, ready)
+}
+
 /// Effective decision and admin activity retention, with the operator override applied first.
 pub fn decision_retention_days(
     override_days: Option<&str>,
