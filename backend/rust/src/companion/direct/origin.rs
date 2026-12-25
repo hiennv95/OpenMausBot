@@ -765,7 +765,7 @@ fn attachment_stem(name: &str) -> Option<(&str, &str)> {
     if stem.is_empty()
         || !stem
             .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
     {
         return None;
     }
@@ -777,10 +777,9 @@ fn attachment_download(path: &str) -> bool {
         return false;
     };
     attachment_stem(name).is_some_and(|(_, extension)| {
-        matches!(
-            extension,
-            "png" | "jpg" | "jpeg" | "gif" | "webp" | "mp3" | "wav"
-        )
+        ["png", "jpg", "jpeg", "gif", "webp", "mp3", "wav"]
+            .iter()
+            .any(|known| extension.eq_ignore_ascii_case(known))
     })
 }
 
@@ -823,6 +822,28 @@ fn headers_deadline(path: &str) -> Duration {
         _ => 30,
     };
     Duration::from_secs(seconds)
+}
+
+fn task_action_route(path: &str, action: &str) -> bool {
+    path.strip_suffix(action)
+        .is_some_and(|path| item_route(path, "/api/bots/", "/tasks/"))
+}
+
+fn reaction_route(path: &str) -> bool {
+    path.strip_suffix("/reactions")
+        .is_some_and(|path| item_route(path, "/api/threads/", "/messages/"))
+}
+
+fn routine_run_route(path: &str) -> bool {
+    path.strip_prefix("/api/routine-runs/")
+        .and_then(|rest| rest.split_once('/'))
+        .is_some_and(|(run, action)| resource_id(run) && matches!(action, "cancel" | "seen"))
+}
+
+fn collection_item(path: &str, collection: &str) -> bool {
+    path.strip_prefix(collection)
+        .and_then(|rest| rest.strip_prefix('/'))
+        .is_some_and(resource_id)
 }
 
 fn phone_job_route(path: &str) -> bool {
@@ -953,6 +974,7 @@ fn authorize_locked(
                     "/api/bots" | "/api/events" | "/api/inbox" | "/api/inbox/count" | "/api/search"
                 ) || transcript_route(path)
                     || resource_route(path, "/api/threads/", "/goals")
+                    || resource_route(path, "/api/threads/", "/export")
                     || resource_route(path, "/api/groups/", "/threads/summary") =>
             {
                 Route::Read
@@ -1021,7 +1043,23 @@ fn authorize_locked(
                         | "/api/phones/self/jobs"
                         | "/api/limit-resets"
                         | "/api/live/call"
+                        | "/api/attachment-storage"
+                        | "/api/notifications"
+                        | "/api/announcements"
+                        | "/api/routines"
+                        | "/api/calendar-calls"
+                        | "/api/webhooks"
+                        | "/api/app-triggers"
+                        | "/api/usage"
+                        | "/api/usage/insights"
                 ) =>
+            {
+                Route::Compat
+            }
+            Method::PATCH | Method::DELETE
+                if collection_item(path, "/api/routines")
+                    || collection_item(path, "/api/calendar-calls")
+                    || collection_item(path, "/api/webhooks") =>
             {
                 Route::Compat
             }
@@ -1033,6 +1071,7 @@ fn authorize_locked(
                         | "/api/push/device"
                         | "/api/push/presence"
                         | "/api/phones/self"
+                        | "/api/usage/caps"
                 ) =>
             {
                 Route::Compat
@@ -1052,7 +1091,18 @@ fn authorize_locked(
                         | "/api/live/call/end"
                         | "/api/live/session"
                         | "/api/limit-resets/continue"
+                        | "/api/attachment-storage"
+                        | "/api/notifications/read-all"
+                        | "/api/routines"
+                        | "/api/calendar-calls"
+                        | "/api/webhooks"
                 ) || inbox_line_route(path)
+                    || resource_route(path, "/api/notifications/", "/read")
+                    || resource_route(path, "/api/webhooks/", "/rotate")
+                    || routine_run_route(path)
+                    || task_action_route(path, "/forks")
+                    || task_action_route(path, "/title")
+                    || reaction_route(path)
                     || phone_job_route(path)
                     || message_file_route(method, path) =>
             {
@@ -1394,8 +1444,8 @@ mod tests {
             ("POST", "/api/bots/b1/tasks/t1", Gap("B1")),
             ("PATCH", "/api/bots/b1/tasks/t1", Open),
             ("DELETE", "/api/bots/b1/tasks/t1", Gap("B1")),
-            ("POST", "/api/bots/b1/tasks/t1/forks", Gap("B4")),
-            ("POST", "/api/bots/b1/tasks/t1/title", Gap("B4")),
+            ("POST", "/api/bots/b1/tasks/t1/forks", Open),
+            ("POST", "/api/bots/b1/tasks/t1/title", Open),
             ("POST", "/api/side-question", Gap("B4")),
             ("DELETE", "/api/side-question/q1", Gap("B4")),
             ("GET", "/api/bots/b1/overview", Gap("B3")),
@@ -1540,19 +1590,19 @@ mod tests {
             ("GET", "/api/home-widgets", Gap("E6")),
             ("DELETE", "/api/home-widgets/hwAbc123", Gap("E6")),
             ("POST", "/api/threads/t1/messages/m1/file", Open),
-            ("POST", "/api/threads/t1/messages/m1/reactions", Gap("B4")),
-            ("GET", "/api/threads/t1/export", Gap("B4")),
+            ("POST", "/api/threads/t1/messages/m1/reactions", Open),
+            ("GET", "/api/threads/t1/export", Open),
             ("POST", "/api/threads/t1/respond", Open),
             ("GET", "/api/search", Open),
             ("POST", "/api/attachments", Open),
             ("GET", "/api/attachments/3f2c9a1e-photo.jpg", Open),
             ("GET", "/api/attachments/voice-1.wav", Open),
-            ("GET", "/api/attachments/Photo_1.PNG", Gap("B4")),
+            ("GET", "/api/attachments/Photo_1.PNG", Open),
             ("DELETE", "/api/attachments/3f2c9a1e-note.txt", Open),
-            ("DELETE", "/api/attachments/note_1.txt", Gap("B4")),
+            ("DELETE", "/api/attachments/note_1.txt", Open),
             ("POST", "/api/files", Open),
-            ("GET", "/api/attachment-storage", Gap("B4")),
-            ("POST", "/api/attachment-storage", Gap("B4")),
+            ("GET", "/api/attachment-storage", Open),
+            ("POST", "/api/attachment-storage", Open),
             ("GET", "/api/tts/voices", Gap("E8")),
             ("POST", "/api/tts/prepare", Gap("E8")),
             ("POST", "/api/tts/speak", Gap("E8")),
@@ -1582,37 +1632,37 @@ mod tests {
             ("POST", "/api/inbox/n1/read", Open),
             ("POST", "/api/inbox/n1/unread", Open),
             ("POST", "/api/inbox/n1/done", Open),
-            ("GET", "/api/notifications", Gap("E2")),
-            ("POST", "/api/notifications/read-all", Gap("E2")),
-            ("POST", "/api/notifications/n1/read", Gap("E2")),
-            ("GET", "/api/announcements", Gap("E1")),
+            ("GET", "/api/notifications", Open),
+            ("POST", "/api/notifications/read-all", Open),
+            ("POST", "/api/notifications/n1/read", Open),
+            ("GET", "/api/announcements", Open),
             ("POST", "/api/presence/active", Open),
-            ("GET", "/api/routines", Gap("E2")),
-            ("POST", "/api/routines", Gap("E2")),
-            ("PATCH", "/api/routines/r1", Gap("E2")),
-            ("DELETE", "/api/routines/r1", Gap("E2")),
+            ("GET", "/api/routines", Open),
+            ("POST", "/api/routines", Open),
+            ("PATCH", "/api/routines/r1", Open),
+            ("DELETE", "/api/routines/r1", Open),
             ("POST", "/api/routines/r1/run", Gap("E2")),
-            ("POST", "/api/routine-runs/r1/seen", Gap("E2")),
+            ("POST", "/api/routine-runs/r1/seen", Open),
             ("POST", "/api/limit-resets/continue", Open),
             ("GET", "/api/limit-resets", Open),
-            ("GET", "/api/calendar-calls", Gap("E2")),
-            ("POST", "/api/calendar-calls", Gap("E2")),
-            ("PATCH", "/api/calendar-calls/c1", Gap("E2")),
-            ("DELETE", "/api/calendar-calls/c1", Gap("E2")),
-            ("GET", "/api/webhooks", Gap("E2")),
-            ("POST", "/api/webhooks", Gap("E2")),
-            ("PATCH", "/api/webhooks/w1", Gap("E2")),
-            ("DELETE", "/api/webhooks/w1", Gap("E2")),
-            ("POST", "/api/webhooks/w1/rotate", Gap("E2")),
-            ("GET", "/api/app-triggers", Gap("E2")),
+            ("GET", "/api/calendar-calls", Open),
+            ("POST", "/api/calendar-calls", Open),
+            ("PATCH", "/api/calendar-calls/c1", Open),
+            ("DELETE", "/api/calendar-calls/c1", Open),
+            ("GET", "/api/webhooks", Open),
+            ("POST", "/api/webhooks", Open),
+            ("PATCH", "/api/webhooks/w1", Open),
+            ("DELETE", "/api/webhooks/w1", Open),
+            ("POST", "/api/webhooks/w1/rotate", Open),
+            ("GET", "/api/app-triggers", Open),
             ("POST", "/api/app-triggers", Gap("E2")),
             ("GET", "/api/app-triggers/events", Gap("E2")),
             ("PATCH", "/api/app-triggers/a1", Gap("E2")),
             ("DELETE", "/api/app-triggers/a1", Gap("E2")),
             ("POST", "/api/app-triggers/a1/test", Gap("E2")),
-            ("GET", "/api/usage", Gap("E10")),
-            ("GET", "/api/usage/insights", Gap("E10")),
-            ("PUT", "/api/usage/caps", Gap("E10")),
+            ("GET", "/api/usage", Open),
+            ("GET", "/api/usage/insights", Open),
+            ("PUT", "/api/usage/caps", Open),
             ("GET", "/api/github/sign-in", Gap("E7")),
             ("POST", "/api/github/sign-in/token", Gap("E7")),
             ("GET", "/api/connectors/catalog", Gap("E7")),
@@ -1699,6 +1749,57 @@ mod tests {
             ("POST", "/api/live/settings", Refused(404)),
             ("GET", "/api/live/call/", Refused(404)),
             ("POST", "/api/pair/x", Refused(404)),
+            ("POST", "/api/routine-runs/r1/cancel", Open),
+            ("POST", "/api/webhooks/w1/test", Gap("E2")),
+            ("POST", "/api/notifications/clear", Refused(404)),
+            ("POST", "/api/notifications/n.1/read", Refused(404)),
+            ("GET", "/api/notifications/", Refused(404)),
+            ("DELETE", "/api/announcements", Refused(404)),
+            ("POST", "/api/announcements", Refused(404)),
+            ("GET", "/api/routines/r1", Refused(403)),
+            ("PATCH", "/api/routines", Refused(403)),
+            ("PATCH", "/api/routines/r.1", Refused(403)),
+            ("DELETE", "/api/routines/r1/x", Refused(403)),
+            ("POST", "/api/routines/wake", Refused(403)),
+            ("POST", "/api/routine-runs/seen-all", Refused(404)),
+            ("POST", "/api/routine-runs/r1/retry", Refused(404)),
+            ("POST", "/api/routine-runs/r.1/seen", Refused(404)),
+            ("GET", "/api/routine-runs/r1/seen", Refused(404)),
+            ("GET", "/api/calendar-calls/c1", Refused(404)),
+            ("POST", "/api/calendar-calls/c1/room", Refused(404)),
+            ("PATCH", "/api/calendar-calls", Refused(404)),
+            ("GET", "/api/webhooks/w1", Refused(403)),
+            ("POST", "/api/webhooks/w1/pause", Refused(403)),
+            ("PATCH", "/api/webhooks/w.1", Refused(403)),
+            ("POST", "/api/app-triggers/sync", Refused(404)),
+            ("GET", "/api/usage.csv", Refused(404)),
+            ("GET", "/api/usage/caps", Refused(404)),
+            ("GET", "/api/usage/traces", Refused(404)),
+            ("PATCH", "/api/usage/caps", Refused(404)),
+            ("POST", "/api/groups/g1/tasks/t1/forks", Refused(404)),
+            ("POST", "/api/bots/b1/tasks/t1/forks/x", Refused(404)),
+            ("POST", "/api/bots/b1/tasks/t.1/forks", Refused(404)),
+            ("GET", "/api/bots/b1/tasks/t1/title", Refused(404)),
+            ("POST", "/api/bots/b1/tasks//title", Refused(404)),
+            (
+                "POST",
+                "/api/threads/t1/messages/m1/reactions/x",
+                Refused(404),
+            ),
+            (
+                "DELETE",
+                "/api/threads/t1/messages/m1/reactions",
+                Refused(404),
+            ),
+            ("POST", "/api/threads/t1/export", Refused(404)),
+            ("GET", "/api/threads/t1/export/x", Refused(404)),
+            ("GET", "/api/attachments/Photo_1.Png", Open),
+            ("GET", "/api/attachments/a_b.PNG.exe", Refused(404)),
+            ("GET", "/api/attachments/_.MP3", Open),
+            ("DELETE", "/api/attachments/note_1.TXT", Open),
+            ("DELETE", "/api/attachments/note.1.txt", Refused(404)),
+            ("PUT", "/api/attachment-storage", Refused(404)),
+            ("GET", "/api/attachment-storage/", Refused(404)),
             ("POST", "/api/bots/b1/secret-cards/s1/resume", Open),
             ("GET", "/api/logins", Refused(404)),
             ("GET", "/api/vault/secrets", Refused(404)),

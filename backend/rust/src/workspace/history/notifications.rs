@@ -40,7 +40,7 @@ fn recent(db: &Connection) -> io::Result<Option<String>> {
 }
 
 impl History {
-    fn notifications(&self) -> io::Result<Vec<Value>> {
+    pub(in crate::workspace) fn notifications(&self) -> io::Result<Vec<Value>> {
         let guard = self.database.lock().expect("message database lock");
         let Some(db) = guard.as_ref() else {
             return Ok(Vec::new());
@@ -81,6 +81,17 @@ impl MessageWriter {
         lease: &WorkspaceLease,
         edit: NotificationEdit<'_>,
     ) -> io::Result<Vec<String>> {
+        self.edit_listed_notifications(lease, edit, None)
+    }
+
+    /// `listed`: the ids one caller's list holds; none for a caller who sees the whole feed.
+    pub(in crate::workspace) fn edit_listed_notifications(
+        &self,
+        lease: &WorkspaceLease,
+        edit: NotificationEdit<'_>,
+        listed: Option<&[String]>,
+    ) -> io::Result<Vec<String>> {
+        let listed = listed.map(serde_json::to_string).transpose()?;
         self.write(lease, |db| {
             let Some(recent) = recent(db)? else {
                 return Ok(Vec::new());
@@ -91,12 +102,21 @@ impl MessageWriter {
                 NotificationEdit::ReadAll => ("read = 0", &[]),
                 NotificationEdit::ClearBefore(at) => ("at < ?", &[at]),
             };
+            let within = if listed.is_some() {
+                " AND id IN (SELECT value FROM json_each(?))"
+            } else {
+                ""
+            };
             let mut statement = sql(db.prepare(&format!(
                 "{recent}
-                 SELECT id FROM recent WHERE {DESKTOP_FEED} AND {filter}
+                 SELECT id FROM recent WHERE {DESKTOP_FEED} AND {filter}{within}
                  ORDER BY at DESC, position DESC"
             )))?;
-            let mut rows = sql(statement.query(args))?;
+            let mut bound: Vec<&dyn rusqlite::ToSql> = args.to_vec();
+            if let Some(listed) = &listed {
+                bound.push(listed);
+            }
+            let mut rows = sql(statement.query(bound.as_slice()))?;
             let mut ids = Vec::new();
             let mut budget = MAX_PAGE_BYTES;
             while let Some(row) = sql(rows.next())? {
@@ -171,10 +191,15 @@ pub(super) async fn feed(
     companion: Option<Extension<CompanionRead>>,
 ) -> Response {
     let grant = match workspace_reader(&reads.app, &headers, companion) {
-        Ok(grant) if !grant.companion() => grant,
-        Ok(_) => return StatusCode::NOT_FOUND.into_response(),
+        Ok(grant) => grant,
         Err(refusal) => return *refusal,
     };
+    #[cfg(unix)]
+    if let crate::workspace::ReadGrant::Session(session) = &grant
+        && let Err(refusal) = session.require_client()
+    {
+        return *refusal;
+    }
     let Some(permit) = reads.slots.acquire().await else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
@@ -194,7 +219,7 @@ pub(super) async fn feed(
                     .expect("workspace lock")
                     .snapshot,
             );
-            notifications.retain(|row| visible.notification(row));
+            notifications.retain(|row| visible.listed(row));
             grant.response(Json(json!({ "notifications": notifications })).into_response())
         }
         _ => error(

@@ -1,6 +1,7 @@
+use super::{CompanionRead, ReadGrant, workspace_grant};
 use crate::desktop::Desktop;
 use axum::{
-    Json, Router,
+    Extension, Json, Router,
     extract::{Request, State},
     http::{HeaderMap, Method, StatusCode, header::CACHE_CONTROL},
     response::{IntoResponse, Response},
@@ -61,16 +62,41 @@ async fn caches_route(
     }
 }
 
+/// A read of the one public feed is in the client scope's list, so a paired phone and any signed-in page read
+/// it as the desktop does.
+fn reader(
+    desktop: &Desktop,
+    headers: &HeaderMap,
+    companion: Option<Extension<CompanionRead>>,
+) -> Result<ReadGrant, Box<Response>> {
+    let grant = workspace_grant(desktop, headers, false, companion)?;
+    if let ReadGrant::Session(session) = &grant {
+        session.require_client()?;
+    }
+    Ok(grant)
+}
+
 /// The announcement files are never fetched, so the answer is Node's disabled one.
 async fn announcements_route(
     State(desktop): State<Arc<Desktop>>,
     headers: HeaderMap,
+    companion: Option<Extension<CompanionRead>>,
     request: Request,
 ) -> Response {
     let (method, path) = (request.method(), request.uri().path());
-    if let Some(refusal) = refused(&desktop, &headers, method) {
-        return refusal;
-    }
+    let grant = if method == Method::GET || method == Method::HEAD {
+        match reader(&desktop, &headers, companion) {
+            Ok(grant) => grant,
+            Err(refusal) => return *refusal,
+        }
+    } else if companion.is_some() {
+        return answer(405, json!({ "error": "Use GET." }));
+    } else {
+        if let Some(refusal) = refused(&desktop, &headers, method) {
+            return refusal;
+        }
+        ReadGrant::Owner
+    };
     let state = AnnouncementsState {
         disabled: true,
         feed: AnnouncementFeed {
@@ -86,5 +112,5 @@ async fn announcements_route(
     };
     let (status, body) = announcements::announcements_route(method.as_str(), path, &state)
         .expect("the announcements path is routed here");
-    answer(status, body)
+    grant.response(answer(status, body))
 }

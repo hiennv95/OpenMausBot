@@ -2,20 +2,22 @@
 
 So Companion của Rust (`backend/rust/src/companion/direct/origin.rs`, hàm `authorize_locked` và `host_only`) với Companion Node mốc 0.1.213 (commit `7e949472`: `companion/src/routes.ts`, `proxy.ts`, `wire.ts`, `json-scrub.ts`, `harness-notice.ts`). Quy tắc: Rust không bao giờ cho điện thoại tới chỗ Node từ chối. Route Node cho mà Rust chưa phục vụ là Gap, ghi theo mục đang giữ nó.
 
-Bài Rust giữ bảng này: `every_pinned_companion_route_is_open_refused_or_a_recorded_gap` trong `origin.rs` (336 request: 261 mẫu cho đủ 246 mục `ALLOWED`, 75 request Node từ chối). Phán quyết Node của từng request đã chạy lại bằng chính `denyReason` của `routes.ts` mốc 0.1.213: 0 lệch.
+Bài Rust giữ bảng này: `every_pinned_companion_route_is_open_refused_or_a_recorded_gap` trong `origin.rs` (398 request sau khi gộp phone-routes với D1: mẫu cho đủ 246 mục `ALLOWED` cùng các request Node từ chối). Phán quyết Node của từng request đã chạy lại bằng chính `denyReason` của `routes.ts` mốc 0.1.213: 0 lệch (110 mở, 157 Gap, 131 bị từ chối).
+
+Phần phone-routes (2026-12-25, nhánh `rust/team2-phone-routes`) mở thêm cho điện thoại các mục B4, E2, E10, E1; chi tiết và Gap ở [`../2026-12-25-phone-routes/README.md`](../2026-12-25-phone-routes/README.md). Code đã viết, **chưa so với Node**.
 
 ## Tóm tắt
 
 | Nhóm | Số mục `ALLOWED` |
 |---|---|
-| same (Rust mở như Node) | 44 |
-| added (thêm trong C1) | 9 |
-| một phần (Rust hẹp hơn ở một nửa mẫu) | 3 |
-| Gap (Rust chưa có route) | 190 |
+| same (Rust mở như Node) | 46 |
+| added (C1: 9, phone-routes: 27, D1: 13) | 49 |
+| một phần (Rust hẹp hơn ở một nửa mẫu) | 2 |
+| Gap (Rust chưa có route) | 149 |
 | **Tổng** | **246** |
-| Rust mở mà Node không có (sau khi sửa) | **0** (trước khi sửa: 1, `PATCH /api/config`) |
+| Rust mở mà Node không có | **0** |
 
-Gap theo mục (gồm 3 mục một phần): A2 10, B1 7, B3 18, B4 10, D1 13, D2 10, D3 10, E1 1, E2 24, E3 8, E4 23, E5 7, E6 15, E7 19, E8 12, E9 3, E10 3.
+Gap theo mục (gồm 2 mục một phần): A2 10, B1 7, B3 18, B4 2, D2 10, D3 10, E2 7, E3 8, E4 23, E5 7, E6 15, E7 19, E8 12, E9 3. D1, E1 và E10 không còn Gap ở cửa Companion.
 
 ## Sửa trong C1
 
@@ -76,8 +78,8 @@ Cột Rust ghi nhánh `Route` trong `authorize_locked`. "404/403 (no arm)": Rust
 | 41 | POST | `/^\/api\/bots\/[\w-]+\/read$/` | open: `Route::ThreadRead` | same |
 | 42 | POST | `/^\/api\/bots\/[\w-]+\/always-allow$/` | 404/403 (no arm) | Gap (D2) |
 | 43 | POST | `/^\/api\/bots\/[\w-]+\/messages\/[\w-]+\/edit$/` | open: `Route::Edit` | same |
-| 44 | POST | `/^\/api\/bots\/[\w-]+\/secret-cards\/[\w-]+\/provide$/` | 404/403 (no arm) | Gap (D1) |
-| 45 | POST | `/^\/api\/bots\/[\w-]+\/secret-cards\/[\w-]+\/save$/` | 404/403 (no arm) | Gap (D1) |
+| 44 | POST | `/^\/api\/bots\/[\w-]+\/secret-cards\/[\w-]+\/provide$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 45 | POST | `/^\/api\/bots\/[\w-]+\/secret-cards\/[\w-]+\/save$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
 | 46 | POST | `/^\/api\/bots\/[\w-]+\/active-branch$/` | open: `Route::Branch` | same |
 | 47 | POST | `/^\/api\/bots\/[\w-]+\/compact$/` | 404/403 (no arm) | Gap (D2) |
 | 48 | POST | `/^\/api\/bots\/[\w-]+\/context$/` | 404/403 (no arm) | Gap (D2) |
@@ -91,8 +93,8 @@ Cột Rust ghi nhánh `Route` trong `authorize_locked`. "404/403 (no arm)": Rust
 | 56 | POST | `/^\/api\/bots\/[\w-]+\/tasks\/[\w-]+$/` | 404/403 (no arm) | Gap (B1) |
 | 57 | PATCH | `/^\/api\/bots\/[\w-]+\/tasks\/[\w-]+$/` | open: `Route::ThreadMetadata` | same |
 | 58 | DELETE | `/^\/api\/bots\/[\w-]+\/tasks\/[\w-]+$/` | 404/403 (no arm) | Gap (B1) |
-| 59 | POST | `/^\/api\/bots\/[\w-]+\/tasks\/[\w-]+\/forks$/` | 404/403 (no arm) | Gap (B4) |
-| 60 | POST | `/^\/api\/bots\/[\w-]+\/tasks\/[\w-]+\/title$/` | 404/403 (no arm) | Gap (B4) |
+| 59 | POST | `/^\/api\/bots\/[\w-]+\/tasks\/[\w-]+\/forks$/` | open: `Route::Compat` | added (phone-routes) |
+| 60 | POST | `/^\/api\/bots\/[\w-]+\/tasks\/[\w-]+\/title$/` | open: `Route::Compat`; handler trả 404 như Node, bước sinh tên cần model nên 501 | added (phone-routes), sinh tên: Gap (A2) |
 | 61 | POST | `/^\/api\/side-question$/` | 404/403 (no arm) | Gap (B4) |
 | 62 | DELETE | `/^\/api\/side-question\/[\w-]+$/` | 404/403 (no arm) | Gap (B4) |
 | 63 | GET | `/^\/api\/bots\/[\w-]+\/overview$/` | 404/403 (no arm) | Gap (B3) |
@@ -103,9 +105,9 @@ Cột Rust ghi nhánh `Route` trong `authorize_locked`. "404/403 (no arm)": Rust
 | 68 | PUT | `/^\/api\/bots\/[\w-]+\/memory\/file$/` | 404/403 (no arm) | Gap (E4) |
 | 69 | GET | `/^\/api\/bots\/[\w-]+\/memory\/journal$/` | 404/403 (no arm) | Gap (E4) |
 | 70 | POST | `/^\/api\/bots\/[\w-]+\/memory\/journal\/[\w-]+\/revert$/` | 404/403 (no arm) | Gap (E4) |
-| 71 | GET | `/^\/api\/bots\/[\w-]+\/command-allowlist$/` | 404/403 (no arm) | Gap (D1) |
-| 72 | POST | `/^\/api\/bots\/[\w-]+\/command-allowlist$/` | 404/403 (no arm) | Gap (D1) |
-| 73 | DELETE | `/^\/api\/bots\/[\w-]+\/command-allowlist\/[\w-]+$/` | 404/403 (no arm) | Gap (D1) |
+| 71 | GET | `/^\/api\/bots\/[\w-]+\/command-allowlist$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 72 | POST | `/^\/api\/bots\/[\w-]+\/command-allowlist$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 73 | DELETE | `/^\/api\/bots\/[\w-]+\/command-allowlist\/[\w-]+$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
 | 74 | GET | `/^\/api\/bots\/[\w-]+\/activity$/` | 404/403 (no arm) | Gap (B3) |
 | 75 | GET | `/^\/api\/bots\/[\w-]+\/mcp-servers$/` | 404/403 (no arm) | Gap (D3) |
 | 76 | GET | `/^\/api\/mcp\/servers$/` | 404/403 (no arm) | Gap (D3) |
@@ -155,13 +157,13 @@ Cột Rust ghi nhánh `Route` trong `authorize_locked`. "404/403 (no arm)": Rust
 | 120 | POST | `/^\/api\/team-memory$/` | 404/403 (no arm) | Gap (E4) |
 | 121 | PATCH | `/^\/api\/team-memory\/[\w-]+$/` | 404/403 (no arm) | Gap (E4) |
 | 122 | DELETE | `/^\/api\/team-memory\/[\w-]+$/` | 404/403 (no arm) | Gap (E4) |
-| 123 | GET | `/^\/api\/vault$/` | 404/403 (no arm) | Gap (D1) |
-| 124 | POST | `/^\/api\/vault\/secrets$/` | 404/403 (no arm) | Gap (D1) |
-| 125 | PATCH | `/^\/api\/vault\/secrets\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/` | 404/403 (no arm) | Gap (D1) |
-| 126 | DELETE | `/^\/api\/vault\/secrets\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/` | 404/403 (no arm) | Gap (D1) |
-| 127 | POST | `/^\/api\/logins$/` | 404/403 (no arm) | Gap (D1) |
-| 128 | PATCH | `/^\/api\/logins\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/` | 404/403 (no arm) | Gap (D1) |
-| 129 | DELETE | `/^\/api\/logins\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/` | 404/403 (no arm) | Gap (D1) |
+| 123 | GET | `/^\/api\/vault$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 124 | POST | `/^\/api\/vault\/secrets$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 125 | PATCH | `/^\/api\/vault\/secrets\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 126 | DELETE | `/^\/api\/vault\/secrets\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 127 | POST | `/^\/api\/logins$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 128 | PATCH | `/^\/api\/logins\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
+| 129 | DELETE | `/^\/api\/logins\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
 | 130 | GET | `/^\/api\/profile\/learned$/` | 404/403 (no arm) | Gap (E4) |
 | 131 | POST | `/^\/api\/profile\/learned\/[\w-]+\/remove$/` | 404/403 (no arm) | Gap (E4) |
 | 132 | GET | `/^\/api\/browser-sites$/` | 404/403 (no arm) | Gap (E6) |
@@ -202,16 +204,16 @@ Cột Rust ghi nhánh `Route` trong `authorize_locked`. "404/403 (no arm)": Rust
 | 167 | GET | `/^\/api\/home-widgets$/` | 404/403 (no arm) | Gap (E6) |
 | 168 | DELETE | `/^\/api\/home-widgets\/hw[A-Za-z0-9]{6,32}$/` | 404/403 (no arm) | Gap (E6) |
 | 169 | POST | `/^\/api\/threads\/[\w-]+\/messages\/[\w-]+\/file$/` | open: `Route::Compat` | same |
-| 170 | POST | `/^\/api\/threads\/[\w-]+\/messages\/[\w-]+\/reactions$/` | 404/403 (no arm) | Gap (B4) |
-| 171 | GET | `/^\/api\/threads\/[\w-]+\/export$/` | 404/403 (no arm) | Gap (B4) |
+| 170 | POST | `/^\/api\/threads\/[\w-]+\/messages\/[\w-]+\/reactions$/` | open: `Route::Compat` | added (phone-routes); 👍 trả lời bot và trả lời thẻ bằng cảm xúc: Gap (D2) |
+| 171 | GET | `/^\/api\/threads\/[\w-]+\/export$/` | open: `Route::Read` | added (phone-routes) |
 | 172 | POST | `/^\/api\/threads\/[\w-]+\/respond$/` | open: `Route::Approval` | same |
 | 173 | GET | `/^\/api\/search$/` | open: `Route::Read` | same |
 | 174 | POST | `/^\/api\/attachments$/` | open: `Route::Upload` | same |
-| 175 | GET | `/^\/api\/attachments\/[\w-]+\.(?:png\|jpe?g\|gif\|webp\|mp3\|wav)$/i` | Read (partial) | same, narrower: no `_` in the stem, lowercase extension only — Gap (B4) |
-| 176 | DELETE | `/^\/api\/attachments\/[\w-]+\.[A-Za-z0-9]{1,10}$/` | Upload (partial) | same, narrower: no `_` in the stem — Gap (B4) |
+| 175 | GET | `/^\/api\/attachments\/[\w-]+\.(?:png\|jpe?g\|gif\|webp\|mp3\|wav)$/i` | Read: cửa nhận `_` và đuôi hoa như Node; handler trả 404 cho tên Node không lưu, như Node | same |
+| 176 | DELETE | `/^\/api\/attachments\/[\w-]+\.[A-Za-z0-9]{1,10}$/` | Upload: cửa nhận `_` như Node | same |
 | 177 | POST | `/^\/api\/files$/` | open: `Route::Upload` | same |
-| 178 | GET | `/^\/api\/attachment-storage$/` | 404/403 (no arm) | Gap (B4) |
-| 179 | POST | `/^\/api\/attachment-storage$/` | 404/403 (no arm) | Gap (B4) |
+| 178 | GET | `/^\/api\/attachment-storage$/` | open: `Route::Compat` | added (phone-routes) |
+| 179 | POST | `/^\/api\/attachment-storage$/` | open: `Route::Compat`; dọn file trả 501 | added (phone-routes), dọn file: Gap (B4) |
 | 180 | GET | `/^\/api\/tts\/voices$/` | 404/403 (no arm) | Gap (E8) |
 | 181 | POST | `/^\/api\/tts\/prepare$/` | 404/403 (no arm) | Gap (E8) |
 | 182 | POST | `/^\/api\/tts\/speak$/` | 404/403 (no arm) | Gap (E8) |
@@ -237,37 +239,37 @@ Cột Rust ghi nhánh `Route` trong `authorize_locked`. "404/403 (no arm)": Rust
 | 202 | GET | `/^\/api\/inbox(?:\/count)?$/` | open: `Route::Read` | same |
 | 203 | POST | `/^\/api\/inbox\/read-all$/` | open: `Route::Compat` | same |
 | 204 | POST | `/^\/api\/inbox\/[\w-]+\/(?:read\|unread\|done)$/` | open: `Route::Compat` | same |
-| 205 | GET | `/^\/api\/notifications$/` | 404/403 (no arm) | Gap (E2) |
-| 206 | POST | `/^\/api\/notifications\/read-all$/` | 404/403 (no arm) | Gap (E2) |
-| 207 | POST | `/^\/api\/notifications\/[\w-]+\/read$/` | 404/403 (no arm) | Gap (E2) |
-| 208 | GET | `/^\/api\/announcements$/` | 404/403 (no arm) | Gap (E1) |
+| 205 | GET | `/^\/api\/notifications$/` | open: `Route::Compat` | added (phone-routes) |
+| 206 | POST | `/^\/api\/notifications\/read-all$/` | open: `Route::Compat` | added (phone-routes) |
+| 207 | POST | `/^\/api\/notifications\/[\w-]+\/read$/` | open: `Route::Compat` | added (phone-routes) |
+| 208 | GET | `/^\/api\/announcements$/` | open: `Route::Compat` | added (phone-routes) |
 | 209 | POST | `/^\/api\/presence\/active$/` | open: `Route::Presence` | same |
-| 210 | GET | `/^\/api\/routines$/` | 404/403 (no arm) | Gap (E2) |
-| 211 | POST | `/^\/api\/routines$/` | 404/403 (no arm) | Gap (E2) |
-| 212 | PATCH | `/^\/api\/routines\/[\w-]+$/` | 404/403 (no arm) | Gap (E2) |
-| 213 | DELETE | `/^\/api\/routines\/[\w-]+$/` | 404/403 (no arm) | Gap (E2) |
-| 214 | POST | `/^\/api\/routines\/[\w-]+\/run$/` | 404/403 (no arm) | Gap (E2) |
-| 215 | POST | `/^\/api\/routine-runs\/[\w-]+\/(?:cancel\|seen)$/` | 404/403 (no arm) | Gap (E2) |
+| 210 | GET | `/^\/api\/routines$/` | open: `Route::Compat` | added (phone-routes) |
+| 211 | POST | `/^\/api\/routines$/` | open: `Route::Compat` | added (phone-routes) |
+| 212 | PATCH | `/^\/api\/routines\/[\w-]+$/` | open: `Route::Compat` | added (phone-routes) |
+| 213 | DELETE | `/^\/api\/routines\/[\w-]+$/` | open: `Route::Compat` | added (phone-routes) |
+| 214 | POST | `/^\/api\/routines\/[\w-]+\/run$/` | 404/403 (no arm) | Gap (E2: chạy lượt bot) |
+| 215 | POST | `/^\/api\/routine-runs\/[\w-]+\/(?:cancel\|seen)$/` | open: `Route::Compat`; chưa có lượt chạy nên 404 "no such active run" | added (phone-routes) |
 | 216 | POST | `/^\/api\/limit-resets\/continue$/` | open: `Route::Compat` | same |
 | 217 | GET | `/^\/api\/limit-resets$/` | open: `Route::Compat` | same |
-| 218 | GET | `/^\/api\/calendar-calls$/` | 404/403 (no arm) | Gap (E2) |
-| 219 | POST | `/^\/api\/calendar-calls$/` | 404/403 (no arm) | Gap (E2) |
-| 220 | PATCH | `/^\/api\/calendar-calls\/[\w-]+$/` | 404/403 (no arm) | Gap (E2) |
-| 221 | DELETE | `/^\/api\/calendar-calls\/[\w-]+$/` | 404/403 (no arm) | Gap (E2) |
-| 222 | GET | `/^\/api\/webhooks$/` | 404/403 (no arm) | Gap (E2) |
-| 223 | POST | `/^\/api\/webhooks$/` | 404/403 (no arm) | Gap (E2) |
-| 224 | PATCH | `/^\/api\/webhooks\/[\w-]+$/` | 404/403 (no arm) | Gap (E2) |
-| 225 | DELETE | `/^\/api\/webhooks\/[\w-]+$/` | 404/403 (no arm) | Gap (E2) |
-| 226 | POST | `/^\/api\/webhooks\/[\w-]+\/(?:test\|rotate)$/` | 404/403 (no arm) | Gap (E2) |
-| 227 | GET | `/^\/api\/app-triggers$/` | 404/403 (no arm) | Gap (E2) |
+| 218 | GET | `/^\/api\/calendar-calls$/` | open: `Route::Compat` | added (phone-routes) |
+| 219 | POST | `/^\/api\/calendar-calls$/` | open: `Route::Compat` | added (phone-routes) |
+| 220 | PATCH | `/^\/api\/calendar-calls\/[\w-]+$/` | open: `Route::Compat` | added (phone-routes) |
+| 221 | DELETE | `/^\/api\/calendar-calls\/[\w-]+$/` | open: `Route::Compat` | added (phone-routes) |
+| 222 | GET | `/^\/api\/webhooks$/` | open: `Route::Compat` | added (phone-routes) |
+| 223 | POST | `/^\/api\/webhooks$/` | open: `Route::Compat` | added (phone-routes) |
+| 224 | PATCH | `/^\/api\/webhooks\/[\w-]+$/` | open: `Route::Compat` | added (phone-routes) |
+| 225 | DELETE | `/^\/api\/webhooks\/[\w-]+$/` | open: `Route::Compat` | added (phone-routes) |
+| 226 | POST | `/^\/api\/webhooks\/[\w-]+\/(?:test\|rotate)$/` | Compat (partial): `rotate` mở, `test` không | một phần: `test` Gap (E2: chạy lượt bot) |
+| 227 | GET | `/^\/api\/app-triggers$/` | open: `Route::Compat` (câu trả lời cố định khi không có dịch vụ app) | added (phone-routes) |
 | 228 | POST | `/^\/api\/app-triggers$/` | 404/403 (no arm) | Gap (E2) |
 | 229 | GET | `/^\/api\/app-triggers\/events$/` | 404/403 (no arm) | Gap (E2) |
 | 230 | PATCH | `/^\/api\/app-triggers\/[\w-]+$/` | 404/403 (no arm) | Gap (E2) |
 | 231 | DELETE | `/^\/api\/app-triggers\/[\w-]+$/` | 404/403 (no arm) | Gap (E2) |
 | 232 | POST | `/^\/api\/app-triggers\/[\w-]+\/test$/` | 404/403 (no arm) | Gap (E2) |
-| 233 | GET | `/^\/api\/usage$/` | 404/403 (no arm) | Gap (E10) |
-| 234 | GET | `/^\/api\/usage\/insights$/` | 404/403 (no arm) | Gap (E10) |
-| 235 | PUT | `/^\/api\/usage\/caps$/` | 404/403 (no arm) | Gap (E10) |
+| 233 | GET | `/^\/api\/usage$/` | open: `Route::Compat` | added (phone-routes) |
+| 234 | GET | `/^\/api\/usage\/insights$/` | open: `Route::Compat` | added (phone-routes) |
+| 235 | PUT | `/^\/api\/usage\/caps$/` | open: `Route::Compat` | added (phone-routes) |
 | 236 | GET | `/^\/api\/github\/sign-in$/` | 404/403 (no arm) | Gap (E7) |
 | 237 | POST | `/^\/api\/github\/sign-in\/(?:start\|cancel\|token\|sign-out)$/` | 404/403 (no arm) | Gap (E7) |
 | 238 | GET | `/^\/api\/connectors\/catalog$/` | 404/403 (no arm) | Gap (E7) |
@@ -277,7 +279,7 @@ Cột Rust ghi nhánh `Route` trong `authorize_locked`. "404/403 (no arm)": Rust
 | 242 | DELETE | `/^\/api\/connectors\/[\w-]+\/accounts\/[\w-]+$/` | 404/403 (no arm) | Gap (E7) |
 | 243 | GET | `/^\/api\/bots\/[\w-]+\/connector-cards\/[\w-]+\/status$/` | 404/403 (no arm) | Gap (E7) |
 | 244 | POST | `/^\/api\/bots\/[\w-]+\/connector-cards\/[\w-]+\/(?:authorize\|resume\|dismiss)$/` | 404/403 (no arm) | Gap (E7) |
-| 245 | POST | `/^\/api\/bots\/[\w-]+\/secret-cards\/[\w-]+\/(?:resume\|dismiss)$/` | 404/403 (no arm) | Gap (D1) |
+| 245 | POST | `/^\/api\/bots\/[\w-]+\/secret-cards\/[\w-]+\/(?:resume\|dismiss)$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
 | 246 | POST | `/^\/api\/bots\/[\w-]+\/sign-in-cards\/[\w-]+\/(?:done\|cancel)$/` | 404/403 (no arm) | Gap (E7) |
 
 ## Luật từ chối và luật theo quyền của Node

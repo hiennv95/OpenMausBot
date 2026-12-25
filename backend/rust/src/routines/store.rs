@@ -718,6 +718,11 @@ impl Owners {
             .insert(id.to_owned(), owner_fingerprint(routine).into());
     }
 
+    /// Someone other than the owner changed the routine: it is no longer the owner's. True when the file changes.
+    pub fn forget(&mut self, id: &str) -> bool {
+        self.routines.shift_remove(id).is_some()
+    }
+
     /// True when the file changes.
     pub fn remove(&mut self, id: &str) -> bool {
         let known = self.routines.contains_key(id) || self.writers.contains_key(id);

@@ -1,4 +1,5 @@
 /.well-known/openmausbot/environment
+/api/attachment-storage
 /api/attachments
 /api/attachments/{name}
 /api/auth/logout
@@ -18,6 +19,8 @@
 /api/bots/{id}/active-branch
 /api/bots/{id}/bot-api
 /api/bots/{id}/bot-api/{action}
+/api/bots/{id}/command-allowlist
+/api/bots/{id}/command-allowlist/{rule}
 /api/bots/{id}/context
 /api/bots/{id}/data
 /api/bots/{id}/data/
@@ -32,6 +35,7 @@
 /api/bots/{id}/queue/{queue}/steer
 /api/bots/{id}/read
 /api/bots/{id}/respond
+/api/bots/{id}/secret-cards/{message}/{action}
 /api/bots/{id}/skill-template
 /api/bots/{id}/skills
 /api/bots/{id}/skills-library
@@ -41,6 +45,9 @@
 /api/bots/{id}/tasks
 /api/bots/{id}/tasks/{thread}
 /api/bots/{id}/tasks/{thread}/forks
+/api/bots/{id}/tasks/{thread}/title
+/api/calendar-calls
+/api/calendar-calls/{*rest}
 /api/cloud-send
 /api/cloud-send/
 /api/cloud-send/{*rest}
@@ -75,6 +82,8 @@
 /api/live/call
 /api/live/call/end
 /api/live/session
+/api/logins
+/api/logins/{*rest}
 /api/mcp/google
 /api/mcp/google/check
 /api/mcp/servers/{name}/sign-in
@@ -100,6 +109,7 @@
 /api/push/activity
 /api/push/device
 /api/push/presence
+/api/routine-runs/{*rest}
 /api/routines
 /api/routines/{*rest}
 /api/seats
@@ -115,10 +125,13 @@
 /api/themes
 /api/themes/{*rest}
 /api/threads/{id}/messages/{message_id}/file
+/api/threads/{id}/messages/{message_id}/reactions
 /api/threads/{id}/respond
 /api/threads/{thread}/share-skill
 /api/time-zone
 /api/usage/caps
+/api/vault
+/api/vault/{*rest}
 /api/webhooks
 /api/webhooks/{*rest}
 /api/workspace-backup/{*rest}

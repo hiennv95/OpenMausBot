@@ -2,6 +2,8 @@ pub mod bot_link;
 #[cfg(unix)]
 pub mod bot_move_files;
 pub mod brand;
+#[cfg(unix)]
+pub mod calendar_calls;
 pub mod cloud_send;
 #[cfg(unix)]
 pub mod codex;

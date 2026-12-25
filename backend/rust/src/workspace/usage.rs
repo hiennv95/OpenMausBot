@@ -1,9 +1,10 @@
-use super::Workspace;
-use crate::desktop::Desktop;
+use super::{CompanionRead, ReadGrant, Workspace, workspace_grant};
+use crate::desktop::{Desktop, FixturePeer};
 use axum::Json;
 use axum::Router;
 use axum::body::to_bytes;
-use axum::extract::{Request, State};
+use axum::extract::{Extension, Request, State};
+use axum::http::request::Parts;
 use axum::http::{Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
@@ -81,16 +82,66 @@ fn cap_env() -> HashMap<String, String> {
         .collect()
 }
 
-async fn answer(State(routes): State<UsageRoutes>, request: Request) -> Response {
-    let (parts, body) = request.into_parts();
-    let allowed = if parts.method == Method::GET {
-        routes.desktop.authorize_read(&parts.headers).map(|_| ())
-    } else {
-        routes.desktop.authorize_write(&parts.headers)
-    };
-    if let Err(refusal) = allowed {
-        return crate::protocol::refusal_response(refusal);
+/// The routes pinned Node's Companion forwards; the CSV and the caps' read stay the desktop's.
+fn phone_route(method: &Method, path: &str) -> bool {
+    match path {
+        "/api/usage" | "/api/usage/insights" => method == Method::GET,
+        "/api/usage/caps" => method == Method::PUT,
+        _ => false,
     }
+}
+
+/// Who may ask, as pinned Node lets them: these routes hold the admin scope, which a paired phone has. A session
+/// without it is refused, as a member's rows would need hiding this server does not do.
+fn caller(desktop: &Desktop, parts: &Parts, companion: bool) -> Result<ReadGrant, Box<Response>> {
+    if !phone_route(&parts.method, parts.uri.path()) {
+        if companion {
+            return Err(Box::new(no_store(
+                StatusCode::NOT_FOUND,
+                json!({ "error": format!("no route: {} {}", parts.method, parts.uri.path()) }),
+            )));
+        }
+        let allowed = if parts.method == Method::GET {
+            desktop.authorize_read(&parts.headers).map(|_| ())
+        } else {
+            desktop.authorize_write(&parts.headers)
+        };
+        return allowed
+            .map(|()| ReadGrant::Owner)
+            .map_err(|refusal| Box::new(crate::protocol::refusal_response(refusal)));
+    }
+    if companion {
+        return Ok(ReadGrant::Companion);
+    }
+    if parts.method == Method::GET {
+        return workspace_grant(desktop, &parts.headers, true, None);
+    }
+    if let Some(sessions) = desktop.session_authority()
+        && let Some(session) = sessions.write_admin_session(&parts.headers)?
+    {
+        return Ok(ReadGrant::Session(Box::new(session)));
+    }
+    match desktop.authorize_fixture_mutation(&parts.headers) {
+        Ok(FixturePeer::Local) => Ok(ReadGrant::Owner),
+        Ok(FixturePeer::Companion) => Ok(ReadGrant::Companion),
+        Err(refusal) => Err(Box::new(crate::protocol::refusal_response(refusal))),
+    }
+}
+
+async fn answer(
+    State(routes): State<UsageRoutes>,
+    companion: Option<Extension<CompanionRead>>,
+    request: Request,
+) -> Response {
+    let (parts, body) = request.into_parts();
+    let grant = match caller(&routes.desktop, &parts, companion.is_some()) {
+        Ok(grant) => grant,
+        Err(refusal) => return *refusal,
+    };
+    grant.response(answer_for(&routes, parts, body).await)
+}
+
+async fn answer_for(routes: &UsageRoutes, parts: Parts, body: axum::body::Body) -> Response {
     let body = if parts.method == Method::PUT {
         match to_bytes(body, CAPS_BODY_LIMIT).await {
             Ok(bytes) => omb_backend::json_input::from_slice::<Value>(&bytes).ok(),
@@ -156,6 +207,72 @@ async fn answer(State(routes): State<UsageRoutes>, request: Request) -> Response
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn parts(method: &str, path: &str, headers: &[(&str, &str)]) -> Parts {
+        let mut request = axum::http::Request::builder()
+            .method(method)
+            .uri(path)
+            .header(header::HOST, "127.0.0.1:9");
+        for (name, value) in headers {
+            request = request.header(*name, *value);
+        }
+        request.body(()).unwrap().into_parts().0
+    }
+
+    #[test]
+    fn a_phone_reaches_only_what_pinned_node_forwards() {
+        assert!(phone_route(&Method::GET, "/api/usage"));
+        assert!(phone_route(&Method::GET, "/api/usage/insights"));
+        assert!(phone_route(&Method::PUT, "/api/usage/caps"));
+        assert!(!phone_route(&Method::GET, "/api/usage/caps"));
+        assert!(!phone_route(&Method::GET, "/api/usage.csv"));
+        assert!(!phone_route(&Method::PUT, "/api/usage"));
+        let desktop = Desktop::for_fixture_test([b'a'; 43]);
+        for (method, path) in [("GET", "/api/usage.csv"), ("GET", "/api/usage/caps")] {
+            let refused = caller(&desktop, &parts(method, path, &[]), true)
+                .err()
+                .unwrap();
+            assert_eq!(refused.status(), StatusCode::NOT_FOUND, "{path}");
+        }
+        assert!(matches!(
+            caller(&desktop, &parts("PUT", "/api/usage/caps", &[]), true),
+            Ok(ReadGrant::Companion)
+        ));
+    }
+
+    #[test]
+    fn a_forged_companion_and_a_keyless_change_are_refused() {
+        let desktop = Desktop::for_fixture_test([b'a'; 43]);
+        let forged = [
+            ("x-openmausbot-companion", "1"),
+            ("x-openmausbot-companion-device", "phone-1"),
+            ("x-openmausbot-companion-auth", "guess"),
+        ];
+        for (method, path) in [
+            ("GET", "/api/usage"),
+            ("GET", "/api/usage/insights"),
+            ("PUT", "/api/usage/caps"),
+            ("GET", "/api/usage.csv"),
+        ] {
+            let refused = caller(&desktop, &parts(method, path, &forged), false)
+                .err()
+                .unwrap();
+            assert_eq!(refused.status(), StatusCode::FORBIDDEN, "{path}");
+        }
+        let keyless = parts(
+            "PUT",
+            "/api/usage/caps",
+            &[("origin", "http://127.0.0.1:9")],
+        );
+        assert_eq!(
+            caller(&desktop, &keyless, false).err().unwrap().status(),
+            StatusCode::FORBIDDEN
+        );
+        assert!(matches!(
+            caller(&desktop, &parts("GET", "/api/usage", &[]), false),
+            Ok(ReadGrant::Owner)
+        ));
+    }
 
     #[test]
     fn a_settings_file_that_cannot_be_read_is_left_as_it_is() {
