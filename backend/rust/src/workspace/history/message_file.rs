@@ -1,4 +1,4 @@
-use super::{Reads, known_thread};
+use super::{History, Reads, known_thread};
 use axum::body::Body;
 use axum::extract::{Path as RoutePath, Request, State};
 use axum::http::{HeaderValue, StatusCode, header};
@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use tokio::io::AsyncReadExt;
 
 mod folder;
-mod image_target;
+mod linked;
 mod media;
 mod names;
 mod reference;
@@ -21,6 +21,8 @@ static MEDIA_LINKS: std::sync::LazyLock<media::MediaLinks> =
 
 const BODY_LIMIT: usize = 1_000_000;
 const DOWNLOAD_MAX_BYTES: u64 = 500 * 1024 * 1024;
+const PREVIEW_MAX_BYTES: u64 = 25 * 1024 * 1024;
+const SAFE_INTEGER: u64 = (1 << 53) - 1;
 const SECRET_FOLDER: &str = ".openmausbot-secrets";
 const SECRET_REFUSAL: &str = "That file holds a secret the person gave for your own commands only: it cannot be opened from chat, attached, published, uploaded or read by a helper.";
 
@@ -58,6 +60,15 @@ impl Failure {
             body["errorParams"] = params;
         }
         (self.status, axum::Json(body)).into_response()
+    }
+
+    fn directory(&self) -> bool {
+        self.status == StatusCode::BAD_REQUEST
+            && self.message.starts_with("the link points to a folder")
+    }
+
+    fn outside_workspace(&self) -> bool {
+        self.code == Some("outside_workspace")
     }
 }
 
@@ -116,13 +127,13 @@ pub(in crate::workspace) fn in_secret_folder_path(path: &Path) -> bool {
 
 pub(in crate::workspace) const SECRET_WORDS: &str = SECRET_REFUSAL;
 
-fn too_large(bytes: u64, path: &Path) -> Failure {
+fn too_large(bytes: u64, limit: u64, path: &Path) -> Failure {
     let name = path
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
     let size = megabytes(bytes, true);
-    let limit = megabytes(DOWNLOAD_MAX_BYTES, false);
+    let limit = megabytes(limit, false);
     Failure {
         params: Some(json!({ "size": size, "limit": limit, "name": name })),
         ..Failure::coded(
@@ -146,8 +157,6 @@ struct Opened {
     bytes: u64,
     name: String,
     mime: &'static str,
-    /// What the person first sent, kept beside the copy the bot was given.
-    original: bool,
 }
 
 enum Attempt {
@@ -173,7 +182,12 @@ fn canonical_roots(roots: &[PathBuf]) -> Vec<PathBuf> {
 
 /// The handle is opened without following a final link and is compared with the path's canonical form afterwards,
 /// as pinned Node does (server/message-file.ts `openCanonicalMessageFile`).
-fn open_canonical(candidate: &Path, before: &Path, root: &Path) -> Result<Opened, Attempt> {
+fn open_canonical(
+    candidate: &Path,
+    before: &Path,
+    max: u64,
+    allowed_after: &dyn Fn(&Path) -> bool,
+) -> Result<Opened, Attempt> {
     if in_secret_folder(before) {
         return Err(Failure::new(403, SECRET_REFUSAL).into());
     }
@@ -191,11 +205,11 @@ fn open_canonical(candidate: &Path, before: &Path, root: &Path) -> Result<Opened
     if !opened.is_file() {
         return Err(Failure::new(400, "the link does not point to a regular file").into());
     }
-    if opened.len() > DOWNLOAD_MAX_BYTES {
-        return Err(too_large(opened.len(), before).into());
+    if opened.len() > max {
+        return Err(too_large(opened.len(), max, before).into());
     }
     let after = std::fs::canonicalize(candidate).map_err(|_| Attempt::Skipped)?;
-    if !after.starts_with(root) {
+    if !allowed_after(&after) {
         return Err(outside().into());
     }
     if in_secret_folder(&after) {
@@ -213,11 +227,10 @@ fn open_canonical(candidate: &Path, before: &Path, root: &Path) -> Result<Opened
             .unwrap_or_default(),
         mime: names::mime_for(&after),
         file,
-        original: false,
     })
 }
 
-fn open_message_file(href: &str, roots: &[PathBuf]) -> Result<Opened, Failure> {
+fn open_message_file(href: &str, roots: &[PathBuf], max: u64) -> Result<Opened, Failure> {
     let requested = reference::path(href, false, true)?;
     let roots = canonical_roots(roots);
     if roots.is_empty() {
@@ -242,7 +255,7 @@ fn open_message_file(href: &str, roots: &[PathBuf]) -> Result<Opened, Failure> {
             saw_outside = true;
             continue;
         };
-        match open_canonical(&candidate, &before, root) {
+        match open_canonical(&candidate, &before, max, &|after| after.starts_with(root)) {
             Ok(opened) => return Ok(opened),
             Err(Attempt::Failed(failure)) => return Err(failure),
             Err(Attempt::Skipped) => {}
@@ -268,60 +281,227 @@ fn kept_original(href: &str, attachments: &Path, kept: &Path) -> Option<PathBuf>
     target.exists().then_some(target)
 }
 
-fn disposition_and_type(opened: &Opened, display: Option<&str>) -> (String, &'static str) {
-    (
-        names::disposition(&names::download_name(display, &opened.name)),
-        opened.mime,
-    )
-}
-
-enum Opening {
-    File(Opened),
-    Listed(folder::Folder),
-}
-
 fn held_directory(held: &omb_backend::workspace_lease::WorkspaceLease) -> PathBuf {
     held.directory().to_path_buf()
 }
 
-impl Failure {
-    fn directory(&self) -> bool {
-        self.status == StatusCode::BAD_REQUEST
-            && self.message.starts_with("the link points to a folder")
+/// Where a message's file may come from: the attachment store for what a person attached or a bot shared, the bot's
+/// roots for a file its message links.
+#[derive(Clone)]
+enum Place {
+    Shared { owner_role: bool },
+    Linked(Vec<PathBuf>),
+}
+
+impl Place {
+    fn roots(&self, data: &Path) -> Vec<PathBuf> {
+        match self {
+            Self::Shared { .. } => vec![data.join("attachments")],
+            Self::Linked(roots) => roots.clone(),
+        }
+    }
+}
+
+struct Granted {
+    display: Option<String>,
+    place: Place,
+    shared_image: bool,
+}
+
+/// The checks of pinned Node's route that decide whether `message` shares `href` at all, and from where.
+async fn grant_place(
+    reads: &Reads,
+    thread: &str,
+    message: &Value,
+    href: &str,
+) -> Result<Granted, Box<Response>> {
+    let refusal = || respond(403, "that message does not share this file");
+    let shares_only = message["kind"] != "text";
+    let text = message["text"].as_str().unwrap_or_default().to_owned();
+    let shared = (message["role"] == "bot")
+        .then(|| {
+            message["attachments"]
+                .as_array()
+                .and_then(|list| list.iter().find(|item| item["path"] == href))
+        })
+        .flatten();
+    if shares_only && shared.is_none() {
+        return Err(Box::new(refusal()));
+    }
+    let wanted = href.to_owned();
+    if message["role"] == "user" {
+        let name = tokio::task::spawn_blocking(move || reference::attachment_name(&text, &wanted))
+            .await
+            .ok()
+            .flatten();
+        return match name {
+            Some(name) => Ok(Granted {
+                display: Some(name),
+                place: Place::Shared { owner_role: true },
+                shared_image: false,
+            }),
+            None => Err(Box::new(refusal())),
+        };
+    }
+    if let Some(item) = shared {
+        return Ok(Granted {
+            display: (item["kind"] == "file")
+                .then(|| item["name"].as_str().map(str::to_owned))
+                .flatten(),
+            place: Place::Shared { owner_role: false },
+            shared_image: item["kind"] == "image",
+        });
+    }
+    let linked = tokio::task::spawn_blocking(move || reference::references_file(&text, &wanted))
+        .await
+        .unwrap_or(false);
+    if !linked {
+        return Err(Box::new(respond(
+            403,
+            "that bot message does not link to this file",
+        )));
+    }
+    let data = held_directory(&*reads.lease.lock().await);
+    let roots = {
+        let state = reads.app.workspace.state.lock().expect("workspace lock");
+        linked::roots(&state.snapshot, &data, thread, message)
+    };
+    match roots {
+        Ok(roots) => Ok(Granted {
+            display: None,
+            place: Place::Linked(roots),
+            shared_image: false,
+        }),
+        Err(words) => Err(Box::new(respond(403, words))),
     }
 }
 
 /// A file a person's line or a bot's attachment shares, from the attachments folder: what the person first sent when it
-/// is kept, or one listed entry of a shared folder.
-fn open_shared(
-    data: PathBuf,
+/// is kept, or one listed entry of a shared folder. The flag says the bytes are the kept original.
+fn open_place(
+    data: &Path,
     href: &str,
     entry: Option<&str>,
-    owner_role: bool,
-) -> Result<Opened, Failure> {
-    let attachments = data.join("attachments");
+    place: &Place,
+    max: u64,
+) -> Result<(Opened, bool), Failure> {
+    let roots = place.roots(data);
     if let Some(entry) = entry {
-        let folder = folder::read(href, std::slice::from_ref(&attachments))?;
+        let folder = folder::read(href, &roots)?;
         if !folder.lists(entry) {
             return Err(Failure::new(404, "the linked file is unavailable"));
         }
         let link = folder::file_link(&folder.path.join(entry))
             .ok_or_else(|| Failure::new(404, "the linked file is unavailable"))?;
-        return open_message_file(&link, &[attachments]);
+        return open_message_file(&link, &roots, max).map(|opened| (opened, false));
     }
+    let attachments = data.join("attachments");
     let originals = data.join("attachment-originals");
-    match owner_role
+    let kept = matches!(place, Place::Shared { owner_role: true })
         .then(|| kept_original(href, &attachments, &originals))
-        .flatten()
-    {
-        Some(kept) => {
-            open_message_file(&kept.to_string_lossy(), &[originals]).map(|opened| Opened {
-                original: true,
-                ..opened
-            })
-        }
-        None => open_message_file(href, &[attachments]),
+        .flatten();
+    match kept {
+        Some(kept) => open_message_file(&kept.to_string_lossy(), &[originals], max)
+            .map(|opened| (opened, true)),
+        None => open_message_file(href, &roots, max).map(|opened| (opened, false)),
     }
+}
+
+/// What the opening step ended with.
+enum Opening {
+    File {
+        opened: Opened,
+        display: Option<Option<String>>,
+        kept: bool,
+    },
+    Listed(folder::Folder),
+    CanOpenOutside(String),
+}
+
+struct OpenRequest {
+    data: PathBuf,
+    thread: String,
+    message: Value,
+    href: String,
+    entry: Option<String>,
+    place: Place,
+    max: u64,
+    list_folder: bool,
+    owner_outside: Option<bool>,
+}
+
+/// Pinned Node's open and its fallbacks: the delivered copy of a linked file the bot also sent, the owner's explicit
+/// open outside the workspace, and a listing for a client that asked for one.
+fn open_requested(history: &History, request: OpenRequest) -> Result<Opening, Failure> {
+    let OpenRequest {
+        data,
+        thread,
+        message,
+        href,
+        entry,
+        place,
+        max,
+        list_folder,
+        owner_outside,
+    } = request;
+    let failure = match open_place(&data, &href, entry.as_deref(), &place, max) {
+        Ok((opened, kept)) => {
+            return Ok(Opening::File {
+                opened,
+                display: None,
+                kept,
+            });
+        }
+        Err(failure) => failure,
+    };
+    let plain_link = matches!(place, Place::Linked(_)) && entry.is_none();
+    let name = (plain_link
+        && (failure.outside_workspace() || failure.status == StatusCode::NOT_FOUND))
+        .then(|| reference::file_name(&href))
+        .flatten();
+    if let Some(name) = name
+        && let Ok(page) = history.full(&thread)
+    {
+        let id = message["id"].as_str().unwrap_or_default();
+        let linked = if message.get("parentId").is_none() {
+            page.messages
+                .iter()
+                .find(|row| row["id"] == id)
+                .unwrap_or(&message)
+        } else {
+            &message
+        };
+        if let Some(copy) = linked::delivered_copy(&page.messages, linked, &name, &href) {
+            let path = copy["path"].as_str().unwrap_or_default();
+            let opened = open_message_file(path, &[data.join("attachments")], max)?;
+            return Ok(Opening::File {
+                opened,
+                display: Some(copy["name"].as_str().map(str::to_owned)),
+                kept: false,
+            });
+        }
+    }
+    if failure.outside_workspace()
+        && let Some(allow) = owner_outside
+    {
+        let refused = linked::refused_roots(&data);
+        if allow {
+            let opened = linked::open_outside(&href, &refused, max)?;
+            return Ok(Opening::File {
+                opened,
+                display: None,
+                kept: false,
+            });
+        }
+        if linked::can_open_outside(&href, &refused) {
+            return Ok(Opening::CanOpenOutside(failure.message));
+        }
+        return Err(failure);
+    }
+    if list_folder && entry.is_none() && failure.directory() {
+        return folder::read(&href, &place.roots(&data)).map(Opening::Listed);
+    }
+    Err(failure)
 }
 
 /// Node's `mediaViewerKey`: the session that asked for a link, or the owner on this computer.
@@ -329,6 +509,19 @@ fn viewer(grant: &crate::workspace::read_grant::ReadGrant) -> String {
     grant
         .session_id()
         .map_or_else(|| "loopback".to_owned(), |id| format!("session:{id}"))
+}
+
+/// `ownerOrAdmin`: the desktop owner or an admin session. A Companion read is not counted, so it gets the plain refusal.
+fn owner_or_admin(grant: &crate::workspace::read_grant::ReadGrant) -> bool {
+    use crate::workspace::read_grant::ReadGrant;
+    match grant {
+        ReadGrant::Owner => true,
+        ReadGrant::Companion => false,
+        ReadGrant::Session(session) => matches!(
+            session.viewer(),
+            crate::standalone_sessions::SessionViewer::Admin
+        ),
+    }
 }
 
 fn stream<P: Send + 'static>(file: File, start: u64, length: u64, permit: P) -> Body {
@@ -357,18 +550,49 @@ fn stream<P: Send + 'static>(file: File, start: u64, length: u64, permit: P) -> 
     ))
 }
 
+fn kept_header(response: &mut Response, kept: bool) {
+    if kept {
+        response
+            .headers_mut()
+            .insert("x-openmausbot-kept-original", HeaderValue::from_static("1"));
+    }
+}
+
+fn no_store_headers(response: &mut Response, mime: &'static str, inline: bool) {
+    let headers = response.headers_mut();
+    for (name, value) in [
+        ("content-type", mime),
+        ("cache-control", "private, no-store"),
+        ("cdn-cache-control", "no-store"),
+        ("cloudflare-cdn-cache-control", "no-store"),
+        ("pragma", "no-cache"),
+        ("vary", "Authorization"),
+        ("x-content-type-options", "nosniff"),
+    ] {
+        headers.insert(name, HeaderValue::from_static(value));
+    }
+    if inline {
+        headers.insert(
+            "cross-origin-resource-policy",
+            HeaderValue::from_static("same-origin"),
+        );
+        headers.insert("referrer-policy", HeaderValue::from_static("no-referrer"));
+    }
+}
+
+fn word(value: &str) -> bool {
+    !value.is_empty()
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+}
+
 pub(super) async fn post(
     State(reads): State<Reads>,
     RoutePath((thread, message_id)): RoutePath<(String, String)>,
     companion: Option<axum::Extension<crate::workspace::CompanionRead>>,
     request: Request,
 ) -> Response {
-    let word = |value: &str| {
-        !value.is_empty()
-            && value
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
-    };
     if !word(&thread) || !word(&message_id) {
         use crate::workspace::phone_history::{Needs, phone};
         match phone(&reads.app.desktop, request.headers(), Needs::Admin) {
@@ -430,9 +654,8 @@ pub(super) async fn post(
         .filter(|list| !list.is_empty());
     let text = message["text"].as_str().unwrap_or_default();
     let shares_only = message["kind"] != "text";
-    let refusal = || respond(403, "that message does not share this file");
     if (shares_only && attachments.is_none()) || (text.is_empty() && attachments.is_none()) {
-        return refusal();
+        return respond(403, "that message does not share this file");
     }
     let bytes = {
         use futures_util::StreamExt;
@@ -471,30 +694,9 @@ pub(super) async fn post(
     if href.is_empty() {
         return respond(400, "path is required");
     }
-    let shared = (message["role"] == "bot")
-        .then(|| {
-            attachments.and_then(|list| list.iter().find(|item| item["path"] == href.as_str()))
-        })
-        .flatten();
-    if shares_only && shared.is_none() {
-        return refusal();
-    }
-    let display = if message["role"] == "user" {
-        match reference::attachment_name(text, &href) {
-            Some(name) => Some(name),
-            None => return refusal(),
-        }
-    } else if let Some(item) = shared {
-        (item["kind"] == "file")
-            .then(|| item["name"].as_str().map(str::to_owned))
-            .flatten()
-    } else if !reference::can_link(text, &href) {
-        return respond(403, "that bot message does not link to this file");
-    } else {
-        return respond(
-            501,
-            "files a bot links from its workspace are not served by this backend",
-        );
+    let granted = match grant_place(&reads, &thread, &message, &href).await {
+        Ok(granted) => granted,
+        Err(refusal) => return *refusal,
     };
     let entry = match request.get("entry") {
         None => None,
@@ -511,29 +713,34 @@ pub(super) async fn post(
     if !visible(&reads) {
         return respond(404, "no such conversation");
     }
-    let list_folder = request["listFolder"] == true && entry.is_none();
-    let owner_role = message["role"] == "user";
-    let wanted = href.clone();
-    let wanted_entry = entry.clone();
+    let owner_outside = (owner_or_admin(&grant)
+        && matches!(granted.place, Place::Linked(_))
+        && entry.is_none()
+        && !asks_media)
+        .then(|| request["allowOutsideWorkspace"] == true && request["listFolder"] != true);
+    let open_request = OpenRequest {
+        data: held_directory(&held),
+        thread: thread.clone(),
+        message,
+        href: href.clone(),
+        entry: entry.clone(),
+        place: granted.place.clone(),
+        max: DOWNLOAD_MAX_BYTES,
+        list_folder: request["listFolder"] == true,
+        owner_outside,
+    };
+    let history = reads.history.clone();
     let opened = tokio::task::spawn_blocking(move || {
         let _held = held;
-        let opened = open_shared(
-            held_directory(&_held),
-            &wanted,
-            wanted_entry.as_deref(),
-            owner_role,
-        );
-        match opened {
-            Err(failure) if list_folder && failure.directory() => {
-                folder::read(&wanted, &[held_directory(&_held).join("attachments")])
-                    .map(Opening::Listed)
-            }
-            other => other.map(Opening::File),
-        }
+        open_requested(&history, open_request)
     })
     .await;
-    let opened = match opened {
-        Ok(Ok(Opening::File(opened))) => opened,
+    let (opened, display, kept) = match opened {
+        Ok(Ok(Opening::File {
+            opened,
+            display,
+            kept,
+        })) => (opened, display.unwrap_or(granted.display), kept),
         Ok(Ok(Opening::Listed(folder))) => {
             let mut response = axum::Json(folder.listing).into_response();
             let headers = response.headers_mut();
@@ -544,15 +751,24 @@ pub(super) async fn post(
             );
             return grant.response(response);
         }
+        Ok(Ok(Opening::CanOpenOutside(words))) => {
+            let body =
+                json!({ "error": words, "code": "outside_workspace", "canOpenOutside": true });
+            return grant.response((StatusCode::FORBIDDEN, axum::Json(body)).into_response());
+        }
         Ok(Err(failure)) => return grant.response(failure.into_response()),
         Err(_) => return respond(500, "couldn't read that conversation"),
     };
-    if shared.is_some_and(|item| item["kind"] == "image") && !opened.mime.starts_with("image/") {
-        return grant.response(respond(415, "only images can be previewed here"));
+    if granted.shared_image && !opened.mime.starts_with("image/") {
+        let mut response = respond(415, "only images can be previewed here");
+        kept_header(&mut response, kept);
+        return grant.response(response);
     }
     if asks_media {
         if !media::streamable(opened.mime) {
-            return grant.response(respond(415, "only videos and audio can be played here"));
+            let mut response = respond(415, "only videos and audio can be played here");
+            kept_header(&mut response, kept);
+            return grant.response(response);
         }
         let link = media::Grant {
             thread: thread.clone(),
@@ -575,26 +791,15 @@ pub(super) async fn post(
             "cache-control",
             HeaderValue::from_static("private, no-store"),
         );
+        kept_header(&mut response, kept);
         return grant.response(response);
     }
-    let (disposition, mime) = disposition_and_type(&opened, display.as_deref());
+    let disposition = names::disposition(&names::download_name(display.as_deref(), &opened.name));
     let mut response = Response::new(Body::empty());
+    no_store_headers(&mut response, opened.mime, false);
+    kept_header(&mut response, kept);
     let headers = response.headers_mut();
-    for (name, value) in [
-        ("content-type", mime),
-        ("cache-control", "private, no-store"),
-        ("cdn-cache-control", "no-store"),
-        ("cloudflare-cdn-cache-control", "no-store"),
-        ("pragma", "no-cache"),
-        ("vary", "Authorization"),
-        ("x-content-type-options", "nosniff"),
-    ] {
-        headers.insert(name, HeaderValue::from_static(value));
-    }
     headers.insert(header::CONTENT_LENGTH, HeaderValue::from(opened.bytes));
-    if opened.original {
-        headers.insert("x-openmausbot-kept-original", HeaderValue::from_static("1"));
-    }
     if let Ok(value) = HeaderValue::from_str(&disposition) {
         headers.insert(header::CONTENT_DISPOSITION, value);
     }
@@ -624,19 +829,13 @@ pub(super) async fn get(
             .find(|(key, _)| key == name)
             .map(|(_, value)| value.as_str())
     };
-    let word = |value: &str| {
-        !value.is_empty()
-            && value
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
-    };
     let no_route = || respond(404, &format!("no route: GET {}", request.uri().path()));
     if !word(&thread) || !word(&message_id) {
         return grant.response(no_route());
     }
     if value("preview") == Some("1") {
-        let shown = Shown::Picture(value("ref"));
-        return grant.response(show(&reads, &grant, &thread, &message_id, shown).await);
+        let reference = value("ref").map(str::to_owned);
+        return grant.response(preview(&reads, &grant, &thread, &message_id, reference).await);
     }
     let Some(id) = value("media")
         .filter(|id| !id.is_empty())
@@ -649,135 +848,226 @@ pub(super) async fn get(
         .get(header::RANGE)
         .and_then(|value| value.to_str().ok())
         .map(str::to_owned);
-    let shown = Shown::Media(&id, range.as_deref());
-    grant.response(show(&reads, &grant, &thread, &message_id, shown).await)
+    grant.response(play(&reads, &grant, &thread, &message_id, &id, range.as_deref()).await)
 }
 
-enum Shown<'a> {
-    /// `?media=`: a link a POST handed out, and the range the player asks for.
-    Media(&'a str, Option<&'a str>),
-    /// `?preview=1&ref=`: the picture rendered at that UTF-16 offset of the message.
-    Picture(Option<&'a str>),
-}
-
-fn picture_at(text: &str, offset: Option<&str>) -> Result<String, Box<Response>> {
-    let Some(offset) =
-        offset.filter(|raw| !raw.is_empty() && raw.bytes().all(|byte| byte.is_ascii_digit()))
-    else {
-        return Err(Box::new(respond(400, "ref must identify a rendered image")));
-    };
-    let target = match offset.parse::<u64>().ok().filter(|at| *at < 1 << 53) {
-        None => None,
-        Some(at) => image_target::image_target(text, at).map_err(|_| {
-            Box::new(respond(
-                501,
-                "images with this Markdown are not previewed by this backend",
-            ))
-        })?,
-    };
-    target.ok_or_else(|| Box::new(respond(400, "path is required")))
-}
-
-/// What a message shows inline by GET, with every check of the POST run again.
-async fn show(
+/// The stored message and the checks every GET runs before reading anything else.
+async fn readable_message(
     reads: &Reads,
     grant: &crate::workspace::read_grant::ReadGrant,
     thread: &str,
     message_id: &str,
-    shown: Shown<'_>,
-) -> Response {
-    let visible = |reads: &Reads| {
-        let state = reads.app.workspace.state.lock().expect("workspace lock");
-        grant.visibility(&state.snapshot).thread(thread)
-    };
+) -> Result<Value, Box<Response>> {
     if !known_thread(reads, thread) {
-        return respond(404, "no such conversation");
+        return Err(Box::new(respond(404, "no such conversation")));
     }
     let message = {
         let _held = reads.lease.lock().await;
         match reads.history.message(thread, message_id, None) {
             Ok(Some(message)) => message,
-            Ok(None) => return respond(404, "no such message"),
-            Err(_) => return respond(500, "couldn't read that conversation"),
+            Ok(None) => return Err(Box::new(respond(404, "no such message"))),
+            Err(_) => return Err(Box::new(respond(500, "couldn't read that conversation"))),
         }
     };
-    if !visible(reads) {
-        return respond(404, "no such conversation");
+    let visible = {
+        let state = reads.app.workspace.state.lock().expect("workspace lock");
+        grant.visibility(&state.snapshot).thread(thread)
+    };
+    if !visible {
+        return Err(Box::new(respond(404, "no such conversation")));
     }
     let attachments = message["attachments"]
         .as_array()
-        .filter(|list| !list.is_empty());
+        .is_some_and(|list| !list.is_empty());
     let text = message["text"].as_str().unwrap_or_default();
-    let shares_only = message["kind"] != "text";
-    let refusal = || respond(403, "that message does not share this file");
-    if (shares_only && attachments.is_none()) || (text.is_empty() && attachments.is_none()) {
-        return refusal();
+    if (message["kind"] != "text" && !attachments) || (text.is_empty() && !attachments) {
+        return Err(Box::new(respond(
+            403,
+            "that message does not share this file",
+        )));
     }
-    let picture = matches!(shown, Shown::Picture(_));
-    let (href, entry, range) = match shown {
-        Shown::Media(id, range) => {
-            let Some(link) = MEDIA_LINKS.redeem(id, thread, message_id, &viewer(grant)) else {
-                return Failure::coded(404, "that video link has expired", "media_link_expired")
-                    .into_response();
-            };
-            (link.path, link.entry, range)
-        }
-        Shown::Picture(offset) => match picture_at(text, offset) {
-            Ok(href) => (href, None, None),
-            Err(refusal) => return *refusal,
-        },
-    };
-    let shared = (message["role"] == "bot")
-        .then(|| {
-            attachments.and_then(|list| list.iter().find(|item| item["path"] == href.as_str()))
-        })
-        .flatten();
-    if shares_only && shared.is_none() {
-        return refusal();
-    }
-    let display = if message["role"] == "user" {
-        match reference::attachment_name(text, &href) {
-            Some(name) => Some(name),
-            None => return refusal(),
-        }
-    } else if let Some(item) = shared {
-        (item["kind"] == "file")
-            .then(|| item["name"].as_str().map(str::to_owned))
-            .flatten()
-    } else if !reference::can_link(text, &href) {
-        return respond(403, "that bot message does not link to this file");
-    } else {
-        return respond(
-            501,
-            "files a bot links from its workspace are not served by this backend",
-        );
-    };
+    Ok(message)
+}
+
+/// Opens the file of a GET after the place was granted, with the delivered copy as Node's fallback.
+async fn open_for_get(
+    reads: &Reads,
+    thread: &str,
+    message: Value,
+    href: String,
+    entry: Option<String>,
+    place: Place,
+    max: u64,
+) -> Result<
+    (
+        Opened,
+        Option<Option<String>>,
+        bool,
+        tokio::sync::OwnedSemaphorePermit,
+    ),
+    Box<Response>,
+> {
     let Some(permit) = reads.asset_slots.acquire().await else {
-        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        return Err(Box::new(StatusCode::SERVICE_UNAVAILABLE.into_response()));
     };
     let held = reads.lease.clone().lock_owned().await;
-    if !visible(reads) {
-        return respond(404, "no such conversation");
-    }
-    let owner_role = message["role"] == "user";
+    let request = OpenRequest {
+        data: held_directory(&held),
+        thread: thread.to_owned(),
+        message,
+        href,
+        entry,
+        place,
+        max,
+        list_folder: false,
+        owner_outside: None,
+    };
+    let history = reads.history.clone();
     let opened = tokio::task::spawn_blocking(move || {
-        let data = held_directory(&held);
-        let opened = open_shared(data, &href, entry.as_deref(), owner_role);
-        drop(held);
-        opened
+        let _held = held;
+        open_requested(&history, request)
     })
     .await;
-    let opened = match opened {
-        Ok(Ok(opened)) => opened,
-        Ok(Err(failure)) => return failure.into_response(),
-        Err(_) => return respond(500, "couldn't read that conversation"),
+    match opened {
+        Ok(Ok(Opening::File {
+            opened,
+            display,
+            kept,
+        })) => Ok((opened, display, kept, permit)),
+        Ok(Ok(_)) | Err(_) => Err(Box::new(respond(500, "couldn't read that conversation"))),
+        Ok(Err(failure)) => Err(Box::new(failure.into_response())),
+    }
+}
+
+/// `GET ?preview=1&ref=`: the image a message renders at that source offset, inline.
+async fn preview(
+    reads: &Reads,
+    grant: &crate::workspace::read_grant::ReadGrant,
+    thread: &str,
+    message_id: &str,
+    reference: Option<String>,
+) -> Response {
+    let message = match readable_message(reads, grant, thread, message_id).await {
+        Ok(message) => message,
+        Err(refusal) => return *refusal,
     };
-    if (picture || shared.is_some_and(|item| item["kind"] == "image"))
-        && !opened.mime.starts_with("image/")
+    let Some(offset) = reference
+        .filter(|raw| !raw.is_empty() && raw.bytes().all(|byte| byte.is_ascii_digit()))
+        .map(|raw| raw.parse::<u64>().unwrap_or(u64::MAX))
+    else {
+        return respond(400, "ref must identify a rendered image");
+    };
+    let text = message["text"].as_str().unwrap_or_default().to_owned();
+    let href = if offset > SAFE_INTEGER {
+        None
+    } else {
+        tokio::task::spawn_blocking(move || {
+            omb_backend::markdown_links::image_target_at(&text, offset)
+        })
+        .await
+        .ok()
+        .flatten()
+    };
+    let Some(href) = href.filter(|href| !href.is_empty()) else {
+        return respond(400, "path is required");
+    };
+    let granted = match grant_place(reads, thread, &message, &href).await {
+        Ok(granted) => granted,
+        Err(refusal) => return *refusal,
+    };
+    let (opened, _, kept, permit) = match open_for_get(
+        reads,
+        thread,
+        message,
+        href,
+        None,
+        granted.place,
+        PREVIEW_MAX_BYTES,
+    )
+    .await
     {
+        Ok(opened) => opened,
+        Err(refusal) => return *refusal,
+    };
+    let mut response = if opened.mime.starts_with("image/") {
+        let mut response = Response::new(Body::empty());
+        no_store_headers(&mut response, opened.mime, true);
+        let headers = response.headers_mut();
+        headers.insert(header::CONTENT_LENGTH, HeaderValue::from(opened.bytes));
+        headers.insert(
+            header::CONTENT_DISPOSITION,
+            HeaderValue::from_static("inline"),
+        );
+        if opened.bytes > 0 {
+            *response.body_mut() = stream(opened.file, 0, opened.bytes, permit);
+        }
+        response
+    } else {
+        respond(415, "only images can be previewed here")
+    };
+    kept_header(&mut response, kept);
+    response
+}
+
+/// The GET a player makes with the link a POST handed out (`?media=`), answered inline and in ranges.
+async fn play(
+    reads: &Reads,
+    grant: &crate::workspace::read_grant::ReadGrant,
+    thread: &str,
+    message_id: &str,
+    id: &str,
+    range: Option<&str>,
+) -> Response {
+    let message = match readable_message(reads, grant, thread, message_id).await {
+        Ok(message) => message,
+        Err(refusal) => return *refusal,
+    };
+    let Some(link) = MEDIA_LINKS.redeem(id, thread, message_id, &viewer(grant)) else {
+        return Failure::coded(404, "that video link has expired", "media_link_expired")
+            .into_response();
+    };
+    let href = link.path;
+    let granted = match grant_place(reads, thread, &message, &href).await {
+        Ok(granted) => granted,
+        Err(refusal) => return *refusal,
+    };
+    let (opened, display, kept, permit) = match open_for_get(
+        reads,
+        thread,
+        message,
+        href,
+        link.entry,
+        granted.place,
+        DOWNLOAD_MAX_BYTES,
+    )
+    .await
+    {
+        Ok(opened) => opened,
+        Err(refusal) => return *refusal,
+    };
+    let display = display.unwrap_or(granted.display);
+    let mut response = media_response(
+        opened,
+        display.as_deref(),
+        granted.shared_image,
+        range,
+        permit,
+    );
+    kept_header(&mut response, kept);
+    response
+}
+
+fn media_response(
+    opened: Opened,
+    display: Option<&str>,
+    shared_image: bool,
+    range: Option<&str>,
+    permit: tokio::sync::OwnedSemaphorePermit,
+) -> Response {
+    if shared_image && !opened.mime.starts_with("image/") {
         return respond(415, "only images can be previewed here");
     }
-    if !picture && !media::streamable(opened.mime) {
+    if !media::streamable(opened.mime) {
         return respond(415, "only videos and audio can be played here");
     }
     let (start, end, partial) = match media::range(range, opened.bytes) {
@@ -806,43 +1096,21 @@ async fn show(
     } else {
         end - start + 1
     };
-    let name = names::download_name(display.as_deref(), &opened.name);
+    let name = names::download_name(display, &opened.name);
     let mut response = Response::new(Body::empty());
     if partial {
         *response.status_mut() = StatusCode::PARTIAL_CONTENT;
     }
+    no_store_headers(&mut response, opened.mime, true);
     let headers = response.headers_mut();
-    for (key, value) in [
-        ("content-type", opened.mime),
-        ("cache-control", "private, no-store"),
-        ("cdn-cache-control", "no-store"),
-        ("cloudflare-cdn-cache-control", "no-store"),
-        ("pragma", "no-cache"),
-        ("vary", "Authorization"),
-        ("x-content-type-options", "nosniff"),
-        ("cross-origin-resource-policy", "same-origin"),
-        ("referrer-policy", "no-referrer"),
-    ] {
-        headers.insert(key, HeaderValue::from_static(value));
-    }
-    if !picture {
-        headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
-    }
-    if opened.original {
-        headers.insert("x-openmausbot-kept-original", HeaderValue::from_static("1"));
-    }
+    headers.insert("accept-ranges", HeaderValue::from_static("bytes"));
     headers.insert(header::CONTENT_LENGTH, HeaderValue::from(length));
     if partial
         && let Ok(value) = HeaderValue::from_str(&format!("bytes {start}-{end}/{}", opened.bytes))
     {
         headers.insert(header::CONTENT_RANGE, value);
     }
-    let disposition = if picture {
-        "inline".to_owned()
-    } else {
-        names::disposition_as(&name, "inline")
-    };
-    if let Ok(value) = HeaderValue::from_str(&disposition) {
+    if let Ok(value) = HeaderValue::from_str(&names::disposition_as(&name, "inline")) {
         headers.insert(header::CONTENT_DISPOSITION, value);
     }
     if length > 0 {

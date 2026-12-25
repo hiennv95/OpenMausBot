@@ -1,0 +1,22 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 340
+Progress: resolved 613, reused 613, downloaded 0, added 584
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.6s using pnpm v10.33.0
+✔ the stand-in answers its handlers, refuses as a provider does, and goes offline on its held port (18.472625ms)
+✔ a service's own refusal bodies replace the defaults (1.735375ms)
+✔ a redirect goes only to plain http on this computer (0.268125ms)
+✔ compared requests carry placeholders, never the tokens (1.575125ms)
+✔ only a contract-fixture build carries the names that point requests at a stand-in (45.404709ms)
+✔ a binary without the names a stand-in test relies on stops that test (1.2015ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 562.364875

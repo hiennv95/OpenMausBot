@@ -11,6 +11,8 @@ mod bot_profile;
 mod claude_dispatch;
 #[cfg(unix)]
 mod claude_turn;
+#[cfg(unix)]
+mod command_allowlist;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod compat;
 mod config_audience;
@@ -44,6 +46,8 @@ mod phone_history;
 #[cfg(unix)]
 mod phone_push;
 #[cfg(unix)]
+mod phones;
+#[cfg(unix)]
 mod projection;
 #[cfg(unix)]
 mod provider_settings;
@@ -59,7 +63,11 @@ mod read_grant;
 mod snapshot_cache;
 use read_grant::ReadGrant;
 #[cfg(unix)]
+mod admin_caller;
+#[cfg(unix)]
 mod admin_routes;
+#[cfg(unix)]
+mod attachment_storage;
 #[cfg(unix)]
 mod attachments;
 #[cfg(unix)]
@@ -68,15 +76,43 @@ pub(super) mod backup_routes;
 pub(crate) mod bot_files;
 mod bot_lifecycle;
 #[cfg(unix)]
+mod calendar_calls;
+#[cfg(unix)]
+mod connectors;
+#[cfg(unix)]
 mod diagnostics;
+#[cfg(unix)]
+mod email;
 #[cfg(unix)]
 mod engine_fill;
 #[cfg(unix)]
 mod first_bot;
 #[cfg(unix)]
+mod github_sign_in;
+#[cfg(unix)]
+mod google_mcp;
+#[cfg(unix)]
+mod icloud_calendar;
+#[cfg(unix)]
+mod integration_base;
+#[cfg(unix)]
+mod integration_http;
+#[cfg(unix)]
 pub(super) mod maintenance;
 #[cfg(unix)]
+mod mcp_sign_in;
+#[cfg(unix)]
+mod mcp_sign_ins;
+#[cfg(unix)]
+mod outbound;
+#[cfg(unix)]
+mod postiz;
+#[cfg(unix)]
+mod published_pages;
+#[cfg(unix)]
 mod routines;
+#[cfg(unix)]
+mod secret_cards;
 #[cfg(unix)]
 mod shell_reads;
 #[cfg(all(unix, feature = "contract-fixture"))]
@@ -89,9 +125,13 @@ mod turn_text;
 #[cfg(unix)]
 mod usage;
 #[cfg(unix)]
+mod vault_routes;
+#[cfg(unix)]
 mod webhooks;
 #[cfg(unix)]
 mod writable;
+#[cfg(unix)]
+mod x_connector;
 
 use crate::desktop::{Desktop, FixturePeer};
 #[cfg(unix)]
@@ -1453,14 +1493,45 @@ pub(super) async fn owned_reads(
             lease.clone(),
             phone_push::service(directory.to_path_buf()),
         ))
+        .merge(phones::router(
+            desktop.clone(),
+            lease.clone(),
+            phones::service(directory.to_path_buf(), stopping.clone()),
+        ))
         .merge(limit_resets::router(desktop.clone(), lease.clone()))
         .merge(shell_reads::router(
             desktop.clone(),
             directory.to_path_buf(),
         ))
         .merge(admin_routes::router(desktop.clone()))
+        .merge(attachment_storage::router(desktop.clone(), lease.clone()))
         .merge(routines::router(desktop.clone(), lease.clone()))
-        .merge(webhooks::router(desktop.clone(), lease.clone()));
+        .merge(webhooks::router(desktop.clone(), lease.clone()))
+        .merge(calendar_calls::router(desktop.clone(), lease.clone()))
+        .merge(shell_reads::app_triggers(desktop.clone()))
+        .merge(vault_routes::router(desktop.clone(), lease.clone()))
+        .merge(command_allowlist::router(desktop.clone(), lease.clone()))
+        .merge(secret_cards::router(desktop.clone(), lease.clone()))
+        .merge(email::router(desktop.clone(), directory.to_path_buf()))
+        .merge(published_pages::router(desktop.clone(), lease.clone()))
+        .merge(google_mcp::router(desktop.clone(), lease.clone()))
+        .merge(github_sign_in::router(desktop.clone(), lease.clone()))
+        .merge(connectors::router(desktop.clone(), lease.clone()))
+        .merge(mcp_sign_in::router(
+            desktop.clone(),
+            lease.clone(),
+            Arc::new(omb_backend::mcp_oauth::disk::McpSignIns::new(
+                omb_backend::mcp_oauth::sealed::at_start(),
+            )),
+            None,
+        ))
+        .merge(icloud_calendar::router(desktop.clone(), lease.clone()))
+        .merge(postiz::router(
+            desktop.clone(),
+            lease.clone(),
+            directory.to_path_buf(),
+        ))
+        .merge(x_connector::router(desktop.clone(), lease.clone()));
     let mut present = false;
     for name in [
         "data-format.json",
@@ -1622,7 +1693,8 @@ pub(super) async fn owned_reads(
             ))
             .merge(bot_profile::router(conversations.clone()))
             .merge(writable::task_create::router(conversations.clone()))
-            .merge(writable::task_fork::router(conversations.clone()));
+            .merge(writable::task_fork::router(conversations.clone()))
+            .merge(writable::reactions::router(conversations.clone()));
         routes = if conversation_writes {
             routes
                 .merge(turn_target::receipt_router(

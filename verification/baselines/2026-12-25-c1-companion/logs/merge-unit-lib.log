@@ -1,0 +1,38 @@
+   Compiling unicode-id v0.3.7
+   Compiling markdown v1.0.0
+   Compiling omb-backend v0.1.0 (<worktree>/backend/rust)
+    Finished `test` profile [unoptimized] target(s) in 25.20s
+     Running unittests src/lib.rs (target/debug/build/omb-backend/0074bdab4f4aeb82/out/omb_backend-0074bdab4f4aeb82)
+
+running 28 tests
+test companion::direct::origin::tests::attachment_paths_match_the_pinned_companion_allowlist ... ok
+test companion::direct::origin::tests::response_headers_wait_as_long_as_pinned_companion_waits ... ok
+test companion::direct::origin::tests::an_early_http_refusal_is_drained_after_the_origin_stops_reading ... ok
+test companion::direct::origin::withheld::tests::an_unreadable_json_reply_that_may_name_a_withheld_key_is_refused ... ok
+test companion::direct::origin::withheld::tests::events_are_scrubbed_whole_across_chunks_and_line_endings ... ok
+test companion::direct::origin::withheld::tests::file_bytes_encoded_bodies_and_other_types_pass_untouched ... ok
+test companion::direct::origin::withheld::tests::json_replies_lose_withheld_keys_at_any_depth_and_spelling ... ok
+test companion::direct::origin::withheld::tests::replies_without_a_withheld_spelling_pass_byte_for_byte ... ok
+test companion::direct::tests::only_the_expected_pong_clears_the_deadline_and_preserves_ping_cadence ... ok
+test companion::direct::origin::tests::upload_routes_reach_the_fixture_as_uploads ... ok
+test companion::direct::origin::tests::every_pinned_companion_route_is_open_refused_or_a_recorded_gap ... ok
+test companion::direct::origin::tests::compat_routes_reach_the_fixture_through_noise ... ok
+test phones::tests::a_poll_waits_its_window_and_wakes_when_the_phone_is_dropped ... ok
+test companion::direct::origin::tests::a_response_stalled_without_yamux_credit_resets_its_pipe ... ok
+test companion::direct::origin::tests::upload_forward_streams_before_eof_and_refuses_revocation ... ok
+test phones::tests::reads_a_job_outcome_as_pinned_node_does ... ok
+test phones::tests::reads_a_registration_as_pinned_node_does ... ok
+test companion::direct::tests::pairing_replay_expires_without_another_request ... ok
+test phones::tests::an_unreadable_record_starts_empty ... ok
+test companion::direct::origin::tests::a_lost_pairing_receipt_expires_and_closes_only_its_own_sessions ... ok
+test phones::tests::the_newest_poll_wins ... ok
+test phones::tests::a_twin_install_replaces_its_old_record_and_keeps_its_history ... ok
+test phones::tests::lists_newest_seen_first_with_presence_and_owner_filter ... ok
+test phones::tests::an_ended_session_takes_its_phone_and_a_companion_device_keeps_it ... ok
+test companion::direct::origin::withheld::tests::an_event_stream_ends_on_an_oversized_or_unreadable_event ... ok
+test phones::tests::writes_and_reads_the_bytes_pinned_node_writes ... ok
+test phones::tests::refuses_a_phone_past_the_limit_but_updates_a_known_one ... ok
+test phones::tests::the_computer_blocks_a_removed_key_and_forgets_the_oldest_block ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 443 filtered out; finished in 0.95s
+

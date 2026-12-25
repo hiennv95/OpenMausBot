@@ -1,0 +1,16 @@
+   Compiling omb-backend v0.1.0 (<worktree>/backend/rust)
+    Finished `test` profile [unoptimized] target(s) in 12.84s
+     Running tests/outside_json.rs (target/debug/build/omb-backend/bd005c727c1de8aa/out/outside_json-bd005c727c1de8aa)
+
+running 1 test
+test request_bodies_are_parsed_with_json_input ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/write_routes.rs (target/debug/build/omb-backend/309d2febdfc7228d/out/write_routes-309d2febdfc7228d)
+
+running 1 test
+test every_route_that_changes_something_is_in_the_list_the_freeze_test_walks ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

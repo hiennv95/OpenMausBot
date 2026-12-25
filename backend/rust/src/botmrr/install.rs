@@ -413,8 +413,27 @@ impl InstallTemplate {
                             .map_err(|_| PreviewError::Invalid)?;
                     return parse_v1(package, true).map(|team| Self::Team(Box::new(team)));
                 }
-                if input.format == "openmaus.package" && input.version.is_some_and(|v| v > 3.0) {
-                    return Err(PreviewError::Refused(super::NEWER_PACKAGE.into()));
+                if input.format == "openmaus.package" {
+                    return match input.version {
+                        Some(version) if version.fract() == 0.0 && version > 3.0 => {
+                            Err(PreviewError::Refused(super::NEWER_PACKAGE.into()))
+                        }
+                        Some(2.0 | 3.0) => {
+                            #[derive(Deserialize)]
+                            struct Envelope<'a> {
+                                #[serde(borrow)]
+                                package: &'a serde_json::value::RawValue,
+                            }
+                            let envelope: Envelope<'_> =
+                                serde_json::from_str(content).map_err(|_| PreviewError::Invalid)?;
+                            let package = omb_backend::json_input::from_slice(
+                                envelope.package.get().as_bytes(),
+                            )
+                            .map_err(|_| PreviewError::Invalid)?;
+                            parse_package_json(package).map(|team| Self::Team(Box::new(team)))
+                        }
+                        _ => Err(PreviewError::Refused(super::UNSUPPORTED_VERSION.into())),
+                    };
                 }
                 if input.format != "openmaus.team" {
                     return Err(PreviewError::Unsupported);
@@ -663,6 +682,92 @@ fn parse_v1(package: Map<String, Value>, department: bool) -> Result<BotPackage,
     Ok(package)
 }
 
+/// A version 2 or 3 package document's `package` as the frontmatter and files of a template folder, as
+/// `writeShareFolder` lays it out. Folder defaults (id, release, team name) are not applied: a document carries them.
+pub(super) fn package_as_folder(
+    mut package: Map<String, Value>,
+) -> Result<UpgradedV1, PreviewError> {
+    for field in ["botmrr", "skillFiles"] {
+        package.remove(field);
+    }
+    let named = |field: &str| package.get(field).and_then(Value::as_str).is_some();
+    if !named("id") || !named("release") {
+        return Err(PreviewError::Invalid);
+    }
+    let (mut files, sources) = match package.remove("skills") {
+        Some(skills) => inline_skills(&skills, &mut package)?,
+        None => (HashMap::new(), HashMap::new()),
+    };
+    for agent in package
+        .get_mut("agents")
+        .and_then(Value::as_array_mut)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_object_mut)
+    {
+        let key = agent.get("key").and_then(Value::as_str).map(str::to_owned);
+        let Some(look) = agent.get_mut("appearance").and_then(Value::as_object_mut) else {
+            continue;
+        };
+        let Some(avatar) = look.remove("avatar") else {
+            continue;
+        };
+        let picture = |field: &str| avatar.get(field).and_then(Value::as_str);
+        let (Some(key), Some(mime), Some(data)) = (key, picture("mime"), picture("data")) else {
+            return Err(PreviewError::Invalid);
+        };
+        let extension = match mime {
+            "image/png" => "png",
+            "image/jpeg" => "jpg",
+            "image/webp" => "webp",
+            _ => return Err(PreviewError::Invalid),
+        };
+        let path = format!("avatars/{key}.{extension}");
+        files.insert(path.clone(), format!("data:{mime};base64,{data}"));
+        look.insert("avatar".into(), json!(path));
+        match picture("crop") {
+            Some("circle") => (),
+            Some(crop @ ("rounded" | "square")) => {
+                look.insert("avatarCrop".into(), json!(crop));
+            }
+            _ => return Err(PreviewError::Invalid),
+        }
+    }
+    package.insert("botmrr".into(), json!(2.0));
+    Ok(UpgradedV1 {
+        metadata: package,
+        files,
+        sources,
+    })
+}
+
+fn parse_package_json(package: Map<String, Value>) -> Result<BotPackage, PreviewError> {
+    if package
+        .get("team")
+        .and_then(|team| team.get("name"))
+        .and_then(Value::as_str)
+        .is_none()
+    {
+        return Err(PreviewError::Invalid);
+    }
+    let UpgradedV1 {
+        metadata,
+        files,
+        sources,
+    } = package_as_folder(package)?;
+    let mut package = parse_metadata(metadata, true, &mut |path: &str, limit: usize| {
+        let body = files.get(path).ok_or(PreviewError::Invalid)?;
+        if body.len() > limit {
+            return Err(PreviewError::TooLarge);
+        }
+        Ok(body.clone())
+    })?;
+    for skill in &mut package.skill_entries {
+        skill.source = sources.get(&skill.name).cloned();
+    }
+    Ok(package)
+}
+
 fn portable_source(entry: &Value) -> Result<Option<String>, PreviewError> {
     let source = match entry.get("source") {
         None | Some(Value::Null) => return Ok(None),
@@ -730,6 +835,131 @@ fn keep_v1_fields(package: &mut Map<String, Value>) {
     }
 }
 
+/// The fields a version 2 package (or a folder's frontmatter) can hold; pinned Node's schema drops every other one.
+fn keep_known_fields(package: &mut Map<String, Value>) {
+    const PACKAGE: [&str; 26] = [
+        "botmrr",
+        "skillFiles",
+        "id",
+        "release",
+        "name",
+        "tagline",
+        "summary",
+        "notes",
+        "category",
+        "author",
+        "license",
+        "featured",
+        "tags",
+        "outcomes",
+        "setupMinutes",
+        "publisher",
+        "requirements",
+        "team",
+        "agents",
+        "rooms",
+        "routines",
+        "playbooks",
+        "skills",
+        "presets",
+        "connections",
+        "examples",
+    ];
+    const AGENT: [&str; 13] = [
+        "key",
+        "name",
+        "title",
+        "description",
+        "soul",
+        "appearance",
+        "approval",
+        "recordBrowserSteps",
+        "playbooks",
+        "skills",
+        "connections",
+        "seed",
+        "tools",
+    ];
+    const ROOM: [&str; 5] = ["key", "name", "members", "bulletin", "defaultResponder"];
+    const ROUTINE: [&str; 13] = [
+        "key",
+        "name",
+        "agent",
+        "room",
+        "prompt",
+        "runOn",
+        "schedule",
+        "durationMinutes",
+        "timeoutMinutes",
+        "overlap",
+        "continuity",
+        "runOnStartup",
+        "enabledAfterInstall",
+    ];
+    fn records<'a>(
+        package: &'a mut Map<String, Value>,
+        field: &str,
+    ) -> Vec<&'a mut Map<String, Value>> {
+        package
+            .get_mut(field)
+            .and_then(Value::as_array_mut)
+            .map(|list| list.iter_mut().filter_map(Value::as_object_mut).collect())
+            .unwrap_or_default()
+    }
+    let keep = |record: &mut Map<String, Value>, fields: &[&str]| {
+        record.retain(|field, _| fields.contains(&field.as_str()));
+    };
+    keep(package, &PACKAGE);
+    for (field, fields) in [
+        ("author", &["name", "url"][..]),
+        ("requirements", &["apps", "capabilities", "platforms"][..]),
+        ("team", &["name", "brief", "leader"][..]),
+    ] {
+        if let Some(record) = package.get_mut(field).and_then(Value::as_object_mut) {
+            keep(record, fields);
+        }
+    }
+    if let Some(apps) = package
+        .get_mut("requirements")
+        .and_then(|requirements| requirements.get_mut("apps"))
+        .and_then(Value::as_array_mut)
+    {
+        for app in apps.iter_mut().filter_map(Value::as_object_mut) {
+            keep(app, &["slug", "label", "reason", "optional"]);
+        }
+    }
+    for agent in records(package, "agents") {
+        keep(agent, &AGENT);
+        if let Some(look) = agent.get_mut("appearance").and_then(Value::as_object_mut) {
+            keep(
+                look,
+                &[
+                    "color",
+                    "mascotExpression",
+                    "mascotBody",
+                    "avatar",
+                    "avatarCrop",
+                ],
+            );
+        }
+        if let Some(seed) = agent.get_mut("seed").and_then(Value::as_object_mut) {
+            keep(seed, &["memory"]);
+        }
+    }
+    for room in records(package, "rooms") {
+        keep(room, &ROOM);
+        if let Some(responder) = room
+            .get_mut("defaultResponder")
+            .and_then(Value::as_object_mut)
+        {
+            keep(responder, &["kind", "agent"]);
+        }
+    }
+    for routine in records(package, "routines") {
+        keep(routine, &ROUTINE);
+    }
+}
+
 fn utf16_prefix(text: &str, units: usize) -> &str {
     let mut used = 0;
     for (index, ch) in text.char_indices() {
@@ -741,10 +971,68 @@ fn utf16_prefix(text: &str, units: usize) -> &str {
     text
 }
 
-struct UpgradedV1 {
-    metadata: Map<String, Value>,
-    files: HashMap<String, String>,
+pub(super) struct UpgradedV1 {
+    pub(super) metadata: Map<String, Value>,
+    pub(super) files: HashMap<String, String>,
     sources: HashMap<String, String>,
+}
+
+type SkillFiles = HashMap<String, String>;
+
+/// A package's inline skills as the files of a template folder: `skills/<name>/SKILL.md` and the files beside it.
+fn inline_skills(
+    skills: &Value,
+    package: &mut Map<String, Value>,
+) -> Result<(SkillFiles, SkillFiles), PreviewError> {
+    let mut files = HashMap::new();
+    let mut sources = HashMap::new();
+    let entries = skills
+        .get("entries")
+        .and_then(Value::as_array)
+        .ok_or(PreviewError::Invalid)?;
+    let mut names = Vec::new();
+    let mut listed = Map::new();
+    for entry in entries {
+        let name = entry
+            .get("name")
+            .and_then(Value::as_str)
+            .ok_or(PreviewError::Invalid)?;
+        let body = entry
+            .get("instructions")
+            .and_then(Value::as_str)
+            .ok_or(PreviewError::Invalid)?;
+        if let Some(source) = portable_source(entry)? {
+            sources.insert(name.to_owned(), source);
+        }
+        let beside = match entry.get("files") {
+            None => &[][..],
+            Some(files) => files.as_array().ok_or(PreviewError::Invalid)?,
+        };
+        let mut paths = Vec::with_capacity(beside.len());
+        for file in beside {
+            let field = |key: &str| {
+                file.get(key)
+                    .and_then(Value::as_str)
+                    .ok_or(PreviewError::Invalid)
+            };
+            let path = field("path")?;
+            files.insert(
+                format!("skills/{name}/{path}"),
+                field("content")?.to_owned(),
+            );
+            paths.push(json!(path));
+        }
+        if !paths.is_empty() {
+            listed.insert(name.to_owned(), Value::Array(paths));
+        }
+        files.insert(format!("skills/{name}/SKILL.md"), body.to_owned());
+        names.push(json!(name));
+    }
+    if !listed.is_empty() {
+        package.insert("skillFiles".into(), Value::Object(listed));
+    }
+    package.insert("skills".into(), Value::Array(names));
+    Ok((files, sources))
 }
 
 fn upgrade_v1(mut package: Map<String, Value>) -> Result<UpgradedV1, PreviewError> {
@@ -777,56 +1065,10 @@ fn upgrade_v1(mut package: Map<String, Value>) -> Result<UpgradedV1, PreviewErro
             routine.insert("enabledAfterInstall".into(), json!(false));
         }
     }
-    let mut files = HashMap::new();
-    let mut sources = HashMap::new();
-    if let Some(skills) = skills {
-        let entries = skills
-            .get("entries")
-            .and_then(Value::as_array)
-            .ok_or(PreviewError::Invalid)?;
-        let mut names = Vec::new();
-        let mut listed = Map::new();
-        for entry in entries {
-            let name = entry
-                .get("name")
-                .and_then(Value::as_str)
-                .ok_or(PreviewError::Invalid)?;
-            let body = entry
-                .get("instructions")
-                .and_then(Value::as_str)
-                .ok_or(PreviewError::Invalid)?;
-            if let Some(source) = portable_source(entry)? {
-                sources.insert(name.to_owned(), source);
-            }
-            let beside = match entry.get("files") {
-                None => &[][..],
-                Some(files) => files.as_array().ok_or(PreviewError::Invalid)?,
-            };
-            let mut paths = Vec::with_capacity(beside.len());
-            for file in beside {
-                let field = |key: &str| {
-                    file.get(key)
-                        .and_then(Value::as_str)
-                        .ok_or(PreviewError::Invalid)
-                };
-                let path = field("path")?;
-                files.insert(
-                    format!("skills/{name}/{path}"),
-                    field("content")?.to_owned(),
-                );
-                paths.push(json!(path));
-            }
-            if !paths.is_empty() {
-                listed.insert(name.to_owned(), Value::Array(paths));
-            }
-            files.insert(format!("skills/{name}/SKILL.md"), body.to_owned());
-            names.push(json!(name));
-        }
-        if !listed.is_empty() {
-            package.insert("skillFiles".into(), Value::Object(listed));
-        }
-        package.insert("skills".into(), Value::Array(names));
-    }
+    let (files, sources) = match skills {
+        Some(skills) => inline_skills(&skills, &mut package)?,
+        None => (HashMap::new(), HashMap::new()),
+    };
     package.insert("botmrr".into(), json!(2.0));
     Ok(UpgradedV1 {
         metadata: package,
@@ -841,6 +1083,7 @@ fn parse_metadata(
     read: &mut impl FnMut(&str, usize) -> Result<String, PreviewError>,
 ) -> Result<BotPackage, PreviewError> {
     metadata.remove("publisher");
+    keep_known_fields(&mut metadata);
     if !department
         && metadata
             .remove("rooms")
@@ -860,11 +1103,18 @@ fn parse_metadata(
         for fields in agents.iter_mut().filter_map(Value::as_object_mut) {
             for field in ["playbooks", "connections"] {
                 if fields
-                    .get(field)
+                    .remove(field)
                     .is_some_and(|value| !value.as_array().is_some_and(Vec::is_empty))
                 {
                     return Err(PreviewError::Unsupported);
                 }
+            }
+            if fields.get("recordBrowserSteps") == Some(&Value::Bool(true))
+                || fields
+                    .remove("tools")
+                    .is_some_and(|tools| !tools["off"].as_array().is_some_and(Vec::is_empty))
+            {
+                return Err(PreviewError::Unsupported);
             }
             if fields
                 .get("appearance")
@@ -1424,6 +1674,151 @@ mod tests {
             "schedule": { "type": "daily", "time": "09:00", "weekdays": [1, 2, 3] },
             "durationMinutes": 30, "enabledAfterInstall": false,
         })
+    }
+
+    fn package_json(package: Value, version: f64) -> String {
+        json!({ "format": "openmaus.package", "version": version, "package": package }).to_string()
+    }
+
+    fn json_package() -> Value {
+        let mut package = package();
+        package.as_object_mut().unwrap().remove("botmrr");
+        package["team"] = json!({ "name": "Crew desk", "leader": "helper" });
+        package["agents"][0]["skills"] = json!(["probe"]);
+        package["skills"] = json!({ "version": 1, "entries": [
+            { "name": "probe", "description": "Checks things", "instructions": skill_md("probe", "Checks things"),
+              "files": [{ "path": "notes.md", "content": "Notes" }] },
+            { "name": "spare", "description": "Unused", "instructions": skill_md("spare", "Unused") },
+        ] });
+        package
+    }
+
+    #[test]
+    fn unknown_fields_are_dropped_as_pinned_node_drops_them() {
+        let mut manifest = package();
+        manifest["mood"] = json!("sunny");
+        manifest["author"]["email"] = json!("ada@example.com");
+        manifest["requirements"]["apps"][0]["icon"] = json!("mail.png");
+        manifest["team"]["motto"] = json!("Ship");
+        manifest["agents"][0]["mood"] = json!("calm");
+        manifest["agents"][0]["playbooks"] = json!([]);
+        manifest["agents"][0]["connections"] = json!([]);
+        manifest["agents"][0]["tools"] = json!({ "off": [] });
+        manifest["agents"][0]["recordBrowserSteps"] = json!(false);
+        let parsed = parse(ManifestKind::Bot, &md(manifest)).unwrap();
+        assert_eq!(parsed.drafts()[0].name, "Helper");
+        assert_eq!(parsed.apps_to_connect(), 1);
+    }
+
+    #[test]
+    fn settings_a_bot_brings_wait_for_their_port() {
+        for (field, value) in [
+            ("recordBrowserSteps", json!(true)),
+            ("tools", json!({ "off": ["browser"] })),
+        ] {
+            let mut manifest = package();
+            manifest["agents"][0][field] = value;
+            assert!(
+                matches!(
+                    parse(ManifestKind::Bot, &md(manifest)),
+                    Err(PreviewError::Unsupported)
+                ),
+                "{field}"
+            );
+        }
+    }
+
+    #[test]
+    fn version_2_and_3_package_json_installs_as_a_department() {
+        for version in [2.0, 3.0] {
+            let parsed = parse(
+                ManifestKind::LegacyJson,
+                &package_json(json_package(), version),
+            )
+            .unwrap();
+            assert_eq!(parsed.department(), Some("Crew desk"));
+            assert_eq!(parsed.skills().len(), 2);
+            assert_eq!(parsed.offered_skills(), vec!["spare"]);
+            assert_eq!(parsed.agent_skill_names(0), vec!["probe"]);
+            let probe = parsed
+                .skills()
+                .iter()
+                .find(|skill| skill.name == "probe")
+                .unwrap();
+            assert_eq!(
+                probe.files,
+                vec![("notes.md".to_owned(), "Notes".to_owned())]
+            );
+        }
+        let mut published = json_package();
+        published["publisher"] = json!({ "organization": "acme", "name": "Acme" });
+        published["botmrr"] = json!(9);
+        assert!(parse(ManifestKind::LegacyJson, &package_json(published, 2.0)).is_ok());
+    }
+
+    #[test]
+    fn package_json_refusals() {
+        let refused = |package: Value, version: f64| {
+            parse(ManifestKind::LegacyJson, &package_json(package, version))
+        };
+        let mut no_release = json_package();
+        no_release.as_object_mut().unwrap().remove("release");
+        assert!(matches!(
+            refused(no_release, 2.0),
+            Err(PreviewError::Invalid)
+        ));
+        let mut no_team_name = json_package();
+        no_team_name["team"] = json!({ "leader": "helper" });
+        assert!(matches!(
+            refused(no_team_name, 2.0),
+            Err(PreviewError::Invalid)
+        ));
+        assert!(matches!(
+            refused(json_package(), 2.5),
+            Err(PreviewError::Refused(message)) if message == crate::botmrr::UNSUPPORTED_VERSION
+        ));
+        assert!(matches!(
+            refused(json_package(), 4.0),
+            Err(PreviewError::Refused(message)) if message == crate::botmrr::NEWER_PACKAGE
+        ));
+        let mut pictured = json_package();
+        pictured["agents"][0]["appearance"]["avatar"] =
+            json!({ "mime": "image/png", "data": "iVBORw0KGgo=", "crop": "rounded" });
+        assert!(matches!(
+            refused(pictured, 2.0),
+            Err(PreviewError::Unsupported)
+        ));
+        let mut briefed = json_package();
+        briefed["team"]["brief"] = json!("A brief");
+        assert!(matches!(
+            refused(briefed, 2.0),
+            Err(PreviewError::Unsupported)
+        ));
+    }
+
+    #[test]
+    fn package_as_folder_lays_out_pictures_as_writeshare_folder_does() {
+        let mut package = json_package();
+        package["agents"][0]["appearance"]["avatar"] =
+            json!({ "mime": "image/webp", "data": "UklGRg==", "crop": "square" });
+        let folder = package_as_folder(package.as_object().unwrap().clone()).unwrap();
+        assert_eq!(
+            folder.metadata["agents"][0]["appearance"],
+            json!({
+                "color": "blue", "avatar": "avatars/helper.webp", "avatarCrop": "square",
+            })
+        );
+        assert_eq!(
+            folder.files["avatars/helper.webp"],
+            "data:image/webp;base64,UklGRg=="
+        );
+        assert_eq!(folder.files["skills/probe/notes.md"], "Notes");
+        assert_eq!(folder.metadata["skills"], json!(["probe", "spare"]));
+        assert_eq!(
+            folder.metadata["skillFiles"],
+            json!({ "probe": ["notes.md"] })
+        );
+        assert_eq!(folder.metadata["botmrr"], json!(2.0));
     }
 
     #[test]

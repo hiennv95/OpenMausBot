@@ -20,6 +20,8 @@ saphyr-parser = "0.4.1"
 rusqlite = "0.32.1"
 tempfile = "3"
 sha2 = "0.10.9"
+url = "2.5.8"
+regex = { version = "1", default-features = false, features = ["std", "perf-dfa", "perf-literal"] }
 hmac = "0.12.1"
 base64 = "0.22.1"
 snow = { version = "0.10.3", default-features = false, features = ["std", "use-p256", "use-curve25519", "use-aes-gcm", "use-sha2", "use-getrandom"] }
@@ -123,13 +125,6 @@ doc = false
 bench = false
 
 [[bin]]
-name = "image_target"
-path = "fuzz_targets/image_target.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
 name = "droid_models"
 path = "fuzz_targets/droid_models.rs"
 test = false
@@ -174,6 +169,55 @@ bench = false
 [[bin]]
 name = "bot_api_call"
 path = "fuzz_targets/bot_api_call.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "markdown_links"
+path = "fuzz_targets/markdown_links.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "email_inputs"
+path = "fuzz_targets/email_inputs.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "netlify_site_record"
+path = "fuzz_targets/netlify_site_record.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "published_pages_store"
+path = "fuzz_targets/published_pages_store.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "github_link"
+path = "fuzz_targets/github_link.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "login_site"
+path = "fuzz_targets/login_site.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "vault_store"
+path = "fuzz_targets/vault_store.rs"
 test = false
 doc = false
 bench = false

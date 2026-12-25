@@ -7,6 +7,9 @@ mod floor;
 mod grants;
 mod live_step;
 pub(super) use grants::outbound;
+pub(in crate::workspace) use grants::{
+    RuleRefusal, add_command, command_candidate, listed_commands, remove_command,
+};
 mod late;
 mod native_skills;
 mod prepare;

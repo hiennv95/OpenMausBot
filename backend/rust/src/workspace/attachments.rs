@@ -481,7 +481,9 @@ pub(super) fn router(
 }
 
 fn peer(request: &Request, uploads: &Uploads, needs: Needs) -> Result<UploadOwner, Box<Response>> {
-    if request.extensions().get::<CompanionUpload>().is_some() {
+    if request.extensions().get::<CompanionUpload>().is_some()
+        || request.extensions().get::<CompanionRead>().is_some()
+    {
         return request
             .extensions()
             .get::<CompanionDevice>()
@@ -1554,10 +1556,14 @@ async fn discard(State(uploads): State<Uploads>, request: Request) -> Response {
         let _quota = quota;
         match uploads.history.references_attachment(&name) {
             Ok(true) => {
-                return refused(reject(
+                return (
                     StatusCode::CONFLICT,
-                    "This file is already in a message, so it stays.",
-                ));
+                    Json(json!({
+                        "error": "This file is already in a message, so it stays.",
+                        "errorKey": "serverError.attachment.alreadyInMessage",
+                    })),
+                )
+                    .into_response();
             }
             Ok(false) => (),
             Err(_) => {
@@ -2592,9 +2598,54 @@ mod tests {
         let (status, _, body, _) = respond(router, discard).await;
         assert_eq!(status, StatusCode::CONFLICT);
         assert_eq!(
-            body["error"],
-            serde_json::json!("This file is already in a message, so it stays.")
+            body,
+            serde_json::json!({
+                "error": "This file is already in a message, so it stays.",
+                "errorKey": "serverError.attachment.alreadyInMessage",
+            })
         );
+    }
+
+    #[tokio::test]
+    async fn names_pinned_node_cannot_store_are_not_served_or_discarded() {
+        let root = tempfile::tempdir().expect("temp dir");
+        let (router, attachments) = state(root.path());
+        let (status, _, _, _) = respond(
+            router.clone(),
+            owned("POST", "/api/attachments", "image/png", vec![1, 2, 3]),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED);
+        for name in [
+            "Photo_1.PNG",
+            "photo.PNG",
+            "photo_1.png",
+            "photo.jpeg",
+            "note_1.txt",
+        ] {
+            std::fs::write(attachments.join(name), b"kept").expect("planted file");
+        }
+        let request = |method: &str, name: &str| {
+            Request::builder()
+                .method(method)
+                .uri(format!("/api/attachments/{name}"))
+                .header(header::HOST, "127.0.0.1:9")
+                .header(header::ORIGIN, "http://127.0.0.1:9")
+                .header("x-openmausbot-desktop-owner", OWNER)
+                .body(Body::empty())
+                .expect("request")
+        };
+        for name in ["Photo_1.PNG", "photo.PNG", "photo_1.png", "photo.jpeg"] {
+            let (status, _, body, _) = respond(router.clone(), request("GET", name)).await;
+            assert_eq!(status, StatusCode::NOT_FOUND, "GET {name}");
+            assert_eq!(body, serde_json::json!({ "error": "no such attachment" }));
+        }
+        for name in ["note_1.txt", "Photo_1.PNG"] {
+            let (status, _, body, _) = respond(router.clone(), request("DELETE", name)).await;
+            assert_eq!(status, StatusCode::NOT_FOUND, "DELETE {name}");
+            assert_eq!(body, serde_json::json!({ "error": "no such attachment" }));
+            assert!(attachments.join(name).exists(), "{name} stays");
+        }
     }
 
     #[tokio::test]

@@ -1,0 +1,21 @@
+▶ the default Rust backend launches and contacts only what is declared
+  ✔ starts no process but the declared ones, and never Node, npm or npx by name (0.800375ms)
+  ✔ opens no socket and builds no client but the declared ones (0.130209ms)
+  ✔ listens on loopback, or on the configured private Companion address only (0.403291ms)
+  ✔ names hosted credentials only where they are stripped, refused or reported (0.127792ms)
+  ✔ pulls in no HTTP, DNS or WebSocket client crate but through the declared packages (1.254875ms)
+✔ the default Rust backend launches and contacts only what is declared (3.366625ms)
+▶ the desktop main process contacts only declared hosts
+  ✔ names no undeclared external host or Node tool (0.124333ms)
+✔ the desktop main process contacts only declared hosts (0.185709ms)
+▶ the scanner sees what it must and skips what does not ship
+  ✔ finds a launch, a socket and a host in shipped code, and none in tests or the contract fixture (3.241417ms)
+✔ the scanner sees what it must and skips what does not ship (3.353ms)
+ℹ tests 7
+ℹ suites 3
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 396.74875

@@ -5,7 +5,7 @@ use serde_json::{Map, Number, Value};
 const MAX_DEPTH: usize = 32;
 const MAX_NODES: usize = 32_768;
 
-pub(super) fn read(text: &str) -> Result<Map<String, Value>, PreviewError> {
+pub(crate) fn read(text: &str) -> Result<Map<String, Value>, PreviewError> {
     read_yaml(block(text)?).map_err(|error| match error {
         PreviewError::Invalid => {
             PreviewError::Refused("This Markdown has invalid YAML frontmatter".into())
@@ -23,7 +23,7 @@ pub(super) fn read_legacy(text: &str) -> Result<Map<String, Value>, PreviewError
     read(text)
 }
 
-pub(super) fn block(text: &str) -> Result<&str, PreviewError> {
+pub(crate) fn block(text: &str) -> Result<&str, PreviewError> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let (opening, remaining) = text.split_once('\n').ok_or(PreviewError::Invalid)?;
     if opening.trim_end_matches('\r') != "---" {

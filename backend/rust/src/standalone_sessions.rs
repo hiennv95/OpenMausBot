@@ -1655,6 +1655,15 @@ impl StandaloneAuth {
         self.lock().has_other_people()
     }
 
+    /// Pinned Node's `sessions.list().some((session) => !session.scopes.includes("admin"))`.
+    pub(super) fn has_session_without_admin(&self) -> bool {
+        let store = self.lock();
+        let now = (store.now)();
+        store.sessions.iter().any(|record| {
+            record.expires_at > now && !effective_scopes(record).contains(&Scope::Admin)
+        })
+    }
+
     pub(super) fn open(desktop: Arc<Desktop>, dir: &Path) -> io::Result<Self> {
         Ok(Self {
             desktop,

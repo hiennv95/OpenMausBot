@@ -1,6 +1,8 @@
+use super::super::{Workspace, writable::ConversationWrites};
 use super::{
     ShareWrites, error,
     folder::{DIR, SelectionError, read, selected_dir},
+    import_source::{self, Source},
     projection, template_files,
 };
 use crate::workspace::bot_profile::history;
@@ -9,13 +11,16 @@ use crate::{
     protocol,
 };
 use axum::Json;
+use axum::body::Bytes;
 use axum::extract::{Request, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use omb_backend::registry::{
-    CreatedBot, ModelChoice, TeamBatch, add_personal_bots, add_team, chiefs_in_charge_of,
+    CreatedBot, ModelChoice, RoomDraft, RoomResponder, TeamBatch, add_personal_bots, add_team,
+    chiefs_in_charge_of, delete_bot, patch_bot_fields,
 };
+use omb_backend::workspace_lease::WorkspaceLease;
 use rustix::fs::{AtFlags, Dir, FileType, Mode, openat, statat};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -24,17 +29,11 @@ use std::{
     fs::{File, OpenOptions},
     io::{self, Read},
     os::unix::fs::OpenOptionsExt,
-    path::{Path, PathBuf},
+    path::Path,
 };
 
 const MAX_WORKSPACE_BOTS: usize = 100;
 const CONFIG_LIMIT: u64 = 512 * 1024;
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct LocalPath {
-    path: PathBuf,
-}
 
 struct LocalFolder {
     dir: File,
@@ -250,12 +249,14 @@ async fn preview(
     owner: Result<(), crate::desktop::Refusal>,
     request: Request,
 ) -> Response {
+    let paired = import_source::paired_device(request.headers());
     protocol::preview_template_from(desktop, request, move |body| {
-        let result = if let Ok(LocalPath { path }) = serde_json::from_slice(body) {
-            owner.map_err(|refusal| Box::new(protocol::refusal_response(refusal)))?;
-            LocalFolder::open(&path)?.preview()
-        } else {
-            botmrr::preview(body)
+        let result = match import_source::classify(body, paired)? {
+            Source::Path(path) => {
+                owner.map_err(|refusal| Box::new(protocol::refusal_response(refusal)))?;
+                LocalFolder::open(&path)?.preview()
+            }
+            Source::Files(files) => botmrr::preview(&files),
         };
         result.map_err(|error| Box::new(protocol::template_refusal(error)))
     })
@@ -269,10 +270,75 @@ pub(super) async fn preview_only(
     if !protocol::is_template_preview(&request) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    protocol::preview_template_from(&desktop, request, |body| {
-        botmrr::preview(body).map_err(|error| Box::new(protocol::template_refusal(error)))
-    })
-    .await
+    let owner = desktop.authorize_fixture_write(request.headers());
+    preview(&desktop, owner, request).await
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Answer {
+    Share,
+    Teams,
+}
+
+pub(super) struct InstallOptions {
+    pub answer: Answer,
+    pub visibility: Option<Value>,
+    pub project_room: Option<String>,
+}
+
+impl InstallOptions {
+    fn share() -> Self {
+        Self {
+            answer: Answer::Share,
+            visibility: None,
+            project_room: None,
+        }
+    }
+}
+
+fn install_failed() -> Response {
+    error(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "Template installation failed",
+    )
+}
+
+/// Security invariant: a bot that comes from a package never starts with more than the `ask`
+/// permission, whatever the package says.
+fn keeps_ask(record: &Value) -> bool {
+    let asks = |value: &Value| {
+        value["approvalMode"]
+            .as_str()
+            .is_none_or(|mode| mode == "ask")
+            && value["autoApprove"] != true
+            && value["alwaysAllow"].as_array().is_none_or(Vec::is_empty)
+    };
+    asks(record)
+        && record["tasks"]
+            .as_array()
+            .is_none_or(|tasks| tasks.iter().all(asks))
+}
+
+fn apply_visibility(
+    lease: &WorkspaceLease,
+    records: &[Value],
+    visibility: &Value,
+) -> io::Result<()> {
+    for record in records {
+        let bot = record["id"]
+            .as_str()
+            .ok_or_else(|| io::Error::other("a created bot has no id"))?;
+        let thread = record["tasks"][0]["threadId"]
+            .as_str()
+            .ok_or_else(|| io::Error::other("a created bot has no conversation"))?;
+        patch_bot_fields(
+            lease,
+            bot,
+            thread,
+            &[("visibility", Some(visibility.clone()))],
+        )?;
+    }
+    Ok(())
 }
 
 pub(super) async fn install(State(writes): State<ShareWrites>, request: Request) -> Response {
@@ -286,8 +352,14 @@ pub(super) async fn install(State(writes): State<ShareWrites>, request: Request)
     if let Err(refusal) = owner {
         return protocol::refusal_response(refusal);
     }
+    let paired = import_source::paired_device(request.headers());
     let (body, permit) = match protocol::template_body(request).await {
         Ok(content) => content,
+        Err(response) => return *response,
+    };
+    let (body, paired) = match super::github_link::inline(&body, paired).await {
+        Ok(Some(files)) => (Bytes::from(files), false),
+        Ok(None) => (body, paired),
         Err(response) => return *response,
     };
     let Ok(slot) = writes.pending.clone().try_acquire_owned() else {
@@ -301,239 +373,339 @@ pub(super) async fn install(State(writes): State<ShareWrites>, request: Request)
     let conversations = writes.conversations;
     tokio::task::spawn_blocking(move || {
         let _permits = (permit, slot);
-        let parsed = if let Ok(LocalPath { path }) = serde_json::from_slice(&body) {
-            let folder = match LocalFolder::open(&path) {
-                Ok(folder) => folder,
-                Err(response) => return *response,
-            };
-            InstallTemplate::parse(folder.kind, &folder.content, &mut |name, limit| {
-                folder.asset(name, limit).map_err(|error| match error.kind() {
-                    io::ErrorKind::FileTooLarge => botmrr::PreviewError::TooLarge,
-                    _ => botmrr::PreviewError::Invalid,
+        let source = match import_source::classify(&body, paired) {
+            Ok(source) => source,
+            Err(response) => return *response,
+        };
+        let parsed = match source {
+            Source::Path(path) => {
+                let folder = match LocalFolder::open(&path) {
+                    Ok(folder) => folder,
+                    Err(response) => return *response,
+                };
+                InstallTemplate::parse(folder.kind, &folder.content, &mut |name, limit| {
+                    folder
+                        .asset(name, limit)
+                        .map_err(|error| match error.kind() {
+                            io::ErrorKind::FileTooLarge => botmrr::PreviewError::TooLarge,
+                            _ => botmrr::PreviewError::Invalid,
+                        })
                 })
-            })
-        } else {
-            InstallTemplate::uploaded(&body)
+            }
+            Source::Files(files) => InstallTemplate::uploaded(&files),
         };
         let template = match parsed {
             Ok(template) => template,
             Err(refusal) => return protocol::template_refusal(refusal),
         };
         drop(body);
-        let drafts = template.drafts();
-        let (leader, rooms) = match template.rooms() {
-            Ok(rooms) => rooms,
-            Err(refusal) => return protocol::template_refusal(refusal),
-        };
-        {
-            let state = workspace.state.lock().expect("workspace lock");
-            let bots = state.snapshot["bots"].as_array().expect("projected bots");
-            if bots.len() + drafts.len() > MAX_WORKSPACE_BOTS {
-                return (
-                    StatusCode::CONFLICT,
-                    Json(json!({ "error": format!("This adds {} bots, and this workspace is limited to 100 bots.", drafts.len()) })),
-                ).into_response();
-            }
-        }
-        let Ok(model) = default_model(lease.directory()) else {
-            return error(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "The fixture has no configured default model",
-            );
-        };
-        let routines_backup = match template_files::read_routines_file(lease.directory()) {
-            Ok(backup) => backup,
-            Err(cause) => {
-                eprintln!("template installation failed: {cause}");
-                return error(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "Template installation failed",
-                );
-            }
-        };
-        let directory = lease.directory().to_owned();
-        let agent_keys = template.agent_keys();
-        let room_keys = template.room_keys();
-        let package_id = template.package_id().unwrap_or_default().to_owned();
-        let selection = ModelChoice {
-            instance_id: &model.instance_id,
-            model: &model.model,
-        };
-        let mut written: Vec<std::path::PathBuf> = Vec::new();
-        let now_ms = match template_files::now_ms() {
-            Ok(now) => now,
-            Err(cause) => {
-                eprintln!("template installation failed: {cause}");
-                return error(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "Template installation failed",
-                );
-            }
-        };
-        let mut project = |section, bots: Vec<CreatedBot>, rooms: Vec<Value>| {
-            let records: Vec<Value> = bots.iter().map(|bot| bot.record.clone()).collect();
-            let bots = bots.into_iter().map(|bot| projection::project_empty_bot(bot.record))
-                .collect::<io::Result<Vec<_>>>()?;
-            let rooms = rooms.into_iter().map(|room| projection::project_group(room, &bots))
-                .collect::<io::Result<Vec<_>>>()?;
-            let mut targets: Vec<template_files::SkillTarget<'_>> = Vec::new();
-            let mut seeds: Vec<template_files::SeedTarget<'_>> = Vec::new();
-            for (index, _) in agent_keys.iter().enumerate() {
-                let Some(bot) = bots.get(index) else {
-                    continue;
-                };
-                let Some(bot_id) = bot["id"].as_str() else {
-                    continue;
-                };
-                if let Some(memory) = template.agent_memory(index) {
-                    seeds.push(template_files::SeedTarget { bot_id, memory });
-                }
-                for name in template.agent_skill_names(index) {
-                    if let Some(skill) = template.skills().iter().find(|skill| skill.name == name) {
-                        targets.push(template_files::SkillTarget { bot_id, skill });
-                    }
-                }
-            }
-            let by_key: std::collections::HashMap<&str, &str> = agent_keys
-                .iter()
-                .enumerate()
-                .filter_map(|(index, key)| Some((*key, bots.get(index)?["id"].as_str()?)))
-                .collect();
-            let group_of: std::collections::HashMap<&str, &str> = room_keys
-                .iter()
-                .enumerate()
-                .filter_map(|(index, key)| Some((*key, rooms.get(index)?["id"].as_str()?)))
-                .collect();
-            let plans: Vec<template_files::RoutineTarget<'_>> = template
-                .routine_plans()
-                .iter()
-                .filter_map(|plan| {
-                    let target = template_files::RoutineTarget {
-                        plan,
-                        bot_id: by_key.get(plan.agent.as_str()).copied()?,
-                        group_id: plan.room.as_deref().and_then(|room| group_of.get(room).copied()),
-                    };
-                    (target.plan.room.is_none() == target.group_id.is_none()).then_some(target)
-                })
-                .collect();
-            let rows = template_files::write_package_files(
-                &directory,
-                now_ms,
-                &template_files::imported_at(now_ms),
-                &package_id,
-                (&targets, &seeds),
-                &plans,
-                &mut written,
-            )?;
-            Ok((section, bots, rooms, rows, records))
-        };
-        let saved = match template.department() {
-            None => add_personal_bots(&mut lease, &drafts, &selection, |bots| {
-                project(String::new(), bots, Vec::new())
-            }),
-            Some(department) => add_team(
-                &mut lease,
-                TeamBatch { department, bots: &drafts, rooms: &rooms, leader },
-                &selection,
-                project,
-            ),
-        };
-        let (section, bots, rooms, routines, records) = match saved {
-            Ok(saved) => saved,
-            Err(cause) => {
-                template_files::remove_package_files(&directory, &written, &routines_backup);
-                eprintln!("template installation failed: {cause}");
-                return error(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "Template installation failed",
-                );
-            }
-        };
-        for bot in &bots {
-            let folder = lease
-                .directory()
-                .join("bots")
-                .join(bot["id"].as_str().expect("projected bot id"));
-            if history::mirror(&folder, bot["soul"].as_str().unwrap_or_default()).is_err() {
-                eprintln!("could not write bot soul mirror");
-            }
-        }
-        let chiefs = if section.is_empty() {
-            Vec::new()
-        } else {
-            chiefs_in_charge_of(&lease, &section).unwrap_or_else(|cause| {
-                eprintln!("template installation: could not read the Chiefs again: {cause}");
-                Vec::new()
-            })
-        };
-        let mut state = workspace.state.lock().expect("workspace lock");
-        for bot in &bots {
-            state.snapshot["bots"].as_array_mut().expect("projected bots").insert(0, bot.clone());
-            let id = bot["id"].as_str().expect("projected bot id");
-            state.snapshot["computerControl"][id] = json!({ "held": false, "helpReason": null });
-        }
-        for room in &rooms {
-            let mut snapshot_room = room.clone();
-            projection::group_snapshot_page(&mut snapshot_room, Default::default());
-            state.snapshot["groups"].as_array_mut().expect("projected groups").insert(0, snapshot_room);
-        }
-        if !section.is_empty() {
-            state.snapshot["sections"].as_array_mut().expect("projected sections").push(json!(section));
-            let sections = state.snapshot["sections"].clone();
-            workspace.publish_frame(&mut state, "sections", json!({ "sections": sections }));
-        }
-        for bot in &bots {
-            workspace.publish(&mut state, bot.clone());
-        }
-        for (id, managed) in chiefs {
-            let chief = state.snapshot["bots"]
-                .as_array_mut()
-                .expect("projected bots")
-                .iter_mut()
-                .find(|bot| bot["id"] == id.as_str());
-            if let Some(chief) = chief {
-                chief["managedSections"] = managed;
-                let chief = chief.clone();
-                workspace.publish(&mut state, chief);
-            }
-        }
-        for room in &rooms {
-            workspace.publish_frame(&mut state, "group", json!({ "group": room }));
-        }
-        if let Some(conversations) = &conversations {
-            if let Some(mut stored) = conversations.writable.stored() {
-                for record in records {
-                    let mut record = record.as_object().expect("stored bot").clone();
-                    for task in record["tasks"].as_array_mut().expect("tasks") {
-                        task["activity"] = json!("idle");
-                        task["busy"] = json!(false);
-                    }
-                    stored.prepend(record);
-                }
-            }
-            conversations.refresh_roster(
-                state.snapshot["bots"].as_array().expect("projected bots"),
-                state.snapshot["groups"].as_array().expect("projected groups"),
-            );
-        }
-        (
-            StatusCode::CREATED,
-            Json(json!({
-                "name": template.name(), "section": section, "bots": bots, "groups": rooms, "routines": routines,
-                "offeredSkills": template.offered_skills(), "connections": [],
-                "skipped": template_files::skip_list(template.skipped()), "brief": false,
-                "appsToConnect": template.apps_to_connect(),
-            })),
+        install_template(
+            &workspace,
+            conversations.as_ref(),
+            &mut lease,
+            &template,
+            &InstallOptions::share(),
         )
-            .into_response()
     })
     .await
-    .unwrap_or_else(|_| {
-        error(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "Template installation failed",
-        )
-    })
+    .unwrap_or_else(|_| install_failed())
+}
+
+/// Installs a parsed template as new bots. `/api/share/import` and `/api/teams/import` both end here.
+pub(super) fn install_template(
+    workspace: &Workspace,
+    conversations: Option<&ConversationWrites>,
+    lease: &mut WorkspaceLease,
+    template: &InstallTemplate,
+    options: &InstallOptions,
+) -> Response {
+    let drafts = template.drafts();
+    let (leader, mut rooms) = match template.rooms() {
+        Ok(rooms) => rooms,
+        Err(refusal) => return protocol::template_refusal(refusal),
+    };
+    let project_room = options
+        .project_room
+        .as_ref()
+        .filter(|_| template.department().is_some());
+    if let Some(name) = project_room {
+        rooms.push(RoomDraft {
+            name: name.clone(),
+            member_indexes: (0..drafts.len()).collect(),
+            bulletin: String::new(),
+            responder: RoomResponder::Mentions,
+        });
+    }
+    {
+        let state = workspace.state.lock().expect("workspace lock");
+        let bots = state.snapshot["bots"].as_array().expect("projected bots");
+        if bots.len() + drafts.len() > MAX_WORKSPACE_BOTS {
+            return (
+                StatusCode::CONFLICT,
+                Json(json!({ "error": format!("This adds {} bots, and this workspace is limited to {MAX_WORKSPACE_BOTS} bots.", drafts.len()) })),
+            ).into_response();
+        }
+    }
+    let Ok(model) = default_model(lease.directory()) else {
+        return error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "The fixture has no configured default model",
+        );
+    };
+    let routines_backup = match template_files::read_routines_file(lease.directory()) {
+        Ok(backup) => backup,
+        Err(cause) => {
+            eprintln!("template installation failed: {cause}");
+            return install_failed();
+        }
+    };
+    let directory = lease.directory().to_owned();
+    let agent_keys = template.agent_keys();
+    let room_keys = template.room_keys();
+    let package_id = template.package_id().unwrap_or_default().to_owned();
+    let notes: usize = (0..agent_keys.len())
+        .filter_map(|index| template.agent_memory(index))
+        .map(|memory| memory.len())
+        .sum();
+    let selection = ModelChoice {
+        instance_id: &model.instance_id,
+        model: &model.model,
+    };
+    let mut written: Vec<std::path::PathBuf> = Vec::new();
+    let now_ms = match template_files::now_ms() {
+        Ok(now) => now,
+        Err(cause) => {
+            eprintln!("template installation failed: {cause}");
+            return install_failed();
+        }
+    };
+    let mut project = |section, bots: Vec<CreatedBot>, rooms: Vec<Value>| {
+        let records: Vec<Value> = bots.iter().map(|bot| bot.record.clone()).collect();
+        if !records.iter().all(keeps_ask) {
+            return Err(io::Error::other("an installed bot must ask before acting"));
+        }
+        let bots = bots
+            .into_iter()
+            .map(|bot| projection::project_empty_bot(bot.record))
+            .collect::<io::Result<Vec<_>>>()?;
+        let rooms = rooms
+            .into_iter()
+            .map(|room| projection::project_group(room, &bots))
+            .collect::<io::Result<Vec<_>>>()?;
+        let mut targets: Vec<template_files::SkillTarget<'_>> = Vec::new();
+        let mut seeds: Vec<template_files::SeedTarget<'_>> = Vec::new();
+        for (index, _) in agent_keys.iter().enumerate() {
+            let Some(bot) = bots.get(index) else {
+                continue;
+            };
+            let Some(bot_id) = bot["id"].as_str() else {
+                continue;
+            };
+            if let Some(memory) = template.agent_memory(index) {
+                seeds.push(template_files::SeedTarget { bot_id, memory });
+            }
+            for name in template.agent_skill_names(index) {
+                if let Some(skill) = template.skills().iter().find(|skill| skill.name == name) {
+                    targets.push(template_files::SkillTarget { bot_id, skill });
+                }
+            }
+        }
+        let by_key: std::collections::HashMap<&str, &str> = agent_keys
+            .iter()
+            .enumerate()
+            .filter_map(|(index, key)| Some((*key, bots.get(index)?["id"].as_str()?)))
+            .collect();
+        let group_of: std::collections::HashMap<&str, &str> = room_keys
+            .iter()
+            .enumerate()
+            .filter_map(|(index, key)| Some((*key, rooms.get(index)?["id"].as_str()?)))
+            .collect();
+        let plans: Vec<template_files::RoutineTarget<'_>> = template
+            .routine_plans()
+            .iter()
+            .filter_map(|plan| {
+                let target = template_files::RoutineTarget {
+                    plan,
+                    bot_id: by_key.get(plan.agent.as_str()).copied()?,
+                    group_id: plan
+                        .room
+                        .as_deref()
+                        .and_then(|room| group_of.get(room).copied()),
+                };
+                (target.plan.room.is_none() == target.group_id.is_none()).then_some(target)
+            })
+            .collect();
+        let rows = template_files::write_package_files(
+            &directory,
+            now_ms,
+            &template_files::imported_at(now_ms),
+            &package_id,
+            (&targets, &seeds),
+            &plans,
+            &mut written,
+        )?;
+        Ok((section, bots, rooms, rows, records))
+    };
+    let saved = match template.department() {
+        None => add_personal_bots(&mut *lease, &drafts, &selection, |bots| {
+            project(String::new(), bots, Vec::new())
+        }),
+        Some(department) => add_team(
+            &mut *lease,
+            TeamBatch {
+                department,
+                bots: &drafts,
+                rooms: &rooms,
+                leader,
+            },
+            &selection,
+            project,
+        ),
+    };
+    let (section, mut bots, rooms, routines, records) = match saved {
+        Ok(saved) => saved,
+        Err(cause) => {
+            template_files::remove_package_files(&directory, &written, &routines_backup);
+            eprintln!("template installation failed: {cause}");
+            return install_failed();
+        }
+    };
+    if let Some(visibility) = &options.visibility
+        && let Err(cause) = apply_visibility(lease, &records, visibility)
+    {
+        for record in &records {
+            if let Some(id) = record["id"].as_str()
+                && let Err(cause) = delete_bot(lease, id)
+            {
+                eprintln!("template installation: could not take {id} back: {cause}");
+            }
+        }
+        template_files::remove_package_files(&directory, &written, &routines_backup);
+        eprintln!("template installation failed: {cause}");
+        return install_failed();
+    }
+    for bot in &bots {
+        let folder = lease
+            .directory()
+            .join("bots")
+            .join(bot["id"].as_str().expect("projected bot id"));
+        if history::mirror(&folder, bot["soul"].as_str().unwrap_or_default()).is_err() {
+            eprintln!("could not write bot soul mirror");
+        }
+    }
+    let chiefs = if section.is_empty() {
+        Vec::new()
+    } else {
+        chiefs_in_charge_of(&*lease, &section).unwrap_or_else(|cause| {
+            eprintln!("template installation: could not read the Chiefs again: {cause}");
+            Vec::new()
+        })
+    };
+    let mut state = workspace.state.lock().expect("workspace lock");
+    for bot in &bots {
+        state.snapshot["bots"]
+            .as_array_mut()
+            .expect("projected bots")
+            .insert(0, bot.clone());
+        let id = bot["id"].as_str().expect("projected bot id");
+        state.snapshot["computerControl"][id] = json!({ "held": false, "helpReason": null });
+    }
+    for room in &rooms {
+        let mut snapshot_room = room.clone();
+        projection::group_snapshot_page(&mut snapshot_room, Default::default());
+        state.snapshot["groups"]
+            .as_array_mut()
+            .expect("projected groups")
+            .insert(0, snapshot_room);
+    }
+    if !section.is_empty() {
+        state.snapshot["sections"]
+            .as_array_mut()
+            .expect("projected sections")
+            .push(json!(section));
+        let sections = state.snapshot["sections"].clone();
+        workspace.publish_frame(&mut state, "sections", json!({ "sections": sections }));
+    }
+    for bot in &bots {
+        workspace.publish(&mut state, bot.clone());
+    }
+    for (id, managed) in chiefs {
+        let chief = state.snapshot["bots"]
+            .as_array_mut()
+            .expect("projected bots")
+            .iter_mut()
+            .find(|bot| bot["id"] == id.as_str());
+        if let Some(chief) = chief {
+            chief["managedSections"] = managed;
+            let chief = chief.clone();
+            workspace.publish(&mut state, chief);
+        }
+    }
+    for room in &rooms {
+        workspace.publish_frame(&mut state, "group", json!({ "group": room }));
+    }
+    if let Some(conversations) = conversations {
+        if let Some(mut stored) = conversations.writable.stored() {
+            for record in records {
+                let mut record = record.as_object().expect("stored bot").clone();
+                for task in record["tasks"].as_array_mut().expect("tasks") {
+                    task["activity"] = json!("idle");
+                    task["busy"] = json!(false);
+                }
+                stored.prepend(record);
+            }
+        }
+        conversations.refresh_roster(
+            state.snapshot["bots"].as_array().expect("projected bots"),
+            state.snapshot["groups"]
+                .as_array()
+                .expect("projected groups"),
+        );
+    }
+    drop(state);
+    if let Some(visibility) = &options.visibility {
+        for bot in &mut bots {
+            bot["visibility"] = visibility.clone();
+        }
+    }
+    let skipped = template_files::skip_list(template.skipped());
+    let answer = match options.answer {
+        Answer::Share => json!({
+            "name": template.name(), "section": section, "bots": bots, "groups": rooms, "routines": routines,
+            "offeredSkills": template.offered_skills(), "connections": [],
+            "skipped": skipped, "brief": false,
+            "appsToConnect": template.apps_to_connect(),
+        }),
+        Answer::Teams => {
+            let shown: Vec<Value> = rooms
+                .iter()
+                .map(|room| {
+                    let mut room = room.clone();
+                    room["messages"] = json!([]);
+                    room
+                })
+                .collect();
+            let mut answer = serde_json::Map::new();
+            answer.insert("name".into(), json!(template.name()));
+            answer.insert("section".into(), json!(section));
+            answer.insert("bots".into(), json!(bots));
+            if project_room.is_some()
+                && let Some(group) = shown.last()
+            {
+                answer.insert("group".into(), group.clone());
+            }
+            answer.insert("groups".into(), json!(shown));
+            answer.insert("routines".into(), json!(routines));
+            answer.insert("offeredSkills".into(), json!(template.offered_skills()));
+            answer.insert("connections".into(), json!([]));
+            answer.insert("skipped".into(), json!(skipped));
+            answer.insert("brief".into(), json!(false));
+            answer.insert("notes".into(), json!(notes));
+            answer.insert("presets".into(), json!([]));
+            Value::Object(answer)
+        }
+    };
+    (StatusCode::CREATED, Json(answer)).into_response()
 }
 
 #[cfg(test)]
@@ -551,6 +723,28 @@ mod tests {
         let opened = File::open(dir.path()).unwrap();
         let folder = package_dir(opened).unwrap();
         (dir, folder)
+    }
+
+    #[test]
+    fn a_bot_from_a_package_keeps_ask_permission() {
+        let asking = json!({
+            "id": "b1", "approvalMode": "ask", "autoApprove": false,
+            "tasks": [{ "threadId": "t1", "approvalMode": "ask", "autoApprove": false, "alwaysAllow": [] }],
+        });
+        assert!(keeps_ask(&asking));
+        let bare = json!({ "id": "b1", "tasks": [{ "threadId": "t1" }] });
+        assert!(keeps_ask(&bare));
+
+        for loosened in [
+            json!({ "approvalMode": "auto", "tasks": [] }),
+            json!({ "autoApprove": true, "tasks": [] }),
+            json!({ "approvalMode": "ask", "tasks": [{ "approvalMode": "bypass" }] }),
+            json!({ "tasks": [{ "autoApprove": true }] }),
+            json!({ "tasks": [{ "alwaysAllow": ["Bash"] }] }),
+            json!({ "approvalMode": "ask", "alwaysAllow": ["Bash"] }),
+        ] {
+            assert!(!keeps_ask(&loosened), "{loosened}");
+        }
     }
 
     #[test]

@@ -1,17 +1,15 @@
 use crate::desktop::Desktop;
 use axum::{
     Json, Router,
-    extract::{Request, State},
+    extract::{Extension, Request, State},
     http::{HeaderMap, header::CACHE_CONTROL},
-    response::IntoResponse,
+    response::{IntoResponse, Response},
     routing::get,
 };
 use serde_json::{Value, json};
 use std::{path::PathBuf, sync::Arc};
 
 type Body = fn(&Shell) -> Value;
-
-const CATALOG: &str = include_str!("shell_reads/connectors-catalog.json");
 
 #[derive(Clone)]
 struct Shell {
@@ -20,7 +18,7 @@ struct Shell {
 }
 
 pub(super) fn router(desktop: Arc<Desktop>, directory: PathBuf) -> Router {
-    let reads: [(&str, Body); 10] = [
+    let reads: [(&str, Body); 5] = [
         ("/api/brand", |shell| {
             let configured = std::env::var("OMB_BRAND_FILE").ok();
             omb_backend::brand::brand_status(&omb_backend::brand::brand_file(
@@ -28,19 +26,6 @@ pub(super) fn router(desktop: Arc<Desktop>, directory: PathBuf) -> Router {
                 configured.as_deref(),
             ))
         }),
-        (
-            "/api/app-triggers",
-            |_| json!({ "triggers": [], "attempts": [], "service": { "available": false, "reason": "unavailable" } }),
-        ),
-        (
-            "/api/connectors/connected",
-            |_| json!({ "configured": false, "credentialStore": "ok", "services": {} }),
-        ),
-        ("/api/connectors/catalog", |_| {
-            serde_json::from_str(CATALOG).expect("bundled connector catalog")
-        }),
-        ("/api/published-apps", |_| json!({ "apps": [] })),
-        ("/api/phones", |_| json!({ "phones": [] })),
         (
             "/api/setup-import",
             |_| json!({ "skills": [], "tools": [] }),
@@ -71,4 +56,29 @@ pub(super) fn router(desktop: Arc<Desktop>, directory: PathBuf) -> Router {
         );
     }
     routes.with_state(shell)
+}
+
+/// With no connected-apps service there is no app automation to list. A client route in pinned Node, which a paired
+/// phone and every signed-in session may read.
+pub(super) fn app_triggers(desktop: Arc<Desktop>) -> Router {
+    Router::new()
+        .route("/api/app-triggers", get(list_app_triggers))
+        .with_state(desktop)
+}
+
+async fn list_app_triggers(
+    State(desktop): State<Arc<Desktop>>,
+    headers: HeaderMap,
+    companion: Option<Extension<super::CompanionRead>>,
+) -> Response {
+    match super::workspace_grant(&desktop, &headers, false, companion) {
+        Ok(grant) => {
+            let mut response = Json(json!({ "triggers": [], "attempts": [], "service": { "available": false, "reason": "unavailable" } })).into_response();
+            response
+                .headers_mut()
+                .insert(CACHE_CONTROL, "no-store".parse().expect("header value"));
+            grant.response(response)
+        }
+        Err(refusal) => *refusal,
+    }
 }

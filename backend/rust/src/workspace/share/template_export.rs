@@ -1,6 +1,6 @@
 use super::{ShareWrites, error, template::read_config};
 use crate::{
-    botmrr::export::{Bot, Draft},
+    botmrr::export::{Draft, export},
     protocol,
 };
 use axum::{
@@ -13,14 +13,10 @@ use axum::{
 use omb_backend::template_privacy::TemplatePrivacy;
 use serde::Deserialize;
 use serde_json::json;
-use std::{
-    io,
-    path::{Path as FsPath, PathBuf},
-    process::Command,
-    sync::OnceLock,
-};
+use std::{collections::HashSet, io, path::PathBuf, process::Command, sync::OnceLock};
 use tokio::sync::{Semaphore, SemaphorePermit};
 
+mod collect;
 mod disk;
 
 static RESPONSES: Semaphore = Semaphore::const_new(2);
@@ -53,31 +49,6 @@ struct Profile {
     name: Option<String>,
 }
 
-fn has_routine(root: &FsPath, bot_id: &str) -> bool {
-    let path = root.join("routines.json");
-    match path.symlink_metadata() {
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return false,
-        Ok(details) if details.is_file() => {}
-        _ => return true,
-    }
-    let Ok(text) = std::fs::read_to_string(&path) else {
-        return true;
-    };
-    let Ok(file) = serde_json::from_str::<serde_json::Value>(&text) else {
-        return true;
-    };
-    let Some(routines) = file.get("routines").and_then(serde_json::Value::as_array) else {
-        return true;
-    };
-    routines.iter().any(|routine| routine["botId"] == bot_id)
-}
-
-fn absent(root: &FsPath, name: &str) -> bool {
-    root.join(name)
-        .symlink_metadata()
-        .is_err_and(|e| e.kind() == io::ErrorKind::NotFound)
-}
-
 fn account_name() -> Option<&'static str> {
     static NAME: OnceLock<Option<String>> = OnceLock::new();
     NAME.get_or_init(|| {
@@ -108,17 +79,13 @@ pub(super) async fn create(State(writes): State<ShareWrites>, request: Request) 
             "Choose a bot or department to share.",
         );
     };
-    let Some(bot_id) = target.bot_id else {
-        if target
-            .department
-            .is_some_and(|department| !department.trim().is_empty())
-        {
-            return error(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "This fixture only exports a single installed bot.",
-            );
+    let bot_id = target.bot_id;
+    let section = match (&bot_id, target.department) {
+        (Some(_), _) => None,
+        (None, Some(department)) if !department.trim().is_empty() => {
+            Some(department.trim().to_owned())
         }
-        return error(StatusCode::BAD_REQUEST, "Choose a department to share.");
+        _ => return error(StatusCode::BAD_REQUEST, "Choose a department to share."),
     };
     let Ok(slot) = writes.pending.clone().try_acquire_owned() else {
         return error(
@@ -129,30 +96,39 @@ pub(super) async fn create(State(writes): State<ShareWrites>, request: Request) 
     let lease = writes.lease.lock_owned().await;
     tokio::task::spawn_blocking(move || {
         let _slot = slot;
-        let bot = {
+        let shown: HashSet<String> = {
             let state = writes.app.workspace.state.lock().expect("workspace lock");
-            let bots = state.snapshot["bots"].as_array().expect("projected bots");
-            let Some(bot) = bots.iter().find(|bot| bot["id"] == bot_id) else {
-                return error(StatusCode::NOT_FOUND, "That bot no longer exists.");
-            };
-            Bot::deserialize(bot)
+            state.snapshot["bots"]
+                .as_array()
+                .expect("projected bots")
+                .iter()
+                .filter_map(|bot| bot["id"].as_str().map(str::to_owned))
+                .collect()
         };
-        let Ok(bot) = bot else {
-            return error(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "This fixture only exports a single installed bot.",
-            );
+        let which = match (&bot_id, &section) {
+            (Some(id), _) => collect::Which::Bot(id),
+            (None, Some(name)) => collect::Which::Department(name),
+            (None, None) => return error(StatusCode::BAD_REQUEST, "Choose a department to share."),
+        };
+        let input = match collect::collect(&lease, &shown, which) {
+            Ok(input) => input,
+            Err(collect::Refusal::Missing) => {
+                return error(StatusCode::NOT_FOUND, "That bot no longer exists.");
+            }
+            Err(collect::Refusal::NoBots) => {
+                return error(
+                    StatusCode::BAD_REQUEST,
+                    "This department has no bots to share.",
+                );
+            }
+            Err(collect::Refusal::Unreadable) => {
+                return error(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "This fixture could not read what the template needs.",
+                );
+            }
         };
         let root = lease.directory();
-        if has_routine(root, &bot_id)
-            || !absent(root, &format!("skill-state/{bot_id}"))
-            || !absent(root, &format!("workspaces/{bot_id}/skills"))
-        {
-            return error(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "This fixture does not export skills or routines.",
-            );
-        }
         let Ok(config) = read_config::<Config>(root) else {
             return error(
                 StatusCode::SERVICE_UNAVAILABLE,
@@ -180,7 +156,11 @@ pub(super) async fn create(State(writes): State<ShareWrites>, request: Request) 
                 "Template storage is unavailable.",
             );
         };
-        let id = match drafts.existing_id(&bot_id) {
+        let (scope, key) = match (&bot_id, &section) {
+            (Some(id), _) => ("bot", id.as_str()),
+            (None, section) => ("department", section.as_deref().unwrap_or_default()),
+        };
+        let id = match drafts.existing_id(scope, key) {
             Ok(id) => id.unwrap_or_else(Draft::new_id),
             Err(cause) if cause.kind() == io::ErrorKind::AlreadyExists => {
                 return error(
@@ -195,11 +175,14 @@ pub(super) async fn create(State(writes): State<ShareWrites>, request: Request) 
                 );
             }
         };
-        let draft = match bot.export(id, privacy) {
+        let draft = match export(input, id, privacy) {
             Ok(draft) => draft,
             Err(refusal) => return protocol::template_refusal(refusal),
         };
-        if drafts.save(&bot_id, &draft).is_err() {
+        if drafts
+            .save(bot_id.as_deref(), section.as_deref(), &draft)
+            .is_err()
+        {
             return error(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "Template storage is unavailable.",
@@ -346,6 +329,46 @@ pub(super) async fn save(
         _ => error(
             StatusCode::SERVICE_UNAVAILABLE,
             "The template couldn't be saved.",
+        ),
+    }
+}
+
+pub(super) async fn delete(
+    State(writes): State<ShareWrites>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    if let Err(refusal) = writes.app.desktop.authorize_fixture_write(&headers) {
+        return protocol::refusal_response(refusal);
+    }
+    let Ok(slot) = writes.pending.clone().try_acquire_owned() else {
+        return error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "workspace write in progress",
+        );
+    };
+    let lease = writes.lease.lock_owned().await;
+    let workspace = writes.app.workspace.clone();
+    let removed = tokio::task::spawn_blocking(move || {
+        let _slot = slot;
+        disk::Drafts::open(&lease, false)?.delete(lease.directory(), &id, |bot_id| {
+            let state = workspace.state.lock().expect("workspace lock");
+            state.snapshot["bots"]
+                .as_array()
+                .expect("projected bots")
+                .iter()
+                .any(|bot| bot["id"] == bot_id)
+        })
+    })
+    .await;
+    match removed {
+        Ok(Ok(())) => Json(json!({ "ok": true })).into_response(),
+        Ok(Err(cause)) if cause.kind() == io::ErrorKind::NotFound => {
+            draft_error(StatusCode::NOT_FOUND)
+        }
+        _ => error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Template storage is unavailable.",
         ),
     }
 }

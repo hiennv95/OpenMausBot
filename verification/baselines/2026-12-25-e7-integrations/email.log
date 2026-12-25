@@ -1,0 +1,27 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 326
+Progress: resolved 613, reused 613, downloaded 0, added 573
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3s using pnpm v10.33.0
+workspace lease release failed: workspace lease owner changed
+✔ mailbox routes refuse, validate and fail to reach a closed mail server alike, and save nothing (3421.598584ms)
+workspace lease release failed: workspace lease owner changed
+✔ saved mailboxes show, check their outgoing server, send a test and disconnect alike, in answers and on disk (2393.264292ms)
+Email: the saved mailboxes could not be opened; connect them again
+workspace lease release failed: workspace lease owner changed
+✔ a mailbox file this backend can't open is no mailboxes, as in Node (2263.27175ms)
+workspace lease release failed: workspace lease owner changed
+✔ a paired device is refused the mailboxes unless it has the admin scope, as in Node (2305.113291ms)
+workspace lease release failed: workspace lease owner changed
+✔ a mailbox is looked for in the autoconfig files over https, and no password goes to a server that is not on TLS (1441.17225ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12294.250125

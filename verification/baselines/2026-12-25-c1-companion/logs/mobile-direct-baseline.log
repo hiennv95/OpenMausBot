@@ -1,0 +1,31 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 285
+Progress: resolved 613, reused 613, downloaded 0, added 527
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3s using pnpm v10.33.0
+✔ the Rust Companion rejects unsafe LAN configuration before serving (699.116958ms)
+port 51848 is already in use — another copy of the companion may already be running; OMB_CONTROL_PORT chooses a different one
+port 51848 is already in use — another copy of the companion may already be running; OMB_COMPANION_PORT chooses a different one
+✔ the reference phone pairs, sends, resumes and is revoked through Node Companion (3326.774375ms)
+✔ the reference phone pairs, sends, retries and replays chat through Node and Rust Companion (5595.421458ms)
+✔ a paired phone can mark a bot read while the engine is still working (4596.025084ms)
+✔ a paired phone can cancel or steer queued sends and stop or restart a pinned Ask turn (10837.369333ms)
+✔ the default Rust binary refuses Companion settings it cannot honour without creating trust (622.120208ms)
+✔ the default Rust binary serves paired phones the reads Node Companion serves (3127.680333ms)
+ℹ paired catalog model or capability differences: groq, grokBuild, grok, githubCopilot, commandCode, kiro, devin, openaiCompat, mistral, minimax, minimaxCode, qoderCli, cerebras, greenference, modelgo, meta, deepseek, museCode, openai, xaiApi, openrouter, qwen, hermes, cline, pi, omp, mistralVibe
+ℹ config fields present only in Node: everyBotRules
+ℹ config fields with different values: browserEngine, features, openai, openaiCompat, opencodeGo, privacy, profile, signIn, threadTitles, toolGroups
+ℹ published-app routes that differ from Node: /api/live/call 200->403, /api/instances 200->200, /api/limit-resets 200->200
+✔ the default Rust Companion manages only its phone's stored push activity (5086.322125ms)
+✔ the default Rust binary restores saved limit holds for paired phones (2084.292041ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36564.137542

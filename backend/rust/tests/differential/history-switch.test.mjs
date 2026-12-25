@@ -222,7 +222,6 @@ for (const format of [3, 2]) {
     const bot = `/api/bots/${seeded.bot}`;
 
     await both("POST", `${bot}/tasks/${seeded.firstTask}?messages=0`);
-    const quietBefore = await rows(seeded.active);
     const sent = await both("POST", `${bot}/messages`, { text: "Hold this turn", sendId: randomUUID() });
     assert.equal(sent.node.status, 202, JSON.stringify(sent.node));
     const cards = await Promise.all([0, 1].map((index) => waitFor(async () =>

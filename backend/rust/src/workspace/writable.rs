@@ -20,10 +20,12 @@ use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore};
 mod branch;
 pub(super) mod cloud_merge;
 mod notifications;
+pub(super) mod reactions;
 mod read_mark;
 mod selection;
 pub(super) mod task_create;
 pub(super) mod task_fork;
+mod task_title;
 mod thread_metadata;
 
 pub(super) use read_mark::failed;
@@ -494,5 +496,9 @@ where
             patch(thread_metadata::patch)
                 .post(selection::switch)
                 .layer(DefaultBodyLimit::max(8192)),
+        )
+        .route(
+            "/api/bots/{id}/tasks/{thread}/title",
+            post(task_title::regenerate),
         )
 }
