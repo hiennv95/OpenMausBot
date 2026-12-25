@@ -134,7 +134,19 @@ impl Steering {
             }
         };
 
-        let delivered = send(batch.prompt()).await;
+        let prompt = batch.prompt();
+        // Node's Codex takes no pictures into a running turn: the message waits, and says why.
+        let pictures = turn.driver.get() == Some(&"codex") && {
+            let lease = turn.conversations.writable.lease.lock().await;
+            let store = lease.configured_directory().join("attachments");
+            super::codex_images::extract(&prompt, &store)
+                .map_or(true, |found| !found.images.is_empty())
+        };
+        let delivered = if pictures {
+            Delivery::Refused
+        } else {
+            send(prompt).await
+        };
         let persisted = tokio::task::spawn_blocking(move || {
             let held = turn.conversations.writable.lease.blocking_lock();
             let sent = delivered != Delivery::Refused;
@@ -144,7 +156,7 @@ impl Steering {
             };
             let workspace = &turn.conversations.app.workspace;
             if !sent {
-                return match &batch {
+                let answer = match &batch {
                     SteeringBatch::Direct(item) => {
                         workspace.change_queue(thread, |items| items.push(item.chip()));
                         queued(thread, item)
@@ -155,6 +167,11 @@ impl Steering {
                         });
                         still_queued(thread)
                     }
+                };
+                return if pictures {
+                    blocked_by_images(thread, &batch, answer)
+                } else {
+                    answer
                 };
             }
             if let SteeringBatch::Queued(_) = batch
@@ -186,6 +203,16 @@ impl Steering {
         let _ = response.send(persisted.unwrap_or_else(|_| dispatch_unavailable()));
         Some(delivered)
     }
+}
+
+/// Node's `blockedBy: "images"` on the answer for a message that waits because of its pictures.
+fn blocked_by_images(thread: &str, batch: &SteeringBatch, answer: Response) -> Response {
+    let mut body = json!({"ok": true, "queued": true, "threadId": thread, "blockedBy": "images"});
+    if let SteeringBatch::Direct(item) = batch {
+        body["queueId"] = json!(item.id);
+        body["at"] = json!(item.at);
+    }
+    (answer.status(), Json(body)).into_response()
 }
 
 pub(super) fn missing_queued() -> Response {

@@ -332,6 +332,22 @@ equalToNode("two image attachments", async ({ place, send }) => {
 equalToNode("image attachment on the line after the words", async ({ place, send }) => { await send(`What is in this?\n${tag(await store(place))}\nand then`); }, {});
 equalToNode("image attachment with words on the next line", async ({ place, send }) => { await send(`What is in this?\n\n${tag(await store(place))}\nand then`); }, {});
 equalToNode("image attachment inside a code fence", async ({ place, send }) => { await send(`Look:\n\n\`\`\`\n${tag(await store(place))}\n\`\`\`\n`); }, {});
+equalToNode("earlier picture replayed after a rewind", async ({ place, send }) => {
+  const first = await send(`What is in this?\n\n${tag(await store(place))}`);
+  await settledMessages(place);
+  const second = await send("And again");
+  await settledMessages(place);
+  assert.ok(first.body.message && second.body.message);
+  await request(place.url, `/api/bots/${place.bot()}/messages/${second.body.message.id}/edit`, {
+    method: "POST", headers: place.json, body: JSON.stringify({ threadId: place.thread(), text: "Say it differently.", sendId: randomUUID() }),
+  });
+}, {});
+equalToNode("picture sent while the turn runs", async ({ place, send }) => {
+  await send("Say hello");
+  await waitFor(async () => (await place.calls()).some((call) => call.method === "turn/start"), 30_000);
+  await send(`And this?\n\n${tag(await store(place))}`);
+  await interrupt(place);
+}, { fake: { FAKE_CODEX_COMMAND_GATE: neverOpened() } });
 equalToNode("image attachment whose file is gone", async ({ place, send }) => {
   const path = await store(place);
   unlinkSync(path);

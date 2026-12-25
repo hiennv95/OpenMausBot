@@ -1,6 +1,9 @@
 //! The pictures a message carries (`turn-images.ts` `extractTurnImages`): standalone `<attached-image>` tags that name a
 //! file of the attachment store become native image input; any other tag stays words.
-use omb_backend::harness_mcp::files::escape_attribute;
+use omb_backend::{
+    engine::prompt::{Role, TranscriptLine},
+    harness_mcp::files::escape_attribute,
+};
 use regex::Regex;
 use serde_json::{Value, json};
 use std::{
@@ -12,6 +15,8 @@ use std::{
 const MAX_COUNT: usize = 10;
 const IMAGE_MAX_BYTES: u64 = 10 * 1024 * 1024;
 const MAX_BYTES: u64 = 4 * IMAGE_MAX_BYTES;
+/// Node's `REPLAYED_IMAGE_NOTE`: without it the model reads an old picture as part of the latest message.
+const REPLAYED: &str = "[An image was attached to this earlier message. It is attached again to this turn only so you can still see it; it is not new and was not sent with the latest message.]";
 
 pub(in crate::workspace) struct Extracted {
     pub text: String,
@@ -180,8 +185,53 @@ fn tags(text: &str) -> Vec<(usize, usize, String)> {
     found
 }
 
+/// `extractReplayImages`: the pictures of earlier messages, newest first, within what the turn's own leave. Rewrites the
+/// lines whose pictures ride on the turn.
+pub(in crate::workspace) fn replay(
+    history: &mut [TranscriptLine],
+    current: &[Value],
+    store: &Path,
+) -> Vec<Value> {
+    let size = |image: &Value| {
+        image["path"]
+            .as_str()
+            .and_then(|path| fs::metadata(path).ok())
+            .map_or(0, |meta| meta.len())
+    };
+    let mut count = MAX_COUNT.saturating_sub(current.len());
+    let mut bytes = MAX_BYTES.saturating_sub(current.iter().map(size).sum());
+    let mut images = Vec::new();
+    for line in history.iter_mut().rev() {
+        if count == 0 {
+            break;
+        }
+        if !matches!(line.role, Role::User) {
+            continue;
+        }
+        let Ok(found) = rewrite(&line.text, store, Some(REPLAYED)) else {
+            break;
+        };
+        if found.images.is_empty() {
+            continue;
+        }
+        let total: u64 = found.images.iter().map(size).sum();
+        if found.images.len() > count || total > bytes {
+            break;
+        }
+        count -= found.images.len();
+        bytes -= total;
+        line.text = found.text;
+        images.splice(..0, found.images);
+    }
+    images
+}
+
 /// `Err` carries Node's 413 words.
 pub(in crate::workspace) fn extract(text: &str, store: &Path) -> Result<Extracted, String> {
+    rewrite(text, store, None)
+}
+
+fn rewrite(text: &str, store: &Path, note: Option<&str>) -> Result<Extracted, String> {
     if !text.contains("<attached-image") {
         return Ok(Extracted {
             text: text.to_owned(),
@@ -220,6 +270,10 @@ pub(in crate::workspace) fn extract(text: &str, store: &Path) -> Result<Extracte
                 )
             })
             .unwrap_or_else(|| tag.to_owned());
+        let rewritten = match note {
+            Some(note) => format!("{note}\n\n{rewritten}"),
+            None => rewritten,
+        };
         out.replace_range(*start..*end, &rewritten);
     }
     Ok(Extracted {
@@ -244,6 +298,27 @@ mod tests {
         assert_eq!(tags(&format!("```\n{tag}\n```\n")).len(), 0);
         assert_eq!(tags(&format!("words {tag}")).len(), 0);
         assert_eq!(tags(&format!("    {tag}")).len(), 0);
+    }
+
+    #[test]
+    fn earlier_pictures_come_back_newest_first_within_what_the_turn_leaves() {
+        let store = tempfile::tempdir().unwrap();
+        let line = |index: u8| {
+            let name = format!("00000000-0000-4000-8000-0000000000{index:02}.png");
+            let path = store.path().join(name);
+            fs::write(&path, "png").unwrap();
+            TranscriptLine {
+                role: Role::User,
+                text: format!("Look\n\n<attached-image path=\"{}\" />", path.display()),
+            }
+        };
+        let mut history: Vec<_> = (0..3).map(line).collect();
+        let current = vec![json!({"path": "/gone"}); MAX_COUNT - 2];
+        let images = replay(&mut history, &current, store.path());
+        assert_eq!(images.len(), 2);
+        assert!(images[1]["path"].as_str().unwrap().ends_with("02.png"));
+        assert!(history[0].text.contains("<attached-image"));
+        assert!(history[2].text.contains(REPLAYED) && history[2].text.contains("<attached-file"));
     }
 
     #[test]
