@@ -137,6 +137,8 @@ equalToNode("signed-out twice in one stretch", async ({ place, send }) => {
 }, SIGNED_OUT);
 equalToNode("signed-out with a second bot on the same engine", async ({ send }) => { await send("Say hello"); },
   { ...SIGNED_OUT, names: ["chat", "other", "third", "fourth", "fifth"] });
+equalToNode("signed-out with a backup on the same engine", async ({ send }) => { await send("Say hello"); },
+  { ...SIGNED_OUT, patches: { chat: { fallback: [{ instanceId: "codex", model: "gpt-fake-other" }] } } });
 const OTHER = { instanceId: "codex", model: "gpt-fake-other" };
 equalToNode("model changed for one conversation", async ({ send, pick }) => {
   await pick({ modelSelection: OTHER });
