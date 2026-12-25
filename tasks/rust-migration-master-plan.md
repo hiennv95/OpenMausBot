@@ -80,6 +80,10 @@ Chỗ nào trong roadmap hoặc file thực thi ghi khác thì theo phần này.
     - Báo cáo ghi "đã viết, chưa so với Node" kèm danh sách bài cho lượt cuối. Không ghi "đạt", không đánh dấu xong mục nào. Lượt test đầy đủ cuối vẫn bắt buộc trước khi phát hành.
     - Đạt mức trên thì push thường lên `codex/rust-backend-replay-baseline`, không force. Phần dở của `D3`, `E3`, `E4`, `E6`, `E8` được commit và push lên nhánh riêng cho từng mục.
     - Giữ nguyên: tối đa 3 subagent, `A2` và `B3` trước, mỗi lúc một build, không cấp quyền rộng hơn Node, không bật dispatch cho người dùng, không phát hành, Node giữ 0.1.213.
+12. **Chuyển giao `E5`, `E7`, `D1`:** phần còn dở của phiên trên máy kia giao cho phiên điều phối trên máy này, làm sau `A2` và `B3`, theo điểm 11. Thay phần phân công ở điểm 4. Chỉ dùng máy chủ giả trên loopback và khóa giả, không thêm crate, Composio giữ tắt.
+    - `E5`: hai bài đang trượt, `github-link-import` (lúc cài từ link) và một bài trong `task-writes`.
+    - `E7`: test tiến trình con thật không thấy `OMB_MCP_SIGN_IN_KEY`; quyền điện thoại và admin cho Connectors, iCloud, Postiz, X và các mục `E7` ở Companion, không rộng hơn Node; các trả lời 501 còn lại (đăng xuất MCP, đăng nhập iCloud, kiểm khóa và đăng xuất Postiz, app triggers); hai file `gcm.rs` dùng chung `workspace_backup/gcm.rs`, giữ nguyên định dạng file; fuzz target chỉ viết và `cargo check`.
+    - `D1`: proxy ra mạng theo danh sách của từng bot, thành module riêng, chưa nối vào dispatch; fixture `P0` HTTP/SSE/SQLite và so crate `connector/rust`; `keyChanged` cho MCP nếu làm được mà không đụng dispatch, không thì giữ Gap.
 
 ### Kiến trúc tổng thể
 
