@@ -13,7 +13,7 @@ Diagnostic run of [the device protocol](../../physical-device-protocol.md) on 24
 | 5 Stop | Pass after an earlier fix | The running turn stopped once |
 | 6 Approval | Pass | Allow once and Deny were each delivered once |
 | 7 Network switch | Not done | Only a cut connection and a server restart were tried; both recovered without duplicate or missing text |
-| 8 Lock | Server side passes; what the phone showed is not confirmed | Second try on 25 December: sent at 08:11:23, screen off from 08:11:27 to 08:16:02 by Android's own log, unlocked at 08:16:09. The reply finished at 08:11:52 while the phone was locked and is stored complete and once. The cable was replugged meanwhile, so the phone had no path to the server when it was unlocked, and the app was not looked at afterwards. A first try was only 48 seconds long |
+| 8 Lock | Pass, the phone's side by the operator's own look | Second try on 25 December: sent at 08:11:23, screen off from 08:11:27 to 08:16:02 by Android's own log, unlocked at 08:16:09. The reply finished at 08:11:52 while the phone was locked and is stored complete and once. The operator then looked at the phone and reported that the message shows normally. The driver did not read the screen, since the phone was no longer on USB. A first try was only 48 seconds long |
 | 11 Revocation | Partial | The owner route removed every device (204). The app showed "This phone was removed from Rust phone check. Pair again." No turn was streaming at that moment |
 | 12 Unsupported routes | Not done | The traffic is encrypted end to end, so the proxy sees only the upgrade request |
 
