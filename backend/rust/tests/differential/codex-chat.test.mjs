@@ -240,7 +240,7 @@ const interrupt = (place, body = {}) => request(place.url, `/api/bots/${place.bo
 equalToNode("Stop while the reply is streaming", async ({ place, send, feed, answers }) => {
   await send("Say hello");
   const { event } = await feed.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.started" && frame.event.threadId === place.thread());
-  await feed.until((frame) => frame.kind === "runtime" && frame.event.type === "item.started" && frame.event.itemType === "tool");
+  await waitFor(async () => (await place.messages()).filter((row) => row.kind === "activity").length >= 2, 30_000);
   answers.push(await interrupt(place, { turnId: event.turnId }));
 }, { fake: { FAKE_CODEX_COMMAND_GATE: neverOpened() } });
 equalToNode("Stop before the app-server has answered", async ({ place, send, answers }) => {
