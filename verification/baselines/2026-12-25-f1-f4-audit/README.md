@@ -1,18 +1,18 @@
 # F1 standalone and F4 Node dependencies: audit and guard (25 December 2026)
 
-Branch `rust/team2-f1-f4-audit` from `codex/rust-backend-replay-baseline` at `b123260e9`, fast-forwarded to `12aebcb46` (documentation only) before the commit. Node reference: 0.1.213, `7e949472abb5b3d55549423665845e325070de2a` ([upstream.lock](../../upstream.lock)); Node citations are at that revision (`git show 7e949472:<path>`). Rust citations are at this commit. One Mac, macOS 27.3, arm64.
+Branch `rust/team2-f1-f4-audit` from `codex/rust-backend-replay-baseline` at `b123260e9`, rebased onto `ad84c730e` before the push (it changed 17 Rust files; the guard passes unchanged). Node reference: 0.1.213, `7e949472abb5b3d55549423665845e325070de2a` ([upstream.lock](../../upstream.lock)); Node citations are at that revision (`git show 7e949472:<path>`). Rust citations are at this commit. One Mac, macOS 27.3, arm64.
 
 This audit builds on [2026-12-22-standalone-network](../2026-12-22-standalone-network/README.md) (runtime confinement of the release binary), [2026-12-23-f4-packaging](../2026-12-23-f4-packaging/README.md) (desktop package with `omb-backend`) and [hosted-dependencies.md](../../hosted-dependencies.md) (every hosted service of the Node app). It does not repeat them.
 
 **No build was made and no Rust code was changed.** The disk had 7.8 GB free, under the 40 GB floor set for builds, so nothing that needs a fresh `omb-backend` was run. Everything new here is either read from the code or checked by the static guard below.
 
-**Commit.** This file, the test and the logs land in one commit on top of `12aebcb46`, the only commit of `rust/team2-f1-f4-audit` (`git log -1 -- verification/baselines/2026-12-25-f1-f4-audit`). A file cannot name the hash of its own commit, so the tested content is pinned by object id. The guard was run on that commit (7 pass, 0 fail) on:
+**Commit.** The audit, the test and the logs are `9dba1b18a`, on top of `ad84c730e`. A later commit, touching documentation only, brought this record up to date after the rebase. The guard ran on `9dba1b18a` (7 pass, 0 fail) on these objects:
 
 | Path | Git object |
 | --- | --- |
 | `verification/standalone-dependencies.mjs` | `1683cfc103c6afeb5480cd21e07543ce29bd1bd9` |
 | `verification/standalone-dependencies.test.mjs` | `63775f0303abacab68d3d1caa4ca3c94d6862285` |
-| `backend/rust/src` | `c1269fc576400d64a26dfc8809bfa4e9087cb9f0` |
+| `backend/rust/src` | `1ab15f5879877e4fa3b6d4597e9f27d16d7fdf24` |
 | `backend/rust/Cargo.lock` | `d691d8b9e88441d7f3dbe0191ffbf3d63a3b547c` |
 | `electron` | `50fd9fcb0cbf48db761cec6aa57672cf33b9e12a` |
 
@@ -93,7 +93,7 @@ What the guard does not see: an address that arrives at run time (from config, f
 | Startup | Remote storage flag for thread rows (`server/thread-rows/flag.ts:19`, timer from `server/registry-dual.ts:311`, within a minute then hourly, even with no page open) | IP | `OMB_DISABLE_ANNOUNCEMENTS=1` or `OMB_THREAD_ROWS=off` | Yes | None: no fetch and no HTTP client | read; guard |
 | Startup | Model manifest (`server/model-manifest/manifest.ts:15`), models.dev (`server/model-catalog/catalog.ts:43`) | IP | `OMB_DISABLE_MODEL_MANIFEST_FETCH=1` (`:16`), `OMB_DISABLE_MODEL_CATALOG_FETCH=1` (`:47`) | Yes | None; reads the bundled manifest (`workspace/provider_startup.rs:448`) | read; guard |
 | Startup | Announcements, release notes, prompt switch (`shared/announcements.ts:15`) | IP | `OMB_DISABLE_ANNOUNCEMENTS=1` | Yes | None; the URLs in `announcements.rs:6-12` are constants only ([registry](../../deviation-registry.md), "announcements") | guard |
-| Startup | Bot link dialer resumes the links the owner paired (`workspace/history.rs:2299` → `workspace/history/bot_link_dial.rs:500` → `bot_link/dial.rs:137`) | The link's sign-in, in one header, to the address the owner named | Unpair the link | Yes | Yes, same scope; TLS checked against webpki-roots (`bot_link/dial.rs:103`) | guard; read |
+| Startup | Bot link dialer resumes the links the owner paired (`workspace/history.rs:2300` → `workspace/history/bot_link_dial.rs:500` → `bot_link/dial.rs:137`) | The link's sign-in, in one header, to the address the owner named | Unpair the link | Yes | Yes, same scope; TLS checked against webpki-roots (`bot_link/dial.rs:103`) | guard; read |
 | Startup | Engine CLI probes (`workspace/provider_startup.rs:945`, `:1189`; `engine/claude_invocation/probe.rs:42`) | Whatever the CLI sends on its own | Remove the engine | Yes | Yes | Gap 6 |
 | Startup | Phone relay `relay1`/`relay2.openmausbot.com`, account at `accounts.openmausbot.com` (`electron/companion-account-service.mjs:53`) | Relay token, host id | Phone relay route off | Yes (Node Companion) | Rust has no relay client | read; guard |
 | On action | Cloud account (`electron/cloud-account.mjs:11`), managed connected apps (`electron/managed-composio.mjs:4`, `:6`), voice models (`electron/voice-models.mjs:10`) | Account or request data | Person's action | Yes | Same (Electron) | read; guard (hosts declared) |
