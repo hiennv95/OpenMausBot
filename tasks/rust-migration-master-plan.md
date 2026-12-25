@@ -55,6 +55,10 @@ Chỗ nào trong roadmap hoặc file thực thi ghi khác thì theo phần này.
 10. **Bớt test đầy đủ:** mỗi lần push chỉ cần test Rust và các bài so với Node liên quan tới phần vừa đổi hoặc vừa gộp, đều phải đạt. Bộ test đầy đủ so với Node chạy khi migration xong hết, và vẫn bắt buộc trước khi phát hành.
 11. **Phân công `B4` và `E2`:** hai task này do hai phiên riêng trên máy khác làm, trên nhánh `rust/team2-b4-history` và `rust/team2-e2-automation`. Mỗi phiên push lên `codex/rust-backend-replay-baseline` một lần, khi xong cả goal, và không sửa `cloud_send`, `coordinator_wake`, `runtime_record`, các file `move_*`, `workspace_backup` và hai file kế hoạch. Phiên đang làm `B3` không làm hai task này.
 
+#### 25/12/2026
+
+1. **Làm liên tục:** làm tới khi xong master plan mới dừng. Xong một mục thì làm luôn mục kế tiếp, không dừng chờ giữa các mục. Mục nào cần chủ dự án quyết hoặc làm tay thì ghi lại, hỏi gọn một lần, rồi làm mục khác trong lúc chờ. Các quyết định và giới hạn đã chốt trước đó, cùng phân công `B4` và `E2`, giữ nguyên.
+
 ### Kiến trúc tổng thể
 
 ```mermaid
