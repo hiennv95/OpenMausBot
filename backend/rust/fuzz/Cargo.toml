@@ -123,6 +123,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "image_target"
+path = "fuzz_targets/image_target.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "droid_models"
 path = "fuzz_targets/droid_models.rs"
 test = false

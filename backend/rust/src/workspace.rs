@@ -42,6 +42,8 @@ mod phone_activity;
 #[cfg(unix)]
 mod phone_history;
 #[cfg(unix)]
+mod phone_push;
+#[cfg(unix)]
 mod projection;
 #[cfg(unix)]
 mod provider_settings;
@@ -1446,6 +1448,11 @@ pub(super) async fn owned_reads(
     let directory = held.directory();
     let data_dir = directory.to_path_buf();
     let settings = phone_activity::router(desktop.clone(), lease.clone())
+        .merge(phone_push::router(
+            desktop.clone(),
+            lease.clone(),
+            phone_push::service(directory.to_path_buf()),
+        ))
         .merge(limit_resets::router(desktop.clone(), lease.clone()))
         .merge(shell_reads::router(
             desktop.clone(),

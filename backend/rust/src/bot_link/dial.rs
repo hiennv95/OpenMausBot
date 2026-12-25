@@ -100,7 +100,7 @@ fn secured(
     Ok(TlsConnector::from(Arc::new(config)))
 }
 
-fn mozilla() -> Result<&'static TlsConnector, String> {
+pub(crate) fn mozilla() -> Result<&'static TlsConnector, String> {
     static TLS: OnceLock<Result<TlsConnector, String>> = OnceLock::new();
     TLS.get_or_init(|| {
         let mut roots = RootCertStore::empty();

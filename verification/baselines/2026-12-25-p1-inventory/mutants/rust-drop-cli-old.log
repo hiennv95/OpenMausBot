@@ -1,0 +1,20 @@
+# mutant: rust-drop-cli (rename the omb-backend sentinel command to sentinal in backend/rust/src/main.rs)
+# test: verification/upstream.test.mjs from the old version
+# git diff --stat:
+#    backend/rust/src/main.rs | 2 +-
+#    1 file changed, 1 insertion(+), 1 deletion(-)
+
+✔ the upstream reference is a full commit present in Git (10.427542ms)
+✔ the upstream reference is v0.1.213 and has the expected tree (8.095292ms)
+✔ feature records cite sources and tests from the pinned upstream tree (14.921458ms)
+✔ every pinned server route, Companion and phone protocol module is represented in the inventory (26.317666ms)
+✔ every pinned request handler outside server/routes is represented in the inventory (28.520916ms)
+✔ the inventory covers the pinned desktop bridge, CLI declarations and MCP stdio tools (43.5445ms)
+✔ the inventory names every pinned config.json field and feature switch (17.202291ms)
+✔ the inventory names every data-directory entry the pinned code joins by literal name (75.587959ms)
+✔ the inventory names every OMB_ environment variable in pinned product code (339.159ms)
+﹣ pinned MCP stdio advertises all inventoried tools (0.094125ms) # run through verification/with-upstream.mjs
+✔ every registered upstream provider has a source and an explicit disposition (19.989292ms)
+ℹ tests 11
+ℹ pass 10
+ℹ fail 0

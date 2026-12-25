@@ -80,12 +80,13 @@ pub(super) struct Reply {
 #[cfg(unix)]
 impl Reply {
     pub(super) const TO_MESSAGE: &str = "The current message is a reply to an earlier message from";
+    const TO_ANY: &str = "The current message is a reply to ";
 
     /// Reads back a stored reply, or `None` when its prompt holds more than a quoted message.
     pub(super) fn stored(id: &str, prompt: &str, body: &str) -> Option<Self> {
         let lead = prompt.strip_suffix(body)?;
         (lead.is_empty()
-            || (lead.starts_with(Self::TO_MESSAGE) && lead.ends_with("\nCurrent message:\n")))
+            || (lead.starts_with(Self::TO_ANY) && lead.ends_with("\nCurrent message:\n")))
         .then(|| Self {
             id: id.to_owned(),
             lead: lead.to_owned(),

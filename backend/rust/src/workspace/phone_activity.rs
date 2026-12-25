@@ -210,7 +210,7 @@ fn answer(
             }));
         } else if phones.len() == before {
             return Ok(Some(
-                json!({ "push": if enabled { "no-account" } else { "off" }, "activity": null }),
+                json!({ "push": push_state(root, enabled), "activity": null }),
             ));
         }
         let bytes = serde_json::to_vec(&json!({ "version": 1, "phones": phones }))?;
@@ -220,12 +220,26 @@ fn answer(
         folder::write_private_atomic(root, STORE, ".push-activity-", &bytes)?;
         root.sync_all()?;
     }
-    let push = if enabled { "no-account" } else { "off" };
+    let push = push_state(root, enabled);
     let activity = phones
         .iter()
         .find(|phone| phone["key"] == key)
         .map(|phone| activity_summary(&phone["registration"]));
     Ok(Some(json!({ "push": push, "activity": activity })))
+}
+
+fn push_state(root: &File, enabled: bool) -> &'static str {
+    const MAX_TUNNEL_FILE: usize = 64 * 1024;
+    let tunnel = folder::read(root, omb_backend::phone_push::TUNNEL_FILE, MAX_TUNNEL_FILE).ok();
+    if !enabled {
+        "off"
+    } else if omb_backend::phone_push::access(&|name| std::env::var(name).ok(), tunnel.as_deref())
+        .is_none()
+    {
+        "no-account"
+    } else {
+        "on"
+    }
 }
 
 fn valid_key(key: &str) -> bool {

@@ -23,6 +23,7 @@ libFuzzer targets for the parsers that read input from outside the backend. None
 | `manifest_frontmatter` | YAML front matter of a bot manifest (the binary's `botmrr/frontmatter.rs`) |
 | `hermes_config` | Hermes' `config.yaml` read for its default model and provider, and its command line split into words |
 | `codex_messages` | The lines a Codex app-server prints (replies, notifications, permission and question requests), the turn the server hands the driver, and the Codex settings |
+| `image_target` | A message's text (from a bot or a paired phone) and a UTF-16 offset, read for the destination of the rendered image there (`message_file/image_target.rs`) |
 | `droid_models` | The text of `droid exec --help`, then the text of Droid's `settings.json` merged over what it listed |
 
 ```sh

@@ -412,6 +412,19 @@ pub fn append_carried_room_task(
     place_task_row(lease, "group", room, record, false)
 }
 
+/// Registers a built task record (a room fork) at the front of a room's list and selects nothing.
+pub fn prepend_forked_room_task(
+    lease: &mut WorkspaceLease,
+    room: &str,
+    record: &Value,
+) -> io::Result<()> {
+    lease.ensure_current()?;
+    if inline::is_inline(lease.directory())? {
+        return bots::prepend_room_task_inline(lease, room, record);
+    }
+    place_task_row(lease, "group", room, record, true)
+}
+
 fn existing_task(
     db: &Connection,
     kind: &str,

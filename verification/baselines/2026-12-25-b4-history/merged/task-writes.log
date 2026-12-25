@@ -1,0 +1,25 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 222
+Progress: resolved 613, reused 613, downloaded 0, added 417
+Progress: resolved 613, reused 613, downloaded 0, added 570
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3.6s using pnpm v10.33.0
+fixture branch selection failed: fixture rejected rewind
+✔ choosing a conversation version on format 3 persists its leaf and protects a busy thread (7219.951042ms)
+fixture branch selection failed: fixture rejected rewind
+✔ choosing a conversation version on format 2 persists its leaf and protects a busy thread (9135.994708ms)
+✔ editing a request on format 3 reruns a sibling once and Node can retry the Rust receipt (5390.110125ms)
+✔ editing a request on format 2 reruns a sibling once and Node can retry the Rust receipt (4854.387333ms)
+✔ retry on format 3 keeps an automation line and its wait identity only when the words match (6539.791167ms)
+✔ retry on format 2 keeps an automation line and its wait identity only when the words match (8499.953666ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 42188.349125

@@ -59,6 +59,22 @@ Chỗ nào trong roadmap hoặc file thực thi ghi khác thì theo phần này.
 
 1. **Làm liên tục:** làm tới khi xong master plan mới dừng. Xong một mục thì làm luôn mục kế tiếp, không dừng chờ giữa các mục. Mục nào cần chủ dự án quyết hoặc làm tay thì ghi lại, hỏi gọn một lần, rồi làm mục khác trong lúc chờ. Các quyết định và giới hạn đã chốt trước đó, cùng phân công `B4` và `E2`, giữ nguyên.
 2. **Mốc so sánh:** giữ Node 0.1.213 (`7e949472abb5b3d55549423665845e325070de2a` trong [upstream.lock](../verification/upstream.lock)), chưa chuyển sang 0.1.216 (`692cf55a94c80be86fa7ce01fcf1360fa0b21739`). Xong master plan theo 0.1.213 rồi mới gộp phần mới của upstream một lần.
+3. **CLI:** không port CLI Node sang Rust, không mở phiên và không thêm mục CLI vào kế hoạch.
+4. **Crate `markdown` 1.0.0** (markdown-rs, giấy phép MIT): được thêm để đóng các Gap Markdown của `B4`. Làm trên nhánh `rust/team2-b4-markdown`; phiên đó cũng nhận `E7`, phần còn lại của `E5` và `E9`, fixture `P0`, và so crate `connector/rust`.
+5. **`E7`:** địa chỉ máy chủ giả của Netlify và Google chỉ nhận loopback 127.0.0.1. `OMB_TEST_GITHUB_API` không có trong bản release. Email từ chối điện thoại không có quyền admin; dò máy chủ thư không thêm crate DNS, mật khẩu chỉ gửi qua TLS có chứng chỉ hợp lệ. Gỡ trang Netlify đang hiện trong thẻ hội thoại trả 501. Composio giữ tắt.
+6. **`E9`:** tab Data dùng thư mục của hội thoại chính. `data_load` đọc thư mục và file đính kèm của hội thoại đang gọi. Đường dẫn tuyệt đối bên ngoài tiếp tục bị từ chối, khác Node có chủ ý.
+7. **`E5`:** bỏ qua trường lạ như Node, port đọc link GitHub công khai, làm export trước `/api/teams/import`.
+8. **`C2`:** `serve --relay` để Gap.
+9. **Số agent:** tối đa 3 subagent chạy cùng lúc, `A2` và `B3` trước. Phần của các subagent còn lại giữ nguyên và chờ tới lượt.
+10. **Bớt build và test**, thay nhịp kiểm tra trước đây ở chỗ nào khác nhau:
+    - Khi đang viết, chỉ dùng `cargo check` và test của đúng module vừa sửa, không build release giữa chừng.
+    - Trước khi push, chạy một lượt duy nhất cho cả mục: `cargo fmt --check`; Clippy `--all-features`; `test-without-node.sh --features data`; `cargo check` ở cấu hình mặc định; build release một lần rồi các bài so với Node liên quan trực tiếp tới route vừa thêm.
+    - Lượt đó có lỗi thì sửa và chỉ chạy lại bước lỗi cùng các bài bị ảnh hưởng.
+    - Gộp `codex` không xung đột và không đụng cùng file: chỉ `cargo check` và test của module mình. Có đụng thì chạy lại các bài liên quan.
+    - Không chạy lại phần đã đạt trên cùng code. Commit chỉ có tài liệu thì không test.
+    - Để tới lượt test đầy đủ cuối: ba cấu hình Clippy còn lại, `test-without-node.sh` bản mặc định, mẫu ngẫu nhiên số lượng lớn, fuzz. Lượt đầy đủ này vẫn bắt buộc trước khi phát hành.
+    - Không được bỏ: các bài so với Node về quyền, đường dẫn file, dữ liệu ghi xuống đĩa và khóa bí mật.
+    - README ghi rõ phần nào đã chạy, phần nào để tới lượt cuối; không ghi "đạt" cho phần chưa chạy.
 
 ### Kiến trúc tổng thể
 

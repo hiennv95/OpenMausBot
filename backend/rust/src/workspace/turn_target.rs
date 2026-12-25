@@ -131,7 +131,7 @@ async fn replay_receipt(
             text.reply = match conversations.history.reply_target(&thread, &id) {
                 Ok(ReplyTarget::Found(reply)) => Some(reply),
                 Ok(ReplyTarget::Missing) => return reply_target_gone(),
-                Ok(ReplyTarget::Unsupported) | Err(_) => return dispatch_unavailable(),
+                Err(_) => return dispatch_unavailable(),
             };
         }
         let receipt = match send_id.as_ref() {

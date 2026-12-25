@@ -1,0 +1,25 @@
+# mutant: inventory-rename-route-file (rename server/routes/routines.ts to server/routes/routine.ts in the inventory)
+# test: verification/upstream.test.mjs from the old version
+# git diff --stat:
+#    verification/upstream-features.json | 2 +-
+#    1 file changed, 1 insertion(+), 1 deletion(-)
+
+✔ the upstream reference is a full commit present in Git (10.502708ms)
+✔ the upstream reference is v0.1.213 and has the expected tree (8.09425ms)
+✖ feature records cite sources and tests from the pinned upstream tree (14.948084ms)
+✖ every pinned server route, Companion and phone protocol module is represented in the inventory (9.350541ms)
+✔ every pinned request handler outside server/routes is represented in the inventory (29.866208ms)
+✔ the inventory covers the pinned desktop bridge, CLI declarations and MCP stdio tools (46.079125ms)
+✔ the inventory names every pinned config.json field and feature switch (17.010334ms)
+✔ the inventory names every data-directory entry the pinned code joins by literal name (74.354ms)
+✔ the inventory names every OMB_ environment variable in pinned product code (337.411541ms)
+﹣ pinned MCP stdio advertises all inventoried tools (0.099291ms) # run through verification/with-upstream.mjs
+✔ every registered upstream provider has a source and an explicit disposition (19.85725ms)
+ℹ tests 11
+ℹ pass 8
+ℹ fail 2
+✖ failing tests:
+✖ feature records cite sources and tests from the pinned upstream tree (14.948084ms)
+  AssertionError [ERR_ASSERTION]: routines: server/routes/routine.ts is missing at 7e949472abb5b3d55549423665845e325070de2a
+✖ every pinned server route, Companion and phone protocol module is represented in the inventory (9.350541ms)
+  AssertionError [ERR_ASSERTION]: server/routes

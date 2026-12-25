@@ -1,0 +1,478 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 310
+Progress: resolved 613, reused 613, downloaded 0, added 560
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3s using pnpm v10.33.0
+⚠ switching the conversation while a turn runs keeps the turn on its thread like pinned Node on format 3 (3233.234333ms) # Rust diverges from pinned Node in claude_dispatch (start revalidation after a switch, the undelivered-answer line, lastThreadOrderAt, cwd, usage and turnId of the approval card); see verification/baselines/2026-12-25-b4-history/README.md
+⚠ switching the conversation after its engine started keeps the turn on its thread like pinned Node on format 3 (3582.065375ms) # Rust diverges from pinned Node in claude_dispatch (start revalidation after a switch, the undelivered-answer line, lastThreadOrderAt, cwd, usage and turnId of the approval card); see verification/baselines/2026-12-25-b4-history/README.md
+⚠ switching the conversation while a turn runs keeps the turn on its thread like pinned Node on format 2 (3180.726708ms) # Rust diverges from pinned Node in claude_dispatch (start revalidation after a switch, the undelivered-answer line, lastThreadOrderAt, cwd, usage and turnId of the approval card); see verification/baselines/2026-12-25-b4-history/README.md
+⚠ switching the conversation after its engine started keeps the turn on its thread like pinned Node on format 2 (3236.409ms) # Rust diverges from pinned Node in claude_dispatch (start revalidation after a switch, the undelivered-answer line, lastThreadOrderAt, cwd, usage and turnId of the approval card); see verification/baselines/2026-12-25-b4-history/README.md
+⚠ an approval asked before a switch stays on the turn's thread like pinned Node on format 3 (3156.300708ms) # Rust diverges from pinned Node in claude_dispatch (start revalidation after a switch, the undelivered-answer line, lastThreadOrderAt, cwd, usage and turnId of the approval card); see verification/baselines/2026-12-25-b4-history/README.md
+⚠ an approval asked before a switch stays on the turn's thread like pinned Node on format 2 (3086.016ms) # Rust diverges from pinned Node in claude_dispatch (start revalidation after a switch, the undelivered-answer line, lastThreadOrderAt, cwd, usage and turnId of the approval card); see verification/baselines/2026-12-25-b4-history/README.md
+⚠ a send ID retried after a switch returns its first receipt like pinned Node on format 3 (3320.624375ms) # Rust diverges from pinned Node in claude_dispatch (start revalidation after a switch, the undelivered-answer line, lastThreadOrderAt, cwd, usage and turnId of the approval card); see verification/baselines/2026-12-25-b4-history/README.md
+⚠ a send ID retried after a switch returns its first receipt like pinned Node on format 2 (3405.982583ms) # Rust diverges from pinned Node in claude_dispatch (start revalidation after a switch, the undelivered-answer line, lastThreadOrderAt, cwd, usage and turnId of the approval card); see verification/baselines/2026-12-25-b4-history/README.md
+ℹ tests 8
+ℹ suites 0
+ℹ pass 0
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 8
+ℹ duration_ms 26754.652083
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/history-switch.test.mjs:207:3
+⚠ switching the conversation while a turn runs keeps the turn on its thread like pinned Node on format 3 (3233.234333ms) # Rust diverges from pinned Node in claude_dispatch (start revalidation after a switch, the undelivered-answer line, lastThreadOrderAt, cwd, usage and turnId of the approval card); see verification/baselines/2026-12-25-b4-history/README.md
+  AssertionError [ERR_ASSERTION]: 5 answers differ from pinned Node:
+  GET /api/bots/4f94b083-3ede-4a3a-a974-670a8ae50ba4?messages=0
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177068965 rust 1700000000224
+  POST /api/bots/4f94b083-3ede-4a3a-a974-670a8ae50ba4/tasks/d13e7d47-900c-4a04-9b2d-a985b51fb8b3?messages=5
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177068965 rust 1700000000224
+  GET /api/bots/4f94b083-3ede-4a3a-a974-670a8ae50ba4?messages=5
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177068965 rust 1700000000224
+  the conversation that ran the turn
+      .messages.0.id: node "seed-line-222" rust "seed-line-221"
+      .messages.0.parentId: node "seed-line-221" rust "seed-line-220"
+      .messages.0.role: node "user" rust "bot"
+      .messages.0.text: node "Line 222" rust "Line 221"
+      .messages.1.id: node "seed-line-223" rust "seed-line-222"
+      .messages.1.parentId: node "seed-line-222" rust "seed-line-221"
+      .messages.1.role: node "bot" rust "user"
+      .messages.1.text: node "Line 223" rust "Line 222"
+      .messages.2.id: node "seed-line-224" rust "seed-line-223"
+      .messages.2.parentId: node "seed-line-223" rust "seed-line-222"
+      .messages.2.role: node "user" rust "bot"
+      .messages.2.text: node "Line 224" rust "Line 223"
+      .messages.3.id: node "alternate-step" rust "seed-line-224"
+      .messages.3.parentId: node "seed-line-25" rust "seed-line-223"
+      .messages.3.role: node "bot" rust "user"
+      .messages.3.kind: node "activity" rust "text"
+      .messages.3.tool: node {"name":"Example"} rust undefined
+      .messages.3.text: node undefined rust "Line 224"
+      .messages.4.id: node "alternate-screen" rust "alternate-step"
+      .messages.4.parentId: node "alternate-step" rust "seed-line-25"
+      .messages.4.kind: node "screen" rust "activity"
+      .messages.4.tool: node undefined rust {"name":"Example"}
+      .messages.5.id: node "<id 2>" rust "alternate-screen"
+      .messages.5.parentId: node "seed-line-40" rust "alternate-step"
+      .messages.5.role: node "user" rust "bot"
+      .messages.5.kind: node "text" rust "screen"
+      .messages.5.text: node "Hold this turn" rust undefined
+      .messages.5.sendId: node "ca647226-ba6d-41b6-a457-d49f0e4fed93" rust undefined
+      .messages.6.id: node "<id 4>" rust "<id 2>"
+      .messages.6.parentId: node "<id 2>" rust "seed-line-40"
+      .messages.6.role: node "bot" rust "user"
+      .messages.6.text: node "released" rust "Hold this turn"
+      .messages.6.turnId: node "<id 5>" rust undefined
+      .messages.6.sendId: node undefined rust "ca647226-ba6d-41b6-a457-d49f0e4fed93"
+      .messages.7.parentId: node "<id 4>" rust "<id 2>"
+      .messages.7.kind: node "digest" rust "activity"
+      .messages.7.text: node "[digest] · no tool activity observed in this turn · reply: released" rust undefined
+      .messages.7.turnId: node "<id 5>" rust undefined
+      .messages.7.tool: node undefined rust {"name":"error: Could not start Claude.","ok":false}
+  GET /api/bots/4f94b083-3ede-4a3a-a974-670a8ae50ba4?messages=5
+      .body.bot.unread: node true rust false
+      .body.bot.tasks.0.unread: node true rust false
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177069636 rust 1700000000224
+      .body.bot.tasks.0.cwd: node null rust undefined
+      .body.bot.tasks.0.usage: node {"input":10,"output":5,"costUsd":null,"turns":1,"lastTurn":{"input":10,"output":5,"costUsd":null}} rust undefined
+  
+  5 !== 0
+  
+      at noDivergence (file://<home>/projects/OpenMausBot/.worktrees/b4/backend/rust/tests/differential/history-switch.test.mjs:128:12)
+      at switchDuringTurn (file://<home>/projects/OpenMausBot/.worktrees/b4/backend/rust/tests/differential/history-switch.test.mjs:197:3)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 5,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/history-switch.test.mjs:211:3
+⚠ switching the conversation after its engine started keeps the turn on its thread like pinned Node on format 3 (3582.065375ms) # Rust diverges from pinned Node in claude_dispatch (start revalidation after a switch, the undelivered-answer line, lastThreadOrderAt, cwd, usage and turnId of the approval card); see verification/baselines/2026-12-25-b4-history/README.md
+  AssertionError [ERR_ASSERTION]: 4 answers differ from pinned Node:
+  GET /api/bots/82fcb1e9-be7b-4548-ac18-1c97d048e2bf?messages=0
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177072382 rust 1700000000224
+      .body.bot.tasks.0.cwd: node null rust undefined
+  POST /api/bots/82fcb1e9-be7b-4548-ac18-1c97d048e2bf/tasks/3957fcc4-cc82-49b1-92f2-16e5d5beaaa6?messages=5
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177072382 rust 1700000000224
+      .body.bot.tasks.0.cwd: node null rust undefined
+  GET /api/bots/82fcb1e9-be7b-4548-ac18-1c97d048e2bf?messages=5
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177072382 rust 1700000000224
+      .body.bot.tasks.0.cwd: node null rust undefined
+  GET /api/bots/82fcb1e9-be7b-4548-ac18-1c97d048e2bf?messages=5
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177073172 rust 1700000000224
+      .body.bot.tasks.0.cwd: node null rust undefined
+      .body.bot.tasks.0.usage: node {"input":10,"output":5,"costUsd":null,"turns":1,"lastTurn":{"input":10,"output":5,"costUsd":null}} rust undefined
+  
+  4 !== 0
+  
+      at noDivergence (file://<home>/projects/OpenMausBot/.worktrees/b4/backend/rust/tests/differential/history-switch.test.mjs:128:12)
+      at switchDuringTurn (file://<home>/projects/OpenMausBot/.worktrees/b4/backend/rust/tests/differential/history-switch.test.mjs:197:3)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 4,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/history-switch.test.mjs:207:3
+⚠ switching the conversation while a turn runs keeps the turn on its thread like pinned Node on format 2 (3180.726708ms) # Rust diverges from pinned Node in claude_dispatch (start revalidation after a switch, the undelivered-answer line, lastThreadOrderAt, cwd, usage and turnId of the approval card); see verification/baselines/2026-12-25-b4-history/README.md
+  AssertionError [ERR_ASSERTION]: 5 answers differ from pinned Node:
+  GET /api/bots/fb788b5a-5b66-48af-9f61-7cb77b4466ea?messages=0
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177075600 rust 1700000000224
+  POST /api/bots/fb788b5a-5b66-48af-9f61-7cb77b4466ea/tasks/fd3f8996-2a0f-483b-a183-33dc06edf46c?messages=5
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177075600 rust 1700000000224
+  GET /api/bots/fb788b5a-5b66-48af-9f61-7cb77b4466ea?messages=5
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177075600 rust 1700000000224
+  the conversation that ran the turn
+      .messages.0.id: node "seed-line-222" rust "seed-line-221"
+      .messages.0.parentId: node "seed-line-221" rust "seed-line-220"
+      .messages.0.role: node "user" rust "bot"
+      .messages.0.text: node "Line 222" rust "Line 221"
+      .messages.1.id: node "seed-line-223" rust "seed-line-222"
+      .messages.1.parentId: node "seed-line-222" rust "seed-line-221"
+      .messages.1.role: node "bot" rust "user"
+      .messages.1.text: node "Line 223" rust "Line 222"
+      .messages.2.id: node "seed-line-224" rust "seed-line-223"
+      .messages.2.parentId: node "seed-line-223" rust "seed-line-222"
+      .messages.2.role: node "user" rust "bot"
+      .messages.2.text: node "Line 224" rust "Line 223"
+      .messages.3.id: node "alternate-step" rust "seed-line-224"
+      .messages.3.parentId: node "seed-line-25" rust "seed-line-223"
+      .messages.3.role: node "bot" rust "user"
+      .messages.3.kind: node "activity" rust "text"
+      .messages.3.tool: node {"name":"Example"} rust undefined
+      .messages.3.text: node undefined rust "Line 224"
+      .messages.4.id: node "alternate-screen" rust "alternate-step"
+      .messages.4.parentId: node "alternate-step" rust "seed-line-25"
+      .messages.4.kind: node "screen" rust "activity"
+      .messages.4.tool: node undefined rust {"name":"Example"}
+      .messages.5.id: node "<id 2>" rust "alternate-screen"
+      .messages.5.parentId: node "seed-line-40" rust "alternate-step"
+      .messages.5.role: node "user" rust "bot"
+      .messages.5.kind: node "text" rust "screen"
+      .messages.5.text: node "Hold this turn" rust undefined
+      .messages.5.sendId: node "2924d9ee-d770-420b-8aa0-b5547f02d4f4" rust undefined
+      .messages.6.id: node "<id 4>" rust "<id 2>"
+      .messages.6.parentId: node "<id 2>" rust "seed-line-40"
+      .messages.6.role: node "bot" rust "user"
+      .messages.6.text: node "released" rust "Hold this turn"
+      .messages.6.turnId: node "<id 5>" rust undefined
+      .messages.6.sendId: node undefined rust "2924d9ee-d770-420b-8aa0-b5547f02d4f4"
+      .messages.7.parentId: node "<id 4>" rust "<id 2>"
+      .messages.7.kind: node "digest" rust "activity"
+      .messages.7.text: node "[digest] · no tool activity observed in this turn · reply: released" rust undefined
+      .messages.7.turnId: node "<id 5>" rust undefined
+      .messages.7.tool: node undefined rust {"name":"error: Could not start Claude.","ok":false}
+  GET /api/bots/fb788b5a-5b66-48af-9f61-7cb77b4466ea?messages=5
+      .body.bot.unread: node true rust false
+      .body.bot.tasks.0.unread: node true rust false
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177076410 rust 1700000000224
+      .body.bot.tasks.0.cwd: node null rust undefined
+      .body.bot.tasks.0.usage: node {"input":10,"output":5,"costUsd":null,"turns":1,"lastTurn":{"input":10,"output":5,"costUsd":null}} rust undefined
+  
+  5 !== 0
+  
+      at noDivergence (file://<home>/projects/OpenMausBot/.worktrees/b4/backend/rust/tests/differential/history-switch.test.mjs:128:12)
+      at switchDuringTurn (file://<home>/projects/OpenMausBot/.worktrees/b4/backend/rust/tests/differential/history-switch.test.mjs:197:3)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 5,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/history-switch.test.mjs:211:3
+⚠ switching the conversation after its engine started keeps the turn on its thread like pinned Node on format 2 (3236.409ms) # Rust diverges from pinned Node in claude_dispatch (start revalidation after a switch, the undelivered-answer line, lastThreadOrderAt, cwd, usage and turnId of the approval card); see verification/baselines/2026-12-25-b4-history/README.md
+  AssertionError [ERR_ASSERTION]: 4 answers differ from pinned Node:
+  GET /api/bots/347ecb73-daf5-4a5b-8a2a-ea1612a34708?messages=0
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177078740 rust 1700000000224
+      .body.bot.tasks.0.cwd: node null rust undefined
+  POST /api/bots/347ecb73-daf5-4a5b-8a2a-ea1612a34708/tasks/e26fd393-90b8-4729-84bf-f034b3c75b25?messages=5
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177078740 rust 1700000000224
+      .body.bot.tasks.0.cwd: node null rust undefined
+  GET /api/bots/347ecb73-daf5-4a5b-8a2a-ea1612a34708?messages=5
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177078740 rust 1700000000224
+      .body.bot.tasks.0.cwd: node null rust undefined
+  GET /api/bots/347ecb73-daf5-4a5b-8a2a-ea1612a34708?messages=5
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177079603 rust 1700000000224
+      .body.bot.tasks.0.cwd: node null rust undefined
+      .body.bot.tasks.0.usage: node {"input":10,"output":5,"costUsd":null,"turns":1,"lastTurn":{"input":10,"output":5,"costUsd":null}} rust undefined
+  
+  4 !== 0
+  
+      at noDivergence (file://<home>/projects/OpenMausBot/.worktrees/b4/backend/rust/tests/differential/history-switch.test.mjs:128:12)
+      at switchDuringTurn (file://<home>/projects/OpenMausBot/.worktrees/b4/backend/rust/tests/differential/history-switch.test.mjs:197:3)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 4,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/history-switch.test.mjs:217:3
+⚠ an approval asked before a switch stays on the turn's thread like pinned Node on format 3 (3156.300708ms) # Rust diverges from pinned Node in claude_dispatch (start revalidation after a switch, the undelivered-answer line, lastThreadOrderAt, cwd, usage and turnId of the approval card); see verification/baselines/2026-12-25-b4-history/README.md
+  AssertionError [ERR_ASSERTION]: 8 answers differ from pinned Node:
+  POST /api/bots/fd2b6931-bc7b-4f8b-8d9e-b3f3f593a64a/tasks/c509cb74-8fa2-40df-968d-30d6fad0a705?messages=5
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177082008 rust 1700000000224
+      .body.bot.tasks.0.cwd: node null rust undefined
+  GET /api/bots/fd2b6931-bc7b-4f8b-8d9e-b3f3f593a64a?messages=5
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177082008 rust 1700000000224
+      .body.bot.tasks.0.cwd: node null rust undefined
+  the asking conversation while another is selected
+      .messages.7.card.requestId: node "<id 4>" rust "<id 5>"
+      .messages.7.turnId: node undefined rust "<id 4>"
+  the card after answers aimed at the selected conversation
+      .messages.7.card.requestId: node "<id 4>" rust "<id 5>"
+      .messages.7.turnId: node undefined rust "<id 4>"
+  the selected conversation after answers aimed at it
+      .activeLeafId: node "<id 5>" rust "<id 0>"
+      .messages.2: node {"id":"<id 6>","parentId":"<id 0>","role":"bot","kind":"activity","tool":{"name":"Couldn't deliver that answer — the request is no longer open, so the action was not run","ok":false}} rust undefined
+      .messages.3: node {"id":"<id 5>","parentId":"<id 6>","role":"bot","kind":"activity","tool":{"name":"Couldn't deliver that answer — the request is no longer open, so the action was not run","ok":false}} rust undefined
+  the conversation that asked after the turn
+      .activeLeafId: node "<id 7>" rust "<id 6>"
+      .messages.5.card.requestId: node "<id 4>" rust "<id 5>"
+      .messages.5.turnId: node undefined rust "<id 4>"
+      .messages.6.id: node "<id 8>" rust "<id 7>"
+      .messages.6.turnId: node "<id 9>" rust "<id 4>"
+      .messages.7.id: node "<id 7>" rust "<id 6>"
+      .messages.7.parentId: node "<id 8>" rust "<id 7>"
+      .messages.7.turnId: node "<id 9>" rust "<id 4>"
+  the selected conversation after the turn
+      .activeLeafId: node "<id 5>" rust "<id 0>"
+      .messages.2: node {"id":"<id 6>","parentId":"<id 0>","role":"bot","kind":"activity","tool":{"name":"Couldn't deliver that answer — the request is no longer open, so the action was not run","ok":false}} rust undefined
+      .messages.3: node {"id":"<id 5>","parentId":"<id 6>","role":"bot","kind":"activity","tool":{"name":"Couldn't deliver that answer — the request is no longer open, so the action was not run","ok":false}} rust undefined
+  GET /api/bots/fd2b6931-bc7b-4f8b-8d9e-b3f3f593a64a?messages=5
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177082785 rust 1700000000224
+      .body.bot.tasks.0.cwd: node null rust undefined
+      .body.bot.tasks.0.usage: node {"input":12,"output":5,"cachedInput":2,"costUsd":0.01,"billing":"subscription","turns":1,"lastTurn":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01},"context":{"tokens":12,"window":200000}} rust undefined
+      .body.bot.messages.2: node {"id":"<id 6>","at":"<ms>","parentId":"<id 0>","role":"bot","kind":"activity","tool":{"name":"Couldn't deliver that answer — the request is no longer open, so the action was not run","ok":false}} rust undefined
+      .body.bot.messages.3: node {"id":"<id 5>","at":"<ms>","parentId":"<id 6>","role":"bot","kind":"activity","tool":{"name":"Couldn't deliver that answer — the request is no longer open, so the action was not run","ok":false}} rust undefined
+      .body.bot.activeLeafId: node "<id 5>" rust "<id 0>"
+  
+  8 !== 0
+  
+      at noDivergence (file://<home>/projects/OpenMausBot/.worktrees/b4/backend/rust/tests/differential/history-switch.test.mjs:128:12)
+      at TestContext.<anonymous> (file://<home>/projects/OpenMausBot/.worktrees/b4/backend/rust/tests/differential/history-switch.test.mjs:250:5)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 8,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/history-switch.test.mjs:217:3
+⚠ an approval asked before a switch stays on the turn's thread like pinned Node on format 2 (3086.016ms) # Rust diverges from pinned Node in claude_dispatch (start revalidation after a switch, the undelivered-answer line, lastThreadOrderAt, cwd, usage and turnId of the approval card); see verification/baselines/2026-12-25-b4-history/README.md
+  AssertionError [ERR_ASSERTION]: 8 answers differ from pinned Node:
+  POST /api/bots/c2ad30e7-4f84-4ca1-84d2-1e4ea255a56c/tasks/add7f48f-c5f0-4dc8-898a-aea6234d5194?messages=5
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177085116 rust 1700000000224
+      .body.bot.tasks.0.cwd: node null rust undefined
+  GET /api/bots/c2ad30e7-4f84-4ca1-84d2-1e4ea255a56c?messages=5
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177085116 rust 1700000000224
+      .body.bot.tasks.0.cwd: node null rust undefined
+  the asking conversation while another is selected
+      .messages.7.card.requestId: node "<id 4>" rust "<id 5>"
+      .messages.7.turnId: node undefined rust "<id 4>"
+  the card after answers aimed at the selected conversation
+      .messages.7.card.requestId: node "<id 4>" rust "<id 5>"
+      .messages.7.turnId: node undefined rust "<id 4>"
+  the selected conversation after answers aimed at it
+      .activeLeafId: node "<id 5>" rust "<id 0>"
+      .messages.2: node {"id":"<id 6>","parentId":"<id 0>","role":"bot","kind":"activity","tool":{"name":"Couldn't deliver that answer — the request is no longer open, so the action was not run","ok":false}} rust undefined
+      .messages.3: node {"id":"<id 5>","parentId":"<id 6>","role":"bot","kind":"activity","tool":{"name":"Couldn't deliver that answer — the request is no longer open, so the action was not run","ok":false}} rust undefined
+  the conversation that asked after the turn
+      .activeLeafId: node "<id 7>" rust "<id 6>"
+      .messages.5.card.requestId: node "<id 4>" rust "<id 5>"
+      .messages.5.turnId: node undefined rust "<id 4>"
+      .messages.6.id: node "<id 8>" rust "<id 7>"
+      .messages.6.turnId: node "<id 9>" rust "<id 4>"
+      .messages.7.id: node "<id 7>" rust "<id 6>"
+      .messages.7.parentId: node "<id 8>" rust "<id 7>"
+      .messages.7.turnId: node "<id 9>" rust "<id 4>"
+  the selected conversation after the turn
+      .activeLeafId: node "<id 5>" rust "<id 0>"
+      .messages.2: node {"id":"<id 6>","parentId":"<id 0>","role":"bot","kind":"activity","tool":{"name":"Couldn't deliver that answer — the request is no longer open, so the action was not run","ok":false}} rust undefined
+      .messages.3: node {"id":"<id 5>","parentId":"<id 6>","role":"bot","kind":"activity","tool":{"name":"Couldn't deliver that answer — the request is no longer open, so the action was not run","ok":false}} rust undefined
+  GET /api/bots/c2ad30e7-4f84-4ca1-84d2-1e4ea255a56c?messages=5
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177085883 rust 1700000000224
+      .body.bot.tasks.0.cwd: node null rust undefined
+      .body.bot.tasks.0.usage: node {"input":12,"output":5,"cachedInput":2,"costUsd":0.01,"billing":"subscription","turns":1,"lastTurn":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01},"context":{"tokens":12,"window":200000}} rust undefined
+      .body.bot.messages.2: node {"id":"<id 6>","at":"<ms>","parentId":"<id 0>","role":"bot","kind":"activity","tool":{"name":"Couldn't deliver that answer — the request is no longer open, so the action was not run","ok":false}} rust undefined
+      .body.bot.messages.3: node {"id":"<id 5>","at":"<ms>","parentId":"<id 6>","role":"bot","kind":"activity","tool":{"name":"Couldn't deliver that answer — the request is no longer open, so the action was not run","ok":false}} rust undefined
+      .body.bot.activeLeafId: node "<id 5>" rust "<id 0>"
+  
+  8 !== 0
+  
+      at noDivergence (file://<home>/projects/OpenMausBot/.worktrees/b4/backend/rust/tests/differential/history-switch.test.mjs:128:12)
+      at TestContext.<anonymous> (file://<home>/projects/OpenMausBot/.worktrees/b4/backend/rust/tests/differential/history-switch.test.mjs:250:5)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 8,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/history-switch.test.mjs:262:3
+⚠ a send ID retried after a switch returns its first receipt like pinned Node on format 3 (3320.624375ms) # Rust diverges from pinned Node in claude_dispatch (start revalidation after a switch, the undelivered-answer line, lastThreadOrderAt, cwd, usage and turnId of the approval card); see verification/baselines/2026-12-25-b4-history/README.md
+  AssertionError [ERR_ASSERTION]: 3 answers differ from pinned Node:
+  POST /api/bots/f17f1ab2-26fe-4a72-bd64-28599a7dcb2d/tasks/1caf21ea-cda5-41d4-ad77-45da7cd69a10?messages=0
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177088255 rust 1700000000224
+  the conversation the send went to
+      .messages.0.id: node "seed-line-222" rust "seed-line-221"
+      .messages.0.parentId: node "seed-line-221" rust "seed-line-220"
+      .messages.0.role: node "user" rust "bot"
+      .messages.0.text: node "Line 222" rust "Line 221"
+      .messages.1.id: node "seed-line-223" rust "seed-line-222"
+      .messages.1.parentId: node "seed-line-222" rust "seed-line-221"
+      .messages.1.role: node "bot" rust "user"
+      .messages.1.text: node "Line 223" rust "Line 222"
+      .messages.2.id: node "seed-line-224" rust "seed-line-223"
+      .messages.2.parentId: node "seed-line-223" rust "seed-line-222"
+      .messages.2.role: node "user" rust "bot"
+      .messages.2.text: node "Line 224" rust "Line 223"
+      .messages.3.id: node "alternate-step" rust "seed-line-224"
+      .messages.3.parentId: node "seed-line-25" rust "seed-line-223"
+      .messages.3.role: node "bot" rust "user"
+      .messages.3.kind: node "activity" rust "text"
+      .messages.3.tool: node {"name":"Example"} rust undefined
+      .messages.3.text: node undefined rust "Line 224"
+      .messages.4.id: node "alternate-screen" rust "alternate-step"
+      .messages.4.parentId: node "alternate-step" rust "seed-line-25"
+      .messages.4.kind: node "screen" rust "activity"
+      .messages.4.tool: node undefined rust {"name":"Example"}
+      .messages.5.id: node "<id 2>" rust "alternate-screen"
+      .messages.5.parentId: node "seed-line-40" rust "alternate-step"
+      .messages.5.role: node "user" rust "bot"
+      .messages.5.kind: node "text" rust "screen"
+      .messages.5.text: node "Hold this turn" rust undefined
+      .messages.5.sendId: node "a96236cf-68b4-4e48-8248-811fe98debe1" rust undefined
+      .messages.6.id: node "<id 5>" rust "<id 2>"
+      .messages.6.parentId: node "<id 2>" rust "seed-line-40"
+      .messages.6.role: node "bot" rust "user"
+      .messages.6.text: node "released" rust "Hold this turn"
+      .messages.6.turnId: node "<id 6>" rust undefined
+      .messages.6.sendId: node undefined rust "a96236cf-68b4-4e48-8248-811fe98debe1"
+      .messages.7.parentId: node "<id 5>" rust "<id 2>"
+      .messages.7.kind: node "digest" rust "activity"
+      .messages.7.text: node "[digest] · no tool activity observed in this turn · reply: released" rust undefined
+      .messages.7.turnId: node "<id 6>" rust undefined
+      .messages.7.tool: node undefined rust {"name":"error: Could not start Claude.","ok":false}
+  the selected conversation after the retries
+      .activeLeafId: node "<id 7>" rust "<id 5>"
+      .messages.3.id: node "<id 8>" rust "<id 6>"
+      .messages.3.turnId: node "<id 9>" rust "<id 7>"
+      .messages.4.id: node "<id 7>" rust "<id 5>"
+      .messages.4.parentId: node "<id 8>" rust "<id 6>"
+      .messages.4.turnId: node "<id 9>" rust "<id 7>"
+  
+  3 !== 0
+  
+      at noDivergence (file://<home>/projects/OpenMausBot/.worktrees/b4/backend/rust/tests/differential/history-switch.test.mjs:128:12)
+      at TestContext.<anonymous> (file://<home>/projects/OpenMausBot/.worktrees/b4/backend/rust/tests/differential/history-switch.test.mjs:290:5)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 3,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/history-switch.test.mjs:262:3
+⚠ a send ID retried after a switch returns its first receipt like pinned Node on format 2 (3405.982583ms) # Rust diverges from pinned Node in claude_dispatch (start revalidation after a switch, the undelivered-answer line, lastThreadOrderAt, cwd, usage and turnId of the approval card); see verification/baselines/2026-12-25-b4-history/README.md
+  AssertionError [ERR_ASSERTION]: 3 answers differ from pinned Node:
+  POST /api/bots/cf57961d-1884-4581-aaf7-81fcbef05c20/tasks/82441283-3432-47a9-b2ad-a10a0ae1ea51?messages=0
+      .body.bot.tasks.0.lastThreadOrderAt: node 1798177091695 rust 1700000000224
+  the conversation the send went to
+      .messages.0.id: node "seed-line-222" rust "seed-line-221"
+      .messages.0.parentId: node "seed-line-221" rust "seed-line-220"
+      .messages.0.role: node "user" rust "bot"
+      .messages.0.text: node "Line 222" rust "Line 221"
+      .messages.1.id: node "seed-line-223" rust "seed-line-222"
+      .messages.1.parentId: node "seed-line-222" rust "seed-line-221"
+      .messages.1.role: node "bot" rust "user"
+      .messages.1.text: node "Line 223" rust "Line 222"
+      .messages.2.id: node "seed-line-224" rust "seed-line-223"
+      .messages.2.parentId: node "seed-line-223" rust "seed-line-222"
+      .messages.2.role: node "user" rust "bot"
+      .messages.2.text: node "Line 224" rust "Line 223"
+      .messages.3.id: node "alternate-step" rust "seed-line-224"
+      .messages.3.parentId: node "seed-line-25" rust "seed-line-223"
+      .messages.3.role: node "bot" rust "user"
+      .messages.3.kind: node "activity" rust "text"
+      .messages.3.tool: node {"name":"Example"} rust undefined
+      .messages.3.text: node undefined rust "Line 224"
+      .messages.4.id: node "alternate-screen" rust "alternate-step"
+      .messages.4.parentId: node "alternate-step" rust "seed-line-25"
+      .messages.4.kind: node "screen" rust "activity"
+      .messages.4.tool: node undefined rust {"name":"Example"}
+      .messages.5.id: node "<id 2>" rust "alternate-screen"
+      .messages.5.parentId: node "seed-line-40" rust "alternate-step"
+      .messages.5.role: node "user" rust "bot"
+      .messages.5.kind: node "text" rust "screen"
+      .messages.5.text: node "Hold this turn" rust undefined
+      .messages.5.sendId: node "5740f320-35c5-4c75-90ed-880c221984e5" rust undefined
+      .messages.6.id: node "<id 5>" rust "<id 2>"
+      .messages.6.parentId: node "<id 2>" rust "seed-line-40"
+      .messages.6.role: node "bot" rust "user"
+      .messages.6.text: node "released" rust "Hold this turn"
+      .messages.6.turnId: node "<id 6>" rust undefined
+      .messages.6.sendId: node undefined rust "5740f320-35c5-4c75-90ed-880c221984e5"
+      .messages.7.parentId: node "<id 5>" rust "<id 2>"
+      .messages.7.kind: node "digest" rust "activity"
+      .messages.7.text: node "[digest] · no tool activity observed in this turn · reply: released" rust undefined
+      .messages.7.turnId: node "<id 6>" rust undefined
+      .messages.7.tool: node undefined rust {"name":"error: Could not start Claude.","ok":false}
+  the selected conversation after the retries
+      .activeLeafId: node "<id 7>" rust "<id 5>"
+      .messages.3.id: node "<id 8>" rust "<id 6>"
+      .messages.3.turnId: node "<id 9>" rust "<id 7>"
+      .messages.4.id: node "<id 7>" rust "<id 5>"
+      .messages.4.parentId: node "<id 8>" rust "<id 6>"
+      .messages.4.turnId: node "<id 9>" rust "<id 7>"
+  
+  3 !== 0
+  
+      at noDivergence (file://<home>/projects/OpenMausBot/.worktrees/b4/backend/rust/tests/differential/history-switch.test.mjs:128:12)
+      at TestContext.<anonymous> (file://<home>/projects/OpenMausBot/.worktrees/b4/backend/rust/tests/differential/history-switch.test.mjs:290:5)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 3,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

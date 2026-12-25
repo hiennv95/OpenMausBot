@@ -662,6 +662,9 @@ impl SessionStore {
         if self.persist().is_err() {
             eprintln!("could not persist session pruning");
         }
+        for session in &expired {
+            omb_backend::phone_push::phone_gone(format!("session:{}", session.id));
+        }
     }
 
     fn record_end(&mut self, token_hash: &str, reason: SessionEnd) {
@@ -917,6 +920,9 @@ impl SessionStore {
             }
             return Err(ExchangeRefusal::Storage);
         }
+        if let Some((_, row, _)) = &replaced {
+            omb_backend::phone_push::phone_gone(format!("session:{}", row.id));
+        }
         self.pairings.remove(index);
         self.code_failures.remove(&input.source);
         let result = ExchangeResult { token, session };
@@ -1099,6 +1105,7 @@ impl SessionStore {
             self.ended.clone(),
             self.removals.clone(),
         );
+        let mut gone = Vec::new();
         if remove_installation && let Some(installation) = record.installation {
             let person = person_email(record.extra.get("email").and_then(Value::as_str));
             let mine = |email: Option<&str>| person.is_none() || person_email(email) == person;
@@ -1120,6 +1127,7 @@ impl SessionStore {
             for session in &ended {
                 self.record_end(&session.token_hash, SessionEnd::InstallationRemoved);
             }
+            gone.extend(ended.iter().map(|session| session.id.clone()));
             self.removals.retain(|removed| {
                 removed["installation"] != installation
                     || person_email(removed.get("email").and_then(Value::as_str)) != person
@@ -1135,10 +1143,16 @@ impl SessionStore {
         } else {
             self.sessions.retain(|session| session.id != id);
             self.record_end(&record.token_hash, SessionEnd::Revoked);
+            gone.push(record.id.clone());
         }
         let mut published = false;
         match self.persist_record(&mut published) {
-            Ok(()) => Ok(true),
+            Ok(()) => {
+                for id in gone {
+                    omb_backend::phone_push::phone_gone(format!("session:{id}"));
+                }
+                Ok(true)
+            }
             Err(error) => {
                 if !published {
                     (self.sessions, self.pairings, self.ended, self.removals) = previous;

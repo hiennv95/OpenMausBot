@@ -1,0 +1,20 @@
+# mutant: rust-drop-module-decl (delete 'pub mod sentinel;' from backend/rust/src/lib.rs)
+# test: verification/upstream.test.mjs from the old version
+# git diff --stat:
+#    backend/rust/src/lib.rs | 1 -
+#    1 file changed, 1 deletion(-)
+
+✔ the upstream reference is a full commit present in Git (10.535458ms)
+✔ the upstream reference is v0.1.213 and has the expected tree (8.131375ms)
+✔ feature records cite sources and tests from the pinned upstream tree (14.682125ms)
+✔ every pinned server route, Companion and phone protocol module is represented in the inventory (25.671333ms)
+✔ every pinned request handler outside server/routes is represented in the inventory (28.576ms)
+✔ the inventory covers the pinned desktop bridge, CLI declarations and MCP stdio tools (43.379708ms)
+✔ the inventory names every pinned config.json field and feature switch (17.278834ms)
+✔ the inventory names every data-directory entry the pinned code joins by literal name (74.05225ms)
+✔ the inventory names every OMB_ environment variable in pinned product code (341.588291ms)
+﹣ pinned MCP stdio advertises all inventoried tools (0.089875ms) # run through verification/with-upstream.mjs
+✔ every registered upstream provider has a source and an explicit disposition (19.874959ms)
+ℹ tests 11
+ℹ pass 10
+ℹ fail 0

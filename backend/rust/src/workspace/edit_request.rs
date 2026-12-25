@@ -136,9 +136,6 @@ pub(super) async fn inspect(
         None => None,
         Some(ReplyTarget::Found(reply)) => Some(reply),
         Some(ReplyTarget::Missing) => return Err(reply_target_gone().into()),
-        Some(ReplyTarget::Unsupported) => {
-            return Err(error(StatusCode::CONFLICT, "this reply requires Node").into());
-        }
     };
     if source.requires_api_retry(text) {
         return Err(error(StatusCode::CONFLICT, "this retry requires Node").into());
