@@ -471,6 +471,7 @@ pub(in crate::workspace) fn adopt(
             &one.bot,
             &one.thread,
             one.project.as_deref(),
+            one.model.as_ref(),
             one.approval.as_deref(),
             one.snooze.as_ref(),
         )?;
@@ -488,6 +489,9 @@ pub(in crate::workspace) fn adopt(
         retask(writes, bot, &one.bot, &one.thread, |task| {
             if let Some(project) = &one.project {
                 task.insert("projectId".into(), json!(project));
+            }
+            if let Some(model) = &one.model {
+                task.insert("modelSelection".into(), model.clone());
             }
             if let Some(mode) = &one.approval {
                 task.insert("approvalMode".into(), json!(mode));

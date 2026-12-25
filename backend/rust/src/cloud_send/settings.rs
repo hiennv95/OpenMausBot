@@ -160,11 +160,12 @@ pub struct Adoption {
     pub audience_floor: Option<Value>,
     pub thread: String,
     pub project: Option<String>,
+    pub model: Option<Value>,
     pub approval: Option<String>,
     pub snooze: Option<Value>,
 }
 
-const MODEL: &str = "This server cannot tell whether it runs the model instance a conversation names: it has no list of the engines it started, only of those configured. A send that names a model this server does not configure is answered.";
+const MODEL: &str = "This server cannot tell whether the model instance a conversation names started: it is sure of that only for a Claude or Codex engine with no settings of its own.";
 const FLEET: &str = "This server cannot read its configured model instances.";
 const EDITS: [&str; 6] = [
     "claudeAgent",
@@ -175,13 +176,21 @@ const EDITS: [&str; 6] = [
     "hermesAgent",
 ];
 
+/// An engine Node cannot have failed to create: its driver is given no settings it could refuse.
+fn surely_runs(config: &Value, id: &str, driver: &str) -> bool {
+    let own = &config["instances"][id]["config"];
+    matches!(driver, "claudeAgent" | "codex")
+        && (own.is_null() || own.as_object().is_some_and(serde_json::Map::is_empty))
+}
+
 /// Node's `adoptConversationSettings` for bot conversations: a setting a conversation lacks takes the sender's. Refused in words
-/// when a room's setting could change or when a model could be set that this server may or may not run; `fleet` is the
-/// model instances its configuration names, as Node's registry has them, and none when they cannot be read.
+/// when a model could be set that this server may or may not run; `fleet` is the model instances its configuration `config`
+/// names, as Node's registry has them, and none when they cannot be read.
 pub fn adoptions(
     roster: &Roster,
     asked: &[Setting],
     fleet: Option<&ProviderFleet>,
+    config: &Value,
 ) -> Result<Vec<Adoption>, &'static str> {
     let driver = |id: &str| -> Option<&str> {
         fleet?
@@ -200,10 +209,14 @@ pub fn adoptions(
                 else {
                     continue;
                 };
+                let mut model = None;
                 if let Some(wanted) = one.model.as_ref().filter(|_| lacks(task, "modelSelection")) {
                     let id = wanted["instanceId"].as_str().unwrap_or("");
                     match (fleet, driver(id)) {
                         (None, _) => return Err(FLEET),
+                        (Some(_), Some(kind)) if surely_runs(config, id, kind) => {
+                            model = Some(wanted.clone());
+                        }
                         (Some(_), Some(kind))
                             if crate::engine::provider_fleet::builtin_driver(kind) =>
                         {
@@ -212,8 +225,9 @@ pub fn adoptions(
                         _ => {}
                     }
                 }
-                let selection = task
-                    .get("modelSelection")
+                let selection = model
+                    .as_ref()
+                    .or_else(|| task.get("modelSelection"))
                     .or_else(|| bot.get("modelSelection"));
                 let approval = one.approval.clone().filter(|mode| {
                     lacks(task, "approvalMode")
@@ -231,7 +245,7 @@ pub fn adoptions(
                             .iter()
                             .any(|project| project["id"] == id.as_str())
                 });
-                if approval.is_some() || snooze.is_some() || project.is_some() {
+                if model.is_some() || approval.is_some() || snooze.is_some() || project.is_some() {
                     out.push(Adoption {
                         bot: bot["id"].as_str().unwrap_or("").to_owned(),
                         room: false,
@@ -239,6 +253,7 @@ pub fn adoptions(
                         audience_floor: None,
                         thread: one.thread.clone(),
                         project,
+                        model,
                         approval,
                         snooze,
                     });
@@ -269,6 +284,7 @@ pub fn adoptions(
                         audience_floor: floor,
                         thread: one.thread.clone(),
                         project: None,
+                        model: None,
                         approval: None,
                         snooze: None,
                     });
@@ -308,12 +324,13 @@ mod tests {
             bots: &bots,
             rooms: &rooms,
         };
-        let fleet = provider_fleet(br#"{"instances": {"claude": {"driver": "claudeAgent"}, "x": {"driver": "codex"}, "gone": {"driver": "retired"}}}"#).unwrap();
-        let taken = |settings: Value| adoptions(&roster, &asked(settings), Some(&fleet));
+        let config = json!({"instances": {"claude": {"driver": "claudeAgent", "config": {"cli": "c"}}, "x": {"driver": "codex", "config": {}}, "gone": {"driver": "retired"}}});
+        let fleet = provider_fleet(&serde_json::to_vec(&config).unwrap()).unwrap();
+        let taken = |settings: Value| adoptions(&roster, &asked(settings), Some(&fleet), &config);
         assert!(taken(json!({"approvalMode": "auto"})).unwrap().is_empty());
         let snoozed = &mut asked(json!({"snoozedUntil": 5}));
         snoozed[0].thread = "t2".into();
-        let adopted = adoptions(&roster, snoozed, Some(&fleet)).unwrap();
+        let adopted = adoptions(&roster, snoozed, Some(&fleet), &config).unwrap();
         assert_eq!(adopted[0].snooze, Some(json!(5)));
         assert_eq!(
             taken(json!({"projectId": "p"})).unwrap()[0]
@@ -323,6 +340,13 @@ mod tests {
         );
         assert!(taken(json!({"projectId": "q"})).unwrap().is_empty());
         assert!(taken(json!({"modelSelection": {"instanceId": "claude", "model": "m"}})).is_err());
+        let mut unset = asked(json!({"modelSelection": {"instanceId": "x", "model": "m"}}));
+        unset[0].thread = "t2".into();
+        let adopted = adoptions(&roster, &unset, Some(&fleet), &config).unwrap();
+        assert_eq!(
+            adopted[0].model,
+            Some(json!({"instanceId": "x", "model": "m"}))
+        );
         assert!(
             taken(json!({"modelSelection": {"instanceId": "nobody", "model": "m"}}))
                 .unwrap()
@@ -337,7 +361,8 @@ mod tests {
             adoptions(
                 &roster,
                 &asked(json!({"modelSelection": {"instanceId": "claude", "model": "m"}})),
-                None
+                None,
+                &Value::Null
             )
             .is_err()
         );
@@ -355,7 +380,7 @@ mod tests {
         let taken = |thread: &str, settings: Value| {
             let mut one = asked(settings);
             one[0].thread = thread.into();
-            adoptions(&roster, &one, None)
+            adoptions(&roster, &one, None, &Value::Null)
         };
         let adopted = taken("rt", json!({"turnTimeoutMinutes": 7})).unwrap();
         assert!(adopted[0].room && adopted[0].turn_timeout == Some(7) && adopted[0].bot == "r1");
@@ -380,7 +405,7 @@ mod tests {
         };
         let mut one = asked(json!({"audienceFloor": {"people": ["A@B.co "]}}));
         one[0].thread = "rt".into();
-        let adopted = adoptions(&roster, &one, None).unwrap();
+        let adopted = adoptions(&roster, &one, None, &Value::Null).unwrap();
         assert_eq!(
             adopted[0].audience_floor,
             Some(json!({"people": ["a@b.co"]}))
@@ -397,14 +422,31 @@ mod tests {
             bots: &bots,
             rooms: &[],
         };
-        let fleet = provider_fleet(br#"{"instances": {"claude": {"driver": "claudeAgent"}, "codex": {"driver": "codex"}}}"#).unwrap();
+        let config = json!({"instances": {"claude": {"driver": "claudeAgent"}, "codex": {"driver": "codex"}}});
+        let fleet = provider_fleet(&serde_json::to_vec(&config).unwrap()).unwrap();
         let mut one = asked(json!({"approvalMode": "edits"}));
-        assert_eq!(adoptions(&roster, &one, Some(&fleet)).unwrap().len(), 1);
+        assert_eq!(
+            adoptions(&roster, &one, Some(&fleet), &config)
+                .unwrap()
+                .len(),
+            1
+        );
         one[0].thread = "t2".into();
-        assert!(adoptions(&roster, &one, Some(&fleet)).unwrap().is_empty());
-        assert!(adoptions(&roster, &one, None).unwrap().is_empty());
+        assert!(
+            adoptions(&roster, &one, Some(&fleet), &config)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            adoptions(&roster, &one, None, &Value::Null)
+                .unwrap()
+                .is_empty()
+        );
         one[0].approval = Some("full".into());
-        assert_eq!(adoptions(&roster, &one, None).unwrap().len(), 1);
+        assert_eq!(
+            adoptions(&roster, &one, None, &Value::Null).unwrap().len(),
+            1
+        );
     }
 
     #[test]

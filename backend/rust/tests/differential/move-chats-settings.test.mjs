@@ -152,3 +152,19 @@ for (const format of [2, 3]) for (const who of ["owner", "admin phone"]) {
     assert.equal(answered(ours).body.stamped, answered(theirs).body.stamped);
   });
 }
+
+for (const format of [2, 3]) {
+  test(`a model on an engine with no settings of its own is set as Node sets it, format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
+    const config = () => ({ instances: { claude: { driver: "claudeAgent" } } });
+    const found = await unmarked(t, format, { names: NAMES, arrange, config });
+    const by = await heads(found);
+    const conversations = [{ threadId: by["side one"].thread, settings: { modelSelection: { instanceId: "claude", model: "claude-haiku-5", effort: "low" }, approvalMode: "edits" } }];
+    for (const label of ["first", "again"]) {
+      const [theirs, ours] = await post(found, OWNER, "settings", { v: 1, conversations });
+      assert.deepEqual(view(found.sides[1], ours), view(found.sides[0], theirs), label);
+    }
+    const bots = await Promise.all([0, 1].map(async (i) => (await state(found, i)).bots));
+    const task = (body) => body.bots.flatMap((bot) => bot.tasks ?? []).find((one) => one.threadId === by["side one"].thread);
+    assert.deepEqual(task(bots[1]), task(bots[0]));
+  });
+}

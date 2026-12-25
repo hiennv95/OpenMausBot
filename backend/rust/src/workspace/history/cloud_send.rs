@@ -1379,10 +1379,14 @@ async fn chats_settings(reads: &Reads, caller: &Caller, body: Body) -> Response 
             bots: &bots,
             rooms: &rooms,
         };
-        let fleet = crate::workspace::provider_settings::read_config(&lease.open_root()?)
-            .ok()
-            .and_then(|config| omb_backend::engine::provider_fleet::provider_fleet(&config).ok());
-        let adoptions = match settings::adoptions(&roster, &asked, fleet.as_ref()) {
+        let config = crate::workspace::provider_settings::read_config(&lease.open_root()?).ok();
+        let fleet = config
+            .as_deref()
+            .and_then(|config| omb_backend::engine::provider_fleet::provider_fleet(config).ok());
+        let config: Value = config
+            .and_then(|config| omb_backend::json_input::from_slice(&config).ok())
+            .unwrap_or_default();
+        let adoptions = match settings::adoptions(&roster, &asked, fleet.as_ref(), &config) {
             Ok(adoptions) => adoptions,
             Err(why) => return Ok(Err(why)),
         };
