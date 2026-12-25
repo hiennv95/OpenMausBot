@@ -58,6 +58,7 @@ Chỗ nào trong roadmap hoặc file thực thi ghi khác thì theo phần này.
 #### 25/12/2026
 
 1. **Làm liên tục:** làm tới khi xong master plan mới dừng. Xong một mục thì làm luôn mục kế tiếp, không dừng chờ giữa các mục. Mục nào cần chủ dự án quyết hoặc làm tay thì ghi lại, hỏi gọn một lần, rồi làm mục khác trong lúc chờ. Các quyết định và giới hạn đã chốt trước đó, cùng phân công `B4` và `E2`, giữ nguyên.
+2. **Mốc so sánh:** giữ Node 0.1.213 (`7e949472abb5b3d55549423665845e325070de2a` trong [upstream.lock](../verification/upstream.lock)), chưa chuyển sang 0.1.216 (`692cf55a94c80be86fa7ce01fcf1360fa0b21739`). Xong master plan theo 0.1.213 rồi mới gộp phần mới của upstream một lần.
 
 ### Kiến trúc tổng thể
 
