@@ -21,6 +21,11 @@ pub trait RosterSource: Send + Sync {
     fn roster(&self) -> Option<Roster>;
     /// Whether the conversation was opened through the Bot API.
     fn bot_api_thread(&self, bot_id: &str, thread_id: &str) -> bool;
+    /// When the workspace has no room at all: whether `thread_id` is one of the bot's own conversations. `None` when it
+    /// has a room, or when the source does not model them.
+    fn without_rooms(&self, _bot_id: &str, _thread_id: &str) -> Option<bool> {
+        None
+    }
 }
 
 /// A fact the roster rule needs that this backend does not model, so no list is given.

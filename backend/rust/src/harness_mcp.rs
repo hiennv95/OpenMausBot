@@ -17,6 +17,7 @@ mod phone;
 #[cfg(unix)]
 mod proxy;
 mod reach;
+mod reading;
 mod roster;
 mod routes;
 mod session;

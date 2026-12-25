@@ -309,6 +309,7 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
             }
         }
         (&Method::GET, "/api/internal/agents") => agents_roster(&harness, &capability),
+        (&Method::GET, "/api/internal/room-targets") => room_targets(&harness, &capability),
         (
             &Method::GET,
             path @ ("/api/internal/session-search"
@@ -359,9 +360,12 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
             {
                 return error(StatusCode::FORBIDDEN, refusal);
             }
+            let needs = super::reading::missing(&method, &path)
+                .map(|what| format!(" (needs {what})"))
+                .unwrap_or_default();
             error(
                 StatusCode::NOT_IMPLEMENTED,
-                &format!("not ported to the Rust backend: {method} {path}"),
+                &format!("not ported to the Rust backend: {method} {path}{needs}"),
             )
         }
     }
@@ -610,6 +614,35 @@ fn agents_roster(harness: &Harness, capability: &Capability) -> Response {
         Err(roster::Unsupported(what)) => error(
             StatusCode::NOT_IMPLEMENTED,
             &format!("the bot list needs {what}, which the Rust backend has not ported"),
+        ),
+    }
+}
+
+fn room_targets(harness: &Harness, capability: &Capability) -> Response {
+    let Some(source) = &harness.roster else {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: GET /api/internal/room-targets",
+        );
+    };
+    let Some(roster) = source.roster() else {
+        return error(StatusCode::SERVICE_UNAVAILABLE, ROSTER_UNAVAILABLE);
+    };
+    match super::reading::room_targets(
+        source.as_ref(),
+        &roster,
+        &capability.bot_id,
+        &capability.thread_id,
+    ) {
+        Ok((status, body)) => (
+            StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            [(header::CONTENT_TYPE, "application/json")],
+            body.to_string(),
+        )
+            .into_response(),
+        Err(roster::Unsupported(what)) => error(
+            StatusCode::NOT_IMPLEMENTED,
+            &format!("the room targets need {what}, which the Rust backend has not ported"),
         ),
     }
 }

@@ -112,4 +112,24 @@ impl RosterSource for WorkspaceRoster {
             .flat_map(|bot| bot["tasks"].as_array().into_iter().flatten())
             .any(|task| task["threadId"] == thread_id && task["botApi"] == true)
     }
+
+    fn without_rooms(&self, bot_id: &str, thread_id: &str) -> Option<bool> {
+        let workspace = self.workspace.upgrade()?;
+        let state = workspace.state.lock().expect("workspace lock");
+        let groups = state.snapshot.get("groups").and_then(Value::as_array);
+        if groups.is_none_or(|groups| !groups.is_empty()) {
+            return None;
+        }
+        Some(
+            state
+                .snapshot
+                .get("bots")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter(|bot| bot["id"] == bot_id)
+                .flat_map(|bot| bot["tasks"].as_array().into_iter().flatten())
+                .any(|task| task["threadId"] == thread_id),
+        )
+    }
 }

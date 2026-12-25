@@ -395,10 +395,6 @@ async fn handle(
     if let Err(refusal) = writes.app.desktop.authorize_write(request.headers()) {
         return refusal_response(refusal);
     }
-    let host = request.headers()[header::HOST]
-        .to_str()
-        .expect("authorized Host")
-        .to_owned();
     let change = match (request.method(), action.as_deref()) {
         (&Method::GET, None) => Change::View,
         (&Method::POST, Some("new-key")) => Change::Rotate,
@@ -449,14 +445,21 @@ async fn handle(
             else {
                 return error(StatusCode::NOT_FOUND, "no such bot");
             };
-            target["name"].as_str().map(str::to_owned)
+            (
+                target["name"].as_str().map(str::to_owned),
+                target["modelSelection"]["instanceId"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned(),
+            )
         };
+        let (name, instance) = name;
         apply(
             &directory,
             &writes.audit,
             &bot,
             name.as_deref(),
-            &host,
+            &instance,
             change,
         )
     })
@@ -469,7 +472,7 @@ fn apply(
     audit: &crate::workspace::audit::Audit,
     bot: &str,
     name: Option<&str>,
-    host: &str,
+    instance: &str,
     change: Change,
 ) -> Response {
     let Ok((mut file, mut attempts)) = Credentials::load(directory) else {
@@ -521,13 +524,14 @@ fn apply(
     }
     super::bot_api_door::overlay(&mut attempts);
     let record = file.bots.iter().find(|row| row.bot_id == bot);
+    let acts_as_owner = record.is_some_and(|row| row.marked_owner())
+        && super::bot_api_door::owner_available(directory);
     let mut body = json!({
         "enabled": record.is_some(),
-        "actsAsOwner": record.is_some_and(|row| row.marked_owner())
-            && super::bot_api_door::owner_available(directory),
+        "actsAsOwner": acts_as_owner,
         "included": true, "tenantBound": record.is_some_and(|row| row.tenant() && !row.marked_owner()),
-        "canTakeCalls": false, "canManage": true, "mayActAsOwner": false,
-        "url": format!("http://{host}/hooks/api/bots/{bot}/messages"),
+        "canTakeCalls": acts_as_owner || super::bot_api_door::confines(directory, instance), "canManage": true, "mayActAsOwner": false,
+        "url": super::bot_api_door::endpoint(bot),
         "callCount": record.map_or(0, |row| row.call_count), "calls": [],
     });
     if let Some(record) = record {
