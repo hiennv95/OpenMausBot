@@ -377,6 +377,28 @@ impl StoredBots {
         .ok_or_else(|| unsupported("a task that changed nothing"))
     }
 
+    /// A bot with these fields of its record set or taken away, as Node's `patchBot` leaves it.
+    pub(in crate::workspace) fn with_fields(
+        &self,
+        id: &str,
+        patch: &[(&str, Option<Value>)],
+    ) -> io::Result<Reprojection> {
+        self.reproject_bot(id, |record| {
+            for (key, value) in patch {
+                match value {
+                    Some(value) => {
+                        record.insert((*key).to_owned(), value.clone());
+                    }
+                    None => {
+                        record.shift_remove(*key);
+                    }
+                }
+            }
+            Ok(true)
+        })?
+        .ok_or_else(|| unsupported("fields that changed nothing"))
+    }
+
     fn reproject_bot(
         &self,
         id: &str,

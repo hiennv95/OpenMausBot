@@ -3,6 +3,7 @@
 pub mod arrived;
 pub mod audience;
 pub mod bodies;
+pub mod bot_fields;
 pub mod changes;
 pub mod chats;
 pub mod copied;

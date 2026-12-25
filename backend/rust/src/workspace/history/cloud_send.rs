@@ -21,6 +21,7 @@ use std::path::PathBuf;
 mod attachment;
 mod changes;
 mod config_save;
+mod kind_bot;
 mod manifest;
 mod memory_route;
 mod summary;
@@ -159,7 +160,7 @@ pub(super) async fn serve(
         "/scope" | "/home" | "/files" => not_allowed(),
         "/kind" if get => kind_get(&reads, &uri).await,
         "/kind" if method == Method::DELETE => kind_delete(&reads, &uri).await,
-        "/kind" if method == Method::PUT => kind_put(&caller, body).await,
+        "/kind" if method == Method::PUT => kind_put(&reads, &caller, body).await,
         "/copied" if get => copied_get(&reads).await,
         "/copied" if post => copied_post(&reads, &caller, body).await,
         "/memory" if get => memory_route::memory_get(&reads, &uri).await,
@@ -1078,7 +1079,7 @@ async fn kind_delete(reads: &Reads, uri: &Uri) -> Response {
     }
 }
 
-async fn kind_put(caller: &Caller, body: Body) -> Response {
+async fn kind_put(reads: &Reads, caller: &Caller, body: Body) -> Response {
     if !caller.owner {
         return say(
             StatusCode::FORBIDDEN,
@@ -1089,13 +1090,14 @@ async fn kind_put(caller: &Caller, body: Body) -> Response {
         Ok(sent) => sent,
         Err(refusal) => return *refusal,
     };
-    if kinds::put_asked(&sent).is_none() {
-        return say(
+    match kinds::put_asked(&sent) {
+        None => say(
             StatusCode::BAD_REQUEST,
             "send { v: 1, key, dataDir, record }",
-        );
+        ),
+        Some(key) if key.kind == kinds::Kind::Bot => kind_bot::put(reads, key.id, &sent).await,
+        Some(_) => unserved(),
     }
-    unserved()
 }
 
 async fn verify_route(reads: &Reads, body: Body) -> Response {
