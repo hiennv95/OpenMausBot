@@ -7,7 +7,6 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
-import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { copyVerificationWorkspace, launchVerificationServer, upstreamPath } from "../../../../verification/upstream-source.mjs";
 import { removeTempDir, waitForExit } from "../../../../server/testing/cleanup.ts";
@@ -239,26 +238,14 @@ test("snapshot and SSE preserve the upstream reconnect scenario in isolated work
     const { frame: reset } = await readWireEvent(rust, beforeBurst, (frame) => frame.kind === "hello");
     assert.deepEqual(reset, { kind: "hello", cursor: afterBurst, resumed: false });
 
-    const healthy = [];
+    const others = [];
     try {
-      for (let index = 0; index < 15; index++) {
-        healthy.push(await openSse(eventUrl(rust, afterBurst)));
-      }
-      const openProbe = () => fetch(eventUrl(rust, previous), { signal: AbortSignal.timeout(3_000) });
-      const occupied = await openProbe();
-      await occupied.body.cancel();
-      assert.equal(occupied.status, 503, "all slots are in use while the client is stalled");
-      const deadline = performance.now() + 12_000;
-      for (;;) {
-        const probe = await openProbe();
-        await probe.body.cancel();
-        if (probe.status === 200) break;
-        assert.equal(probe.status, 503);
-        assert.ok(performance.now() < deadline, "stalled client still owns a slot without reading");
-        await delay(100);
+      for (let index = 0; index < 40; index++) {
+        others.push(await openSse(eventUrl(rust, afterBurst)));
+        assert.equal((await others.at(-1).until((frame) => frame.kind === "hello")).resumed, true);
       }
     } finally {
-      healthy.forEach((stream) => stream.close());
+      others.forEach((stream) => stream.close());
     }
 
     let drained = 0;

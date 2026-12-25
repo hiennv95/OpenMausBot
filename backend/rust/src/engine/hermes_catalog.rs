@@ -1,11 +1,16 @@
 use super::claude_invocation::Entries;
 use super::local_hosts::{Listing, host_base_url, merge};
+use super::probe_process::ProbeProcess;
 use super::startup_catalog::ModelCatalog;
-use crate::js_data;
+use crate::{js_data, json_input};
 use saphyr_parser::{Event, Parser, ScalarStyle};
 use serde_json::{Map, Value, json};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::time::Duration;
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::process::Command;
 
 const MAX_DEPTH: usize = 32;
 const MAX_NODES: usize = 32_768;
@@ -311,15 +316,148 @@ fn dotenv_sets(text: &str, name: &str) -> bool {
     })
 }
 
-/// Hermes' model list where Node's read starts no process: the local model servers, else Hermes' own default entry.
-/// `None` where Node would run `hermes acp` for the models its provider account offers, which needs the network, or
-/// where the list is empty.
+fn config_option(model: &str) -> Map<String, Value> {
+    let label = if model.is_empty() {
+        "Hermes default (config)".to_owned()
+    } else {
+        format!("{model} (Hermes config)")
+    };
+    Map::from_iter([
+        ("id".to_owned(), json!("hermes-default")),
+        ("label".to_owned(), json!(label)),
+        ("custom".to_owned(), json!(true)),
+    ])
+}
+
+const ACP_TIMEOUT_ENV: &str = "HERMES_ACP_MODELS_TIMEOUT_MS";
+const ACP_DEFAULT_TIMEOUT: Duration = Duration::from_millis(15_000);
+
+fn acp_timeout(env: &Entries<String>) -> Duration {
+    env.get(ACP_TIMEOUT_ENV)
+        .map(|raw| js_data::number(raw))
+        .filter(|millis| millis.fract() == 0.0 && (1.0..=2_147_483_647.0).contains(millis))
+        .map_or(ACP_DEFAULT_TIMEOUT, |millis| {
+            Duration::from_millis(millis as u64)
+        })
+}
+
+fn truthy(value: Option<&Value>) -> bool {
+    match value {
+        None | Some(Value::Null | Value::Bool(false)) => false,
+        Some(Value::String(text)) => !text.is_empty(),
+        Some(Value::Number(number)) => number.as_f64().is_some_and(|number| number != 0.0),
+        Some(_) => true,
+    }
+}
+
+fn request(id: u8, method: &str, params: Value) -> String {
+    format!(
+        "{}\n",
+        json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params})
+    )
+}
+
+/// The models Hermes announces on `session/new`, as `hermes acp` speaks it over stdio; none when it fails or is
+/// silent for the whole timeout.
+async fn acp_models(cli: &str, env: &Entries<String>) -> Vec<Map<String, Value>> {
+    let command = js_data::trim(cli);
+    let mut words = if command.contains(' ') && Path::new(command).exists() {
+        vec![command.to_owned()]
+    } else {
+        words(command)
+    };
+    if words.is_empty() {
+        return Vec::new();
+    }
+    let program = words.remove(0);
+    let Ok(mut probe) = ProbeProcess::spawn(
+        Command::new(program)
+            .args(words)
+            .arg("acp")
+            .env_clear()
+            .envs(env.iter())
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null()),
+    ) else {
+        return Vec::new();
+    };
+    let (Some(mut stdin), Some(stdout)) = (probe.take_stdin(), probe.take_stdout()) else {
+        return Vec::new();
+    };
+    let cwd = ["HOME", "USERPROFILE"]
+        .iter()
+        .find_map(|name| env.get(name).filter(|value| !value.is_empty()).cloned())
+        .or_else(|| std::env::home_dir().map(|home| home.to_string_lossy().into_owned()))
+        .unwrap_or_default();
+    let exchange = async {
+        let initialize = request(
+            1,
+            "initialize",
+            json!({
+                "protocolVersion": 1,
+                "clientCapabilities": {"fs": {"readTextFile": false, "writeTextFile": false}},
+            }),
+        );
+        stdin.write_all(initialize.as_bytes()).await.ok()?;
+        let mut lines = BufReader::new(stdout).split(b'\n');
+        while let Some(line) = lines.next_segment().await.ok()? {
+            let Ok(message) = json_input::from_slice::<Value>(&line) else {
+                continue;
+            };
+            match message.get("id").and_then(Value::as_u64) {
+                Some(1) => {
+                    if !truthy(message.get("result")) {
+                        return None;
+                    }
+                    let new = request(2, "session/new", json!({"cwd": cwd, "mcpServers": []}));
+                    stdin.write_all(new.as_bytes()).await.ok()?;
+                }
+                Some(2) => {
+                    let listed = message
+                        .pointer("/result/models/availableModels")
+                        .and_then(Value::as_array)
+                        .map_or(&[][..], Vec::as_slice);
+                    return Some(
+                        listed
+                            .iter()
+                            .filter_map(|model| {
+                                let id =
+                                    model.get("modelId")?.as_str().filter(|id| !id.is_empty())?;
+                                let label = model
+                                    .get("name")
+                                    .and_then(Value::as_str)
+                                    .map(js_data::trim)
+                                    .filter(|name| !name.is_empty())
+                                    .unwrap_or(id);
+                                Some(Map::from_iter([
+                                    ("id".to_owned(), json!(id)),
+                                    ("label".to_owned(), json!(label)),
+                                    ("custom".to_owned(), json!(true)),
+                                ]))
+                            })
+                            .collect(),
+                    );
+                }
+                _ => {}
+            }
+        }
+        None
+    };
+    let models = tokio::time::timeout(acp_timeout(env), exchange).await;
+    let _ = probe.finish().await;
+    models.ok().flatten().unwrap_or_default()
+}
+
+/// Hermes' model list: the model its provider account is set to, the models `hermes acp` announces, the local
+/// model servers, else Hermes' own default entry. `None` only where the list is empty.
 pub async fn refresh(cli: &str, env: &Entries<String>) -> Option<ModelCatalog> {
     let home = hermes_home(env)?;
     let config = match std::fs::read(home.join("config.yaml")) {
         Ok(bytes) => yaml(&String::from_utf8_lossy(&bytes)).ok()?,
         Err(_) => Value::Null,
     };
+    let mut options = Vec::new();
     let default = config_default(&config);
     let local = default.as_ref().is_some_and(|(_, provider)| {
         let provider = provider.to_lowercase();
@@ -329,28 +467,26 @@ pub async fn refresh(cli: &str, env: &Entries<String>) -> Option<ModelCatalog> {
         let secrets = std::fs::read(home.join(".env")).unwrap_or_default();
         let secrets = String::from_utf8_lossy(&secrets);
         if default.is_some() || HOSTED_KEYS.iter().any(|name| dotenv_sets(&secrets, name)) {
-            return None;
+            let model = default.map(|(model, _)| model).unwrap_or_default();
+            options.push(config_option(&model));
+            options.extend(acp_models(cli, env).await);
         }
     }
+    options.extend(
+        merge(
+            Listing {
+                default: String::new(),
+                options: Vec::new(),
+            },
+            env,
+        )
+        .await
+        .options,
+    );
     let mut seen = HashSet::new();
-    let mut options: Vec<_> = merge(
-        Listing {
-            default: String::new(),
-            options: Vec::new(),
-        },
-        env,
-    )
-    .await
-    .options
-    .into_iter()
-    .filter(|option| seen.insert(option["id"].as_str().unwrap_or_default().to_owned()))
-    .collect();
+    options.retain(|option| seen.insert(option["id"].as_str().unwrap_or_default().to_owned()));
     if options.is_empty() && !uses_probed_provider(&config) && installed(cli, env) {
-        options.push(Map::from_iter([
-            ("id".to_owned(), json!("hermes-default")),
-            ("label".to_owned(), json!("Hermes default (config)")),
-            ("custom".to_owned(), json!(true)),
-        ]));
+        options.push(config_option(""));
     }
     ModelCatalog::from_value(json!({
         "default": options.first().and_then(|option| option["id"].as_str()).unwrap_or_default(),
