@@ -2,7 +2,7 @@
 //! AES-256-GCM body (keyed by scrypt N=2^17, r=8, p=1, the header as AAD) and the 16-byte tag.
 mod apply;
 mod export;
-mod gcm;
+pub(crate) mod gcm;
 mod js_json;
 mod paths;
 mod scrypt;

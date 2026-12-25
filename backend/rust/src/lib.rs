@@ -19,6 +19,7 @@ pub mod js_data;
 pub mod json_input;
 #[cfg(unix)]
 pub mod launch_timings;
+pub mod login_site;
 pub mod markdown_links;
 #[cfg(unix)]
 pub mod mcp_oauth;
@@ -49,6 +50,8 @@ pub mod themes;
 #[cfg(unix)]
 pub mod thread_link;
 pub mod usage;
+#[cfg(unix)]
+pub mod vault;
 #[cfg(unix)]
 pub mod webhooks;
 #[cfg(unix)]

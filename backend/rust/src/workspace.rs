@@ -114,6 +114,8 @@ mod turn_text;
 #[cfg(unix)]
 mod usage;
 #[cfg(unix)]
+mod vault_routes;
+#[cfg(unix)]
 mod webhooks;
 #[cfg(unix)]
 mod writable;
@@ -1493,6 +1495,7 @@ pub(super) async fn owned_reads(
         .merge(admin_routes::router(desktop.clone()))
         .merge(routines::router(desktop.clone(), lease.clone()))
         .merge(webhooks::router(desktop.clone(), lease.clone()))
+        .merge(vault_routes::router(desktop.clone(), lease.clone()))
         .merge(email::router(desktop.clone(), directory.to_path_buf()))
         .merge(published_pages::router(desktop.clone(), lease.clone()))
         .merge(google_mcp::router(desktop.clone(), lease.clone()))
