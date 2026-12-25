@@ -1,8 +1,10 @@
-use super::folder;
+use super::admin_caller::{Caller, writer};
+use super::{CompanionRead, folder};
 use crate::desktop::Desktop;
 use axum::Json;
 use axum::Router;
 use axum::body::{Body, to_bytes};
+use axum::extract::Extension;
 use axum::extract::State;
 use axum::http::{HeaderMap, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
@@ -332,24 +334,108 @@ fn target(path: &str) -> Target {
     Target::One(id.to_owned(), action)
 }
 
+const PAIRED_DEVICE_WEBHOOK_FIELDS: [&str; 8] = [
+    "name",
+    "prompt",
+    "botId",
+    "runOn",
+    "enabled",
+    "verificationPending",
+    "eventTypes",
+    "maxPendingRuns",
+];
+
+/// `pairedDeviceWebhookViolation`: the first key `Object.keys` gives that the desktop's own editor does not send.
+fn paired_device_violation(body: &Value) -> Option<String> {
+    let Value::Object(fields) = body else {
+        return Some("body".into());
+    };
+    fields
+        .keys()
+        .filter_map(|key| array_index(key).map(|index| (index, key)))
+        .min()
+        .map(|(_, key)| key.clone())
+        .or_else(|| {
+            fields
+                .keys()
+                .find(|key| !PAIRED_DEVICE_WEBHOOK_FIELDS.contains(&key.as_str()))
+                .cloned()
+        })
+}
+
+/// JavaScript lists an object's array-index keys first, in numeric order.
+fn array_index(key: &str) -> Option<u32> {
+    let index = key.parse::<u32>().ok()?;
+    (index != u32::MAX && index.to_string() == key).then_some(index)
+}
+
+fn phone_refusal(field: &str) -> Response {
+    answer(
+        StatusCode::FORBIDDEN,
+        json!({ "error": format!("{field} is set on your computer") }),
+    )
+}
+
+fn visible(webhook: &Value, seen: &super::read_grant::Visibility) -> bool {
+    let Some(bot) = webhook.get("botId").and_then(Value::as_str) else {
+        return false;
+    };
+    seen.bot(bot)
+        && match webhook.get("groupId") {
+            Some(Value::String(group)) => group.is_empty() || seen.group(group),
+            _ => true,
+        }
+}
+
+fn roster(lease: &WorkspaceLease) -> io::Result<Map<String, Value>> {
+    let bots = read_leased_part(lease, Part::Bots).map_err(|_| io::Error::other("roster"))?;
+    let groups = read_leased_part(lease, Part::Rooms).map_err(|_| io::Error::other("rooms"))?;
+    Ok(Map::from_iter([
+        ("bots".to_owned(), bots),
+        ("groups".to_owned(), groups),
+    ]))
+}
+
 async fn serve(
     State(state): State<Hooks>,
     method: Method,
     uri: Uri,
     headers: HeaderMap,
+    companion: Option<Extension<CompanionRead>>,
     body: Body,
 ) -> Response {
     let path = uri.path().to_owned();
     let target = target(&path);
     let reading = method == Method::GET && matches!(target, Target::List);
-    let authorized = if reading {
-        state.desktop.authorize_read(&headers).map(|_| ())
+    let caller = if reading {
+        super::workspace_grant(&state.desktop, &headers, false, companion).map(Caller::Reader)
     } else {
-        state.desktop.authorize_write(&headers)
+        writer(&state.desktop, &headers, &companion)
     };
-    if let Err(refusal) = authorized {
-        return crate::protocol::refusal_response(refusal);
+    let caller = match caller {
+        Ok(caller) => caller,
+        Err(refusal) => return *refusal,
+    };
+    if caller.phone() && method == Method::GET && matches!(target, Target::One(_, Some("address")))
+    {
+        return answer(
+            StatusCode::FORBIDDEN,
+            json!({ "error": "webhooks are set up on your computer" }),
+        );
     }
+    let response = handle(&state, &caller, method, &path, target, body).await;
+    caller.respond(response)
+}
+
+async fn handle(
+    state: &Hooks,
+    caller: &Caller,
+    method: Method,
+    path: &str,
+    target: Target,
+    body: Body,
+) -> Response {
+    let phone = caller.phone();
     let no_route = || {
         answer(
             StatusCode::NOT_FOUND,
@@ -373,15 +459,38 @@ async fn serve(
     };
     let now = now_ms();
     match (&method, target) {
-        (&Method::GET, Target::List) => answer(
-            StatusCode::OK,
-            json!({ "webhooks": hooks.list(), "attempts": hooks.attempts(), "ingress": ingress.status() }),
-        ),
+        (&Method::GET, Target::List) => {
+            let mut webhooks = hooks.list();
+            let mut attempts = hooks.attempts();
+            if let Caller::Reader(grant) = caller
+                && grant.member()
+            {
+                let Ok(projection) = roster(&lease) else {
+                    return unavailable();
+                };
+                let seen = grant.visibility(&projection);
+                webhooks.retain(|webhook| visible(webhook, &seen));
+                attempts.retain(|attempt| {
+                    webhooks.iter().any(|webhook| {
+                        webhook
+                            .get("id")
+                            .is_some_and(|id| *id == attempt["webhookId"])
+                    })
+                });
+            }
+            answer(
+                StatusCode::OK,
+                json!({ "webhooks": webhooks, "attempts": attempts, "ingress": ingress.status() }),
+            )
+        }
         (&Method::POST, Target::List) => {
             let body = match request_json(body).await {
                 Ok(body) => body,
                 Err(response) => return *response,
             };
+            if phone && let Some(field) = paired_device_violation(&body) {
+                return phone_refusal(&field);
+            }
             let Ok(present) = present(&lease) else {
                 return unavailable();
             };
@@ -455,6 +564,9 @@ async fn serve(
                 Ok(body) => body,
                 Err(response) => return *response,
             };
+            if phone && let Some(field) = paired_device_violation(&body) {
+                return phone_refusal(&field);
+            }
             let Ok(present) = present(&lease) else {
                 return unavailable();
             };
@@ -747,5 +859,38 @@ async fn receive(
             answer(StatusCode::ACCEPTED, Value::Object(body))
         }
         Err(refusal) => refused(refusal),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_phone_sends_only_the_desktop_editor_s_fields() {
+        let ok = json!({ "name": "n", "prompt": "p", "botId": "b", "runOn": "maus", "enabled": true,
+            "verificationPending": false, "eventTypes": [], "maxPendingRuns": 1 });
+        assert_eq!(paired_device_violation(&ok), None);
+        assert_eq!(paired_device_violation(&json!({})), None);
+        for body in [json!([]), json!(null), json!("x"), json!(5)] {
+            assert_eq!(paired_device_violation(&body).as_deref(), Some("body"));
+        }
+        assert_eq!(
+            paired_device_violation(&json!({ "name": "n", "payloadFilter": {}, "groupId": "g" }))
+                .as_deref(),
+            Some("payloadFilter")
+        );
+        assert_eq!(
+            paired_device_violation(&json!({ "delivery": "post", "10": 1, "2": 1 })).as_deref(),
+            Some("2")
+        );
+        assert_eq!(
+            paired_device_violation(&json!({ "4294967295": 1, "x": 1 })).as_deref(),
+            Some("4294967295")
+        );
+        assert_eq!(
+            paired_device_violation(&json!({ "01": 1 })).as_deref(),
+            Some("01")
+        );
     }
 }

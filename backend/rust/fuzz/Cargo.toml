@@ -200,3 +200,17 @@ path = "fuzz_targets/github_link.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "login_site"
+path = "fuzz_targets/login_site.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "vault_store"
+path = "fuzz_targets/vault_store.rs"
+test = false
+doc = false
+bench = false

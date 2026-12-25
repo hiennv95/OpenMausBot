@@ -185,6 +185,118 @@ pub(super) fn save_command(
     folder::write_private_atomic(&lease.open_root()?, STORE, ".command-allowlist-", &bytes)
 }
 
+/// Why pinned Node's `CommandAllowlistStore` would refuse a change, with its status.
+pub(in crate::workspace) enum RuleRefusal {
+    Unreadable,
+    Invalid,
+    Full,
+    TooLarge,
+    Failed,
+}
+
+/// A bot's saved rules as pinned Node lists them. A damaged store lists none. Security invariant: a command holding a
+/// credential is listed masked.
+pub(in crate::workspace) fn listed_commands(lease: &WorkspaceLease, bot: &str) -> Vec<Value> {
+    load(lease)
+        .map(|store| {
+            store
+                .rules
+                .iter()
+                .filter(|rule| rule.bot_id == bot)
+                .map(|rule| {
+                    let command = if rule.masked {
+                        redact_credentials(&rule.command, &[])
+                    } else {
+                        rule.command.clone()
+                    };
+                    json!({
+                        "command": command,
+                        "cwd": rule.cwd,
+                        "providerInstanceId": rule.provider_instance_id,
+                        "id": rule.id,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Pinned Node's `commandAllowlistCandidate`: an exact scope whose command holds no credential.
+pub(in crate::workspace) fn command_candidate(command: &str, cwd: &str, instance: &str) -> bool {
+    CommandScope::checked(command, cwd, instance, &[]).is_some()
+}
+
+fn store_of(lease: &WorkspaceLease) -> Result<Store, RuleRefusal> {
+    lease.ensure_current().map_err(|_| RuleRefusal::Failed)?;
+    load(lease).map_err(|_| RuleRefusal::Unreadable)
+}
+
+fn write_store(lease: &WorkspaceLease, store: &Store) -> Result<(), RuleRefusal> {
+    let bytes = serde_json::to_vec_pretty(store).map_err(|_| RuleRefusal::Failed)?;
+    if bytes.len() > MAX_STORE_BYTES {
+        return Err(RuleRefusal::TooLarge);
+    }
+    let root = lease.open_root().map_err(|_| RuleRefusal::Failed)?;
+    folder::write_private_atomic(&root, STORE, ".command-allowlist-", &bytes)
+        .map_err(|_| RuleRefusal::Failed)
+}
+
+/// Pinned Node's `CommandAllowlistStore.add`: the same scope is saved once.
+pub(in crate::workspace) fn add_command(
+    lease: &WorkspaceLease,
+    bot: &str,
+    command: &str,
+    cwd: &str,
+    instance: &str,
+) -> Result<(), RuleRefusal> {
+    let mut store = store_of(lease)?;
+    let scope = CommandScope::checked(command, cwd, instance, &[]).ok_or(RuleRefusal::Invalid)?;
+    if !bot_id(bot) {
+        return Err(RuleRefusal::Invalid);
+    }
+    let same = |rule: &Rule| {
+        rule.bot_id == bot
+            && rule.command == scope.command
+            && rule.cwd == scope.cwd
+            && rule.provider_instance_id == scope.provider_instance_id
+    };
+    if store.rules.iter().any(same) {
+        return Ok(());
+    }
+    if store.rules.iter().filter(|rule| rule.bot_id == bot).count() >= MAX_RULES_PER_BOT {
+        return Err(RuleRefusal::Full);
+    }
+    store.rules.push(Rule {
+        command: scope.command,
+        cwd: scope.cwd,
+        provider_instance_id: scope.provider_instance_id,
+        id: Uuid::new_v4().to_string(),
+        bot_id: bot.to_owned(),
+        masked: false,
+    });
+    write_store(lease, &store)
+}
+
+/// Pinned Node's `CommandAllowlistStore.remove`: removing a rule that is not saved changes nothing.
+pub(in crate::workspace) fn remove_command(
+    lease: &WorkspaceLease,
+    bot: &str,
+    id: &str,
+) -> Result<(), RuleRefusal> {
+    let mut store = store_of(lease)?;
+    if !bot_id(bot) {
+        return Err(RuleRefusal::Invalid);
+    }
+    let before = store.rules.len();
+    store
+        .rules
+        .retain(|rule| rule.bot_id != bot || rule.id != id);
+    if store.rules.len() == before {
+        return Ok(());
+    }
+    write_store(lease, &store)
+}
+
 /// The grant key of an exact MCP tool that sends nothing. A server named in `config.json` has no key here, so it
 /// asks: its grant is tied to a launch description this dispatch does not mount.
 pub(super) fn tool_key(instance: &str, tool: &str, config: &Value) -> Option<String> {

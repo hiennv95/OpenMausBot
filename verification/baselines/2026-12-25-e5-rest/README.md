@@ -78,7 +78,10 @@ fuzz.
 
 ## Commits
 
-Written after the commit.
+- `da8ef4221` the port (no route line in `main.rs` or `workspace.rs`, so one commit).
+- Merged codex (`5d9e32923`, D1 and phone routes). One conflict, `fuzz/Cargo.toml`, kept all three new targets;
+  `write-routes.txt` merged cleanly and stays sorted. After the merge: fmt, `cargo check --all-features --all-targets`,
+  `write_routes`, `unsafe_sites` and the E5 module tests (bin `workspace::share` and `botmrr`, 134) pass.
 
 ## Gaps
 

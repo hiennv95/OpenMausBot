@@ -2,6 +2,8 @@ pub mod bot_link;
 #[cfg(unix)]
 pub mod bot_move_files;
 pub mod brand;
+#[cfg(unix)]
+pub mod calendar_calls;
 pub mod cloud_send;
 #[cfg(unix)]
 pub mod codex;
@@ -19,6 +21,7 @@ pub mod js_data;
 pub mod json_input;
 #[cfg(unix)]
 pub mod launch_timings;
+pub mod login_site;
 pub mod markdown_links;
 #[cfg(unix)]
 pub mod mcp_oauth;
@@ -49,6 +52,8 @@ pub mod themes;
 #[cfg(unix)]
 pub mod thread_link;
 pub mod usage;
+#[cfg(unix)]
+pub mod vault;
 #[cfg(unix)]
 pub mod webhooks;
 #[cfg(unix)]
