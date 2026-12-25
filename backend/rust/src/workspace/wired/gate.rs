@@ -58,6 +58,7 @@ pub(super) async fn gate(State(gate): State<Gate>, mut request: Request, next: N
         };
     }
     let mut renewal = None;
+    let mut caller = None;
     if let Some(sessions) = gate.desktop.session_authority() {
         match sessions.read_workspace_session(headers, matches!(scope, Scope::Admin)) {
             Err(response) => return *response,
@@ -65,6 +66,7 @@ pub(super) async fn gate(State(gate): State<Gate>, mut request: Request, next: N
                 if write && let Err(response) = grant.require_own_page(headers) {
                     return *response;
                 }
+                caller = Some(super::card_answer::Caller::Session(grant.caller()));
                 renewal = Some(grant);
             }
             Ok(None) => {}
@@ -83,6 +85,9 @@ pub(super) async fn gate(State(gate): State<Gate>, mut request: Request, next: N
             }
             Ok(_) => {}
         }
+    }
+    if let Some(caller) = caller {
+        request.extensions_mut().insert(caller);
     }
     let mut response = next.run(request).await;
     if let Some(grant) = renewal {

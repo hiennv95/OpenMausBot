@@ -163,6 +163,7 @@ enum Plan {
     Probe(bool),
     Missing,
     Put(PathBuf),
+    Send(PathBuf),
 }
 
 fn plan(
@@ -199,7 +200,21 @@ fn plan(
         return Ok(Plan::Probe(kept));
     }
     if *method == Method::GET {
-        return Ok(Plan::Missing);
+        let file = (!ask.sent)
+            .then(|| usize::try_from(ask.index).ok())
+            .flatten()
+            .and_then(|index| {
+                let files = reads
+                    .app
+                    .workspace
+                    .runs
+                    .returned(reads, lease, state, &key, &ask.id);
+                files.into_iter().nth(index)
+            });
+        return Ok(match file {
+            Some((_, path)) if path.is_file() => Plan::Send(path),
+            _ => Plan::Missing,
+        });
     }
     if *method != Method::PUT {
         return Ok(Plan::Over(error(
@@ -219,6 +234,17 @@ fn plan(
         .mode(0o700)
         .create(&way)?;
     Ok(Plan::Put(way.join(spool::file_name(ask.index, &ask.name))))
+}
+
+async fn send(path: PathBuf) -> Response {
+    match tokio::task::spawn_blocking(move || fs::read(path)).await {
+        Ok(Ok(bytes)) => (
+            [(axum::http::header::CONTENT_TYPE, "application/octet-stream")],
+            bytes,
+        )
+            .into_response(),
+        _ => error(StatusCode::NOT_FOUND, "that file is no longer kept"),
+    }
 }
 
 /// A file that did not arrive whole goes, also when the client hangs up and the handler is dropped.
@@ -254,6 +280,7 @@ pub(super) async fn serve(
             return error(StatusCode::NOT_FOUND, "that file is no longer kept");
         }
         Ok(Plan::Put(path)) => path,
+        Ok(Plan::Send(path)) => return send(path).await,
         Err(refusal) => return *refusal,
     };
     let opened = fs::OpenOptions::new()

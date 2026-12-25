@@ -287,6 +287,11 @@ async fn write(
     match result {
         Ok(Ok((status, body))) => (status, Json(body)).into_response(),
         Ok(Err(Stop::Cannot(message))) => error(StatusCode::SERVICE_UNAVAILABLE, message),
+        Ok(Err(Stop::Passed(message))) => (
+            StatusCode::BAD_REQUEST,
+            axum::Json(serde_json::json!({"error": message})),
+        )
+            .into_response(),
         Ok(Err(Stop::Io(cause))) => {
             eprintln!("bot move: {cause}");
             error(

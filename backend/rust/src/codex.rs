@@ -3,11 +3,12 @@
 //! for what this driver covers and what it refuses.
 mod args;
 mod ask;
+mod compact;
 mod core;
 mod elicitation;
 mod errors;
 mod home;
-mod images;
+pub(crate) mod images;
 mod instructions;
 mod json;
 mod login;
@@ -21,11 +22,14 @@ mod skills;
 #[cfg(test)]
 mod tests;
 mod text;
+mod warm;
 
+pub use self::compact::compact;
 pub use self::core::{Decision, Respond, SteerOutcome};
 pub use self::images::Image;
 pub use self::mcp::{Harness, Stdio};
 pub use self::skills::Denied;
+pub use self::warm::{Held, Warm, box_bytes};
 use crate::engine::claude_invocation::Entries;
 use serde_json::Value;
 pub use std::future::Future;
@@ -196,7 +200,7 @@ impl Turn {
             no_engine_images: flag("noEngineImages")?,
             custom_mcp: custom_mcp(map.get("integrations"))?,
             harness_mcp: harness_mcp(map.get("integrations"))?,
-            images: images(map.get("images"))?,
+            images: turn_images(map.get("images"))?,
             denied_skills: denied_skills(map.get("deniedNativeSkills"))?,
             recovery_text: string("recoveryText")?,
         })
@@ -295,6 +299,14 @@ impl Driver {
         Self {
             shared: Arc::new(run::Shared::new(host, config)),
         }
+    }
+
+    /// Keeps a completed turn's app-server for the conversation's next turn.
+    pub fn keeping(mut self, warm: Arc<Warm>) -> Self {
+        if let Some(shared) = Arc::get_mut(&mut self.shared) {
+            shared.keep_in(warm);
+        }
+        self
     }
 
     /// Starts a turn. Events go to `sink` in order, ending with `turn.completed`.
@@ -481,7 +493,7 @@ fn layout(value: Option<&Value>) -> Result<Option<instructions::Layout>, String>
         .map(Some)
 }
 
-fn images(value: Option<&Value>) -> Result<Vec<Image>, String> {
+pub(crate) fn turn_images(value: Option<&Value>) -> Result<Vec<Image>, String> {
     match value {
         None | Some(Value::Null) => Ok(Vec::new()),
         Some(Value::Array(list)) => list.iter().map(Image::parse).collect(),

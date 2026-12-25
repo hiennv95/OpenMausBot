@@ -148,6 +148,7 @@ fn start_receiver(state: &Hooks) {
         });
     match bound {
         Ok((listener, base_url, actual)) => {
+            super::bot_api_door::set_base(&base_url);
             *ingress = Ingress {
                 available: true,
                 base_url,
@@ -395,7 +396,7 @@ fn visible(webhook: &Value, seen: &super::read_grant::Visibility) -> bool {
         }
 }
 
-fn roster(lease: &WorkspaceLease) -> io::Result<Map<String, Value>> {
+pub(super) fn roster(lease: &WorkspaceLease) -> io::Result<Map<String, Value>> {
     let bots = read_leased_part(lease, Part::Bots).map_err(|_| io::Error::other("roster"))?;
     let groups = read_leased_part(lease, Part::Rooms).map_err(|_| io::Error::other("rooms"))?;
     Ok(Map::from_iter([

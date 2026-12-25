@@ -111,9 +111,22 @@ fn make_room(
     made: &Made,
 ) -> io::Result<()> {
     let department = match &made.department {
-        Some(name) => register_department(lease, name)?.then_some(name),
+        Some(name) => register_department(lease, name)?.then_some(name.as_str()),
         None => None,
     };
+    add_room(workspace, writes, lease, made, department, true).map(drop)
+}
+
+/// `Store.createGroup` for a room whose new `department` is registered already; the room as the apps show it. `again`: the
+/// apps are told of it a second time, as Node's callers that change it right after do.
+pub(in crate::workspace) fn add_room(
+    workspace: &Workspace,
+    writes: &CloudWrites,
+    lease: &WorkspaceLease,
+    made: &Made,
+    department: Option<&str>,
+    again: bool,
+) -> io::Result<serde_json::Value> {
     create_room(lease, &made.room, &made.task)?;
     let wire = |task: &serde_json::Map<String, serde_json::Value>, floor: bool| match writes
         .writable
@@ -154,8 +167,10 @@ fn make_room(
         workspace.publish_frame(&mut state, "sections", json!({ "sections": sections }));
     }
     workspace.publish_frame(&mut state, "group", json!({ "group": first }));
-    workspace.publish_frame(&mut state, "group", json!({ "group": settings(&shown) }));
-    Ok(())
+    if again {
+        workspace.publish_frame(&mut state, "group", json!({ "group": settings(&shown) }));
+    }
+    Ok(shown)
 }
 
 /// A conversation the send adds to a room both sides have: its entry at the end of the room's list first, so its rows never exist

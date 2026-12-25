@@ -71,7 +71,7 @@ Cột Rust ghi nhánh `Route` trong `authorize_locked`. "404/403 (no arm)": Rust
 | 34 | POST | `/^\/api\/check-backs\/[\w-]+\/cancel$/` | 404/403 (no arm) | Gap (D2) |
 | 35 | DELETE | `/^\/api\/bots\/[\w-]+\/saved-steps\/[\w-]+$/` | 404/403 (no arm) | Gap (E4) |
 | 36 | POST | `/^\/api\/email-draft$/` | 404/403 (no arm) | Gap (E7) |
-| 37 | POST | `/^\/api\/draft-block$/` | 404/403 (no arm) | Gap (E7) |
+| 37 | POST | `/^\/api\/draft-block$/` | open: `Route::Compat` | added (e5-e7-rest) |
 | 38 | POST | `/^\/api\/bots\/[\w-]+\/turns\/[\w-]+\/put-back-files$/` | 404/403 (no arm) | Gap (D2) |
 | 39 | DELETE | `/^\/api\/bots\/[\w-]+\/queue\/[\w-]+$/` | open: `Route::Queue` | same |
 | 40 | POST | `/^\/api\/bots\/[\w-]+\/queue\/[\w-]+\/steer$/` | open: `Route::Queue` | same |
@@ -123,12 +123,12 @@ Cột Rust ghi nhánh `Route` trong `authorize_locked`. "404/403 (no arm)": Rust
 | 86 | POST | `/^\/api\/bots\/[\w-]+\/skill-template$/` | 404/403 (no arm) | Gap (E4) |
 | 87 | GET | `/^\/api\/bots\/[\w-]+\/history$/` | 404/403 (no arm) | Gap (B3) |
 | 88 | POST | `/^\/api\/bots\/[\w-]+\/history\/rollback$/` | 404/403 (no arm) | Gap (B3) |
-| 89 | GET | `/^\/api\/bots\/[\w-]+\/slack-management$/` | 404/403 (no arm) | Gap (E7) |
-| 90 | GET | `/^\/api\/connectors\/composio-users$/` | 404/403 (no arm) | Gap (E7) |
-| 91 | POST | `/^\/api\/connectors\/composio-users$/` | 404/403 (no arm) | Gap (E7) |
-| 92 | POST | `/^\/api\/connectors\/composio-users\/refresh$/` | 404/403 (no arm) | Gap (E7) |
-| 93 | GET | `/^\/api\/connectors\/composio-users\/organizations$/` | 404/403 (no arm) | Gap (E7) |
-| 94 | POST | `/^\/api\/connectors\/composio-users\/organizations$/` | 404/403 (no arm) | Gap (E7) |
+| 89 | GET | `/^\/api\/bots\/[\w-]+\/slack-management$/` | open: `Route::Compat` | added (e5-e7-rest) |
+| 90 | GET | `/^\/api\/connectors\/composio-users$/` | open: `Route::Compat` | added (e5-e7-rest) |
+| 91 | POST | `/^\/api\/connectors\/composio-users$/` | open: `Route::Compat` | added (e5-e7-rest) |
+| 92 | POST | `/^\/api\/connectors\/composio-users\/refresh$/` | open: `Route::Compat` | added (e5-e7-rest) |
+| 93 | GET | `/^\/api\/connectors\/composio-users\/organizations$/` | open: `Route::Compat` | added (e5-e7-rest) |
+| 94 | POST | `/^\/api\/connectors\/composio-users\/organizations$/` | open: `Route::Compat` | added (e5-e7-rest) |
 | 95 | GET | `/^\/api\/computers\/vps$/` | 404/403 (no arm) | Gap (B3) |
 | 96 | GET | `/^\/api\/images\/(?:openrouter\|modelgo)-models$/` | 404/403 (no arm) | Gap (E8) |
 | 97 | POST | `/^\/api\/images\/test$/` | 404/403 (no arm) | Gap (E8) |
@@ -200,7 +200,7 @@ Cột Rust ghi nhánh `Route` trong `authorize_locked`. "404/403 (no arm)": Rust
 | 163 | POST | `/^\/api\/bots\/[\w-]+\/apps\/[\w-]+\/context$/` | 404/403 (no arm) | Gap (E6) |
 | 164 | GET | `/^\/api\/local-apps$/` | 404/403 (no arm) | Gap (E6) |
 | 165 | GET | `/^\/api\/local-apps\/la_[A-Za-z0-9_-]{16}\/app$/` | 404/403 (no arm) | Gap (E6) |
-| 166 | GET | `/^\/api\/published-apps$/` | 404/403 (no arm) | Gap (E7) |
+| 166 | GET | `/^\/api\/published-apps$/` | open: `Route::Compat` | added (e5-e7-rest) |
 | 167 | GET | `/^\/api\/home-widgets$/` | 404/403 (no arm) | Gap (E6) |
 | 168 | DELETE | `/^\/api\/home-widgets\/hw[A-Za-z0-9]{6,32}$/` | 404/403 (no arm) | Gap (E6) |
 | 169 | POST | `/^\/api\/threads\/[\w-]+\/messages\/[\w-]+\/file$/` | open: `Route::Compat` | same |
@@ -262,25 +262,25 @@ Cột Rust ghi nhánh `Route` trong `authorize_locked`. "404/403 (no arm)": Rust
 | 225 | DELETE | `/^\/api\/webhooks\/[\w-]+$/` | open: `Route::Compat` | added (phone-routes) |
 | 226 | POST | `/^\/api\/webhooks\/[\w-]+\/(?:test\|rotate)$/` | Compat (partial): `rotate` mở, `test` không | một phần: `test` Gap (E2: chạy lượt bot) |
 | 227 | GET | `/^\/api\/app-triggers$/` | open: `Route::Compat` (câu trả lời cố định khi không có dịch vụ app) | added (phone-routes) |
-| 228 | POST | `/^\/api\/app-triggers$/` | 404/403 (no arm) | Gap (E2) |
-| 229 | GET | `/^\/api\/app-triggers\/events$/` | 404/403 (no arm) | Gap (E2) |
-| 230 | PATCH | `/^\/api\/app-triggers\/[\w-]+$/` | 404/403 (no arm) | Gap (E2) |
-| 231 | DELETE | `/^\/api\/app-triggers\/[\w-]+$/` | 404/403 (no arm) | Gap (E2) |
-| 232 | POST | `/^\/api\/app-triggers\/[\w-]+\/test$/` | 404/403 (no arm) | Gap (E2) |
+| 228 | POST | `/^\/api\/app-triggers$/` | open: `Route::Compat` | added (e5-e7-rest) |
+| 229 | GET | `/^\/api\/app-triggers\/events$/` | open: `Route::Compat` | added (e5-e7-rest) |
+| 230 | PATCH | `/^\/api\/app-triggers\/[\w-]+$/` | open: `Route::Compat` | added (e5-e7-rest) |
+| 231 | DELETE | `/^\/api\/app-triggers\/[\w-]+$/` | open: `Route::Compat` | added (e5-e7-rest) |
+| 232 | POST | `/^\/api\/app-triggers\/[\w-]+\/test$/` | open: `Route::Compat` | added (e5-e7-rest) |
 | 233 | GET | `/^\/api\/usage$/` | open: `Route::Compat` | added (phone-routes) |
 | 234 | GET | `/^\/api\/usage\/insights$/` | open: `Route::Compat` | added (phone-routes) |
 | 235 | PUT | `/^\/api\/usage\/caps$/` | open: `Route::Compat` | added (phone-routes) |
-| 236 | GET | `/^\/api\/github\/sign-in$/` | 404/403 (no arm) | Gap (E7) |
-| 237 | POST | `/^\/api\/github\/sign-in\/(?:start\|cancel\|token\|sign-out)$/` | 404/403 (no arm) | Gap (E7) |
-| 238 | GET | `/^\/api\/connectors\/catalog$/` | 404/403 (no arm) | Gap (E7) |
-| 239 | GET | `/^\/api\/connectors\/connected$/` | 404/403 (no arm) | Gap (E7) |
-| 240 | GET | `/^\/api\/connectors$/` | 404/403 (no arm) | Gap (E7) |
-| 241 | POST | `/^\/api\/connectors\/[\w-]+\/authorize$/` | 404/403 (no arm) | Gap (E7) |
-| 242 | DELETE | `/^\/api\/connectors\/[\w-]+\/accounts\/[\w-]+$/` | 404/403 (no arm) | Gap (E7) |
-| 243 | GET | `/^\/api\/bots\/[\w-]+\/connector-cards\/[\w-]+\/status$/` | 404/403 (no arm) | Gap (E7) |
-| 244 | POST | `/^\/api\/bots\/[\w-]+\/connector-cards\/[\w-]+\/(?:authorize\|resume\|dismiss)$/` | 404/403 (no arm) | Gap (E7) |
+| 236 | GET | `/^\/api\/github\/sign-in$/` | open: `Route::Compat` | added (e5-e7-rest) |
+| 237 | POST | `/^\/api\/github\/sign-in\/(?:start\|cancel\|token\|sign-out)$/` | open: `Route::Compat` | added (e5-e7-rest) |
+| 238 | GET | `/^\/api\/connectors\/catalog$/` | open: `Route::Compat` | added (e5-e7-rest) |
+| 239 | GET | `/^\/api\/connectors\/connected$/` | open: `Route::Compat` | added (e5-e7-rest) |
+| 240 | GET | `/^\/api\/connectors$/` | open: `Route::Compat` | added (e5-e7-rest) |
+| 241 | POST | `/^\/api\/connectors\/[\w-]+\/authorize$/` | open: `Route::Compat` | added (e5-e7-rest) |
+| 242 | DELETE | `/^\/api\/connectors\/[\w-]+\/accounts\/[\w-]+$/` | open: `Route::Compat` | added (e5-e7-rest) |
+| 243 | GET | `/^\/api\/bots\/[\w-]+\/connector-cards\/[\w-]+\/status$/` | open: `Route::Compat` | added (e5-e7-rest) |
+| 244 | POST | `/^\/api\/bots\/[\w-]+\/connector-cards\/[\w-]+\/(?:authorize\|resume\|dismiss)$/` | open: `Route::Compat` | added (e5-e7-rest) |
 | 245 | POST | `/^\/api\/bots\/[\w-]+\/secret-cards\/[\w-]+\/(?:resume\|dismiss)$/` | open (mở ở D1, `eac98efb0`) | added (D1) |
-| 246 | POST | `/^\/api\/bots\/[\w-]+\/sign-in-cards\/[\w-]+\/(?:done\|cancel)$/` | 404/403 (no arm) | Gap (E7) |
+| 246 | POST | `/^\/api\/bots\/[\w-]+\/sign-in-cards\/[\w-]+\/(?:done\|cancel)$/` | open: `Route::Compat` | added (e5-e7-rest) |
 
 ## Luật từ chối và luật theo quyền của Node
 

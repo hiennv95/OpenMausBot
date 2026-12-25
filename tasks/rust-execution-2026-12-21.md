@@ -62,6 +62,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   Tiến độ 25/12 (Codex): Rust chạy được một lượt Codex với app-server giả, khớp Node ở 40 tình huống: trả lời, hỏi quyền, câu hỏi, dừng, chen lời, thử lại, nối lại phiên và các lỗi ([bằng chứng](../verification/baselines/2026-12-25-codex-driver/README.md)). Phần thứ hai thêm 105 tình huống, tổng 145, đều khớp: nhà Codex riêng nối vào tài khoản đã đăng nhập (chỉ thử bằng tài khoản giả), MCP của người dùng, ảnh, tắt skill, biểu mẫu và quyền dùng app dạng thẻ, dựng lại phiên ([bằng chứng](../verification/baselines/2026-12-25-codex-driver-2/README.md)). Chưa nối vào hội thoại. Khi nối, chỉ nhận mức luôn hỏi trong lúc #9726 còn mở. Còn: nối vào hội thoại, công cụ của OpenMausBot trong lượt Codex, nén ngữ cảnh, giữ tiến trình ấm, thử tài khoản thật.
 
   Tiến độ 25/12 (Codex trong hội thoại): khi bật `OMB_CLAUDE_DISPATCH=1`, bot Codex ở mức Ask trò chuyện, hỏi quyền, dừng, chen tin, xếp hàng và sửa tin như Node với app-server giả ([bằng chứng](../verification/baselines/2026-12-25-codex-chat/README.md)). Đã viết, chưa so với Node: báo chưa đăng nhập, một dòng cho mỗi lỗi, ảnh đính kèm, đổi model của một hội thoại ở mức Ask ([bằng chứng và danh sách bài](../verification/baselines/2026-12-25-codex-rest/README.md)). Còn: dùng lại tiến trình, nén ngữ cảnh, model của gói ChatGPT, model mặc định của bot và chuyển sang bot dự phòng.
+  Tiến độ khuya 25/12 (Codex, phần còn lại): đã viết, chưa so với Node: giữ tiến trình cho lượt sau, nén hội thoại qua tiến trình đó, ảnh của tin cũ và tin xếp hàng, đổi model mặc định của bot, danh sách model của gói ChatGPT và từng Codex riêng ([bằng chứng](../verification/baselines/2026-12-25-codex-rest/README.md)). Còn: chuyển sang engine dự phòng khi hết hạn mức hoặc mất đăng nhập, nén bằng bản tóm tắt của máy chủ, lượt chạy của gói ChatGPT.
   Tiến độ khuya 25/12 (engine khác): đã viết, chưa so với Node: phần chạy lượt của 17 engine ACP (Gemini, Grok, Kimi, Droid, Qwen, Hermes, Cline, Copilot, Command Code, MiniMax Code, Qoder, Kiro, Devin, Mistral Vibe, OMP, OpenCode, tự đặt) và Pi ([bằng chứng](../verification/baselines/2026-12-25-a2-acp/README.md)). Chưa nối vào hội thoại. OMP, OpenCode, engine tự đặt và Pi chạy lệnh mà không hỏi nên bị từ chối theo quyết định luôn hỏi. Còn: engine gọi API qua HTTP, DeepSeek Harness, Antigravity, Grok Build, Muse Code. Lượt cuối thêm `acp-driver` (143 ca, cần build `--examples`).
   Lượt cuối cần chạy, chưa chạy trên bản gộp tối 25/12: `codex-chat`, `codex-chat-tools`, `codex-chat-lifetime`, `codex-driver`, `task-writes`, `handoff-run*`.
 
@@ -86,6 +87,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   Tiến độ 25/12 (`move`): cài đặt riêng của bot chuyển đến (ẩn, ghim, dự án, model dự phòng, skill được gán) được nhận như Node trên format 2 và 3; bản ghi không thể đổi model hay quyền của bot ([bằng chứng](../verification/baselines/2026-12-25-move-kinds/README.md)). Còn: skill, đăng nhập, lịch và webhook của bot chuyển đến, và bot là MausBot hoặc Chief of Staff.
   Tiến độ tối 25/12 (`move`): skill riêng và skill thư viện của bot chuyển đến, và kiểm dấu vết khóa đăng nhập ([bằng chứng](../verification/baselines/2026-12-25-move-kinds/README.md)); bài `move-skills`, `move-kind-bot*`, `move-changes`, `move-summary`, `move-verify-secrets` cần chạy lại ở lượt cuối.
   Tiến độ khuya 25/12 (`move`): lịch và webhook của bot chuyển máy, skill nhập ngoài, thẻ file sau trích dẫn, danh sách và HTML, dấu vết khóa của máy chủ MCP: đã viết, chưa so với Node; danh sách bài ở cùng README. Còn: ghi chú chờ 30 giây và `closesAt`, dòng chat webhook khi bot tới, app event và lượt chờ, lịch đã từng chạy.
+  Tiến độ khuya 25/12 (B3, phần cuối): đã viết, chưa so với Node: báo tin một chiều giữa hai bot, dòng báo việc bị giữ sau 30 giây, tự cất hội thoại việc đã xong, trả file kết quả sang máy kia, tắt mọi lịch khi chuyển, app event và lượt chờ, lịch đã từng chạy, nhận skill nhập ngoài, chuyển vai Chief và MausBot, xóa bot đang chạy, quyền chạy lệnh do desktop gửi sang ([giao việc](../verification/baselines/2026-12-25-b3-handoffs/README.md), [chuyển máy](../verification/baselines/2026-12-25-b3-moves/README.md), [xóa bot](../verification/baselines/2026-12-25-b3-running-bot/README.md)). Còn: tạm dừng và chạy lại tất cả bot (`/api/paused`, `/api/turns/stop`), giao việc trong phòng và kèm ảnh, và các dạng bị từ chối trong ba README.
 
   Đợt bốn mở 23/12, chia ba phần. `paired` chỉ xanh khi cả ba xong và Rust báo được cùng lúc `botLink: 3`, `botMove: 1`, `move: 1`: (1) `botLink` gọi đi, giao và chạy việc thật, gửi file; (2) `botMove` cho bot có lịch, webhook, app event hoặc việc đang chờ; (3) `move`, tức `cloud-send` của Node, chưa có gì trong Rust.
   Tiến độ 23/12: phía nhận đã nhận file qua liên kết như Node trên format 2 và 3 ([bằng chứng](../verification/baselines/2026-12-23-bot-link-work/README.md)). Bản mặc định chưa chạy lượt bot nào, nên không nhận được việc máy khác giao: `paired` còn phải chờ #9726 (D1), ngoài ba phần trên. Trước đó, việc nhận từ máy khác chỉ làm và thử với `OMB_CLAUDE_DISPATCH=1` và engine giả.
@@ -118,7 +120,8 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
 - [ ] **D1 · Cách ly bot** — Thực thi sandbox từ lúc spawn cho cả cây tiến trình. Tách HOME, temp, config, session và secret. Đạt đủ 12 tình huống trong quyết định #9726, kể cả từ chối chạy khi sandbox lỗi.
   Tiến độ 22/12: Rust loại thêm hai biến môi trường chứa khóa mà v0.1.213 mới có, test đối chiếu trực tiếp danh sách của Node. Sandbox vẫn chỉ ghi log, #9726 còn mở, dispatch Claude vẫn tắt mặc định. Launcher Seatbelt cho engine đã có trong Rust: mặc định chặn, chỉ ghi được workspace, HOME và temp của bot, không mạng, môi trường rỗng, không có đường chạy ngoài sandbox. Với engine giả, 9 test đạt gồm một property test; tắt chặn hoặc bỏ xóa môi trường thì test bắt được ([bằng chứng](../verification/baselines/2026-12-22-seatbelt-launcher/README.md)). Chưa nối vào dispatch: việc nối làm sau cùng, khi các phần khác xong, anh cung cấp tài khoản Claude thử và duyệt allowlist mạng, Keychain (quyết định 22/12).
-  Tiến độ 25/12: Vault, đăng nhập đã lưu, quy tắc lệnh, thẻ khóa bí mật và lớp cách ly từng bot: đã viết, chưa so với Node; lớp cách ly chưa nối vào lượt chạy ([bằng chứng và danh sách bài](../verification/baselines/2026-12-25-d1-secrets/README.md)). Còn: proxy ra mạng và `keyChanged`.
+  Tiến độ 25/12: Vault, đăng nhập đã lưu, quy tắc lệnh, thẻ khóa bí mật và lớp cách ly từng bot: đã viết, chưa so với Node; lớp cách ly chưa nối vào lượt chạy ([bằng chứng và danh sách bài](../verification/baselines/2026-12-25-d1-secrets/README.md)). Còn: nối lớp cách ly vào lượt chạy và `keyChanged`.
+  Tiến độ 26/12: proxy ra mạng theo danh sách của từng bot đã viết thành module riêng, chưa nối vào lượt chạy, có unit test, chưa so với Node. `keyChanged` vẫn Gap vì Rust chưa theo dõi sức khỏe MCP server. Fixture `P0` và so crate `connector/rust` là bài so e2e, để lượt cuối ([bằng chứng](../verification/baselines/2026-12-25-d1-secrets/README.md)).
 
   `credentials-and-sandbox`
 
@@ -130,6 +133,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 - [ ] **D3 · API và công cụ nội bộ** — So quyền Bot API, rotate/revoke key, hook, MCP, ACP và phạm vi tool theo bot. Giải thích chênh lệch MCP data trong log merge bằng fixture có và không có quyền.
   Đợt ba 22/12: đã kiểm kê công cụ nội bộ của bot và quyền gọi từng route. `list_bots`, `list_rooms`, `tool_result_read`, `session_read` và `session_search` trong hội thoại khớp Node, gồm bot lưu trữ, quy tắc phòng ban và token hết hạn ([bằng chứng](../verification/baselines/2026-12-22-agents-tools/README.md)). Còn: các công cụ đọc và ghi khác, cổng nhận Bot API từ ngoài (kiểm tra khóa, giới hạn tần suất).
   Tiến độ 25/12: cổng Bot API nhận gọi từ ngoài đã có, kiểm tra khóa, giới hạn 10 lần mỗi phút, xoay và thu hồi khóa, đọc lại câu trả lời như Node; quyền gọi của mọi route nội bộ khớp Node ([bằng chứng](../verification/baselines/2026-12-25-d3-bot-api/README.md)). Gọi hợp lệ vẫn trả 501 vì chưa có điểm vào chạy lượt bot. Còn: công cụ đọc và ghi nội bộ khác, hợp đồng hook, MCP và ACP, chênh lệch MCP data.
+  Tiến độ 26/12: đã viết công cụ hội thoại, mở hội thoại cho bot khác và công cụ phòng; đã viết, chưa so với Node ([bằng chứng](../verification/baselines/2026-12-26-d3-e3-e4-code/README.md)). Còn: `post-to-thread`, `retry-thread`, `create-bot`, `models`, `engine-limits` và các Gap ghi ở đó.
 
   `bot-api`, `internal-agent-contracts`
 
@@ -148,9 +152,12 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
   `rooms-teams-and-delegation`, `conversation-sharing`, `collaboration-board-and-undo`
 
+  Tiến độ 26/12: đã viết tạo, sửa, sắp thứ tự, xóa phòng và hội thoại trong phòng; đã viết, chưa so với Node ([bằng chứng](../verification/baselines/2026-12-26-d3-e3-e4-code/README.md)). Board và chia sẻ của Team Cloud cần chủ dự án quyết.
+
 - [ ] **E4 · Skill và bộ nhớ** — Kiểm tra thứ tự ưu tiên skill, quyền gọi tool, memory từng bot và lịch sử chạy skill nhiều bước, kể cả khi ngắt giữa chừng.
   Tiến độ 24/12: bộ nhớ và skill đã nối vào server đang chạy cho mọi loại người gọi, khớp Node trên format 2 và 3 ([bằng chứng](../verification/baselines/2026-12-24-wiring/README.md)). Còn: nhập skill, thư viện, skill nhiều bước (`run_workflow`), dọn bộ nhớ, và thẻ tạo, sửa, đổi tên skill.
   Tiến độ 25/12: đã gộp phần thư viện skill, chia sẻ skill đã học, lô `skill_manage`, thêm skill từ thư mục hoặc mẫu, `workflow_edit` và Undo, bước file và trang web ([bằng chứng](../verification/baselines/2026-12-24-e4-skills-memory/README.md)). Route thư viện, Share và bước chuyển hoặc hoàn lại thư viện lúc khởi động đã nối vào server ([bằng chứng](../verification/baselines/2026-12-25-skills-wiring/README.md)). Còn: nhập từ GitHub, bật cho mọi bot, trả lời thẻ tạo hoặc sửa skill, ngôn ngữ khác tiếng Anh, lượt chat khi bật thư viện. Còn chưa port hoặc chờ #9726: xem mục 3 của bằng chứng.
+  Tiến độ 26/12: đã viết phần học về người dùng, dọn bộ nhớ (chưa gọi model), skill dùng cho mọi bot, Skill Burger chạy trong lượt bot và đường vào từ điện thoại; đã viết, chưa so với Node ([bằng chứng](../verification/baselines/2026-12-26-d3-e3-e4-code/README.md)). Còn: lưu một lần chạy thành Skill Burger, bộ nhớ nhóm, nhập từ GitHub và các Gap ghi ở đó.
 
   `skills-and-tools`, `agent-memory`, `skill-burgers`
 
@@ -162,6 +169,8 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `community-packages`, `community-publishing`, `org-library`
 
 - [ ] **E6 · Trình duyệt và app cục bộ** — Đối chiếu cấp và thu hồi quyền extension, browser, computer và app trong chat. Thử sai origin, đổi session và hủy thao tác.
+  Tiến độ 26/12: đăng nhập extension vào máy này và gỡ phiên theo bản cài đã viết, có unit test, chưa so với Node; các route app cục bộ, trình duyệt và máy tính trả 501 không đổi gì ([bằng chứng](../verification/baselines/2026-12-26-e6-local-apps/README.md)).
+  Tiến độ 26/12, đợt hai: xem và gỡ widget màn hình chính (`/api/home-widgets`) và đọc bằng chứng trình duyệt (danh sách bước, ảnh, `.tar`) đã viết, có unit test, chưa so với Node; ghim widget từ lượt chạy của bot còn chờ dispatch ([bằng chứng](../verification/baselines/2026-12-26-e6-local-apps/README.md)).
 
   `browser-and-computer`, `browser-extension-access`, `chat-and-local-apps`
 
@@ -172,6 +181,8 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
 - [ ] **E8 · Media và cuộc họp** — Thử ảnh, video, giọng nói, ghi chú họp, quyền tệp, hủy và mở lại kết quả từ client.
   Tiến độ 25/12: xem trước ảnh, phát video và âm thanh từ tin nhắn theo từng đoạn khớp Node trên format 2 và 3 và sau khởi động lại ([bằng chứng](../verification/baselines/2026-12-25-e8-media/README.md)). Còn: cài đặt và công cụ giọng nói, ảnh, video, và toàn bộ cuộc họp.
+  Tiến độ 26/12: router cài đặt media, client HTTP cho dịch vụ media và phần đọc thành tiếng của năm nhà cung cấp đã viết và biên dịch, có unit test, chưa so với Node; chưa có route giọng nói nào gọi tới ([bằng chứng](../verification/baselines/2026-12-25-e8-media/README.md)).
+  Tiến độ 26/12, đợt hai: `POST /api/tts/prepare`, `POST /api/tts/speak` và danh sách giọng không cần hỏi nhà cung cấp đã viết, có unit test, chưa so với Node; danh sách phải hỏi qua mạng, nghe giọng và voice memo trả 501 ([bằng chứng](../verification/baselines/2026-12-25-e8-media/README.md)).
 
   `media-and-voice`, `meetings`
 

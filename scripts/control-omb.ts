@@ -309,6 +309,8 @@ export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, data
     if (parentEnv.OMB_TEST_DESKTOP_PAGES_ACCESS) childEnv.OMB_TEST_DESKTOP_PAGES_ACCESS = parentEnv.OMB_TEST_DESKTOP_PAGES_ACCESS;
     if (parentEnv.OMB_TEST_DESKTOP_TAILNET_SHARE) childEnv.OMB_TEST_DESKTOP_TAILNET_SHARE = parentEnv.OMB_TEST_DESKTOP_TAILNET_SHARE;
   }
+  // The Chrome extension IDs MausBot signs in from (server/routes/extension-login.ts): thirty-two letters a-p each.
+  if (/^[a-p]{32}(?:,[a-p]{32})*$/.test(parentEnv.OMB_EXTENSION_IDS ?? "")) childEnv.OMB_EXTENSION_IDS = parentEnv.OMB_EXTENSION_IDS;
   // The driver record the app hands its own server: without it, no server may use this computer.
   if (parentEnv.OMB_TEST_DESKTOP_CUA_CONNECTION) childEnv.OMB_TEST_DESKTOP_CUA_CONNECTION = parentEnv.OMB_TEST_DESKTOP_CUA_CONNECTION;
   return childEnv;

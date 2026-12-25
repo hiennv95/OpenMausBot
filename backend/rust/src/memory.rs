@@ -4,10 +4,12 @@
 
 pub mod adopt;
 pub mod journal;
+pub mod learned;
 pub mod routes;
 pub mod search;
 pub mod store;
 pub mod update;
+pub mod upkeep;
 
 pub use journal::MemoryJournal;
 pub use store::{MemoryFiles, StoreError};

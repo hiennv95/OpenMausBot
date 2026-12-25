@@ -21,6 +21,22 @@ pub trait RosterSource: Send + Sync {
     fn roster(&self) -> Option<Roster>;
     /// Whether the conversation was opened through the Bot API.
     fn bot_api_thread(&self, bot_id: &str, thread_id: &str) -> bool;
+    /// Where the bot may speak; `None` when the rooms could not be read, or the source does not model them.
+    fn talks(&self, _bot_id: &str, _thread_id: &str) -> Option<Talks> {
+        None
+    }
+}
+
+/// The rooms of the workspace, and whether the calling conversation is one of the bot's own.
+pub struct Talks {
+    pub own: bool,
+    pub rooms: Vec<TalkRoom>,
+}
+
+/// A room as stored, and whether its setup is still unfinished (`roomSetupPending`).
+pub struct TalkRoom {
+    pub record: Value,
+    pub pending: bool,
 }
 
 /// A fact the roster rule needs that this backend does not model, so no list is given.
@@ -80,21 +96,24 @@ impl Bot<'_> {
     }
 }
 
-/// ECMAScript `String.prototype.trim`: includes U+FEFF, excludes U+0085.
+/// ECMAScript white space and line ends: includes U+FEFF, excludes U+0085.
+pub(super) fn is_js_space(character: char) -> bool {
+    matches!(
+        character,
+        '\t' | '\n' | '\u{B}' | '\u{C}' | '\r' | ' ' | '\u{A0}' | '\u{1680}' | '\u{2000}'
+            ..='\u{200A}'
+                | '\u{2028}'
+                | '\u{2029}'
+                | '\u{202F}'
+                | '\u{205F}'
+                | '\u{3000}'
+                | '\u{FEFF}'
+    )
+}
+
+/// ECMAScript `String.prototype.trim`.
 pub(super) fn js_trim(text: &str) -> &str {
-    text.trim_matches(|character: char| {
-        matches!(
-            character,
-            '\t' | '\n' | '\u{B}' | '\u{C}' | '\r' | ' ' | '\u{A0}' | '\u{1680}' | '\u{2000}'
-                ..='\u{200A}'
-                    | '\u{2028}'
-                    | '\u{2029}'
-                    | '\u{202F}'
-                    | '\u{205F}'
-                    | '\u{3000}'
-                    | '\u{FEFF}'
-        )
-    })
+    text.trim_matches(is_js_space)
 }
 
 pub(super) fn speaks_for_department(bot: &Bot, bots: &[Bot]) -> bool {

@@ -27,5 +27,6 @@ pub(in super::super) const SPEC: Spec = Spec {
     args: |_| words(&["acp"]),
     auth: |offered, _, _| offered.contains(&"agent").then(|| "agent".to_owned()),
     steps: |launch, session| select_model("OMP", launch, session, Some("agent-default")),
+    images: true,
     ..BASE
 };

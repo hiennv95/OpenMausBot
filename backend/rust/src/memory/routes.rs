@@ -2,7 +2,7 @@
 //! notes, the journal and Undo.
 //!
 //! Security: these routes check no session; mount them behind the workspace's gate. Not served: the Cloud lending review,
-//! a Team Cloud member's own layer, upkeep and tidy, opening the folder, and learned About-me facts.
+//! a Team Cloud member's own layer. Upkeep, opening the folder and learned About-me facts are the server's own (`super::upkeep`, `super::learned`).
 
 use std::sync::{Arc, LazyLock};
 
@@ -23,6 +23,14 @@ const MAX_BODY_BYTES: usize = 2 * 1024 * 1024;
 type BotExists = Box<dyn Fn(&str) -> bool + Send + Sync>;
 type TaskTitle = Box<dyn Fn(&str, &str) -> Option<String> + Send + Sync>;
 type ThreadCheck = Box<dyn Fn(&str, &str) -> bool + Send + Sync>;
+
+/// On a request from the app's own window on this computer, which may open the memory folder.
+#[derive(Clone, Copy)]
+pub struct OpensHere;
+
+fn opens_here(request: &Request) -> bool {
+    request.extensions().get::<OpensHere>().is_some()
+}
 
 pub struct MemoryRoutes {
     journal: Arc<MemoryJournal>,
@@ -142,6 +150,7 @@ async fn answer(State(routes): State<Arc<MemoryRoutes>>, request: Request) -> Re
     let bot = matched[1].to_owned();
     let rest = matched.get(2).map_or("", |rest| rest.as_str()).to_owned();
     let method = request.method().clone();
+    let here = opens_here(&request);
     let journal = routes.journal.clone();
     let blocking = |work: Box<dyn FnOnce() -> Response + Send>| async move {
         tokio::task::spawn_blocking(work)
@@ -159,7 +168,7 @@ async fn answer(State(routes): State<Arc<MemoryRoutes>>, request: Request) -> Re
             if !(routes.bot_exists)(&bot) {
                 return not_found("no such bot");
             }
-            blocking(Box::new(move || overview_with_index(&journal, &bot))).await
+            blocking(Box::new(move || overview_with_index(&journal, &bot, here))).await
         }
         (Method::PUT, [""]) => {
             if !(routes.bot_exists)(&bot) {
@@ -249,7 +258,10 @@ async fn answer(State(routes): State<Arc<MemoryRoutes>>, request: Request) -> Re
                             "entry".into(),
                             entry.map_or(Value::Null, |entry| for_client(&routes, &bot, entry)),
                         );
-                        body.insert("overview".into(), overview_value(&routes.journal, &bot));
+                        body.insert(
+                            "overview".into(),
+                            overview_value(&routes.journal, &bot, here),
+                        );
                         reply(StatusCode::OK, &Value::Object(body))
                     }
                     Ok(Err(refusal)) => reply(status(refusal.status), &refusal.body),
@@ -301,17 +313,17 @@ fn for_client(routes: &MemoryRoutes, bot: &str, mut entry: Value) -> Value {
 }
 
 /// `overviewFor`: the overview and whether this caller may open the folder on this computer.
-fn overview_value(journal: &MemoryJournal, bot: &str) -> Value {
+pub fn overview_value(journal: &MemoryJournal, bot: &str, here: bool) -> Value {
     match journal.files().overview(bot) {
         Ok(mut overview) => {
-            overview.insert("canOpenHere".into(), json!(false));
+            overview.insert("canOpenHere".into(), json!(here));
             Value::Object(overview)
         }
         Err(_) => Value::Null,
     }
 }
 
-fn overview_with_index(journal: &MemoryJournal, bot: &str) -> Response {
+fn overview_with_index(journal: &MemoryJournal, bot: &str, here: bool) -> Response {
     let files = journal.files();
     let overview = match files.overview(bot) {
         Ok(overview) => overview,
@@ -323,7 +335,7 @@ fn overview_with_index(journal: &MemoryJournal, bot: &str) -> Response {
     };
     let truncated = overview["index"]["truncated"].clone();
     let mut body = overview;
-    body.insert("canOpenHere".into(), json!(false));
+    body.insert("canOpenHere".into(), json!(here));
     body.insert("text".into(), json!(text));
     body.insert("truncated".into(), truncated);
     reply(StatusCode::OK, &Value::Object(body))
@@ -344,6 +356,7 @@ async fn serve_file(
     method: Method,
     request: Request,
 ) -> Response {
+    let here = opens_here(&request);
     let asked = query_value(&request, "path");
     if is_thread_notes(asked.as_deref().unwrap_or("")) {
         return thread_notes_refusal();
@@ -396,7 +409,10 @@ async fn serve_file(
                         "entry".into(),
                         entry.map_or(Value::Null, |entry| for_client(&routes, &bot, entry)),
                     );
-                    body.insert("overview".into(), overview_value(&routes.journal, &bot));
+                    body.insert(
+                        "overview".into(),
+                        overview_value(&routes.journal, &bot, here),
+                    );
                     reply(StatusCode::OK, &Value::Object(body))
                 }
                 Err(error) => failure(error),
@@ -417,7 +433,7 @@ async fn serve_file(
                 let body = json!({
                     "ok": true, "path": path,
                     "entry": entry.map_or(Value::Null, |entry| for_client(&routes, &bot, entry)),
-                    "overview": overview_value(&routes.journal, &bot),
+                    "overview": overview_value(&routes.journal, &bot, here),
                 });
                 reply(StatusCode::OK, &body)
             }

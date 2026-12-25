@@ -8,6 +8,8 @@ pub mod default_selection;
 #[cfg(unix)]
 pub mod droid_catalog;
 #[cfg(unix)]
+pub mod egress;
+#[cfg(unix)]
 pub mod engine_status;
 #[cfg(unix)]
 pub mod grok_catalog;

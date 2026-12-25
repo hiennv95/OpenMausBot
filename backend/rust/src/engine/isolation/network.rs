@@ -1,6 +1,7 @@
 use super::broker::ServiceName;
+use crate::engine::egress::{EgressRules, Reach, is_internal_address};
 use std::fmt;
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
 /// A host name or IP literal, lowercased, without a trailing dot or IPv6 brackets. IPv4-mapped IPv6 becomes IPv4.
@@ -47,8 +48,7 @@ impl Host {
     /// the local-only suffixes.
     pub fn is_internal(&self) -> bool {
         match self.0.parse::<IpAddr>() {
-            Ok(IpAddr::V4(ip)) => internal_v4(ip),
-            Ok(IpAddr::V6(ip)) => internal_v6(ip),
+            Ok(ip) => is_internal_address(ip),
             Err(_) => {
                 !self.0.contains('.')
                     || [".localhost", ".local", ".internal", ".lan", ".home.arpa"]
@@ -63,34 +63,6 @@ impl fmt::Display for Host {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(&self.0)
     }
-}
-
-fn internal_v4(ip: Ipv4Addr) -> bool {
-    let [a, b, ..] = ip.octets();
-    ip.is_loopback()
-        || ip.is_private()
-        || ip.is_link_local()
-        || ip.is_unspecified()
-        || ip.is_broadcast()
-        || ip.is_multicast()
-        || ip.is_documentation()
-        || a == 0
-        || a >= 240
-        || (a == 100 && (64..128).contains(&b))
-        || (a == 198 && (b == 18 || b == 19))
-}
-
-fn internal_v6(ip: Ipv6Addr) -> bool {
-    let segments = ip.segments();
-    ip.is_loopback()
-        || ip.is_unspecified()
-        || ip.is_multicast()
-        || segments[0] & 0xfe00 == 0xfc00
-        || segments[0] & 0xffc0 == 0xfe80
-        || segments[0] & 0xffc0 == 0xfec0
-        || (segments[0] == 0x2001 && segments[1] == 0x0db8)
-        || (segments[0] == 0x0064 && segments[1] == 0xff9b)
-        || segments[..6].iter().all(|segment| *segment == 0)
 }
 
 /// Why an endpoint may be reached. Model-provider access and business-API access are separate rights.
@@ -212,6 +184,23 @@ impl NetworkPolicy {
             .iter()
             .find(|endpoint| endpoint.host == host && endpoint.port == port)
             .map(|endpoint| &endpoint.purpose)
+    }
+}
+
+/// The egress proxy's view: a listed endpoint reaches public addresses only, unless it was listed as internal.
+impl EgressRules for NetworkPolicy {
+    fn reach(&self, host: &str, port: u16) -> Option<Reach> {
+        let host = Host::parse(host).ok()?;
+        self.endpoints
+            .iter()
+            .find(|endpoint| endpoint.host == host && endpoint.port == port)
+            .map(|endpoint| {
+                if endpoint.internal {
+                    Reach::Internal
+                } else {
+                    Reach::Public
+                }
+            })
     }
 }
 
@@ -348,6 +337,34 @@ mod tests {
         assert!(!policy.allows("localhost", 11434));
         assert!(!policy.allows("127.0.0.1", 11435));
         assert!(Endpoint::model_provider("models.example.com", 0).is_err());
+    }
+
+    #[test]
+    fn the_egress_proxy_reaches_internal_addresses_only_for_an_internal_endpoint() {
+        let local = Endpoint::model_provider("127.0.0.1", 11434)
+            .unwrap()
+            .internal();
+        let policy = NetworkPolicy::new(
+            vec![
+                local,
+                Endpoint::model_provider("models.example.com", 443).unwrap(),
+            ],
+            vec![],
+        )
+        .unwrap();
+        assert_eq!(policy.reach("127.0.0.1", 11434), Some(Reach::Internal));
+        assert_eq!(
+            policy.reach("::ffff:127.0.0.1", 11434),
+            Some(Reach::Internal)
+        );
+        assert_eq!(
+            policy.reach("MODELS.example.com.", 443),
+            Some(Reach::Public)
+        );
+        assert_eq!(policy.reach("models.example.com", 80), None);
+        assert_eq!(policy.reach("localhost", 11434), None);
+        assert_eq!(policy.reach("127.1", 11434), None);
+        assert_eq!(NetworkPolicy::none().reach("models.example.com", 443), None);
     }
 
     #[test]

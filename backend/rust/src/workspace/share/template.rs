@@ -5,6 +5,7 @@ use super::{
     import_source::{self, Source},
     projection, template_files,
 };
+use crate::workspace::attachments;
 use crate::workspace::bot_profile::history;
 use crate::{
     botmrr::{self, InstallTemplate, ManifestKind},
@@ -17,8 +18,8 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use omb_backend::registry::{
-    CreatedBot, ModelChoice, RoomDraft, RoomResponder, TeamBatch, add_personal_bots, add_team,
-    chiefs_in_charge_of, delete_bot, patch_bot_fields,
+    CreatedBot, DraftPicture, ModelChoice, RoomDraft, RoomResponder, TeamBatch, add_personal_bots,
+    add_team, chiefs_in_charge_of, delete_bot, patch_bot_fields,
 };
 use omb_backend::workspace_lease::WorkspaceLease;
 use rustix::fs::{AtFlags, Dir, FileType, Mode, openat, statat};
@@ -411,6 +412,52 @@ pub(super) async fn install(State(writes): State<ShareWrites>, request: Request)
     .unwrap_or_else(|_| install_failed())
 }
 
+/// Images stored for bots that are not added yet; removed again unless they are kept.
+struct StoredPictures {
+    dir: std::path::PathBuf,
+    names: Vec<String>,
+}
+
+impl StoredPictures {
+    fn new(dir: std::path::PathBuf) -> Self {
+        Self {
+            dir,
+            names: Vec::new(),
+        }
+    }
+
+    fn keep(&mut self) {
+        self.names.clear();
+    }
+}
+
+impl Drop for StoredPictures {
+    fn drop(&mut self) {
+        if self.names.is_empty() {
+            return;
+        }
+        let Ok(dir) = attachments::ensure_dir(&self.dir) else {
+            return;
+        };
+        for name in &self.names {
+            attachments::remove_upload(&dir, Path::new(name));
+        }
+    }
+}
+
+fn project_new_bot(mut record: Value) -> io::Result<Value> {
+    let picture = record
+        .as_object_mut()
+        .map(|fields| ["avatarUrl", "avatarCrop"].map(|key| (key, fields.shift_remove(key))));
+    let mut bot = projection::project_empty_bot(record)?;
+    for (key, value) in picture.into_iter().flatten() {
+        if let Some(value) = value {
+            bot[key] = value;
+        }
+    }
+    Ok(bot)
+}
+
 /// Installs a parsed template as new bots. `/api/share/import` and `/api/teams/import` both end here.
 pub(super) fn install_template(
     workspace: &Workspace,
@@ -419,7 +466,7 @@ pub(super) fn install_template(
     template: &InstallTemplate,
     options: &InstallOptions,
 ) -> Response {
-    let drafts = template.drafts();
+    let mut drafts = template.drafts();
     let (leader, mut rooms) = match template.rooms() {
         Ok(rooms) => rooms,
         Err(refusal) => return protocol::template_refusal(refusal),
@@ -471,6 +518,31 @@ pub(super) fn install_template(
         instance_id: &model.instance_id,
         model: &model.model,
     };
+    let attachments = directory.join("attachments");
+    let mut pictures = StoredPictures::new(attachments.clone());
+    let mut shown: Vec<Option<(String, &str)>> = Vec::with_capacity(drafts.len());
+    for picture in template.pictures() {
+        shown.push(match picture {
+            None => None,
+            Some(picture) => {
+                match attachments::store_picture(&attachments, picture.mime, &picture.bytes) {
+                    Ok(name) => {
+                        let url = format!("/api/attachments/{name}");
+                        pictures.names.push(name);
+                        Some((url, picture.crop))
+                    }
+                    Err((status, message)) => {
+                        return (status, axum::Json(json!({ "error": message }))).into_response();
+                    }
+                }
+            }
+        });
+    }
+    for (draft, picture) in drafts.iter_mut().zip(&shown) {
+        draft.picture = picture
+            .as_ref()
+            .map(|(url, crop)| DraftPicture { url, crop });
+    }
     let mut written: Vec<std::path::PathBuf> = Vec::new();
     let now_ms = match template_files::now_ms() {
         Ok(now) => now,
@@ -486,7 +558,7 @@ pub(super) fn install_template(
         }
         let bots = bots
             .into_iter()
-            .map(|bot| projection::project_empty_bot(bot.record))
+            .map(|bot| project_new_bot(bot.record))
             .collect::<io::Result<Vec<_>>>()?;
         let rooms = rooms
             .into_iter()
@@ -584,6 +656,7 @@ pub(super) fn install_template(
         eprintln!("template installation failed: {cause}");
         return install_failed();
     }
+    pictures.keep();
     for bot in &bots {
         let folder = lease
             .directory()
@@ -745,6 +818,24 @@ mod tests {
         ] {
             assert!(!keeps_ask(&loosened), "{loosened}");
         }
+    }
+
+    #[test]
+    fn pictures_of_bots_that_were_not_added_are_removed() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("attachments");
+        let store = |keep: bool| {
+            let name = attachments::store_picture(&dir, "image/png", b"\x89PNG\r\n\x1a\n").unwrap();
+            let mut pictures = StoredPictures::new(dir.clone());
+            pictures.names.push(name.clone());
+            if keep {
+                pictures.keep();
+            }
+            drop(pictures);
+            dir.join(name)
+        };
+        assert!(store(true).is_file());
+        assert!(!store(false).exists());
     }
 
     #[test]

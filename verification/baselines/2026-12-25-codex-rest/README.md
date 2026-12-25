@@ -56,23 +56,16 @@ of the message, and Node picks the docs skill from those words), and a stopped t
   "Claude, then Codex, then Claude again in one conversation" (compares rows, events, fake Codex calls, Claude prompts).
   The seeded Claude cursor with a null task folder stays as the chat README says: not compared.
 
-## Slice 5: deltas merged; the rest not done
+## Slice 5: deltas merged (the rest: see the second round)
 - Rust joins a reply's deltas of one stream arriving within 50 ms, as Node's event bus does (Codex turns only).
-- Not ported: warm reuse of the app-server (Node's `codex-warm.ts`: launch contract, per-turn token rotation, idle close),
-  compaction (`codex-compact.ts`), the live step tail (`harness/live-steps.ts`, which also masks output before showing it).
-  Each turn still starts its own app-server, which grants nothing Node does not.
-
 ## Slice 6: Stop before the app-server answers
 Measured on both servers (fake with a 60 s start delay, Stop after `initialize` reached the fake): the conversation settles
 5 ms after the press on Node and 40 ms on Rust (debug binary of the chat branch); shutting the server down took 34 ms and 11 ms.
 The 20 s in the earlier README did not reproduce; the rows were already equal. No change made.
 
-## Slice 7: not done (plan model list, per-instance freshness)
-The Rust driver refuses a ChatGPT plan instance (`authMode`) whole: the plan's sign-in controller is not ported, so there is
-no token to ask the list with. Codex's own model cache is one file for all native instances (`workspace/provider_startup.rs`,
-`engine/provider_view.rs`); keeping it per instance is a change to those shared files.
+## Slice 7: see the second round
 
-## Files touched outside the new code
+## Files touched outside the new code, first round
 - `workspace/claude_dispatch.rs`: mod lines, `picture_refusal`, `unsent` and the stop reason on the failed or stopped event,
   notice row published, failure row optional.
 - `claude_dispatch/prepare.rs`: Check accessors, picture extraction for Codex.
@@ -84,14 +77,74 @@ no token to ask the list with. Codex's own model cache is one file for all nativ
   `offered` and the effort list), `registry.rs`, `registry/write.rs`, `registry/write/bots.rs` (exports),
   `registry/write/bots/fields.rs` (`pick_bot_thread_model` and its test).
 
-## What ran (code of the last commit, unless said)
+## What ran, first round
 - `cargo fmt --check` and `cargo check --all-features --all-targets`: clean.
 - Unit tests, `--all-features`: `codex_notice`, `codex_images`, `workspace::history` 67 passed, 1 ignored (before slice 4);
   `registry::write::bots` 30 passed, 1 ignored (through `with-upstream`); `merge_tests` 1 passed.
 - Not run: Clippy for the final code, release build, test-without-node, every differential after the run named above.
 
+# Second round
+
+Status: **đã viết, chưa so với Node**. No differential test in this section has run; `codex-chat.test.mjs` only passed
+`node --check`. Where a line above says one of these was not ported, this section replaces it.
+
+## A. Warm app-server
+- `codex/warm.rs`: the process is kept for the conversation's next turn only when the CLI's identity, `config.toml`,
+  arguments, environment, folder, the thread's model/approval/config and the login stamp all match; else a new one starts.
+  Idle end and a cap; drain and Stop-bot close kept processes.
+- Differences: the login stamp is `auth.json`'s (Rust restarts after a token refresh where Node keeps a ChatGPT account);
+  Node's shortening under memory pressure, the 30 s unwatched end and its "watched" order are not ported; task deletion
+  and a provider settings change do not close at once (the next turn's contract does).
+
+## B. Compaction and the live step tail
+- `codex/compact.rs`, `claude_dispatch/compact.rs`: `POST /api/bots/:id/compact` through a kept process only, and Codex's
+  own compaction writes its row. `claude_dispatch/codex_live.rs`: the masked two-line tail.
+- 501 where Node would write a summary record instead (Claude, no kept process, `context.compactAt`, a changed setting,
+  another model, a paired phone), and where Node answers 409 (busy) or 202 with nothing to do. A compaction that fails
+  after 202 leaves a log line only. No usage row. Node's socket and CPU reading of a quiet command is not ported.
+
+## C. Pictures
+- Earlier pictures are sent again on a rebuilt turn; a picture sent mid-turn is queued with `blockedBy: "images"`.
+- Differences: a drained queue applies the 10-picture and 40 MB limits to the joined text (Node: per message); the queue
+  row does not store `blockedBy`; video clips and frames are not ported.
+
+## D. A bot's model
+- `PATCH /api/bots/:id/model`, `updateBotDefault`, `resetApprovalToAsk`, and Node's words for a bad `variant`.
+- Nothing raises a level. 501 with nothing written: a paired phone, another setting in the same body, a bot or thread
+  above Ask without the reset, any Custom thread on the bot route, a new default while a thread lacks its own stored
+  level, a bot busy in a room.
+
+## E. Model lists
+- `provider_startup/codex_lists.rs`: a ChatGPT plan's list from `https://api.openai.com/v1/models` (constant; no setting
+  or variable changes it) with a token that still holds; each native instance's own list from its CLI.
+- A token that needs renewing is not renewed (the saved list stays; Node would renew, and shows none if that fails). A
+  signed-out plan keeps its saved list (Node: none). A native instance whose Codex home names a model, provider or
+  catalogue, or whose saved list holds custom rows, is left to Node. Models served on this computer are not asked for, so
+  a native list is saved unconfirmed (`checkedAt` 0). Lists are read at start only. Plan turns stay refused.
+- The plan request is covered by unit tests against a loopback server only: pinned Node cannot be pointed at one.
+
+## F. Backup takeover: not done
+- A bot with a backup that could take over stays on its engine; nothing is switched, resent or held, and no notice is
+  written. Moving it needs, together: limit detection and the limit clock, `limit-takeover-holds.json`,
+  `limit-failovers.json` with the return to the first engine, engine readiness and the capability check, the resend, and
+  for Claude a sign-out detection. A move without the return would leave a conversation on another provider for good.
+- Added: the signed-out notice is now written when no chosen backup can take over (same engine, removed or switched off).
+
+## Files touched outside the new code, second round
+- `codex.rs`, `codex/{core,core/events,mcp,run}.rs`; `workspace/claude_dispatch.rs` and its `codex_images`, `codex_notice`,
+  `codex_turn`, `prepare`, `steer`; `writable/model_pick.rs`; `workspace/provider_startup.rs` (mod line, one call).
+- Shared: `bot_link/dial.rs` (`get`), `workspace/writable.rs` (route), `registry.rs`, `registry/write.rs`,
+  `registry/write/bots.rs` (exports), `registry/write/bots/fields.rs` (writer), `tests/fixtures/write-routes.txt`.
+
+## What ran, second round
+- `cargo fmt --check` and `cargo check --all-features --all-targets`: clean.
+- Unit tests, `--all-features`, filtered to `codex claude_dispatch forget_ registry::write::bots writable
+  provider_startup bot_link`: lib 95 passed, 1 ignored; server binary 66 passed; `write_routes` 1 passed.
+- Not run: the rest of `cargo test`, Clippy, release build, test-without-node, every differential.
+
 ## For the final run
 - `tests/differential/codex-chat.test.mjs`, `codex-chat-lifetime.test.mjs`, `codex-chat-tools.test.mjs`, `codex-driver.test.mjs`
-- `tests/differential/task-writes.test.mjs`, `conversation-writes.test.mjs` (thread PATCH and failure rows)
+- `tests/differential/task-writes.test.mjs`, `conversation-writes.test.mjs` (thread PATCH, failure rows)
+- `tests/differential/move-freeze.test.mjs`, `event-stream.test.mjs`, `projection-corpus.test.mjs` (new routes, new saved lists)
 - the handoff-run files (`fail_running_bot_turn` changed)
 - `cargo test --all-features` through `with-upstream`, clippy for all three feature sets, test-without-node

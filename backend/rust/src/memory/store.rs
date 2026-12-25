@@ -49,7 +49,7 @@ pub struct StoreError {
 }
 
 impl StoreError {
-    fn new(code: &'static str, status: u16, message: String) -> Self {
+    pub fn new(code: &'static str, status: u16, message: String) -> Self {
         Self {
             code,
             status,

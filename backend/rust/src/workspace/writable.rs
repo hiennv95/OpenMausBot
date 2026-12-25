@@ -17,8 +17,10 @@ use std::io;
 use std::sync::Arc;
 use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore};
 
+pub(super) mod bot_own;
 mod branch;
 pub(super) mod cloud_merge;
+pub(super) mod draft_block;
 mod model_pick;
 mod notifications;
 pub(super) mod reactions;
@@ -488,6 +490,10 @@ where
     ConversationWrites: axum::extract::FromRef<S>,
 {
     Router::new()
+        .route(
+            "/api/bots/{id}/model",
+            patch(model_pick::switch).layer(DefaultBodyLimit::max(8192)),
+        )
         .route(
             "/api/bots/{id}/read",
             post(read_mark::mark).layer(DefaultBodyLimit::max(8192)),

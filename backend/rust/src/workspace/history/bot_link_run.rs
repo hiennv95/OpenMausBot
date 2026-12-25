@@ -61,6 +61,8 @@ pub(in crate::workspace) struct Runs {
     running: Mutex<HashMap<String, Running>>,
     /// The first place to be spoken to since this process began has had the runtime looked over.
     looked: std::sync::atomic::AtomicBool,
+    /// Results whose files are being put at the place that asked.
+    pub(super) pushing: Mutex<HashSet<String>>,
 }
 
 fn held<T>(lock: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -108,7 +110,7 @@ impl Runs {
         }
     }
 
-    fn reads(&self) -> Option<Reads> {
+    pub(super) fn reads(&self) -> Option<Reads> {
         held(&self.reads).as_ref().and_then(Asker::reads)
     }
 
@@ -126,7 +128,7 @@ impl Runs {
         held(&self.turns).is_some()
     }
 
-    fn with_runtime<T>(
+    pub(super) fn with_runtime<T>(
         &self,
         lease: &WorkspaceLease,
         act: impl FnOnce(&Runtime) -> io::Result<T>,

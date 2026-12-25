@@ -1,10 +1,13 @@
 mod agents_mount;
 pub(super) mod asks;
 mod codex_images;
+mod codex_live;
 mod codex_notice;
 mod codex_turn;
+mod compact;
 mod control;
 mod edit;
+mod engine_link;
 mod floor;
 mod grants;
 mod live_step;
@@ -20,6 +23,7 @@ pub(super) fn picture_refusal(lease: &WorkspaceLease, text: &str) -> Option<Stri
 mod late;
 mod native_skills;
 mod prepare;
+pub(super) use prepare::pictures_reach;
 mod questions;
 mod queued;
 mod reply;
@@ -103,10 +107,11 @@ pub(super) async fn drain() {
         tokio::pin!(settled);
         settled.as_mut().enable();
         if SETTLING.load(Ordering::SeqCst) == 0 {
-            return;
+            break;
         }
         settled.await;
     }
+    codex_turn::close_kept(None).await;
 }
 
 #[derive(Debug)]
@@ -199,6 +204,7 @@ impl Dispatch {
         for settled in settlements {
             stopped &= control::confirmed_stop(settled).await;
         }
+        codex_turn::close_kept(Some(threads)).await;
         stopped
     }
 
@@ -258,6 +264,32 @@ impl Dispatch {
         control::confirmed_stop(settled).await
     }
 
+    /// The person's Stop of one conversation, with what it asked of teammates; whether anything was at work there.
+    pub(super) async fn stop_for_person(
+        &self,
+        conversations: &ConversationWrites,
+        bot: &str,
+        thread: &str,
+    ) -> bool {
+        let held = conversations.writable.lease.lock().await;
+        let mut settlements: Vec<_> = self
+            .stopping(&held, thread, None)
+            .iter()
+            .filter_map(|target| self.cut(conversations, &held, target))
+            .collect();
+        let target = TurnTarget {
+            bot_id: bot.to_owned(),
+            thread: thread.to_owned(),
+        };
+        settlements.extend(self.interrupt(conversations, &held, &target));
+        drop(held);
+        let stopped = !settlements.is_empty();
+        for settled in settlements {
+            control::confirmed_stop(settled).await;
+        }
+        stopped
+    }
+
     pub(super) fn opt_in(audit: Arc<audit::Audit>, harness: super::HarnessLink) -> Option<Self> {
         (std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1")).then(|| {
             History::note_start();
@@ -292,6 +324,7 @@ impl Dispatch {
                 )),
             )
             .route("/api/bots/{id}/interrupt", post(stop))
+            .route("/api/bots/{id}/compact", post(compact::compact))
             .route(
                 "/api/bots/{id}/respond",
                 post(respond).layer(DefaultBodyLimit::max(8192)),
@@ -320,6 +353,9 @@ impl Dispatch {
             }
             return error(StatusCode::CONFLICT, "this task already has an active turn");
         };
+        if requests.is_closed() {
+            return self.queue(conversations, held, target, &text, origin);
+        }
         drop(held);
         let (response, answer) = oneshot::channel();
         let request = steer::SteerRequest {
@@ -905,6 +941,17 @@ async fn stop(
         bot_id: bot,
         thread,
     };
+    // A compaction holds the conversation with no turn of its own.
+    if turn.is_none()
+        && let Some(settled) = dispatch.active.stop(&target.bot_id, &target.thread, None)
+    {
+        drop(held);
+        return if control::confirmed_stop(settled).await {
+            Json(json!({ "ok": true })).into_response()
+        } else {
+            dispatch_unavailable()
+        };
+    }
     match recover_stop(&conversations, &held, &target, turn.as_deref()) {
         Ok(true) => return Json(json!({ "ok": true })).into_response(),
         Ok(false) => {}
@@ -1078,6 +1125,12 @@ struct Respond {
     #[cfg(feature = "companion-direct")]
     #[serde(default, rename = "reviewedSha256")]
     reviewed_sha256: Value,
+    #[cfg(feature = "companion-direct")]
+    #[serde(default, rename = "skillDecisions")]
+    skill_decisions: Value,
+    #[cfg(feature = "companion-direct")]
+    #[serde(default, rename = "reviewedSha256ByStage")]
+    reviewed_sha256_by_stage: Value,
 }
 
 fn present_value<'de, D: Deserializer<'de>>(value: D) -> Result<Option<Value>, D::Error> {
@@ -1181,10 +1234,19 @@ async fn answer(
             .to_owned();
         let (thread, request, behavior) =
             (thread.clone(), body.request_id.clone(), behavior.to_owned());
-        let reviewed = body.reviewed_sha256.as_str().map(str::to_owned);
+        let skill_answer = super::wired::SkillAnswer {
+            behavior,
+            reviewed_sha256: body.reviewed_sha256.as_str().map(str::to_owned),
+            decisions: body.skill_decisions.as_object().cloned(),
+            reviewed_sha256_by_stage: body.reviewed_sha256_by_stage.as_object().cloned(),
+        };
         let skill = tokio::task::spawn_blocking(move || {
             super::wired::resolve_skill_card(
-                &workspace, &directory, &thread, &request, &behavior, reviewed,
+                &workspace,
+                &directory,
+                &thread,
+                &request,
+                skill_answer,
             )
         })
         .await
@@ -1401,7 +1463,7 @@ impl RunningTurn {
         }
         let prepared = match prepared {
             prepare::Prepared::Claude(prepared) => *prepared,
-            prepare::Prepared::Codex(prepared) => {
+            prepare::Prepared::Engine(prepared) => {
                 let instance = prepared.instance_id.clone();
                 let finished = codex_turn::run(
                     &self,

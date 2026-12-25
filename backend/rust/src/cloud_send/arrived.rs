@@ -1,8 +1,8 @@
 //! `POST /api/cloud-send/arrived` and `/home`: `moved-from.json`, where My Cloud keeps which computer its bots came from and
 //! which webhooks it told their bots about. Pinned Node reads and writes the same file (server/cloud-send-arrived.ts).
 //!
-//! A line in a bot's chat for a webhook that moved needs the webhook store, which this server does not run. When any webhook
-//! file names an id a request is about, the request is refused whole, and nothing is written or removed.
+//! A webhook that moved is told in its bot's chat. When a webhook file names an id a request is about and the hooks cannot
+//! be read here as Node reads them, the request is refused whole, and nothing is written or removed.
 
 use rustix::fs::{AtFlags, Mode, OFlags, fchmod, openat, renameat, unlinkat};
 use rustix::io::Errno;
@@ -42,6 +42,7 @@ fn trimmed(value: &Value) -> Option<String> {
 
 pub struct Arrived {
     pub computer: String,
+    pub place: Option<String>,
     pub webhooks: Vec<String>,
 }
 
@@ -49,10 +50,12 @@ pub struct Arrived {
 pub fn arrived_asked(body: &Value) -> Option<Arrived> {
     let object = body.as_object()?;
     (object.get("v")?.as_f64() == Some(1.0)).then_some(())?;
-    if let Some(place) = object.get("place") {
-        trimmed(place)?;
-    }
+    let place = match object.get("place") {
+        Some(place) => Some(trimmed(place)?),
+        None => None,
+    };
     Some(Arrived {
+        place,
         computer: trimmed(object.get("computer")?)?,
         webhooks: ids(object.get("webhooks")?)?,
     })
@@ -66,6 +69,14 @@ pub fn home_asked(body: &Value) -> Option<Option<HashSet<String>>> {
         None => Some(None),
         Some(list) => Some(Some(ids(list)?.into_iter().collect())),
     }
+}
+
+/// A webhook as the line about it names it, and its bot's own chat.
+#[derive(Clone)]
+pub struct Hook {
+    pub id: String,
+    pub name: String,
+    pub thread: String,
 }
 
 struct Kept {
@@ -140,21 +151,41 @@ fn save(root: &File, bytes: &[u8]) -> io::Result<()> {
     saved
 }
 
-/// `Some(0)`: nobody was told, as nothing here names a webhook. None: this server cannot tell a bot, so nothing was written.
-pub fn arrive(root: &File, asked: &Arrived, now: u64) -> io::Result<Option<usize>> {
+/// The hooks to tell about, each recorded as told before the caller says it. `hooks`: None where the lines cannot be
+/// written here. None: nothing was written.
+pub fn arrive(
+    root: &File,
+    asked: &Arrived,
+    now: u64,
+    hooks: Option<&[Hook]>,
+) -> io::Result<Option<Vec<Hook>>> {
     let kept = match seen(root)? {
         Seen::Odd => return Ok(None),
         Seen::Absent => None,
         Seen::Kept(record) => record,
     };
-    let wanted: HashSet<&str> = asked.webhooks.iter().map(String::as_str).collect();
-    if hooks_name(root, &wanted)? {
-        return Ok(None);
+    if hooks.is_none() {
+        let wanted: HashSet<&str> = asked.webhooks.iter().map(String::as_str).collect();
+        if hooks_name(root, &wanted)? {
+            return Ok(None);
+        }
     }
     let mut told: Vec<String> = Vec::new();
     for one in kept.as_ref().map_or(&[][..], |kept| &kept.told[..]) {
         if !told.contains(one) {
             told.push(one.clone());
+        }
+    }
+    let telling: Vec<Hook> = asked
+        .webhooks
+        .iter()
+        .filter(|id| !told.contains(id))
+        .filter_map(|id| hooks.unwrap_or_default().iter().find(|hook| hook.id == *id))
+        .cloned()
+        .collect();
+    for hook in &telling {
+        if !told.contains(&hook.id) {
+            told.push(hook.id.clone());
         }
     }
     let at = kept.map_or_else(|| i64::try_from(now).unwrap_or(i64::MAX), |kept| kept.at);
@@ -165,11 +196,15 @@ pub fn arrive(root: &File, asked: &Arrived, now: u64) -> io::Result<Option<usize
         serde_json::to_string(&told)?
     );
     save(root, text.as_bytes())?;
-    Ok(Some(0))
+    Ok(Some(telling))
 }
 
-/// The record of where the bots came from goes. As for `arrive`: `Some(0)`, or None where nothing was removed.
-pub fn home(root: &File, only: Option<&HashSet<String>>) -> io::Result<Option<usize>> {
+/// The record of where the bots came from goes; the hooks to tell are home again. As for `arrive`.
+pub fn home(
+    root: &File,
+    only: Option<&HashSet<String>>,
+    hooks: Option<&[Hook]>,
+) -> io::Result<Option<Vec<Hook>>> {
     let told: Vec<String> = match seen(root)? {
         Seen::Odd => return Ok(None),
         Seen::Absent | Seen::Kept(None) => Vec::new(),
@@ -179,15 +214,22 @@ pub fn home(root: &File, only: Option<&HashSet<String>>) -> io::Result<Option<us
             .filter(|one| only.is_none_or(|only| only.contains(one)))
             .collect(),
     };
-    let wanted: HashSet<&str> = told.iter().map(String::as_str).collect();
-    if hooks_name(root, &wanted)? {
-        return Ok(None);
+    if hooks.is_none() {
+        let wanted: HashSet<&str> = told.iter().map(String::as_str).collect();
+        if hooks_name(root, &wanted)? {
+            return Ok(None);
+        }
     }
+    let telling = told
+        .iter()
+        .filter_map(|id| hooks.unwrap_or_default().iter().find(|hook| hook.id == *id))
+        .cloned()
+        .collect();
     match unlinkat(root, FILE, AtFlags::empty()) {
         Ok(()) | Err(Errno::NOENT) => {}
         Err(error) => return Err(error.into()),
     }
-    Ok(Some(0))
+    Ok(Some(telling))
 }
 
 #[cfg(test)]
@@ -204,6 +246,7 @@ mod tests {
     fn from(computer: &str, webhooks: &[&str]) -> Arrived {
         Arrived {
             computer: computer.into(),
+            place: None,
             webhooks: webhooks.iter().map(|one| (*one).to_owned()).collect(),
         }
     }
@@ -211,10 +254,18 @@ mod tests {
     #[test]
     fn the_first_arrival_is_written_and_a_second_keeps_its_time() {
         let (dir, root) = root();
-        assert_eq!(arrive(&root, &from("Mac", &[]), 100).unwrap(), Some(0));
+        assert!(
+            arrive(&root, &from("Mac", &[]), 100, None)
+                .unwrap()
+                .is_some()
+        );
         let first = std::fs::read_to_string(dir.path().join(FILE)).unwrap();
         assert_eq!(first, r#"{"computer":"Mac","at":100,"told":[]}"#);
-        assert_eq!(arrive(&root, &from("Mini", &[]), 900).unwrap(), Some(0));
+        assert!(
+            arrive(&root, &from("Mini", &[]), 900, None)
+                .unwrap()
+                .is_some()
+        );
         assert_eq!(
             std::fs::read_to_string(dir.path().join(FILE)).unwrap(),
             r#"{"computer":"Mini","at":100,"told":[]}"#
@@ -230,20 +281,50 @@ mod tests {
             json!({"webhooks": [{"id": "hook-1"}]}).to_string(),
         )
         .unwrap();
-        assert_eq!(arrive(&root, &from("Mac", &["hook-1"]), 1).unwrap(), None);
+        assert!(
+            arrive(&root, &from("Mac", &["hook-1"]), 1, None)
+                .unwrap()
+                .is_none()
+        );
         assert!(!dir.path().join(FILE).exists());
-        assert_eq!(
-            arrive(&root, &from("Mac", &["hook-2"]), 1).unwrap(),
-            Some(0)
+        assert!(
+            arrive(&root, &from("Mac", &["hook-2"]), 1, None)
+                .unwrap()
+                .is_some()
         );
         std::fs::write(
             dir.path().join(FILE),
             r#"{"computer":"Mac","at":5,"told":["hook-1"]}"#,
         )
         .unwrap();
-        assert_eq!(home(&root, None).unwrap(), None);
+        assert!(home(&root, None, None).unwrap().is_none());
         assert!(dir.path().join(FILE).exists());
-        assert_eq!(home(&root, Some(&HashSet::new())).unwrap(), Some(0));
+        assert!(home(&root, Some(&HashSet::new()), None).unwrap().is_some());
+        assert!(!dir.path().join(FILE).exists());
+    }
+
+    #[test]
+    fn a_hook_is_recorded_as_told_once_and_told_home_once() {
+        let (dir, root) = root();
+        let hooks = [Hook {
+            id: "hook-1".into(),
+            name: "Orders".into(),
+            thread: "t".into(),
+        }];
+        let asked = from("Mac", &["hook-1", "gone"]);
+        let told = arrive(&root, &asked, 1, Some(&hooks)).unwrap().unwrap();
+        assert_eq!(told.len(), 1);
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join(FILE)).unwrap(),
+            r#"{"computer":"Mac","at":1,"told":["hook-1"]}"#
+        );
+        assert!(
+            arrive(&root, &asked, 2, Some(&hooks))
+                .unwrap()
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(home(&root, None, Some(&hooks)).unwrap().unwrap().len(), 1);
         assert!(!dir.path().join(FILE).exists());
     }
 
@@ -251,7 +332,7 @@ mod tests {
     fn a_link_or_a_folder_in_its_place_is_refused() {
         let (dir, root) = root();
         std::fs::create_dir(dir.path().join(FILE)).unwrap();
-        assert_eq!(arrive(&root, &from("Mac", &[]), 1).unwrap(), None);
-        assert_eq!(home(&root, None).unwrap(), None);
+        assert!(arrive(&root, &from("Mac", &[]), 1, None).unwrap().is_none());
+        assert!(home(&root, None, None).unwrap().is_none());
     }
 }

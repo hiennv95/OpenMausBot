@@ -10,7 +10,7 @@ mod store;
 
 pub use runtime::{
     Address, BeginTurn, Enqueue, EnqueueError, Handoff, Limits, Opener, Runtime, Status, Turn,
-    TurnEnd,
+    TurnEnd, unattended,
 };
 pub use schema::{Rec, read as read_row};
 pub use store::{Event, EventRow, Filter, InboxRow, Owner, Store};

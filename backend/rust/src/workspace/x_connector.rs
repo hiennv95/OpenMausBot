@@ -1,9 +1,10 @@
-use super::folder;
+use super::admin_caller::admitted;
+use super::{CompanionRead, folder};
 use crate::desktop::Desktop;
 use axum::Json;
 use axum::Router;
 use axum::body::{Body, to_bytes};
-use axum::extract::{RawQuery, State};
+use axum::extract::{Extension, RawQuery, State};
 use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
@@ -149,15 +150,17 @@ async fn serve(
     method: Method,
     headers: HeaderMap,
     RawQuery(query): RawQuery,
+    companion: Option<Extension<CompanionRead>>,
 ) -> Response {
-    let authorized = if method == Method::GET {
-        routes.desktop.authorize_read(&headers).map(|_| ())
-    } else {
-        routes.desktop.authorize_write(&headers)
+    let caller = match admitted(&routes.desktop, &headers, &companion, &method) {
+        Ok(caller) => caller,
+        Err(refusal) => return *refusal,
     };
-    if let Err(refusal) = authorized {
-        return crate::protocol::refusal_response(refusal);
-    }
+    let answered = handle(&routes, method, query).await;
+    caller.respond(answered)
+}
+
+async fn handle(routes: &XRoutes, method: Method, query: Option<String>) -> Response {
     if method != Method::GET {
         return answer(
             StatusCode::METHOD_NOT_ALLOWED,

@@ -2,6 +2,7 @@ mod bot_lifecycle;
 mod bot_link_dial;
 mod bot_link_file;
 mod bot_link_local;
+mod bot_link_returned;
 mod bot_link_run;
 pub(super) use bot_link_run::Runs;
 mod card_records;
@@ -13,7 +14,7 @@ pub(super) use records::Records;
 mod bot_link_sync;
 pub(crate) use bot_link_local::{LinkSession, guard};
 mod branch;
-mod cloud_send;
+pub(in crate::workspace) mod cloud_send;
 mod coordinator_record;
 mod edits;
 mod export;
@@ -26,6 +27,7 @@ mod move_freeze;
 pub(crate) use move_freeze::{Freeze, Gate, gate};
 mod move_hold;
 mod move_mcp;
+mod move_off;
 mod move_size;
 mod move_state;
 pub(super) use move_hold::bot_turn_refusal;
@@ -2272,7 +2274,7 @@ fn insert_text(
     Ok(())
 }
 
-fn search_text(text: &str) -> Option<String> {
+pub(super) fn search_text(text: &str) -> Option<String> {
     use std::sync::LazyLock;
     static CJK: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(r"^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ーｰﾞﾟ]$")

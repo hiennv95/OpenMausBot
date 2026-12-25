@@ -77,3 +77,12 @@ All passed; see `checks.txt` for each command. On `aa772144c`, `./test-without-n
 | Data: xlsx load and export | Gap | | `raw_specs_pictures_and_xlsx_are_refused_and_change_nothing`, `sources_outside_the_conversation_are_refused_and_write_nothing` | Needs DuckDB's excel extension loaded before the lock. | |
 | Data: SQLite, URL, Google Sheets, Postgres, MySQL loads | Gap | milind-soni/OpenMausBot#9726 | `sources_outside_the_conversation_are_refused_and_write_nothing` | The sqlite extension ignores the allowed folders; the rest need extensions, the network or accounts. | |
 | Data: exports staged in the bot's temporary folder | Deliberate | milind-soni/OpenMausBot#9726 | `an_export_never_writes_outside_its_folders_even_through_a_link` | Node's DuckDB writes the destination itself. | |
+
+## Đối chiếu lại ngày 26/12 (trên cloud Linux)
+
+Phần còn mở của E9 ở `467c992ea`, không phần nào viết được mà không vượt giới hạn hiện tại:
+- `data_load` theo thư mục hội thoại và tin báo `data` trực tiếp chạy trong lượt chạy của bot, cần dispatch (đang tắt tới khi #9726 xong).
+- Ảnh chart cần một bộ vẽ ảnh; Rust chưa có crate nào làm việc này và giới hạn hiện tại không cho thêm crate. Chart viết tay chạy trong lượt chạy của bot.
+- Bản build mặc định chưa có trang Data vì tính năng `data` (DuckDB) đang tắt mặc định. Bật nó trong bản mặc định là quyết định về build và phát hành, của chủ dự án.
+- Excel, SQLite và URL vẫn bị chặn theo quyết định ngày 24/12.
+

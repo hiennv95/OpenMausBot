@@ -26,10 +26,13 @@ pub mod js_data;
 pub mod json_input;
 #[cfg(unix)]
 pub mod launch_timings;
+pub mod limit_takeover;
 pub mod login_site;
 pub mod markdown_links;
 #[cfg(unix)]
 pub mod mcp_oauth;
+#[cfg(unix)]
+pub mod media_http;
 pub mod memory;
 #[cfg(unix)]
 pub mod pages;
@@ -52,6 +55,9 @@ pub mod settings_credentials;
 pub mod settings_status;
 pub mod skill_burger;
 pub mod skills;
+#[cfg(unix)]
+pub mod speech;
+pub mod speech_text;
 pub mod template_privacy;
 pub mod themes;
 #[cfg(unix)]

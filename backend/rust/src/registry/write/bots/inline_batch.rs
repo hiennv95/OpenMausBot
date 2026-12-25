@@ -279,6 +279,10 @@ pub(super) fn append<T>(
         if let Some(body) = draft.mascot_body {
             record["mascotBody"] = json!(body);
         }
+        if let Some(picture) = &draft.picture {
+            record["avatarUrl"] = json!(picture.url);
+            record["avatarCrop"] = json!(picture.crop);
+        }
         record["unread"] = json!(false);
         record["modelSelection"] = json!(model);
         record["resumeCursors"] = json!({});
@@ -453,6 +457,7 @@ mod tests {
             color: "cyan",
             mascot_expression: None,
             mascot_body: None,
+            picture: None,
             package: None,
         }
     }

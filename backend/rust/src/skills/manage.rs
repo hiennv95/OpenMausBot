@@ -35,13 +35,13 @@ pub trait SkillCards: Send + Sync {
         None
     }
     /// `server.skillSwitch.*` lines in `language`; English unless the host has the other packs.
-    fn line(&self, _language: Option<&str>, key: &str, name: &str) -> String {
-        english_line(key).replace("{name}", name)
+    fn line(&self, language: Option<&str>, key: &str, name: &str) -> String {
+        server_line(language, key).replace("{name}", name)
     }
     fn note_skill_change(&self, _bot_id: &str, _thread_id: &str) {}
     /// `serverLine(language, key, params)` for a line with named numbers in it.
-    fn line_with(&self, _language: Option<&str>, key: &str, params: &[(&str, usize)]) -> String {
-        fill(english_line(key), params)
+    fn line_with(&self, language: Option<&str>, key: &str, params: &[(&str, usize)]) -> String {
+        fill(&server_line(language, key), params)
     }
     /// `shareLearnedSkillsMode`: "off" while the library is off, else `features.shareLearnedSkills` ("ask" by default).
     fn share_mode(&self) -> &'static str {
@@ -75,6 +75,37 @@ pub fn fill(template: &str, params: &[(&str, usize)]) -> String {
         })
 }
 
+/// `serverLine`'s template: the pack of `language` (else of its parent, else English), and English where that pack has
+/// no words for the key. `server_lines.json` holds the packs the pinned server loads, for the keys skills use.
+pub fn server_line(language: Option<&str>, key: &str) -> String {
+    static PACKS: LazyLock<Map<String, Value>> = LazyLock::new(|| {
+        crate::json_input::from_slice(include_bytes!("server_lines.json"))
+            .expect("the skill server lines")
+    });
+    let mut candidate = language
+        .map(|tag| crate::js_data::trim(tag).to_lowercase())
+        .filter(|tag| !tag.is_empty())
+        .unwrap_or_else(|| "en".to_owned());
+    let pack = loop {
+        let alias = match candidate.as_str() {
+            "pt" => "pt-br",
+            "zh-hant" | "zh-hk" | "zh-mo" => "zh-tw",
+            other => other,
+        };
+        if let Some(pack) = PACKS.get(alias) {
+            break pack;
+        }
+        match candidate.rfind('-') {
+            Some(at) => candidate.truncate(at),
+            None => break &PACKS["en"],
+        }
+    };
+    pack.get(key)
+        .and_then(Value::as_str)
+        .unwrap_or_else(|| english_line(key))
+        .to_owned()
+}
+
 /// The English of `src/locales/en.json` for the lines a skill switch writes.
 pub fn english_line(key: &str) -> &'static str {
     match key {
@@ -98,6 +129,20 @@ pub fn english_line(key: &str) -> &'static str {
         "server.skillBatch.progress" => {
             "Skill batch: {applied} applied, {rejected} rejected, {failed} failed"
         }
+        "server.allBotsSkill.create.title" => "Put skill \"{name}\" on all your bots?",
+        "server.allBotsSkill.create.done" => "Skill \"{name}\" is on all your bots",
+        "server.allBotsSkill.update.title" => "Update skill \"{name}\" on all your bots?",
+        "server.allBotsSkill.update.done" => "Skill \"{name}\" updated on all your bots",
+        "server.allBotsSkill.delete.title" => "Remove skill \"{name}\" from all your bots?",
+        "server.allBotsSkill.delete.done" => "Skill \"{name}\" removed from all your bots",
+        "server.allBotsSkill.body" => {
+            "Every bot of yours uses the same copy, including bots you add later. Turn it off for one bot on that bot's Skills page."
+        }
+        "server.allBotsSkill.deleteBody" => {
+            "It goes from every bot of yours; a bot that had it before keeps its own copy. Its SKILL.md is shown below, with any secrets hidden."
+        }
+        "server.teammates.closedBy" => "Closed by @{bot}",
+        "server.rooms.postedIn" => "Posted in {room}",
         _ => "",
     }
 }
@@ -108,7 +153,7 @@ const TEAMMATE_SKILLS_NOT_PORTED: &str = "a Chief of Staff's change to teammates
 
 pub type Reply = (u16, Value);
 
-fn failed(status: u16, error: impl Into<String>) -> Reply {
+pub(super) fn failed(status: u16, error: impl Into<String>) -> Reply {
     (status, json!({ "error": error.into() }))
 }
 
@@ -119,11 +164,11 @@ fn not_ported(what: &str) -> Reply {
     )
 }
 
-fn redact(text: &str) -> String {
+pub(super) fn redact(text: &str) -> String {
     redact_credentials(text, &[])
 }
 
-fn trimmed(body: &Map<String, Value>, key: &str) -> String {
+pub(super) fn trimmed(body: &Map<String, Value>, key: &str) -> String {
     body.get(key)
         .and_then(Value::as_str)
         .map(|text| crate::js_data::trim(text).to_owned())
@@ -332,13 +377,13 @@ impl SkillManage<'_> {
         self.skills.own.data_dir().to_path_buf()
     }
 
-    fn decide(&self, row: Value) {
+    pub(super) fn decide(&self, row: Value) {
         if let Value::Object(row) = row {
             let _ = super::decisions::append(&self.data_dir(), row);
         }
     }
 
-    fn from_json(bot: &SkillBot) -> Value {
+    pub(super) fn from_json(bot: &SkillBot) -> Value {
         let mut from = Map::new();
         from.insert("botId".into(), json!(bot.id));
         from.insert("name".into(), json!(bot.name));
@@ -350,9 +395,7 @@ impl SkillManage<'_> {
 
     /// `personRuleSkillTexts`.
     fn person_rule_texts(&self, bot_id: &str) -> Vec<String> {
-        self.skills
-            .own
-            .list(bot_id)
+        super::all_bots::own_list(self.skills, bot_id)
             .into_iter()
             .filter(|skill| {
                 skill["enabled"] == true
@@ -441,7 +484,7 @@ impl SkillManage<'_> {
     }
 
     /// `appliesDirectly`.
-    fn level(&self, bot_id: &str, thread_id: &str) -> Option<&'static str> {
+    pub(super) fn level(&self, bot_id: &str, thread_id: &str) -> Option<&'static str> {
         if self.cards.owner_must_confirm(bot_id, thread_id) {
             return None;
         }
@@ -453,7 +496,7 @@ impl SkillManage<'_> {
     }
 
     /// `skillProposalPersistence`.
-    fn persistence(&self, turn: &Turn, opens_card: bool) -> Result<(), Reply> {
+    pub(super) fn persistence(&self, turn: &Turn, opens_card: bool) -> Result<(), Reply> {
         if !turn.owns_thread {
             return Err(failed(403, "source conversation does not belong to sender"));
         }
@@ -489,11 +532,8 @@ impl SkillManage<'_> {
         if action == "teammates" {
             return not_ported(TEAMMATE_SKILLS_NOT_PORTED);
         }
-        let all_bots = received.get("all_bots") == Some(&Value::Bool(true));
-        if (matches!(action.as_str(), "create" | "import") && all_bots)
-            || (matches!(action.as_str(), "update" | "delete") && all_bots)
-        {
-            return not_ported("a skill on all of the person's bots");
+        if let Some(everywhere) = self.stage_all_bots(turn, &received) {
+            return everywhere;
         }
         if matches!(action.as_str(), "enable" | "disable" | "delete") {
             let direct = self.level(&turn.from.id, turn.thread_id);
@@ -1188,6 +1228,195 @@ impl SkillManage<'_> {
         (200, json!({ "outcome": "allowed-once" }))
     }
 
+    /// `resolveSkillRequest` for a create, update or patch card: a receipt that applied on its own is settled, an open
+    /// one applies its staged copy only when the person reviewed exactly that copy.
+    pub fn resolve_write(&self, answer: &SwitchAnswer, message_id: &str, card: &Value) -> Reply {
+        let request = &card["skillRequest"];
+        let staged_id = request["stagedId"].as_str().unwrap_or_default();
+        let store = learned(self.skills);
+        let decided = |decision: &str| {
+            let mut row = Map::new();
+            row.insert("threadId".into(), json!(answer.thread_id));
+            row.insert("requestId".into(), json!(answer.request_id));
+            row.insert("botId".into(), json!(answer.bot_id));
+            if let Some(bot_name) = &answer.bot_name {
+                row.insert("botName".into(), json!(bot_name));
+            }
+            row.insert("tool".into(), card["tool"].clone());
+            row.insert("summary".into(), card["subtitle"].clone());
+            row.insert("decision".into(), json!(decision));
+            row.insert("source".into(), json!("user"));
+            Value::Object(row)
+        };
+        let patched = |changes: &[(&str, Value)], removed: &[&str]| {
+            let mut next = card.clone();
+            for key in removed {
+                if let Some(object) = next.as_object_mut() {
+                    object.shift_remove(*key);
+                }
+            }
+            for (key, value) in changes {
+                next[*key] = value.clone();
+            }
+            next
+        };
+        let allowed = || (200, json!({ "outcome": "allowed-once" }));
+        if truthy(card.get("answered")) || truthy(card.get("dismissed")) {
+            let cleaned = store.reject(answer.bot_id, staged_id);
+            if cleaned == Ok(true) && card["answered"] != "allow" {
+                self.cards.patch_card(
+                    answer.thread_id,
+                    message_id,
+                    patched(
+                        &[("answered", json!("allow")), ("dismissed", json!(false))],
+                        &["held"],
+                    ),
+                );
+                return (
+                    200,
+                    json!({ "outcome": "allowed-once", "alreadySettled": true }),
+                );
+            }
+            let outcome = if card["answered"] == "allow" {
+                "allowed-once"
+            } else {
+                "rejected"
+            };
+            return (200, json!({ "outcome": outcome, "alreadySettled": true }));
+        }
+        if answer.behavior != "allow" {
+            match store.reject(answer.bot_id, staged_id) {
+                Err(error) if error != "no such staged skill" => return failed(409, error),
+                Ok(true) => {
+                    self.cards.patch_card(
+                        answer.thread_id,
+                        message_id,
+                        patched(
+                            &[("answered", json!("allow")), ("dismissed", json!(false))],
+                            &["held"],
+                        ),
+                    );
+                    self.decide(decided("user-approved"));
+                    return allowed();
+                }
+                _ => {}
+            }
+            self.cards.patch_card(
+                answer.thread_id,
+                message_id,
+                patched(
+                    &[("answered", json!("deny")), ("dismissed", json!(true))],
+                    &["held"],
+                ),
+            );
+            self.decide(decided("user-denied"));
+            return (200, json!({ "outcome": "rejected" }));
+        }
+        let (Some(preview), Some(sha)) = (request["preview"].as_str(), request["sha256"].as_str())
+        else {
+            return failed(
+                409,
+                "this proposal was created by an older build — deny it and ask the bot to create it again",
+            );
+        };
+        if answer.reviewed_sha256.as_deref() != Some(sha) {
+            return failed(
+                409,
+                "reviewedSha256 must match the skill shown on the approval card",
+            );
+        }
+        let references: Vec<(String, Vec<u8>)> = request["references"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|file| {
+                (
+                    file["path"].as_str().unwrap_or_default().to_owned(),
+                    file["content"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .as_bytes()
+                        .to_vec(),
+                )
+            })
+            .collect();
+        let references_sha = super::own::references_sha256(&references);
+        if sha256_hex(preview.as_bytes()) != sha
+            || references_sha.as_deref() != request.get("referencesSha256").and_then(Value::as_str)
+        {
+            return failed(
+                422,
+                "the skill preview changed after review — deny and recreate it",
+            );
+        }
+        let mismatch = || failed(422, "the staged skill no longer matches this approval card");
+        let staged = store.staged.writes(answer.bot_id).get(staged_id).cloned();
+        let Some(staged) = staged else {
+            let replayed = store.apply(
+                answer.bot_id,
+                staged_id,
+                Some(sha),
+                Some(references_sha.as_deref()),
+                &mut |_| Ok(()),
+            );
+            let Ok(replayed) = replayed else {
+                return mismatch();
+            };
+            if replayed["name"] != request["name"] || replayed["source"] != request["source"] {
+                return mismatch();
+            }
+            if !self.cards.patch_card(
+                answer.thread_id,
+                message_id,
+                patched(&[("answered", json!("allow"))], &["held"]),
+            ) {
+                return failed(
+                    409,
+                    "the learned-skill approval card is no longer available",
+                );
+            }
+            self.decide(decided("user-approved"));
+            return allowed();
+        };
+        if request["requestId"] != answer.request_id
+            || request["threadId"] != answer.thread_id
+            || staged["action"] != request["action"]
+            || staged["name"] != request["name"]
+            || staged["source"] != request["source"]
+            || staged["sha256"] != request["sha256"]
+            || staged.get("referencesSha256") != request.get("referencesSha256")
+        {
+            return mismatch();
+        }
+        let applied = store.apply(
+            answer.bot_id,
+            staged_id,
+            Some(sha),
+            Some(references_sha.as_deref()),
+            &mut |_| {
+                if self.cards.patch_card(
+                    answer.thread_id,
+                    message_id,
+                    patched(&[("answered", json!("allow"))], &["held"]),
+                ) {
+                    Ok(())
+                } else {
+                    Err("the learned-skill approval card is no longer available".into())
+                }
+            },
+        );
+        if let Err(error) = applied {
+            self.cards.patch_card(
+                answer.thread_id,
+                message_id,
+                patched(&[("held", json!(error))], &[]),
+            );
+            return failed(422, error);
+        }
+        self.decide(decided("user-approved"));
+        allowed()
+    }
+
     /// Undo from a receipt (`undoSkillCard`): a switch or the bot's own write, refused once the skill moved on.
     pub fn undo(&self, bot_id: &str, thread_id: &str, message_id: &str, card: &Value) -> Reply {
         let request = &card["skillRequest"];
@@ -1207,7 +1436,7 @@ impl SkillManage<'_> {
             return not_ported(TEAMMATE_SKILLS_NOT_PORTED);
         }
         if request.get("allBots").is_some() {
-            return not_ported("a skill on all of the person's bots");
+            return self.undo_all_bots(bot_id, thread_id, message_id, card);
         }
         let name = request["name"].as_str().unwrap_or_default();
         let action = request["action"].as_str().unwrap_or_default();
@@ -1282,6 +1511,47 @@ impl SkillManage<'_> {
         }
     }
 
+    /// `undoAppliedChange` for a skill card: Undo from the person, answered as the route does.
+    pub fn undo_applied(
+        &self,
+        bot_id: &str,
+        bot_name: Option<String>,
+        thread_id: &str,
+        message_id: &str,
+        card: &Value,
+    ) -> Reply {
+        let (status, body) = self.undo(bot_id, thread_id, message_id, card);
+        if status != 200 {
+            let mut body = body;
+            if body.get("stale") == Some(&Value::Bool(true))
+                && let Some(object) = body.as_object_mut()
+            {
+                object.shift_remove("stale");
+                object.insert("code".into(), json!("changed-since"));
+            }
+            return (status, body);
+        }
+        if body["state"] == "undone" {
+            let mut row = Map::new();
+            row.insert("threadId".into(), json!(thread_id));
+            row.insert("requestId".into(), card["requestId"].clone());
+            row.insert("botId".into(), json!(bot_id));
+            if let Some(bot_name) = bot_name {
+                row.insert("botName".into(), json!(bot_name));
+            }
+            row.insert("tool".into(), card["tool"].clone());
+            row.insert("summary".into(), card["subtitle"].clone());
+            row.insert("decision".into(), json!("user-undone"));
+            row.insert("source".into(), json!("user"));
+            self.decide(Value::Object(row));
+        }
+        let mut answer = json!({ "ok": true, "undone": true });
+        if body["state"] == "already_undone" {
+            answer["alreadyUndone"] = json!(true);
+        }
+        (200, answer)
+    }
+
     /// Brings a deleted skill back as the bot's own learned skill.
     fn recreate(&self, bot_id: &str, previous: &Value, gist: &str) -> Result<bool, String> {
         let mut files = vec![(
@@ -1331,7 +1601,7 @@ fn squeeze_end(text: &str) -> String {
 }
 
 /// `learnSource`.
-fn learn_source(request: &str) -> String {
+pub(super) fn learn_source(request: &str) -> String {
     let compact = squeeze(request);
     let body = if compact.is_empty() {
         "conversation".to_owned()
@@ -1346,7 +1616,7 @@ fn learn_source(request: &str) -> String {
 }
 
 /// `parseSkillManageReferences`.
-fn parse_references(value: Option<&Value>) -> Result<Vec<File>, String> {
+pub(super) fn parse_references(value: Option<&Value>) -> Result<Vec<File>, String> {
     let Some(value) = value else {
         return Ok(Vec::new());
     };
@@ -2634,6 +2904,51 @@ impl SkillManage<'_> {
             Ok(Some(_)) => self.mark_undone(thread_id, message_id, card),
             Ok(None) => stale(),
             Err(error) => failed(409, error),
+        }
+    }
+}
+
+#[cfg(test)]
+mod server_line_tests {
+    use super::server_line;
+
+    #[test]
+    fn a_line_reads_in_the_language_its_parent_or_english() {
+        let key = "server.skillSwitch.enable.title";
+        assert_eq!(server_line(None, key), "Turn on skill \"{name}\"?");
+        assert_eq!(server_line(Some("EN-us"), key), "Turn on skill \"{name}\"?");
+        assert_ne!(server_line(Some("de"), key), server_line(None, key));
+        assert_eq!(
+            server_line(Some("de-AT"), key),
+            server_line(Some("de"), key)
+        );
+        assert_eq!(
+            server_line(Some("pt"), key),
+            server_line(Some("pt-br"), key)
+        );
+        assert_eq!(
+            server_line(Some("zh-hk"), key),
+            server_line(Some("zh-tw"), key)
+        );
+        assert_eq!(server_line(Some("nl"), key), server_line(None, key));
+        assert_eq!(server_line(Some("es"), key), server_line(None, key));
+    }
+
+    #[test]
+    fn the_packaged_lines_are_the_locale_packs_the_server_loads() {
+        let locales = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../src/locales");
+        if !locales.is_dir() {
+            return;
+        }
+        for (code, key) in [
+            ("de", "server.skillBatch.title"),
+            ("ja", "server.skillSwitch.delete.done"),
+        ] {
+            let pack: serde_json::Value = crate::json_input::from_slice(
+                &std::fs::read(locales.join(format!("{code}.json"))).unwrap(),
+            )
+            .unwrap();
+            assert_eq!(server_line(Some(code), key), pack[key].as_str().unwrap());
         }
     }
 }

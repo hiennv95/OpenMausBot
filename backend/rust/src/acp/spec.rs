@@ -81,6 +81,10 @@ pub(super) struct Spec {
     pub prompt: fn(&Turn) -> String,
     /// A last text block, after the person's message.
     pub prompt_note: Option<&'static str>,
+    /// The engine takes pictures in the prompt when its runtime says so, and `unadvertised_images` knows a runtime that
+    /// takes them without saying it.
+    pub images: bool,
+    pub unadvertised_images: fn(&Value) -> bool,
     pub permission: fn(Value) -> Value,
     /// A mode the agent leaves before the prompt ends the turn.
     pub guard_mode: bool,
@@ -116,6 +120,8 @@ pub(super) const BASE: Spec = Spec {
     prompt: system_then_text,
     permission: |params| params,
     prompt_note: None,
+    images: false,
+    unadvertised_images: |_| false,
     guard_mode: false,
     mcp_file: McpFile::No,
     hidden_tool: None,

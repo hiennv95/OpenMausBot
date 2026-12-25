@@ -1,5 +1,17 @@
 use super::super::spec::{BASE, Spec, Step, words};
-use serde_json::json;
+use serde_json::{Value, json};
+
+/// Grok 1.0.25 and later 1.0 releases take pictures though they advertise that they don't.
+fn takes_pictures_unsaid(init: &Value) -> bool {
+    let meta = &init["_meta"];
+    meta["grokShell"] == true
+        && meta["agentVersion"]
+            .as_str()
+            .and_then(|version| version.strip_prefix("1.0."))
+            .filter(|patch| patch.bytes().all(|byte| byte.is_ascii_digit()))
+            .and_then(|patch| patch.parse::<u64>().ok())
+            .is_some_and(|patch| patch >= 25)
+}
 
 pub(in super::super) const SPEC: Spec = Spec {
     kind: "grokAgent",
@@ -46,5 +58,7 @@ pub(in super::super) const SPEC: Spec = Spec {
             format!("Grok rejected model \"{model}\""),
         )])
     },
+    images: true,
+    unadvertised_images: takes_pictures_unsaid,
     ..BASE
 };

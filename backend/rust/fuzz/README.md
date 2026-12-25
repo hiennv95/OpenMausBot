@@ -25,6 +25,9 @@ libFuzzer targets for the parsers that read input from outside the backend. None
 | `codex_messages` | The lines a Codex app-server prints (replies, notifications, permission and question requests), the turn the server hands the driver, and the Codex settings |
 | `droid_models` | The text of `droid exec --help`, then the text of Droid's `settings.json` merged over what it listed |
 | `github_link` | The address of a GitHub template link (the checks of Node's `githubTemplateSource` and `repoFolderOf`), the files a manifest's front matter names, a fetched file's bytes and a `content-length` value, and the request path written for a skill file |
+| `mcp_sign_ins` | `mcp-oauth.json` read, written and read again, and a `mcp-oauth.sealed` that is not sealed under this computer's key |
+| `icloud_answers` | What iCloud's CalDAV server answers, the saved iCloud Calendar account's text, and a sealed file this computer's key does not open |
+| `service_settings` | `config.json`'s Postiz entry, the body of `POST /api/postiz/key-check`, and the X usage answer |
 
 ```sh
 rustup toolchain install nightly --profile minimal

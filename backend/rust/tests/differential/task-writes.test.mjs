@@ -552,13 +552,13 @@ test("a personal BotMRR package runs in Rust, downloads for Node reimport, and s
   assert.deepEqual(restoredTeam.sections, sections);
   assert.ok(restoredTeam.bots.find((bot) => bot.id === rustTeam.body.bots[0].id)
     .tasks.some((item) => item.threadId === nodeRestored.resumed.threadId));
-  await waitForExit(rust.child, { signal: "SIGTERM" });
   const [nodeInjected, rustInjected] = [await send(node.info.url, { ...files, "bot.md": injectedModel }), await send(rust.url, { ...files, "bot.md": injectedModel })];
   assert.equal(nodeInjected.status, 201, JSON.stringify(nodeInjected.body));
   assert.equal(rustInjected.status, 201, JSON.stringify(rustInjected.body));
   assert.deepEqual(nodeInjected.body.bots[0].modelSelection, configuredModel, "Node ignores an unknown modelSelection in a package");
   assert.deepEqual(rustInjected.body.bots[0].modelSelection, configuredModel, "Rust ignores it as well");
   assert.ok(!JSON.stringify(rustInjected.body).includes("untrusted"), "the unknown field is neither stored nor returned");
+  await waitForExit(rust.child, { signal: "SIGTERM" });
 });
 
 test("a BotMRR team with skills and paused routines installs on Rust and reads back on Node", {

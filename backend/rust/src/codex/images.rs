@@ -41,13 +41,18 @@ fn failure(error: &std::io::Error, path: &str) -> String {
     }
 }
 
+/// The file's bytes in base64, or the words the turn fails with.
+pub(crate) async fn read(image: &Image) -> Result<String, String> {
+    let bytes = tokio::fs::read(&image.path)
+        .await
+        .map_err(|error| failure(&error, &image.path))?;
+    Ok(base64::engine::general_purpose::STANDARD.encode(bytes))
+}
+
 pub(super) async fn inputs(images: &[Image]) -> Result<Vec<Value>, String> {
     let mut out = Vec::new();
     for image in images {
-        let bytes = tokio::fs::read(&image.path)
-            .await
-            .map_err(|error| failure(&error, &image.path))?;
-        let data = base64::engine::general_purpose::STANDARD.encode(bytes);
+        let data = read(image).await?;
         out.push(json!({"type": "image", "url": format!("data:{};base64,{data}", image.mime)}));
     }
     Ok(out)

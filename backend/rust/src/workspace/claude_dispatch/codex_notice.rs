@@ -1,4 +1,4 @@
-//! The line a conversation shows once a stretch when its Codex is signed out (`limit-notices.ts`,
+//! The line a conversation shows once a stretch when its engine is signed out (`limit-notices.ts`,
 //! `limit-takeover.ts` `tell`, `quota-switch.ts` `turnFailed`), and the stretch memory in `limit-notices.json`.
 use crate::workspace::folder;
 use omb_backend::workspace_lease::WorkspaceLease;
@@ -26,20 +26,35 @@ pub(super) fn signed_out_stop(stop_reason: Option<&str>, said: &str) -> bool {
 }
 
 /// The engine's name as the person knows it: its own display name, else its driver's.
-fn engine_name(config: &Value, instance: &str) -> String {
+fn engine_name(config: &Value, instance: &str, driver: &str) -> String {
     config["instances"][instance]["displayName"]
         .as_str()
         .filter(|name| !name.is_empty())
-        .unwrap_or("Codex")
+        .unwrap_or(driver)
         .to_owned()
 }
 
-fn backups_chosen(bot: &Value, config: &Value) -> bool {
+/// Whether a chosen backup might carry this bot on while `instance` is signed out. None can when each is that same
+/// engine, one the saved engines no longer name, or one switched off; anything else might.
+fn may_carry_on(bot: &Value, config: &Value, instance: &str) -> bool {
+    let recovery = &config["automaticRecovery"];
+    let engines = config["instances"]
+        .as_object()
+        .filter(|all| !all.is_empty());
     bot["fallback"]
         .as_array()
-        .is_some_and(|list| !list.is_empty())
-        || (config["automaticRecovery"]["enabled"] == true
-            && config["automaticRecovery"]["backup"].is_object())
+        .into_iter()
+        .flatten()
+        .chain((recovery["enabled"] == true).then(|| &recovery["backup"]))
+        .filter(|backup| !backup.is_null())
+        .any(|backup| {
+            backup["instanceId"].as_str().is_none_or(|id| {
+                id != instance
+                    && engines.is_none_or(|all| {
+                        all.get(id).is_some_and(|engine| engine["enabled"] != false)
+                    })
+            })
+        })
 }
 
 fn instance_of<'a>(bot: &'a Value, config: &'a Value) -> Option<&'a str> {
@@ -74,13 +89,13 @@ fn text(engine: &str, stuck: &[&str]) -> String {
     format!("{first} Until then {shown} can't run: {who} no backup.")
 }
 
-/// What to tell now, or nothing: the stretch was told already. A bot or engine with a backup chosen is not told here:
-/// carrying the conversation on with it is not ported.
+/// What to tell now, or nothing: the stretch was told already. A bot or engine that a backup might carry on is not told
+/// here: moving the conversation to it is not ported.
 pub(super) fn signed_out(
     lease: &WorkspaceLease,
     roster: &Value,
     config: &Value,
-    (bot_id, instance): (&str, &str),
+    (bot_id, instance, driver): (&str, &str, &str),
     now: u64,
 ) -> io::Result<Option<String>> {
     let bots: Vec<&Value> = roster.as_array().into_iter().flatten().collect();
@@ -91,7 +106,11 @@ pub(super) fn signed_out(
         .iter()
         .filter(|one| one["hidden"] != true && instance_of(one, config) == Some(instance))
         .collect();
-    if backups_chosen(bot, config) || on_engine.iter().any(|one| backups_chosen(one, config)) {
+    if may_carry_on(bot, config, instance)
+        || on_engine
+            .iter()
+            .any(|one| may_carry_on(one, config, instance))
+    {
         return Ok(None);
     }
     let root = lease.open_root()?;
@@ -143,7 +162,7 @@ pub(super) fn signed_out(
         .iter()
         .filter_map(|one| one["name"].as_str())
         .collect();
-    Ok(Some(text(&engine_name(config, instance), &names)))
+    Ok(Some(text(&engine_name(config, instance, driver), &names)))
 }
 
 #[cfg(test)]
@@ -165,6 +184,20 @@ mod tests {
             "402 Payment Required"
         ));
         assert!(!signed_out_stop(Some("error"), "not signed in"));
+    }
+
+    #[test]
+    fn a_backup_that_cannot_take_over_leaves_the_bot_waiting() {
+        let config = serde_json::json!({"instances": {
+            "codex": {}, "claude": {}, "off": {"enabled": false},
+        }});
+        let bot = |backup: &str| serde_json::json!({"fallback": [{"instanceId": backup}]});
+        for none in ["codex", "off", "removed"] {
+            assert!(!may_carry_on(&bot(none), &config, "codex"), "{none}");
+        }
+        assert!(may_carry_on(&bot("claude"), &config, "codex"));
+        assert!(may_carry_on(&bot("removed"), &Value::Null, "codex"));
+        assert!(!may_carry_on(&Value::Null, &config, "codex"));
     }
 
     #[test]

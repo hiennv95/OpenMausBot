@@ -479,7 +479,7 @@ fn persist(
     }
 }
 
-fn stored_row(tx: &Connection, thread: &str, id: &str) -> io::Result<Option<Value>> {
+pub(super) fn stored_row(tx: &Connection, thread: &str, id: &str) -> io::Result<Option<Value>> {
     let raw = tx
         .query_row(
             "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2",
@@ -515,7 +515,7 @@ fn latest_answer(tx: &Connection, thread: &str, message: &str) -> io::Result<Opt
         .and_then(|row| row["reaction"].as_str().map(str::to_owned)))
 }
 
-fn publish(writes: &ConversationWrites, thread: &str, row: &Value) {
+pub(super) fn publish(writes: &ConversationWrites, thread: &str, row: &Value) {
     let workspace = &writes.app.workspace;
     let mut state = workspace.state.lock().expect("workspace lock");
     for owners in ["bots", "groups"] {

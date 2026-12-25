@@ -12,10 +12,13 @@ mod lifecycle;
 mod node_undo;
 mod profile;
 pub use create::create_personal_bot;
-pub use fields::{patch_bot_fields, pick_bot_thread_model};
+pub use fields::{patch_bot_fields, pick_bot_thread_model, set_fields};
 pub use inline_batch::chiefs_in_charge_of;
 pub(crate) use inline_batch::recover as recover_inline_append;
-pub use lifecycle::{delete_bot, leave_room, leave_rooms, prune_bot_from_group};
+pub use lifecycle::{
+    delete_bot, delete_room, leave_room, leave_rooms, patch_room, prune_bot_from_group,
+    reorder_rooms,
+};
 pub use profile::patch_bot_profile;
 
 const FILE: &str = "bots.json";
@@ -30,7 +33,15 @@ pub struct BotDraft<'a> {
     pub color: &'a str,
     pub mascot_expression: Option<&'a str>,
     pub mascot_body: Option<&'a str>,
+    pub picture: Option<DraftPicture<'a>>,
     pub package: Option<FilePackage<'a>>,
+}
+
+/// A stored image a new bot shows, as `avatarUrl` and `avatarCrop`.
+#[derive(Clone, Copy)]
+pub struct DraftPicture<'a> {
+    pub url: &'a str,
+    pub crop: &'a str,
 }
 
 pub struct FilePackage<'a> {
@@ -595,6 +606,32 @@ pub fn note_bot_thread_usage(
     context_tokens: Option<u64>,
 ) -> io::Result<()> {
     note_bot_thread_usage_in(lease, bot, thread, turn, (context_tokens, None)).map(drop)
+}
+
+/// Drops a thread's context reading after its engine compacted the session; returns the usage as it now stands.
+pub fn forget_bot_thread_context_in(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+) -> io::Result<Value> {
+    let mut usage = Value::Null;
+    update_bot_turn_record(
+        lease,
+        bot,
+        thread,
+        |_| {},
+        |task, _| {
+            if let Some(task) = task.as_object_mut() {
+                task.shift_remove("lastContextModel");
+            }
+            if let Some(held) = task.get_mut("usage").and_then(Value::as_object_mut) {
+                held.shift_remove("context");
+                usage = task["usage"].clone();
+            }
+            Ok(true)
+        },
+    )?;
+    Ok(usage)
 }
 
 /// `context.1` is the window the engine itself reported, which replaces the one a model's name implies. Returns the
@@ -1225,6 +1262,30 @@ pub fn adopt_room_audience_floor(
     })
 }
 
+/// Fields of one of a room's conversations; a null removes one.
+pub fn patch_room_task(
+    lease: &WorkspaceLease,
+    room: &str,
+    thread: &str,
+    fields: &serde_json::Map<String, Value>,
+) -> io::Result<()> {
+    edit_room_task(lease, room, thread, |task| {
+        let Some(task) = task.as_object_mut() else {
+            return false;
+        };
+        let mut changed = false;
+        for (key, value) in fields {
+            if value.is_null() {
+                changed |= task.shift_remove(key).is_some();
+            } else if task.get(key) != Some(value) {
+                task.insert(key.clone(), value.clone());
+                changed = true;
+            }
+        }
+        changed
+    })
+}
+
 fn edit_room_task(
     lease: &WorkspaceLease,
     room: &str,
@@ -1506,6 +1567,10 @@ fn append<T>(
         if let Some(body) = draft.mascot_body {
             record["mascotBody"] = json!(body);
         }
+        if let Some(picture) = &draft.picture {
+            record["avatarUrl"] = json!(picture.url);
+            record["avatarCrop"] = json!(picture.crop);
+        }
         if let Some(package) = &draft.package {
             let mut installed = json!({
                 "id": package.id, "name": package.name, "release": package.release,
@@ -1623,6 +1688,10 @@ fn valid(draft: &BotDraft<'_>) -> bool {
         && draft
             .mascot_body
             .is_none_or(|body| body.encode_utf16().count() <= 40)
+        && draft.picture.is_none_or(|picture| {
+            crate::settings_status::stored_avatar_url(picture.url)
+                && matches!(picture.crop, "circle" | "rounded" | "square")
+        })
         && draft.soul.len() <= 24_000
         && matches!(
             draft.color,
@@ -2025,6 +2094,7 @@ mod tests {
         color: "purple",
         mascot_expression: None,
         mascot_body: None,
+        picture: None,
         package: None,
     };
 

@@ -1,9 +1,10 @@
-//! A conversation's turn on a Codex instance: its prompt and cursor, and the driver's events written as the rows and
-//! frames a Claude turn leaves.
+//! A conversation's turn on an engine that isn't Claude: its prompt and cursor, and the driver's events written as the
+//! rows and frames a Claude turn leaves.
 use super::{
     Began, BeganHook, RunningTurn,
     asks::{Asks, Vote},
     control::ActiveTurns,
+    engine_link::Launch,
     reply,
     steer::{SteerRequest, Steering},
 };
@@ -13,13 +14,14 @@ use crate::workspace::{
     history::{Completion, TurnUsage},
 };
 use omb_backend::{
-    codex::{self, Decision, Driver, Respond, SteerOutcome},
+    acp,
+    codex::{self, Decision, Respond, SteerOutcome},
     engine::{
         claude_invocation::{
             AGENTS_TOKEN_PLACEHOLDER, BotRecord, DATA_TOKEN_PLACEHOLDER, Entries, Host,
             PHONE_TOKEN_PLACEHOLDER, StdioMount, ThreadRecord, model_selection, resume_cursor,
         },
-        probe_process::RunnerGroup,
+        droid_catalog::usage_data_on,
         prompt::{PromptWorkspace, TurnInput, build_for_claude, recovery_text},
     },
     harness_mcp::Kind,
@@ -29,14 +31,58 @@ use omb_backend::{
     workspace_lease::WorkspaceLease,
 };
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
     io,
     path::PathBuf,
-    sync::{Arc, Mutex},
+    sync::{Arc, LazyLock, Mutex},
     time::{Duration, Instant},
 };
 use tokio::sync::{mpsc, oneshot, watch};
+
+/// The app-servers this server process keeps between turns.
+static WARM: LazyLock<Arc<codex::Warm>> = LazyLock::new(|| {
+    Arc::new(codex::Warm::from_env(
+        |name| std::env::var(name).ok(),
+        codex::box_bytes(),
+    ))
+});
+
+/// The digest of the provider settings each conversation's kept process was launched under.
+static LAUNCHED_UNDER: LazyLock<Mutex<HashMap<String, [u8; 32]>>> = LazyLock::new(Mutex::default);
+
+pub(super) fn held(thread: &str) -> Vec<codex::Held> {
+    WARM.held(thread)
+}
+
+pub(super) fn settings_unchanged(lease: &WorkspaceLease, thread: &str) -> bool {
+    let now = lease
+        .open_root()
+        .and_then(|root| crate::workspace::provider_settings::read_config(&root));
+    let launched = LAUNCHED_UNDER.lock().expect("kept settings lock");
+    matches!((now, launched.get(thread)), (Ok(now), Some(then)) if <[u8; 32]>::from(Sha256::digest(&now)) == *then)
+}
+
+pub(super) async fn compact(
+    instance: &str,
+    thread: &str,
+    data_dir: &std::path::Path,
+    stop: impl std::future::Future<Output = ()>,
+) -> Result<(), &'static str> {
+    codex::compact(&WARM, (instance, thread), data_dir, stop).await
+}
+
+/// Ends what was kept for these conversations, or for all of them.
+pub(super) async fn close_kept(threads: Option<&[String]>) {
+    let Some(warm) = LazyLock::get(&WARM) else {
+        return;
+    };
+    match threads {
+        Some(threads) => warm.close_threads(threads).await,
+        None => warm.close_all().await,
+    }
+}
 
 pub(super) struct Inputs<'a> {
     pub lease: &'a WorkspaceLease,
@@ -47,6 +93,7 @@ pub(super) struct Inputs<'a> {
     pub bot: &'a BotRecord,
     pub thread: &'a ThreadRecord,
     pub instance_id: String,
+    pub acp: Option<acp::Engine>,
     pub transcript: Vec<omb_backend::engine::prompt::TranscriptLine>,
     pub private_folder: &'a str,
     pub pictures: Vec<Value>,
@@ -55,10 +102,36 @@ pub(super) struct Inputs<'a> {
 
 pub(super) struct Built {
     pub turn: Value,
-    pub host: codex::Host,
-    pub config: codex::Config,
+    pub launch: Launch,
     pub instance_id: String,
     pub rewound: bool,
+}
+
+/// The turn as the ACP drivers take it: one system text, OpenMausBot's own agents and data servers.
+fn acp_turn(mut turn: Value, bot: &str) -> Value {
+    let system = ["systemStable", "systemVolatile"]
+        .iter()
+        .filter_map(|half| turn[*half].as_str())
+        .collect::<String>();
+    let fields = turn.as_object_mut().expect("turn object");
+    for split in [
+        "systemStable",
+        "systemVolatile",
+        "systemRoster",
+        "systemStableLayout",
+        "mentionTurn",
+    ] {
+        fields.shift_remove(split);
+    }
+    fields.insert("system".into(), json!(system));
+    fields.insert("botId".into(), json!(bot));
+    if let Some(mounts) = fields
+        .get_mut("integrations")
+        .and_then(Value::as_object_mut)
+    {
+        mounts.retain(|name, _| matches!(name.as_str(), "agents" | "data"));
+    }
+    turn
 }
 
 pub(super) fn prepare(inputs: Inputs<'_>) -> io::Result<Built> {
@@ -71,6 +144,7 @@ pub(super) fn prepare(inputs: Inputs<'_>) -> io::Result<Built> {
         bot,
         thread,
         instance_id,
+        acp,
         transcript,
         private_folder,
         pictures,
@@ -153,22 +227,48 @@ pub(super) fn prepare(inputs: Inputs<'_>) -> io::Result<Built> {
         .collect();
     let version =
         crate::environment::version_for(host.env.get("OMB_APP_VERSION").map(String::as_str));
+    let launch = match acp {
+        Some(engine) => {
+            turn = acp_turn(turn, input.bot_id);
+            Launch::Acp {
+                engine,
+                host: acp::Host {
+                    instance_id: instance_id.clone(),
+                    data_dir: lease.configured_directory().to_owned(),
+                    home: PathBuf::from(&host.home),
+                    env: host.env.clone(),
+                    instance_env,
+                    augmented_path: host.augmented_path.clone(),
+                    engine_tag: host.engine_tag.clone(),
+                    version,
+                    usage_data: usage_data_on(config, &host.env),
+                    pi_extension: None,
+                    // Security: bots always ask before a command runs, so an engine that can't ask is refused.
+                    unasked_commands: false,
+                },
+                config: acp::Config::parse(&settings).map_err(io::Error::other)?,
+            }
+        }
+        None => Launch::Codex {
+            host: codex::Host {
+                instance_id: instance_id.clone(),
+                data_dir: lease.configured_directory().to_owned(),
+                home: PathBuf::from(&host.home),
+                env: host.env.clone(),
+                instance_env,
+                augmented_path: host.augmented_path.clone(),
+                engine_tag: host.engine_tag.clone(),
+                version,
+                notice_plan: true,
+                team_cloud: false,
+                timing: codex::Timing::default(),
+            },
+            config: codex::Config::parse(&settings).map_err(io::Error::other)?,
+        },
+    };
     Ok(Built {
         turn,
-        host: codex::Host {
-            instance_id: instance_id.clone(),
-            data_dir: lease.configured_directory().to_owned(),
-            home: PathBuf::from(&host.home),
-            env: host.env.clone(),
-            instance_env,
-            augmented_path: host.augmented_path.clone(),
-            engine_tag: host.engine_tag.clone(),
-            version,
-            notice_plan: true,
-            team_cloud: false,
-            timing: codex::Timing::default(),
-        },
-        config: codex::Config::parse(&settings).map_err(io::Error::other)?,
+        launch,
         instance_id,
         rewound: thread.rewound,
     })
@@ -179,7 +279,7 @@ fn mount_tokens(
     harness: &crate::workspace::HarnessLink,
     began: &Began,
     turn: &Value,
-) -> io::Result<codex::Turn> {
+) -> io::Result<String> {
     let mut text = turn.to_string();
     for (placeholder, kind) in [
         (AGENTS_TOKEN_PLACEHOLDER, Kind::Agents),
@@ -190,14 +290,14 @@ fn mount_tokens(
             let token = harness
                 .capabilities
                 .mint(&began.bot, &began.thread, &began.generation, kind)
-                .map_err(|_| io::Error::other("could not issue a Codex MCP capability"))?;
+                .map_err(|_| io::Error::other("could not issue an MCP capability"))?;
             text = text.replace(placeholder, &token);
         }
     }
-    codex::Turn::parse(&text).map_err(io::Error::other)
+    Ok(text)
 }
 
-/// What a turn on Codex came to, for the settlement the Claude turn's end shares.
+/// What the turn came to, for the settlement the Claude turn's end shares.
 pub(super) struct Finished {
     pub end: io::Result<EngineEnd>,
     pub ran: bool,
@@ -327,14 +427,39 @@ struct Gate {
     timer: bool,
 }
 
+/// Node's `progressKey`: two reports that read the same on screen share it.
 fn progress_key(event: &Value) -> String {
-    [
+    let mut parts: Vec<String> = [
         "turnId", "itemId", "activity", "tool", "file", "target", "detail",
     ]
     .iter()
-    .map(|key| event[*key].as_str().unwrap_or_default())
-    .collect::<Vec<_>>()
-    .join("|")
+    .map(|key| event[*key].as_str().unwrap_or_default().to_owned())
+    .collect();
+    let size = event["bytes"]
+        .as_f64()
+        .filter(|bytes| *bytes >= 1024.0)
+        .map(|bytes| {
+            if bytes < 1024.0 * 1024.0 {
+                format!("{}kb", (bytes / 1024.0).floor())
+            } else {
+                format!("{}mb", (bytes / (1024.0 * 1024.0) * 10.0).floor() / 10.0)
+            }
+        });
+    parts.push(size.unwrap_or_default());
+    let quiet = &event["quiet"];
+    parts.push(format!(
+        "{}{}",
+        quiet["kind"].as_str().unwrap_or_default(),
+        quiet["at"]
+    ));
+    let tail: Vec<_> = event["tail"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    parts.push(tail.join("\n"));
+    parts.join("|")
 }
 
 fn offer(turn: &Arc<RunningTurn>, provider: &str, gate: &Arc<Mutex<Gate>>, event: Value) {
@@ -398,6 +523,7 @@ struct Answer {
 
 struct Seen {
     gate: Arc<Mutex<Gate>>,
+    tails: super::codex_live::Tails,
     usage: Option<TurnUsage>,
     context: (Option<u64>, Option<u64>),
     completed: Option<Value>,
@@ -405,7 +531,7 @@ struct Seen {
 
 pub(super) async fn run(
     turn: &Arc<RunningTurn>,
-    prepared: super::prepare::PreparedCodex,
+    prepared: super::prepare::PreparedEngine,
     (harness, began_hooks, brief): (
         &crate::workspace::HarnessLink,
         &Arc<std::sync::Mutex<Vec<BeganHook>>>,
@@ -418,7 +544,14 @@ pub(super) async fn run(
     ),
     stop: &mut (impl std::future::Future<Output = ()> + Unpin),
 ) -> Finished {
-    let _ = turn.driver.set("codex");
+    let _ = turn.driver.set(prepared.launch.kind());
+    let engine_name = prepared.launch.name();
+    if matches!(prepared.launch, Launch::Codex { .. }) {
+        LAUNCHED_UNDER.lock().expect("kept settings lock").insert(
+            turn.target.thread.clone(),
+            Sha256::digest(prepared.check.settings()).into(),
+        );
+    }
     let generation = harness.capabilities.begin_turn(&turn.target.thread);
     let ended = EndTurn(
         harness.capabilities.clone(),
@@ -437,8 +570,8 @@ pub(super) async fn run(
         hook(began.clone()).await;
     }
     let env = prepared
-        .host
-        .env
+        .launch
+        .env()
         .iter()
         .map(|(key, value)| (key.to_owned(), value.clone()))
         .collect();
@@ -471,7 +604,7 @@ pub(super) async fn run(
         };
     }
     let started = mount_tokens(harness, &began, &prepared.turn);
-    let codex_turn = match started {
+    let described = match started {
         Ok(turn) => turn,
         Err(cause) => {
             drop(ended);
@@ -484,24 +617,20 @@ pub(super) async fn run(
     };
     let (tx, mut events) = mpsc::unbounded_channel::<Value>();
     let signed_out_facts = (prepared.check.clone(), prepared.instance_id.clone());
-    let driver = Driver::new(prepared.host, prepared.config);
-    let sink: codex::Sink = Arc::new(move |event| {
-        let _ = tx.send(event);
-    });
     let sent = tokio::select! {
         biased;
         () = &mut *stop => {
             drop(ended);
             return Finished { end: Ok(EngineEnd::Stopped(None)), ran: false, link: None };
         }
-        sent = driver.send_turn(codex_turn, sink) => sent,
+        sent = prepared.launch.start(&described, tx, WARM.clone()) => sent,
     };
     let handle = match sent {
         Ok(handle) => handle,
         Err(cause) => {
             drop(ended);
             return Finished {
-                end: Err(io::Error::other(cause)),
+                end: Err(cause),
                 ran: false,
                 link: None,
             };
@@ -527,6 +656,7 @@ pub(super) async fn run(
     let mut steering = Steering::new(turn.clone(), steering);
     let mut seen = Seen {
         gate: Arc::default(),
+        tails: Default::default(),
         usage: None,
         context: (None, None),
         completed: None,
@@ -561,6 +691,17 @@ pub(super) async fn run(
                     .await;
                 continue;
             }
+            () = async {
+                match seen.tails.next_due() {
+                    Some(due) => tokio::time::sleep_until(due.into()).await,
+                    None => std::future::pending().await,
+                }
+            } => {
+                for frame in seen.tails.due(&held) {
+                    offer(turn, &prepared.instance_id, &seen.gate, frame);
+                }
+                continue;
+            }
             event = async {
                 match after_delta.take() {
                     Some(event) => Some(event),
@@ -571,9 +712,7 @@ pub(super) async fn run(
         let Some(mut event) = event else { break };
         after_delta = merge_deltas(&mut event, &mut events).await;
         ran = true;
-        if !recorded
-            && let Some(group) = handle.pid().and_then(|pid| RunnerGroup::leader(pid as i32))
-        {
+        if !recorded && let Some(group) = handle.leader() {
             let owner = turn.clone();
             let saved = tokio::task::spawn_blocking(move || {
                 let held = owner.conversations.writable.lease.blocking_lock();
@@ -624,7 +763,13 @@ pub(super) async fn run(
     // Codex names a stopped turn after the last error it reported; the person's Stop still ends it quietly.
     let stopped = pressed || interrupt_requested(&seen);
     if failure.is_none() && !stopped {
-        settle_signed_out(turn, &signed_out_facts, seen.completed.as_ref()).await;
+        settle_signed_out(
+            turn,
+            &signed_out_facts,
+            engine_name,
+            seen.completed.as_ref(),
+        )
+        .await;
     }
     let end = match (failure, seen.completed.take()) {
         (Some(cause), _) => Err(cause),
@@ -654,7 +799,9 @@ pub(super) async fn run(
                 }))
             }
         }
-        (None, None) => Err(io::Error::other("Codex ended without a result")),
+        (None, None) => Err(io::Error::other(format!(
+            "{engine_name} ended without a result"
+        ))),
     };
     Finished { end, ran, link }
 }
@@ -663,6 +810,7 @@ pub(super) async fn run(
 async fn settle_signed_out(
     turn: &Arc<RunningTurn>,
     (check, instance): &(super::prepare::Check, String),
+    engine_name: &'static str,
     done: Option<&Value>,
 ) {
     let Some(done) = done.filter(|done| done["ok"] != true) else {
@@ -690,7 +838,7 @@ async fn settle_signed_out(
             &held,
             check.roster(),
             &check.config(),
-            (&owner.target.bot_id, &instance),
+            (&owner.target.bot_id, &instance, engine_name),
             now,
         )
     })
@@ -698,7 +846,7 @@ async fn settle_signed_out(
     .map_err(io::Error::other)
     .and_then(|told| told);
     let notice = told.unwrap_or_else(|cause| {
-        eprintln!("Codex sign-out notice: {cause}");
+        eprintln!("engine sign-out notice: {cause}");
         None
     });
     if let Some((_, facts)) = turn.reason.lock().expect("turn reason").as_mut()
@@ -790,7 +938,23 @@ async fn observe(
         event["itemId"] = json!(format!("{scope}{item}"));
     }
     match kind {
-        "turn.progress" => offer(turn, provider, &seen.gate, event),
+        "turn.progress" => {
+            let event = seen.tails.progress(event);
+            offer(turn, provider, &seen.gate, event);
+        }
+        // Never published as it is: a command's output leaves only as the masked tail of its step.
+        "item.output" => {
+            let item = event["itemId"].as_str().unwrap_or_default();
+            seen.tails.output(
+                item,
+                event["text"].as_str().unwrap_or_default(),
+                event["whole"] == true,
+            );
+        }
+        "context.compacted" => {
+            turn.runtime(provider, &turn.created_at, event);
+            activity_compaction(turn).await?;
+        }
         "request.opened" => request_opened(cards, event).await?,
         "request.resolved" => {
             let id = event["requestId"].as_str().unwrap_or_default().to_owned();
@@ -871,9 +1035,11 @@ async fn observe(
             turn.runtime(provider, &turn.created_at, event);
         }
         "item.started" if event["itemType"] == "tool" => {
-            tool_started(turn, &seen.gate, provider, event).await?;
+            tool_started(turn, seen, provider, event).await?;
         }
         "item.completed" if event["itemType"] == "tool" => {
+            seen.tails
+                .completed(event["itemId"].as_str().unwrap_or_default());
             tool_completed(turn, provider, event, held).await?;
         }
         "content.delta" if event["streamKind"] == "assistant_text" => {
@@ -1031,6 +1197,19 @@ async fn activity_row(turn: &Arc<RunningTurn>, tool: Value, tied: bool) -> io::R
         tool,
         &turn.credentials.lock().expect("turn credentials lock"),
     );
+    let turn_id = if tied {
+        json!(turn.turn_id)
+    } else {
+        Value::Null
+    };
+    append(
+        turn,
+        json!({"kind": "activity", "tool": tool, "turnId": turn_id}),
+    )
+    .await
+}
+
+async fn append(turn: &Arc<RunningTurn>, body: Value) -> io::Result<()> {
     let owner = turn.clone();
     tokio::task::spawn_blocking(move || {
         let held = owner.conversations.writable.lease.blocking_lock();
@@ -1039,7 +1218,7 @@ async fn activity_row(turn: &Arc<RunningTurn>, tool: Value, tied: bool) -> io::R
             &owner.target,
             &owner.turn_id,
             &owner.request_id,
-            json!({"kind": "activity", "tool": tool, "turnId": if tied { json!(owner.turn_id) } else { Value::Null }}),
+            body,
         )?;
         let mut state = owner
             .conversations
@@ -1055,9 +1234,18 @@ async fn activity_row(turn: &Arc<RunningTurn>, tool: Value, tied: bool) -> io::R
     .map_err(io::Error::other)?
 }
 
+/// Node's row for a session the engine compacted by itself.
+async fn activity_compaction(turn: &Arc<RunningTurn>) -> io::Result<()> {
+    append(
+        turn,
+        json!({"kind": "compaction", "engineCompaction": true, "turnId": Value::Null}),
+    )
+    .await
+}
+
 async fn tool_started(
     turn: &Arc<RunningTurn>,
-    gate: &Arc<Mutex<Gate>>,
+    seen: &mut Seen,
     provider: &str,
     event: Value,
 ) -> io::Result<()> {
@@ -1089,6 +1277,9 @@ async fn tool_started(
     tool.insert("itemId".into(), json!(item));
     let tool = Value::Object(tool);
     let progress = event["itemId"].clone();
+    if let (Some(item), Some(step)) = (progress.as_str(), &step) {
+        seen.tails.started(item, step);
+    }
     turn.runtime(provider, &turn.created_at, event);
     activity_row(turn, tool, true).await?;
     if let Some(step) = step {
@@ -1098,7 +1289,7 @@ async fn tool_started(
                 shown[key] = step[key].clone();
             }
         }
-        offer(turn, provider, gate, shown);
+        offer(turn, provider, &seen.gate, shown);
     }
     Ok(())
 }
@@ -1154,5 +1345,31 @@ mod merge_tests {
         let ended = merge_deltas(&mut first, &mut events).await;
         assert_eq!(first["delta"], "heron");
         assert_eq!(ended, Some(delta("b", "x")));
+    }
+}
+
+#[cfg(test)]
+mod acp_tests {
+    use super::*;
+
+    fn turn() -> Value {
+        json!({
+            "threadId": "t", "text": "hi", "approvalMode": "ask", "system": "S", "systemStable": "S",
+            "systemVolatile": "V", "systemRoster": "R", "systemStableLayout": [["a", 1, "A"]], "mentionTurn": false,
+            "integrations": {
+                "agents": { "command": "x", "args": [], "env": {} },
+                "phone": { "command": "x", "args": [], "env": {} },
+            },
+        })
+    }
+
+    #[test]
+    fn the_acp_drivers_take_the_turn_they_are_handed() {
+        let shaped = acp_turn(turn(), "b");
+        assert!(shaped["integrations"].get("phone").is_none());
+        let parsed = acp::Turn::parse(&shaped.to_string()).unwrap();
+        assert_eq!(parsed.system.as_deref(), Some("SV"));
+        assert_eq!(parsed.bot_id.as_deref(), Some("b"));
+        assert_eq!(parsed.mcp.len(), 1);
     }
 }

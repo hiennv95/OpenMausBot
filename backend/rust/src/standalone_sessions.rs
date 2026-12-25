@@ -142,7 +142,7 @@ fn hex_decode(value: &str) -> Result<[u8; 32], ()> {
     Ok(bytes)
 }
 
-fn normalize_pairing_code(value: &str) -> String {
+pub(super) fn normalize_pairing_code(value: &str) -> String {
     value
         .to_uppercase()
         .bytes()
@@ -1108,38 +1108,7 @@ impl SessionStore {
         let mut gone = Vec::new();
         if remove_installation && let Some(installation) = record.installation {
             let person = person_email(record.extra.get("email").and_then(Value::as_str));
-            let mine = |email: Option<&str>| person.is_none() || person_email(email) == person;
-            let ended: Vec<_> = self
-                .sessions
-                .iter()
-                .filter(|session| {
-                    session.installation.as_deref() == Some(installation.as_str())
-                        && mine(session.extra.get("email").and_then(Value::as_str))
-                })
-                .cloned()
-                .collect();
-            self.sessions
-                .retain(|session| !ended.iter().any(|removed| removed.id == session.id));
-            self.pairings.retain(|pairing| {
-                pairing.installation.as_deref() != Some(installation.as_str())
-                    || !mine(pairing.email.as_deref())
-            });
-            for session in &ended {
-                self.record_end(&session.token_hash, SessionEnd::InstallationRemoved);
-            }
-            gone.extend(ended.iter().map(|session| session.id.clone()));
-            self.removals.retain(|removed| {
-                removed["installation"] != installation
-                    || person_email(removed.get("email").and_then(Value::as_str)) != person
-            });
-            let mut removed = json!({ "installation": installation, "at": (self.now)() });
-            if let Some(person) = person {
-                removed["email"] = json!(person);
-            }
-            self.removals.push(removed);
-            if self.removals.len() > ENDED_MAX {
-                self.removals.drain(..self.removals.len() - ENDED_MAX);
-            }
+            gone.extend(self.end_copy(&installation, person));
         } else {
             self.sessions.retain(|session| session.id != id);
             self.record_end(&record.token_hash, SessionEnd::Revoked);
@@ -1160,6 +1129,108 @@ impl SessionStore {
                 Err(error)
             }
         }
+    }
+
+    /// Ends every session and open code of one copy of MausBot (for one person, or for all when `person` is none) and
+    /// records its removal; returns how many sessions ended.
+    /// Ends the sessions and pairings of one installation (for one person when given) and returns the ended ids.
+    fn end_copy(&mut self, installation: &str, person: Option<String>) -> Vec<String> {
+        let mine = |email: Option<&str>| person.is_none() || person_email(email) == person;
+        let ended: Vec<_> = self
+            .sessions
+            .iter()
+            .filter(|session| {
+                session.installation.as_deref() == Some(installation)
+                    && mine(session.extra.get("email").and_then(Value::as_str))
+            })
+            .cloned()
+            .collect();
+        self.sessions
+            .retain(|session| !ended.iter().any(|removed| removed.id == session.id));
+        self.pairings.retain(|pairing| {
+            pairing.installation.as_deref() != Some(installation) || !mine(pairing.email.as_deref())
+        });
+        for session in &ended {
+            self.record_end(&session.token_hash, SessionEnd::InstallationRemoved);
+        }
+        self.removals.retain(|removed| {
+            removed["installation"] != installation
+                || person_email(removed.get("email").and_then(Value::as_str)) != person
+        });
+        let mut removed = json!({ "installation": installation, "at": (self.now)() });
+        if let Some(person) = person {
+            removed["email"] = json!(person);
+        }
+        self.removals.push(removed);
+        if self.removals.len() > ENDED_MAX {
+            self.removals.drain(..self.removals.len() - ENDED_MAX);
+        }
+        ended.into_iter().map(|session| session.id).collect()
+    }
+
+    fn revoke_installation(&mut self, installation: &str) -> io::Result<usize> {
+        let previous = (
+            self.sessions.clone(),
+            self.pairings.clone(),
+            self.ended.clone(),
+            self.removals.clone(),
+        );
+        let ended = self.end_copy(installation, None);
+        let mut published = false;
+        match self.persist_record(&mut published) {
+            Ok(()) => {
+                for id in &ended {
+                    omb_backend::phone_push::phone_gone(format!("session:{id}"));
+                }
+                Ok(ended.len())
+            }
+            Err(error) => {
+                if !published {
+                    (self.sessions, self.pairings, self.ended, self.removals) = previous;
+                }
+                Err(error)
+            }
+        }
+    }
+
+    /// MausBot's sign-in on this computer after the person allowed it: a code for the copy, redeemed at once.
+    fn open_extension_session(
+        &mut self,
+        installation: &str,
+        source: &str,
+    ) -> Result<ExchangeResult, String> {
+        let opened = self
+            .open_pairing(PairingRequest {
+                label: MAUSBOT_LABEL.into(),
+                scopes: Some(vec![Scope::Admin, Scope::Client]),
+                ttl_ms: None,
+                token_ttl_ms: None,
+                installation: Some(installation.to_owned()),
+                renewal: false,
+            })
+            .map_err(|refusal| match refusal {
+                OpenRefusal::InstallationRemoved => {
+                    "this copy of MausBot was removed from this place".to_owned()
+                }
+                OpenRefusal::Storage => "the sign-in could not be saved".to_owned(),
+            })?;
+        self.exchange(ExchangeInput {
+            code: opened.credential,
+            label: MAUSBOT_LABEL.into(),
+            source: source.to_owned(),
+            user_agent: None,
+            platform: None,
+            installation: Some(installation.to_owned()),
+            attempt_id: None,
+            browser: false,
+        })
+        .map_err(|refusal| match refusal {
+            ExchangeRefusal::BadInput { error, .. } => error,
+            ExchangeRefusal::Locked { .. } => "too many wrong codes from this source".to_owned(),
+            ExchangeRefusal::WrongCode | ExchangeRefusal::Storage => {
+                "the sign-in could not be saved".to_owned()
+            }
+        })
     }
 
     fn session_end(&self, token: &str) -> &'static str {
@@ -1492,8 +1563,22 @@ impl ReadAuthority {
     }
 }
 
+#[cfg(feature = "companion-direct")]
+/// What a signed-in caller is, for whoever records or checks who answered a card.
+#[derive(Clone)]
+pub(super) struct SessionCaller {
+    pub(super) id: String,
+    pub(super) label: String,
+    pub(super) email: Option<String>,
+    pub(super) user_id: Option<String>,
+    pub(super) admin: bool,
+    pub(super) person: String,
+}
+
 #[derive(Clone)]
 pub(super) struct SessionRead {
+    #[cfg(feature = "companion-direct")]
+    label: String,
     renewal: Option<Box<HeaderValue>>,
     auth: Weak<StandaloneAuth>,
     id: String,
@@ -1539,6 +1624,18 @@ impl SessionRead {
         &self.id
     }
 
+    pub(super) fn installation(&self) -> Option<&str> {
+        self.authority.installation.as_deref()
+    }
+
+    pub(super) fn is_admin(&self) -> bool {
+        self.authority.scopes.contains(&Scope::Admin)
+    }
+
+    pub(super) fn bearer(&self) -> bool {
+        !self.via_cookie
+    }
+
     #[cfg(feature = "companion-direct")]
     pub(super) fn via_cookie(&self) -> bool {
         self.via_cookie
@@ -1560,6 +1657,23 @@ impl SessionRead {
         person_key(&self.id, self.email())
     }
 
+    #[cfg(feature = "companion-direct")]
+    pub(super) fn caller(&self) -> SessionCaller {
+        SessionCaller {
+            id: self.id.clone(),
+            label: self.label.clone(),
+            email: self.email().map(str::to_owned),
+            user_id: self
+                .authority
+                .extra
+                .get("userId")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            admin: self.authority.scopes.contains(&Scope::Admin),
+            person: self.person_key(),
+        }
+    }
+
     pub(super) fn live(&self) -> Option<u64> {
         let auth = self.auth.upgrade()?;
         let store = auth.lock();
@@ -1579,6 +1693,7 @@ pub(super) struct StandaloneAuth {
 }
 
 const LINK_USER: &str = "bot-link:";
+const MAUSBOT_LABEL: &str = "MausBot (Chrome)";
 
 impl StandaloneAuth {
     /// A sign-in for one computer's bot link alone, with the scopes of the admin phone that paired it (Node's
@@ -1649,6 +1764,25 @@ impl StandaloneAuth {
 
     pub(super) fn revoke_link(&self, id: &str) -> io::Result<()> {
         self.lock().revoke_session(id, false).map(drop)
+    }
+
+    /// Opens MausBot's session for a copy the person allowed on this computer; the token leaves only here.
+    pub(super) fn open_extension_session(
+        &self,
+        installation: &str,
+        source: &str,
+    ) -> Result<(String, Value), String> {
+        let result = self.lock().open_extension_session(installation, source)?;
+        let mut session =
+            serde_json::to_value(&result.session).map_err(|error| error.to_string())?;
+        // Pinned Node tells the extension the scopes recorded with the code; the gate narrows them when it is used.
+        session["scopes"] = json!(["admin", "client"]);
+        Ok((result.token, session))
+    }
+
+    /// Ends every session and code of one copy of MausBot and refuses its codes until a fresh sign-in.
+    pub(super) fn revoke_installation(&self, installation: &str) -> io::Result<usize> {
+        self.lock().revoke_installation(installation)
     }
 
     pub(super) fn has_other_people(&self) -> bool {
@@ -1815,6 +1949,8 @@ impl StandaloneAuth {
             None
         };
         Ok(Some(SessionRead {
+            #[cfg(feature = "companion-direct")]
+            label: record.label.clone(),
             renewal,
             auth: Arc::downgrade(self),
             id,
@@ -1877,7 +2013,7 @@ impl StandaloneAuth {
         )
     }
 
-    fn environment(&self) -> Value {
+    pub(super) fn environment(&self) -> Value {
         crate::environment::desktop_descriptor(
             self.environment_id(),
             self.server_name(),
@@ -2002,7 +2138,7 @@ fn proves_same_origin(headers: &HeaderMap) -> bool {
         .is_some_and(|site| site.trim().eq_ignore_ascii_case("same-origin"))
 }
 
-fn request_source(request: &Request) -> String {
+pub(super) fn request_source(request: &Request) -> String {
     request
         .extensions()
         .get::<ConnectInfo<PeerAddress>>()
@@ -2010,13 +2146,27 @@ fn request_source(request: &Request) -> String {
 }
 
 fn session_end_body(code: &str) -> Response {
+    let (error, key) = match code {
+        "session_role_changed" => (
+            "unauthorized: your role in this team changed; pair this device again",
+            "serverError.auth.roleChanged",
+        ),
+        "installation_removed" => (
+            "unauthorized: this copy of MausBot was removed from this place; connect it again from the app",
+            "serverError.auth.installationRemoved",
+        ),
+        "team_left" => (
+            "unauthorized: you are no longer in this team",
+            "serverError.auth.teamLeft",
+        ),
+        _ => (
+            "unauthorized: this session has expired or was revoked; pair this device again",
+            "serverError.auth.sessionExpired",
+        ),
+    };
     (
         StatusCode::UNAUTHORIZED,
-        Json(json!({
-            "error": "unauthorized: this session has expired or was revoked; pair this device again",
-            "errorKey": "serverError.auth.sessionExpired",
-            "code": code,
-        })),
+        Json(json!({ "error": error, "errorKey": key, "code": code })),
     )
         .into_response()
 }
@@ -4104,6 +4254,66 @@ mod tests {
         );
         store.open_pairing(request()).unwrap();
         assert_eq!(store.removals[0]["email"], "alice@example.test");
+    }
+
+    #[test]
+    fn revoking_an_installation_ends_every_persons_copy_and_nothing_else() {
+        let (_dir, mut store) = store();
+        let mine = "mbx_AAAAAAAAAAAAAAAAAAAAAA";
+        let other = "mbx_BBBBBBBBBBBBBBBBBBBBBB";
+        let request = |installation: &str| PairingRequest {
+            label: "extension".into(),
+            scopes: Some(vec![Scope::Client]),
+            ttl_ms: None,
+            token_ttl_ms: None,
+            installation: Some(installation.into()),
+            renewal: false,
+        };
+        let mut tokens = Vec::new();
+        for (installation, email) in [
+            (mine, "alice@example.test"),
+            (mine, "bob@example.test"),
+            (other, "alice@example.test"),
+        ] {
+            let opened = store.open_pairing(request(installation)).unwrap();
+            let result = store
+                .exchange(ExchangeInput {
+                    code: opened.credential,
+                    label: "extension".into(),
+                    source: "127.0.0.1".into(),
+                    user_agent: None,
+                    platform: None,
+                    installation: Some(installation.into()),
+                    attempt_id: None,
+                    browser: false,
+                })
+                .unwrap();
+            store
+                .sessions
+                .last_mut()
+                .unwrap()
+                .extra
+                .insert("email".into(), json!(email));
+            tokens.push(result.token);
+        }
+        store.open_pairing(request(mine)).unwrap();
+        store.persist().unwrap();
+        assert_eq!(store.revoke_installation(mine).unwrap(), 2);
+        assert_eq!(store.sessions.len(), 1);
+        assert_eq!(store.sessions[0].installation.as_deref(), Some(other));
+        assert!(
+            store
+                .pairings
+                .iter()
+                .all(|pairing| pairing.installation.as_deref() != Some(mine))
+        );
+        assert_eq!(store.removals.len(), 1);
+        assert_eq!(store.removals[0]["installation"], mine);
+        assert!(store.removals[0].get("email").is_none());
+        assert_eq!(store.session_end(&tokens[0]), "installation_removed");
+        assert_eq!(store.session_end(&tokens[1]), "installation_removed");
+        assert_ne!(store.session_end(&tokens[2]), "installation_removed");
+        assert_eq!(store.revoke_installation(mine).unwrap(), 0);
     }
 
     #[test]

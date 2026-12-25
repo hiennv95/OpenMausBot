@@ -15,10 +15,10 @@ use std::sync::LazyLock;
 
 const WINDOW: f64 = 500.0;
 const FOREIGN: &str = "This change was made on another computer, so it cannot be reverted here.";
-const MAX_KEPT: usize = 200;
-const MAX_REMOVED: usize = 500;
+pub(super) const MAX_KEPT: usize = 200;
+pub(super) const MAX_REMOVED: usize = 500;
 const ABOUT_ME_MAX_UNITS: usize = 24_000;
-const JS_SPACE: &str = r"[\t\n\x0B\x0C\r \x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]";
+pub(super) const JS_SPACE: &str = r"[\t\n\x0B\x0C\r \x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]";
 
 /// A whole number JavaScript prints without a point or an exponent, as one: `1.0` and `1e3` are `1` and `1000` once Node has read them.
 pub fn as_js_numbers(value: &mut Value) {
@@ -178,7 +178,7 @@ pub fn load_learned(data_dir: &Path) -> Learned {
     }
 }
 
-fn save_learned(data_dir: &Path, file: &Learned) -> io::Result<()> {
+pub(super) fn save_learned(data_dir: &Path, file: &Learned) -> io::Result<()> {
     let mut record = Map::new();
     record.insert("learned".into(), Value::Array(file.learned.clone()));
     record.insert("removed".into(), json!(file.removed));
@@ -187,22 +187,27 @@ fn save_learned(data_dir: &Path, file: &Learned) -> io::Result<()> {
     write_atomic(&data_dir.join("profile-learned.json"), &format!("{text}\n"))
 }
 
-fn line_identity(line: &str) -> String {
+pub(super) fn line_identity(line: &str) -> String {
+    fact_identity(&without_mark(line))
+}
+
+/// A line of About me without `aboutMeLine`'s date and bot.
+pub(super) fn without_mark(line: &str) -> std::borrow::Cow<'_, str> {
     static MARK: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(&format!(
             r"^{JS_SPACE}*-{JS_SPACE}*[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}} · learned by [^·\n]* · "
         ))
         .expect("learned line")
     });
-    fact_identity(&MARK.replace(line, ""))
+    MARK.replace(line, "")
 }
 
-fn last<T: Clone>(list: &[T], most: usize) -> Vec<T> {
+pub(super) fn last<T: Clone>(list: &[T], most: usize) -> Vec<T> {
     list[list.len().saturating_sub(most)..].to_vec()
 }
 
 /// `appendAboutMe`: the lines after what About me says, or `None` where it would pass 24,000 characters.
-fn append_about_me(about_me: &str, lines: &[&str]) -> Option<String> {
+pub(super) fn append_about_me(about_me: &str, lines: &[&str]) -> Option<String> {
     if lines.is_empty() {
         return Some(about_me.to_owned());
     }

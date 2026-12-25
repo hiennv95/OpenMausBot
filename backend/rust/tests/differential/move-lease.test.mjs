@@ -82,3 +82,27 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
 
   });
 }
+
+// Neither server's clock can be moved, so this waits the lease's ten minutes out.
+test("a lease nobody renews is another computer's once its ten minutes are over", { skip: process.env.OMB_RUN_LEASE_EXPIRY !== "1", timeout: 900_000 }, async (t) => {
+  const found = await callers(t, 3, { names: ["one"], config: SERVERS["one owner"] });
+  const [a, b] = [holder("computer-a"), holder("computer-b")];
+  const ask = async (body, label) => {
+    const [theirs, ours] = await fetchBoth(found, "admin phone", "POST", LEASE, JSON.stringify(body));
+    const [want, got] = [view(found.sides[0], theirs), view(found.sides[1], ours)];
+    const clockless = (seen) => ({ ...seen, body: seen.body?.until ? { ...seen.body, until: "<ms>" } : seen.body });
+    assert.deepEqual(clockless(got), clockless(want), label);
+    return [want, got];
+  };
+  const until = (answers) => Math.max(...answers.map((answer) => answer.body.until));
+  const reached = async (at) => {
+    while (Date.now() < at) await new Promise((resolve) => setTimeout(resolve, at - Date.now()));
+  };
+  const held = await ask({ v: 1, holder: a, label: "Mac" }, "a takes it");
+  assert.deepEqual(held.map((answer) => answer.status), [200, 200]);
+  await reached(Math.min(...held.map((answer) => answer.body.until)) - 5_000);
+  assert.deepEqual((await ask({ v: 1, holder: b, label: "Mini" }, "b asks just before")).map((answer) => answer.status), [409, 409]);
+  await reached(until(held) + 1_000);
+  assert.deepEqual((await ask({ v: 1, holder: b, label: "Mini" }, "b asks just after")).map((answer) => answer.status), [200, 200]);
+  assert.deepEqual((await ask({ v: 1, holder: a }, "a waits for b now")).map((answer) => answer.body.label), ["Mini", "Mini"]);
+});

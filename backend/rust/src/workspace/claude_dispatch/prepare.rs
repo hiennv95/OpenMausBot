@@ -3,7 +3,7 @@ use crate::workspace::{
     writable::ConversationWrites,
 };
 use omb_backend::{
-    codex,
+    acp,
     engine::{
         claude_invocation::{
             ApprovalMode, BotRecord, ClaudeInstance, DATA_TOKEN_PLACEHOLDER, Entries, Host,
@@ -57,6 +57,10 @@ pub(super) struct Check {
 }
 
 impl Check {
+    pub(super) fn settings(&self) -> &[u8] {
+        &self.config_bytes
+    }
+
     pub(super) fn roster(&self) -> &Value {
         &self.roster
     }
@@ -75,12 +79,11 @@ impl Check {
     }
 }
 
-/// A Codex turn, whole: what the driver is handed, and what its launch depends on.
-pub(super) struct PreparedCodex {
+/// A turn on an engine that isn't Claude, whole: what the driver is handed, and what its launch depends on.
+pub(super) struct PreparedEngine {
     /// The turn with the mounts' token placeholders still in it.
     pub turn: Value,
-    pub host: codex::Host,
-    pub config: codex::Config,
+    pub launch: super::engine_link::Launch,
     pub instance_id: String,
     pub rewound: bool,
     pub check: Check,
@@ -89,21 +92,21 @@ pub(super) struct PreparedCodex {
 
 pub(super) enum Prepared {
     Claude(Box<PreparedTurn>),
-    Codex(Box<PreparedCodex>),
+    Engine(Box<PreparedEngine>),
 }
 
 impl Prepared {
     pub(super) fn pinned_cwd(&self) -> Option<&String> {
         match self {
             Self::Claude(turn) => turn.pinned_cwd.as_ref(),
-            Self::Codex(turn) => turn.pinned_cwd.as_ref(),
+            Self::Engine(turn) => turn.pinned_cwd.as_ref(),
         }
     }
 
     fn pin(&mut self, cwd: Option<String>) {
         match self {
             Self::Claude(turn) => turn.pinned_cwd = cwd,
-            Self::Codex(turn) => turn.pinned_cwd = cwd,
+            Self::Engine(turn) => turn.pinned_cwd = cwd,
         }
     }
 }
@@ -249,16 +252,20 @@ fn build(
     let selected = folder.cwd.map(str::to_owned);
     let cwd = folder.cwd.map(Path::new);
 
-    let codex = selected_instance(config_input, &bot, &thread, "claude")?
-        .filter(|(_, driver)| driver == "codex")
+    let selected_engine = selected_instance(config_input, &bot, &thread, "claude")?;
+    let acp = selected_engine
+        .as_ref()
+        .and_then(|(_, driver)| acp::Engine::from_kind(driver));
+    let engine = selected_engine
+        .filter(|(_, driver)| driver == "codex" || acp.is_some())
         .map(|(id, _)| id);
-    if codex.is_some() && !asks_for_everything(&bot, &thread, host.default_approval) {
+    if engine.is_some() && !asks_for_everything(&bot, &thread, host.default_approval) {
         return Err(io::Error::new(
             io::ErrorKind::Unsupported,
             "Claude dispatch requires Ask approval",
         ));
     }
-    let instance = match &codex {
+    let instance = match &engine {
         Some(_) => None,
         None => Some(resolve_claude_instance(
             config_input,
@@ -280,7 +287,7 @@ fn build(
         departments,
         team_memory: lease.directory().join("team-memory.json").try_exists()?,
     };
-    let history = conversations.history.claude_prompt_history(
+    let mut history = conversations.history.claude_prompt_history(
         &target.thread,
         request_id,
         bot_row["name"].as_str().unwrap_or_default(),
@@ -291,15 +298,34 @@ fn build(
             .unwrap_or(24_000),
     )?;
     let prompt = text.prompt();
-    let (prompt, pictures) = if codex.is_some() {
-        let found = super::codex_images::extract(
-            &prompt,
-            &lease.configured_directory().join("attachments"),
-        )
-        .map_err(|words| io::Error::new(io::ErrorKind::InvalidInput, words))?;
-        (found.text, found.images)
-    } else {
-        (prompt.into_owned(), Vec::new())
+    let (prompt, pictures) =
+        if engine.is_some() && acp.as_ref().is_none_or(|engine| engine.takes_pictures()) {
+            let found = super::codex_images::extract(
+                &prompt,
+                &lease.configured_directory().join("attachments"),
+            )
+            .map_err(|words| io::Error::new(io::ErrorKind::InvalidInput, words))?;
+            (found.text, found.images)
+        } else {
+            (prompt.into_owned(), Vec::new())
+        };
+    let transcript = history.transcript.clone();
+    // A Codex turn that rebuilds the chat in words carries its earlier pictures again.
+    let pictures = match engine.as_deref().filter(|_| acp.is_none()) {
+        Some(instance) => {
+            let (fresh, external) =
+                thread.replay_reasons(instance, history.has_prior_user_message());
+            if thread.rewound || fresh || external {
+                let store = lease.configured_directory().join("attachments");
+                let mut earlier =
+                    super::codex_images::replay(&mut history.transcript, &pictures, &store);
+                earlier.extend(pictures);
+                earlier
+            } else {
+                pictures
+            }
+        }
+        None => pictures,
     };
     let data = data_mount(host, places.hook_url, bot_row);
     let data_guide = data_guide(
@@ -309,7 +335,6 @@ fn build(
         &target.thread,
         &prompt,
     );
-    let transcript = history.transcript.clone();
     let input = TurnInput {
         bot_id: &target.bot_id,
         thread_id: &target.thread,
@@ -324,11 +349,12 @@ fn build(
         history,
         busy_teammates: Vec::new(),
         data_guide,
-        engine_images: codex
+        engine_images: engine
             .as_deref()
+            .filter(|_| acp.is_none())
             .is_some_and(|instance| engine_makes_pictures(&config, instance, bot_row)),
     };
-    if let Some(instance_id) = codex {
+    if let Some(instance_id) = engine {
         let turn = super::codex_turn::prepare(super::codex_turn::Inputs {
             lease,
             host,
@@ -338,6 +364,7 @@ fn build(
             bot: &bot,
             thread: &thread,
             instance_id,
+            acp,
             transcript,
             private_folder: places.private_folder,
             pictures,
@@ -362,10 +389,9 @@ fn build(
         })?;
         lease.ensure_current()?;
         return Ok(Built {
-            turn: Prepared::Codex(Box::new(PreparedCodex {
+            turn: Prepared::Engine(Box::new(PreparedEngine {
                 turn: turn.turn,
-                host: turn.host,
-                config: turn.config,
+                launch: turn.launch,
                 instance_id: turn.instance_id,
                 rewound: turn.rewound,
                 check: Check {
@@ -615,6 +641,24 @@ fn engine_run_tag() -> &'static str {
 
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
+}
+
+/// Whether a new conversation of this bot runs on an engine that gets a hand-off's pictures as Node gives them: as pictures, or
+/// as files named in the words where the engine takes no pictures. A Claude turn here gets neither yet.
+pub(in crate::workspace) fn pictures_reach(
+    lease: &WorkspaceLease,
+    bot: &Value,
+) -> io::Result<bool> {
+    let config = provider_settings::read_config(&lease.open_root()?)?;
+    let config: &[u8] = if config.is_empty() { b"{}" } else { &config };
+    let mut bot: BotRecord = serde_json::from_value(bot.clone())?;
+    if bot.model_selection.as_ref().is_none_or(Value::is_null) {
+        let config: Value = serde_json::from_slice(config)?;
+        bot.model_selection = config.get("defaultModelSelection").cloned();
+    }
+    let selected = selected_instance(config, &bot, &ThreadRecord::default(), "claude")?;
+    Ok(selected
+        .is_some_and(|(_, driver)| driver == "codex" || acp::Engine::from_kind(&driver).is_some()))
 }
 
 /// Node's `botEngineImageTool` for Codex, taking the sign-in as the plain Codex login a turn needs to run at all.

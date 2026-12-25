@@ -1,7 +1,7 @@
 use super::{CompanionRead, ReadGrant};
 use crate::desktop::{Desktop, FixturePeer};
 use axum::extract::Extension;
-use axum::http::HeaderMap;
+use axum::http::{HeaderMap, Method};
 use axum::response::Response;
 
 /// A caller holding pinned Node's admin scope: the desktop owner, a paired phone (the owner's device), or a session
@@ -36,6 +36,20 @@ fn peer(peer: Result<FixturePeer, crate::desktop::Refusal>) -> Result<Caller, Bo
         Ok(FixturePeer::Local) => Ok(Caller::Owner),
         Ok(FixturePeer::Companion) => Ok(Caller::Phone),
         Err(refusal) => Err(Box::new(crate::protocol::refusal_response(refusal))),
+    }
+}
+
+/// Either, by what the request does.
+pub(super) fn admitted(
+    desktop: &Desktop,
+    headers: &HeaderMap,
+    companion: &Option<Extension<CompanionRead>>,
+    method: &Method,
+) -> Result<Caller, Box<Response>> {
+    if matches!(*method, Method::GET | Method::HEAD) {
+        reader(desktop, headers, companion)
+    } else {
+        writer(desktop, headers, companion)
     }
 }
 

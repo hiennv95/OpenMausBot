@@ -10,12 +10,13 @@
 //! Security: this backend serves one desktop owner, who sees every app here and may delete each; nothing names an app
 //! a member could not see because there are no members. A Netlify token is read from the Vault only for the one
 //! Delete, sent only to Netlify (or a stand-in on 127.0.0.1), and never answered or logged.
-use super::folder;
+use super::admin_caller::admitted;
 use super::integration_http::{Call, send};
+use super::{CompanionRead, folder};
 use crate::desktop::Desktop;
 use axum::Router;
 use axum::body::{Body, to_bytes};
-use axum::extract::State;
+use axum::extract::{Extension, State};
 use axum::http::{HeaderMap, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
@@ -641,19 +642,22 @@ async fn apps(
     method: Method,
     uri: Uri,
     headers: HeaderMap,
+    companion: Option<Extension<CompanionRead>>,
     body: Body,
 ) -> Response {
-    let path = uri.path().to_owned();
-    let authorized = if method == Method::GET {
-        routes.desktop.authorize_read(&headers).map(|_| ())
-    } else {
-        routes.desktop.authorize_write(&headers)
+    let caller = match admitted(&routes.desktop, &headers, &companion, &method) {
+        Ok(caller) => caller,
+        Err(refusal) => return *refusal,
     };
-    if let Err(refusal) = authorized {
-        return crate::protocol::refusal_response(refusal);
-    }
+    let answered = published_apps(&routes, method, uri, body).await;
+    caller.respond(answered)
+}
+
+/// Every app this workspace shows. A client session, which Node shows only its own bots' apps, is refused before this.
+async fn published_apps(routes: &PageRoutes, method: Method, uri: Uri, body: Body) -> Response {
+    let path = uri.path().to_owned();
     match (&method, path.as_str()) {
-        (&Method::GET, "/api/published-apps") => match shown(&routes).await {
+        (&Method::GET, "/api/published-apps") => match shown(routes).await {
             Ok((entries, _)) => {
                 let apps: Vec<Value> = entries
                     .into_iter()
@@ -679,7 +683,7 @@ async fn apps(
                 return answer(400, json!({ "error": "url and origin are required." }));
             };
             if !netlify::is_site_url(&page) && !is_page_url(&page) {
-                match shown(&routes).await {
+                match shown(routes).await {
                     Ok((entries, _)) => match lists(&entries, &page) {
                         Ok(true) => {}
                         Ok(false) => {
@@ -695,7 +699,7 @@ async fn apps(
                 json!({ "error": "This backend does not check a published app's framing yet" }),
             )
         }
-        (&Method::POST, "/api/published-apps/delete") => delete(&routes, body).await,
+        (&Method::POST, "/api/published-apps/delete") => delete(routes, body).await,
         _ => no_route(&method, &path),
     }
 }

@@ -23,7 +23,7 @@ export const ACME = { id: "team-acme", name: "Acme" };
 const run = promisify(execFile);
 const FILE_TREES = ["skills-library", "workspaces", "task-workspaces", "tmp", "move-back-kept", "attachments", "memory-journal", "skill-state", "bots"];
 const copyTrees = (from, to) => Promise.all(FILE_TREES.map((name) => cp(join(from, name), join(to, name), { recursive: true, verbatimSymlinks: true }).catch((error) => { if (error.code !== "ENOENT") throw error; })));
-const AUTOMATION_FILES = ["bot-arrivals.json", "routines.json", "routines-events.json", "webhooks.json", "webhooks-events.json", "app-triggers.json", "app-triggers-events.json", "waits.json", "waits-events.json", "moved.json", "cloud-copied.json", "moved-from.json", "section-contexts.json"];
+const AUTOMATION_FILES = ["bot-arrivals.json", "routines.json", "routines-events.json", "webhooks.json", "webhooks-events.json", "app-triggers.json", "app-triggers-events.json", "waits.json", "waits-events.json", "moved.json", "cloud-copied.json", "moved-from.json", "section-contexts.json", "thread-starters.json"];
 
 const TIME_KEYS = new Set(["at", "lapseAt", "hold"]);
 export const timeless = (value) => {
@@ -72,7 +72,7 @@ export function seedFixture(root, format, names, arrange) {
 }
 
 /** Pinned Node and Rust on two copies of one seeded folder, with the helpers a comparison needs. */
-export async function fixture(t, format, { names, arrange = "", config = () => ({}), files = () => ({}), nodeFiles = true, companionToken, rustEnv = {} }) {
+export async function fixture(t, format, { names, arrange = "", config = () => ({}), files = () => ({}), nodeFiles = true, companionToken, rustEnv = {}, nodeEnv = {}, keepSessions = false }) {
   const root = await mkdtemp(join(tmpdir(), "omb-bot-move-rest-"));
   const owner = randomBytes(32).toString("base64url");
   const live = { node: null, rust: null, streams: [] };
@@ -104,13 +104,13 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
   };
   const members = [seeded.starter, ...Object.values(ids)];
   const startNode = async (source) => {
-    const node = await launchVerificationServer({ OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", ...(companionToken ? { OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken } : {}) },
+    const node = await launchVerificationServer({ ...nodeEnv, OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", ...(companionToken ? { OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken } : {}) },
       undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (nodeConfig, copy) => {
         Object.assign(nodeConfig, settings);
         copyVerificationWorkspace(source, copy);
         copyFileSync(join(source, "environment-id"), join(copy, "environment-id"));
         for (const name of FILE_TREES) { try { cpSync(join(source, name), join(copy, name), { recursive: true, verbatimSymlinks: true }); } catch (error) { if (error.code !== "ENOENT") throw error; } }
-        for (const name of nodeFiles ? AUTOMATION_FILES : []) {
+        for (const name of [...(nodeFiles ? AUTOMATION_FILES : []), ...(keepSessions ? ["sessions.json"] : [])]) {
           try { copyFileSync(join(source, name), join(copy, name)); } catch (error) { if (error.code !== "ENOENT") throw error; }
         }
       }, { starter: seeded.starter, members });
@@ -188,7 +188,7 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
     await stopAll();
     const crossRoot = await mkdtemp(join(tmpdir(), "omb-bot-move-cross-"));
     extraDirs.push(crossRoot);
-    for (const name of ["bots.json", "groups.json", "registry.db", "data-format.json", "messages.db", "registry.generation", "registry.db-wal", "messages.db-wal", "bot-arrivals.json", "section-contexts.json", "config.json", ...AUTOMATION_FILES]) {
+    for (const name of ["bots.json", "groups.json", "registry.db", "data-format.json", "messages.db", "registry.generation", "registry.db-wal", "messages.db-wal", "bot-arrivals.json", "section-contexts.json", "config.json", ...AUTOMATION_FILES, ...(keepSessions ? ["sessions.json"] : [])]) {
       await copyFile(join(nodeDir, name), join(crossRoot, name)).catch((error) => { if (error.code !== "ENOENT") throw error; });
     }
     await copyTrees(nodeDir, crossRoot);

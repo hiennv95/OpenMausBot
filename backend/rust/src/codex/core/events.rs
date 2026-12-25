@@ -385,6 +385,7 @@ impl Core {
             reason: "auth".into(),
             message: raw.to_owned(),
             failed_stop: "auth_required",
+            quiet: false,
         });
         true
     }
@@ -418,12 +419,9 @@ impl Core {
                 && method == "thread/tokenUsage/updated"
                 && truthy(&params["tokenUsage"]["total"])
             {
-                let total = &params["tokenUsage"]["total"];
-                self.usage_baseline = Some(Usage {
-                    input: number_or_zero(&total["inputTokens"]),
-                    output: number_or_zero(&total["outputTokens"]),
-                    cached_input: Some(number_or_zero(&total["cachedInputTokens"])),
-                });
+                let total = Usage::total(&params["tokenUsage"]["total"]);
+                self.usage_total = Some(total.clone());
+                self.usage_baseline = Some(total);
                 return;
             }
             let Some(codex_turn) = self.codex_turn_id.clone() else {
@@ -728,6 +726,7 @@ impl Core {
         let usage = &params["tokenUsage"];
         let (total, last) = (&usage["total"], &usage["last"]);
         if truthy(total) {
+            self.usage_total = Some(Usage::total(total));
             let base = self.usage_baseline.clone().unwrap_or(Usage {
                 input: 0.0,
                 output: 0.0,

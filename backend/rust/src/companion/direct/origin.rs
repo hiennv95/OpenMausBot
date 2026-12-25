@@ -731,6 +731,56 @@ pub fn secrets_route(method: &Method, path: &str) -> bool {
     }
 }
 
+/// Pinned Companion's `ALLOWED` entries for a bot's memory, its skills and its Bot API, and for what bots learned into About
+/// me. Tidying a bot's memory, opening its folder and a key that acts as the owner stay on the computer.
+pub fn bot_tools_route(method: &Method, path: &str) -> bool {
+    let bot = |tail: &str| resource_route(path, "/api/bots/", tail);
+    match *method {
+        Method::GET => {
+            path == "/api/profile/learned"
+                || path == "/api/skill-burgers"
+                || burger_route(path)
+                || [
+                    "/memory",
+                    "/memory/capacity",
+                    "/memory/file",
+                    "/memory/journal",
+                    "/memory/upkeep",
+                    "/skills",
+                    "/bot-api",
+                ]
+                .iter()
+                .any(|tail| bot(tail))
+        }
+        Method::PUT => bot("/memory/file") || bot("/skills-library"),
+        Method::POST => {
+            ["/skills", "/skill-template", "/bot-api", "/bot-api/new-key"]
+                .iter()
+                .any(|tail| bot(tail))
+                || resource_route(path, "/api/profile/learned/", "/remove")
+                || path
+                    .strip_suffix("/revert")
+                    .is_some_and(|path| item_route(path, "/api/bots/", "/memory/journal/"))
+        }
+        Method::DELETE if burger_route(path) => true,
+        Method::PATCH | Method::DELETE => item_route(path, "/api/bots/", "/skills/"),
+        _ => false,
+    }
+}
+
+/// `/api/skill-burgers/<name>`: lowercase letters and digits with single hyphens between them.
+fn burger_route(path: &str) -> bool {
+    path.strip_prefix("/api/skill-burgers/")
+        .is_some_and(|name| {
+            name.split('-').all(|word| {
+                !word.is_empty()
+                    && word
+                        .bytes()
+                        .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
+            })
+        })
+}
+
 fn resource_route(path: &str, prefix: &str, action: &str) -> bool {
     path.strip_prefix(prefix)
         .and_then(|rest| rest.strip_suffix(action))
@@ -829,6 +879,39 @@ fn task_action_route(path: &str, action: &str) -> bool {
         .is_some_and(|path| item_route(path, "/api/bots/", "/tasks/"))
 }
 
+/// Pinned Companion's connected-apps paths: the Apps page, a bot's Connect and Sign in cards and its Slack link.
+fn connected_apps_route(method: &Method, path: &str) -> bool {
+    let card = |collection: &str, actions: &[&str]| {
+        path.rsplit_once('/').is_some_and(|(card, action)| {
+            actions.contains(&action) && item_route(card, "/api/bots/", collection)
+        })
+    };
+    let users = matches!(
+        path,
+        "/api/connectors/composio-users" | "/api/connectors/composio-users/organizations"
+    );
+    match *method {
+        Method::GET => {
+            users
+                || matches!(
+                    path,
+                    "/api/connectors" | "/api/connectors/catalog" | "/api/connectors/connected"
+                )
+                || resource_route(path, "/api/bots/", "/slack-management")
+                || card("/connector-cards/", &["status"])
+        }
+        Method::POST => {
+            users
+                || path == "/api/connectors/composio-users/refresh"
+                || resource_route(path, "/api/connectors/", "/authorize")
+                || card("/connector-cards/", &["authorize", "resume", "dismiss"])
+                || card("/sign-in-cards/", &["done", "cancel"])
+        }
+        Method::DELETE => item_route(path, "/api/connectors/", "/accounts/"),
+        _ => false,
+    }
+}
+
 fn reaction_route(path: &str) -> bool {
     path.strip_suffix("/reactions")
         .is_some_and(|path| item_route(path, "/api/threads/", "/messages/"))
@@ -844,6 +927,14 @@ fn collection_item(path: &str, collection: &str) -> bool {
     path.strip_prefix(collection)
         .and_then(|rest| rest.strip_prefix('/'))
         .is_some_and(resource_id)
+}
+
+/// Pinned Companion's `/^\/api\/home-widgets\/hw[A-Za-z0-9]{6,32}$/`.
+fn home_widget_route(path: &str) -> bool {
+    path.strip_prefix("/api/home-widgets/hw")
+        .is_some_and(|rest| {
+            (6..=32).contains(&rest.len()) && rest.bytes().all(|byte| byte.is_ascii_alphanumeric())
+        })
 }
 
 fn phone_job_route(path: &str) -> bool {
@@ -1050,19 +1141,34 @@ fn authorize_locked(
                         | "/api/calendar-calls"
                         | "/api/webhooks"
                         | "/api/app-triggers"
+                        | "/api/app-triggers/events"
                         | "/api/usage"
                         | "/api/usage/insights"
-                ) =>
+                        | "/api/github/sign-in"
+                        | "/api/published-apps"
+                        | "/api/home-widgets"
+                        | "/api/tts/voices"
+                ) || connected_apps_route(method, path) =>
             {
                 Route::Compat
             }
+            Method::PATCH
+                if collection_item(path, "/api/groups")
+                    || resource_route(path, "/api/groups/", "/setup")
+                    || item_route(path, "/api/groups/", "/tasks/") =>
+            {
+                Route::Compat
+            }
+            Method::DELETE if home_widget_route(path) => Route::Compat,
             Method::PATCH | Method::DELETE
                 if collection_item(path, "/api/routines")
                     || collection_item(path, "/api/calendar-calls")
-                    || collection_item(path, "/api/webhooks") =>
+                    || collection_item(path, "/api/webhooks")
+                    || collection_item(path, "/api/app-triggers") =>
             {
                 Route::Compat
             }
+            Method::DELETE if connected_apps_route(method, path) => Route::Compat,
             Method::PUT
                 if matches!(
                     path,
@@ -1096,7 +1202,20 @@ fn authorize_locked(
                         | "/api/routines"
                         | "/api/calendar-calls"
                         | "/api/webhooks"
-                ) || inbox_line_route(path)
+                        | "/api/app-triggers"
+                        | "/api/draft-block"
+                        | "/api/github/sign-in/start"
+                        | "/api/github/sign-in/cancel"
+                        | "/api/github/sign-in/token"
+                        | "/api/github/sign-in/sign-out"
+                        | "/api/groups"
+                        | "/api/tts/prepare"
+                        | "/api/tts/speak"
+                ) || connected_apps_route(method, path)
+                    || resource_route(path, "/api/app-triggers/", "/test")
+                    || inbox_line_route(path)
+                    || resource_route(path, "/api/groups/", "/holds")
+                    || resource_route(path, "/api/groups/", "/read")
                     || resource_route(path, "/api/notifications/", "/read")
                     || resource_route(path, "/api/webhooks/", "/rotate")
                     || routine_run_route(path)
@@ -1108,7 +1227,7 @@ fn authorize_locked(
             {
                 Route::Compat
             }
-            _ if secrets_route(method, path) => Route::Compat,
+            _ if secrets_route(method, path) || bot_tools_route(method, path) => Route::Compat,
             Method::POST if path == "/api/attachments" || path == "/api/files" => Route::Upload,
             Method::DELETE if attachment_delete(path) => Route::Upload,
             Method::GET if attachment_download(path) => Route::Read,
@@ -1422,7 +1541,7 @@ mod tests {
             ("POST", "/api/check-backs/k1/cancel", Gap("D2")),
             ("DELETE", "/api/bots/b1/saved-steps/s1", Gap("E4")),
             ("POST", "/api/email-draft", Gap("E7")),
-            ("POST", "/api/draft-block", Gap("E7")),
+            ("POST", "/api/draft-block", Open),
             ("POST", "/api/bots/b1/turns/t1/put-back-files", Gap("D2")),
             ("DELETE", "/api/bots/b1/queue/q1", Open),
             ("POST", "/api/bots/b1/queue/q1/steer", Open),
@@ -1449,13 +1568,13 @@ mod tests {
             ("POST", "/api/side-question", Gap("B4")),
             ("DELETE", "/api/side-question/q1", Gap("B4")),
             ("GET", "/api/bots/b1/overview", Gap("B3")),
-            ("GET", "/api/bots/b1/memory/capacity", Gap("E4")),
-            ("GET", "/api/bots/b1/memory/upkeep", Gap("E4")),
-            ("GET", "/api/bots/b1/memory", Gap("E4")),
-            ("GET", "/api/bots/b1/memory/file", Gap("E4")),
-            ("PUT", "/api/bots/b1/memory/file", Gap("E4")),
-            ("GET", "/api/bots/b1/memory/journal", Gap("E4")),
-            ("POST", "/api/bots/b1/memory/journal/j1/revert", Gap("E4")),
+            ("GET", "/api/bots/b1/memory/capacity", Open),
+            ("GET", "/api/bots/b1/memory/upkeep", Open),
+            ("GET", "/api/bots/b1/memory", Open),
+            ("GET", "/api/bots/b1/memory/file", Open),
+            ("PUT", "/api/bots/b1/memory/file", Open),
+            ("GET", "/api/bots/b1/memory/journal", Open),
+            ("POST", "/api/bots/b1/memory/journal/j1/revert", Open),
             ("GET", "/api/bots/b1/command-allowlist", Open),
             ("POST", "/api/bots/b1/command-allowlist", Open),
             ("DELETE", "/api/bots/b1/command-allowlist/c1", Open),
@@ -1475,27 +1594,19 @@ mod tests {
                 "/api/mcp/servers/github/sign-in/0123abcd-0123-4567-89ab-0123456789ab",
                 Gap("D3"),
             ),
-            ("GET", "/api/bots/b1/skills", Gap("E4")),
-            ("POST", "/api/bots/b1/skills", Gap("E4")),
-            ("PATCH", "/api/bots/b1/skills/s1", Gap("E4")),
-            ("DELETE", "/api/bots/b1/skills/s1", Gap("E4")),
-            ("POST", "/api/bots/b1/skill-template", Gap("E4")),
+            ("GET", "/api/bots/b1/skills", Open),
+            ("POST", "/api/bots/b1/skills", Open),
+            ("PATCH", "/api/bots/b1/skills/s1", Open),
+            ("DELETE", "/api/bots/b1/skills/s1", Open),
+            ("POST", "/api/bots/b1/skill-template", Open),
             ("GET", "/api/bots/b1/history", Gap("B3")),
             ("POST", "/api/bots/b1/history/rollback", Gap("B3")),
-            ("GET", "/api/bots/b1/slack-management", Gap("E7")),
-            ("GET", "/api/connectors/composio-users", Gap("E7")),
-            ("POST", "/api/connectors/composio-users", Gap("E7")),
-            ("POST", "/api/connectors/composio-users/refresh", Gap("E7")),
-            (
-                "GET",
-                "/api/connectors/composio-users/organizations",
-                Gap("E7"),
-            ),
-            (
-                "POST",
-                "/api/connectors/composio-users/organizations",
-                Gap("E7"),
-            ),
+            ("GET", "/api/bots/b1/slack-management", Open),
+            ("GET", "/api/connectors/composio-users", Open),
+            ("POST", "/api/connectors/composio-users", Open),
+            ("POST", "/api/connectors/composio-users/refresh", Open),
+            ("GET", "/api/connectors/composio-users/organizations", Open),
+            ("POST", "/api/connectors/composio-users/organizations", Open),
             ("GET", "/api/computers/vps", Gap("B3")),
             ("GET", "/api/images/openrouter-models", Gap("E8")),
             ("POST", "/api/images/test", Gap("E8")),
@@ -1509,13 +1620,13 @@ mod tests {
             ("GET", "/api/org-library", Gap("E5")),
             ("POST", "/api/org-library/add", Gap("E5")),
             ("GET", "/api/bots/b1/system-prompt", Gap("B3")),
-            ("GET", "/api/bots/b1/bot-api", Gap("D3")),
-            ("POST", "/api/bots/b1/bot-api", Gap("D3")),
-            ("POST", "/api/bots/b1/bot-api/new-key", Gap("D3")),
-            ("PUT", "/api/bots/b1/skills-library", Gap("E4")),
-            ("GET", "/api/skill-burgers", Gap("E4")),
-            ("GET", "/api/skill-burgers/daily-brief", Gap("E4")),
-            ("DELETE", "/api/skill-burgers/daily-brief", Gap("E4")),
+            ("GET", "/api/bots/b1/bot-api", Open),
+            ("POST", "/api/bots/b1/bot-api", Open),
+            ("POST", "/api/bots/b1/bot-api/new-key", Open),
+            ("PUT", "/api/bots/b1/skills-library", Open),
+            ("GET", "/api/skill-burgers", Open),
+            ("GET", "/api/skill-burgers/daily-brief", Open),
+            ("DELETE", "/api/skill-burgers/daily-brief", Open),
             ("GET", "/api/bots/b1/quick-actions", Gap("B3")),
             ("GET", "/api/bots/b1/data", Gap("E9")),
             ("POST", "/api/bots/b1/data/page", Gap("E9")),
@@ -1547,8 +1658,8 @@ mod tests {
                 "/api/logins/0123abcd-0123-4567-89ab-0123456789ab",
                 Open,
             ),
-            ("GET", "/api/profile/learned", Gap("E4")),
-            ("POST", "/api/profile/learned/l1/remove", Gap("E4")),
+            ("GET", "/api/profile/learned", Open),
+            ("POST", "/api/profile/learned/l1/remove", Open),
             ("GET", "/api/browser-sites", Gap("E6")),
             ("POST", "/api/browser-sites/sign-out", Gap("E6")),
             ("PATCH", "/api/bots/b1/profile", Gap("B3")),
@@ -1562,18 +1673,18 @@ mod tests {
             ("POST", "/api/bots/b1/browser/action", Gap("E6")),
             ("POST", "/api/bots/b1/local-computer/screenshot", Gap("E6")),
             ("POST", "/api/bots/b1/local-computer/join", Gap("E6")),
-            ("POST", "/api/groups", Gap("E3")),
-            ("PATCH", "/api/groups/g1", Gap("E3")),
-            ("PATCH", "/api/groups/g1/setup", Gap("E3")),
-            ("POST", "/api/groups/g1/holds", Gap("E3")),
+            ("POST", "/api/groups", Open),
+            ("PATCH", "/api/groups/g1", Open),
+            ("PATCH", "/api/groups/g1/setup", Open),
+            ("POST", "/api/groups/g1/holds", Open),
             ("POST", "/api/groups/g1/messages", Open),
             ("POST", "/api/groups/g1/interrupt", Open),
             ("DELETE", "/api/groups/g1/queue/q1", Open),
             ("POST", "/api/groups/g1/queue/q1/steer", Open),
-            ("POST", "/api/groups/g1/read", Gap("E3")),
+            ("POST", "/api/groups/g1/read", Open),
             ("POST", "/api/groups/g1/tasks", Open),
             ("POST", "/api/groups/g1/tasks/t1", Open),
-            ("PATCH", "/api/groups/g1/tasks/t1", Gap("E3")),
+            ("PATCH", "/api/groups/g1/tasks/t1", Open),
             ("DELETE", "/api/groups/g1/tasks/t1", Gap("E3")),
             ("GET", "/api/groups/g1/threads/summary", Open),
             ("GET", "/api/threads/t1/messages", Open),
@@ -1586,9 +1697,12 @@ mod tests {
             ("POST", "/api/bots/b1/apps/a1/context", Gap("E6")),
             ("GET", "/api/local-apps", Gap("E6")),
             ("GET", "/api/local-apps/la_0123456789abcdef/app", Gap("E6")),
-            ("GET", "/api/published-apps", Gap("E7")),
-            ("GET", "/api/home-widgets", Gap("E6")),
-            ("DELETE", "/api/home-widgets/hwAbc123", Gap("E6")),
+            ("GET", "/api/published-apps", Open),
+            ("GET", "/api/home-widgets", Open),
+            ("DELETE", "/api/home-widgets/hwAbc123", Open),
+            ("DELETE", "/api/home-widgets/hwAbc12", Refused(404)),
+            ("DELETE", "/api/home-widgets/hwAbc123/x", Refused(404)),
+            ("POST", "/api/home-widgets", Refused(404)),
             ("POST", "/api/threads/t1/messages/m1/file", Open),
             ("POST", "/api/threads/t1/messages/m1/reactions", Open),
             ("GET", "/api/threads/t1/export", Open),
@@ -1603,9 +1717,9 @@ mod tests {
             ("POST", "/api/files", Open),
             ("GET", "/api/attachment-storage", Open),
             ("POST", "/api/attachment-storage", Open),
-            ("GET", "/api/tts/voices", Gap("E8")),
-            ("POST", "/api/tts/prepare", Gap("E8")),
-            ("POST", "/api/tts/speak", Gap("E8")),
+            ("GET", "/api/tts/voices", Open),
+            ("POST", "/api/tts/prepare", Open),
+            ("POST", "/api/tts/speak", Open),
             ("GET", "/api/tts/voice-memo", Gap("E8")),
             ("POST", "/api/tts/voice-memo", Gap("E8")),
             ("POST", "/api/live/session", Open),
@@ -1655,25 +1769,25 @@ mod tests {
             ("DELETE", "/api/webhooks/w1", Open),
             ("POST", "/api/webhooks/w1/rotate", Open),
             ("GET", "/api/app-triggers", Open),
-            ("POST", "/api/app-triggers", Gap("E2")),
-            ("GET", "/api/app-triggers/events", Gap("E2")),
-            ("PATCH", "/api/app-triggers/a1", Gap("E2")),
-            ("DELETE", "/api/app-triggers/a1", Gap("E2")),
-            ("POST", "/api/app-triggers/a1/test", Gap("E2")),
+            ("POST", "/api/app-triggers", Open),
+            ("GET", "/api/app-triggers/events", Open),
+            ("PATCH", "/api/app-triggers/a1", Open),
+            ("DELETE", "/api/app-triggers/a1", Open),
+            ("POST", "/api/app-triggers/a1/test", Open),
             ("GET", "/api/usage", Open),
             ("GET", "/api/usage/insights", Open),
             ("PUT", "/api/usage/caps", Open),
-            ("GET", "/api/github/sign-in", Gap("E7")),
-            ("POST", "/api/github/sign-in/token", Gap("E7")),
-            ("GET", "/api/connectors/catalog", Gap("E7")),
-            ("GET", "/api/connectors/connected", Gap("E7")),
-            ("GET", "/api/connectors", Gap("E7")),
-            ("POST", "/api/connectors/gmail/authorize", Gap("E7")),
-            ("DELETE", "/api/connectors/gmail/accounts/a1", Gap("E7")),
-            ("GET", "/api/bots/b1/connector-cards/c1/status", Gap("E7")),
-            ("POST", "/api/bots/b1/connector-cards/c1/resume", Gap("E7")),
+            ("GET", "/api/github/sign-in", Open),
+            ("POST", "/api/github/sign-in/token", Open),
+            ("GET", "/api/connectors/catalog", Open),
+            ("GET", "/api/connectors/connected", Open),
+            ("GET", "/api/connectors", Open),
+            ("POST", "/api/connectors/gmail/authorize", Open),
+            ("DELETE", "/api/connectors/gmail/accounts/a1", Open),
+            ("GET", "/api/bots/b1/connector-cards/c1/status", Open),
+            ("POST", "/api/bots/b1/connector-cards/c1/resume", Open),
             ("POST", "/api/bots/b1/secret-cards/s1/dismiss", Open),
-            ("POST", "/api/bots/b1/sign-in-cards/s1/done", Gap("E7")),
+            ("POST", "/api/bots/b1/sign-in-cards/s1/done", Open),
             ("PATCH", "/api/config", Refused(403)),
             ("DELETE", "/api/config", Refused(403)),
             ("POST", "/api/config", Refused(403)),

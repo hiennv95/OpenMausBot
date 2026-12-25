@@ -5,7 +5,7 @@ use crate::workspace::attachments::{ensure_dir, remove_upload};
 use crate::workspace::bot_files::ledger::{Node, Place};
 use crate::workspace::bot_files::source::Refused;
 use crate::workspace::bot_files::{self, store};
-use crate::workspace::claude_dispatch::publish_row;
+use crate::workspace::claude_dispatch::{pictures_reach, publish_row};
 use crate::workspace::history::Reads;
 use crate::workspace::turn_target::TurnTarget;
 use omb_backend::harness_mcp::Calling;
@@ -41,6 +41,14 @@ impl Coordinator {
             .get(&calling.thread_id)
             .filter(|root| root.generation == calling.generation)?;
         Some((root.started, root.coordinated))
+    }
+
+    /// The turn that a call of this generation came from, while it runs.
+    pub(in crate::workspace) fn turn_id(&self, thread: &str, generation: &str) -> Option<String> {
+        held(&self.roots)
+            .get(thread)
+            .filter(|root| root.generation == generation)
+            .map(|root| root.turn.clone())
     }
 
     fn still_live(&self, calling: &Calling, active: &dyn Fn() -> bool, reads: &Reads) -> bool {
@@ -342,7 +350,14 @@ impl Coordinator {
             }
         }
         let recipients = call.bot_ids.len() as u64;
-        let data = reads.lease.lock().await.directory().to_owned();
+        let (data, pictures) = {
+            let lease = reads.lease.lock().await;
+            let pictures = call.bot_ids.iter().all(|id| {
+                super::handoff::bot_of(&reads, id)
+                    .is_none_or(|bot| pictures_reach(&lease, &bot).unwrap_or(false))
+            });
+            (lease.directory().to_owned(), pictures)
+        };
         let place = || Place {
             dir: &data,
             now: now(),
@@ -393,11 +408,11 @@ impl Coordinator {
                 .iter()
                 .map(|file| file["bytes"].as_u64().unwrap_or(0))
                 .sum();
-            if files.iter().any(|file| file["kind"] == "image") {
+            if !pictures && files.iter().any(|file| file["kind"] == "image") {
                 return Err((
                     error(
                         409,
-                        "not ported to the Rust backend: coordinate_bots with pictures (a receiver's turn cannot take native image input here). Send the picture inside a document or archive.",
+                        "not ported to the Rust backend: coordinate_bots with pictures to a bot on Claude (its turn cannot take native image input here). Send the picture inside a document or archive.",
                     ),
                     fresh,
                 ));

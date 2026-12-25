@@ -6,20 +6,29 @@ use axum::extract::{Request, State};
 use axum::http::{Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
-use omb_backend::harness_mcp::{MemorySource, Refusal};
+use omb_backend::companion::direct::origin::CompanionRead;
+use omb_backend::harness_mcp::{AboutMeWork, MemorySource, Refusal};
+use omb_backend::memory::learned::{self, AboutMe};
+use omb_backend::memory::routes::{MemoryRoutes, OpensHere, overview_value};
 use omb_backend::memory::search::{MemoryIndex, recall};
-use omb_backend::memory::{MemoryFiles, MemoryJournal, routes::MemoryRoutes};
+use omb_backend::memory::store::{Failure, StoreError};
+use omb_backend::memory::upkeep::{self, Target, Upkeep};
+use omb_backend::memory::{MemoryFiles, MemoryJournal};
 use omb_backend::registry::{self, Part};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
+use super::card_answer::Caller;
 use super::gate::{Gate, Rule, Scope, gate};
 use crate::desktop::Desktop;
+use crate::workspace::history::cloud_send::config_save;
 use crate::workspace::{Workspace, history::Anchor};
 
 const UNREADABLE: &str = "The conversation history could not be read, so no answer is given";
 const SOURCE_NAME_MAX: usize = 60;
 const RESTRICTED_ROOM: &str = "notes from a room with restricted audiences";
+const ALREADY_REMOVED: &str = "That fact was already removed.";
+const OPEN_BODY_MAX: usize = 1024 * 1024;
 const MAIN_UNKNOWN: &str = "the bot's main conversation could not be read";
 
 /// The bots' memory index in `messages.db`, brought up to date inside the writer's transaction as `syncMemoryIndex` does.
@@ -202,6 +211,28 @@ impl WorkspaceMemory {
         (!in_room && self.memory_home(bot_id).is_none()).then_some(MAIN_UNKNOWN)
     }
 
+    /// The bot's stored record, which holds settings that the snapshot leaves out.
+    fn stored_bot(&self, bot_id: &str) -> Option<Value> {
+        let bots = registry::read_part(&self.directory, Part::Bots).ok()?;
+        bots.as_array()?
+            .iter()
+            .find(|bot| bot["id"] == bot_id)
+            .cloned()
+    }
+
+    /// The conversation is a routine's or a webhook's run, or its record could not be read.
+    fn routine_run(&self, bot_id: &str, thread: &str) -> bool {
+        self.stored_bot(bot_id)
+            .and_then(|bot| {
+                bot["tasks"]
+                    .as_array()?
+                    .iter()
+                    .find(|task| task["threadId"] == thread)
+                    .map(|task| truthy(task.get("routineRunId")))
+            })
+            .unwrap_or(true)
+    }
+
     pub(super) fn scoped(&self, bot_id: &str, thread: &str) -> bool {
         let in_room = self
             .lists(|_, groups| Self::room_of(groups, thread).is_some())
@@ -209,20 +240,8 @@ impl WorkspaceMemory {
         if in_room || !self.owns_thread(bot_id, thread) {
             return false;
         }
-        let routine = registry::read_part(&self.directory, Part::Bots)
-            .ok()
-            .and_then(|bots| {
-                bots.as_array()?
-                    .iter()
-                    .find(|bot| bot["id"] == bot_id)?
-                    .get("tasks")?
-                    .as_array()?
-                    .iter()
-                    .find(|task| task["threadId"] == thread)
-                    .map(|task| truthy(task.get("routineRunId")))
-            })
-            .unwrap_or(true);
-        !routine && self.memory_home(bot_id).flatten().as_deref() != Some(thread)
+        !self.routine_run(bot_id, thread)
+            && self.memory_home(bot_id).flatten().as_deref() != Some(thread)
     }
 }
 
@@ -289,38 +308,112 @@ impl MemorySource for WorkspaceMemory {
         self.scoped(bot_id, thread_id)
     }
 
-    /// `!room && ownersOwnAsk(activePath)`: the last text a person wrote began this work, not a teammate or a bot.
-    fn owners_own_ask(&self, bot_id: &str, thread_id: &str) -> bool {
-        let Some(workspace) = self.workspace.upgrade() else {
-            return true;
-        };
-        let in_room = self
-            .lists(|_, groups| Self::room_of(groups, thread_id).is_some())
-            .unwrap_or(true);
-        if in_room || !self.owns_thread(bot_id, thread_id) {
-            return false;
-        }
-        let Some(writes) = workspace.writes.get() else {
-            return true;
-        };
-        let Ok(Some(page)) = writes.history.page(thread_id, 200, Anchor::Latest) else {
-            return true;
-        };
-        let has_more = page.has_more;
-        let branch = page.active_branch();
-        match branch
-            .iter()
-            .rev()
-            .find(|message| message["role"] == "user" && message["kind"] == "text")
+    /// `!room && ownersOwnAsk(activePath)`, and stricter than Node where the newest ask is a teammate's hand-off or came
+    /// through the Bot API: that work isn't the person's own ask, whatever they wrote before it.
+    fn owners_own_ask(&self, bot_id: &str, thread_id: &str) -> Option<bool> {
+        let workspace = self.workspace.upgrade()?;
+        if self.lists(|_, groups| Self::room_of(groups, thread_id).is_some())?
+            || !self.owns_thread(bot_id, thread_id)
         {
-            Some(asked) => !truthy(asked.get("sender")) && !truthy(asked.get("peerAsk")),
-            None => has_more,
+            return Some(false);
         }
+        let writes = workspace.writes.get()?;
+        let page = writes.history.page(thread_id, 200, Anchor::Latest).ok()??;
+        let has_more = page.has_more;
+        own_ask(&page.active_branch(), has_more)
+    }
+
+    fn automated(&self, bot_id: &str, thread_id: &str) -> bool {
+        self.routine_run(bot_id, thread_id)
+    }
+
+    fn bot_name(&self, bot_id: &str) -> Option<String> {
+        self.lists(|bots, _| {
+            bots.iter()
+                .find(|bot| bot["id"] == bot_id)?
+                .get("name")?
+                .as_str()
+                .map(str::to_owned)
+        })
+        .flatten()
+    }
+
+    fn with_about_me(&self, work: AboutMeWork<'_>) -> Result<(), Failure> {
+        let refused = |status, message: &str| {
+            Failure::from(StoreError::new("unavailable", status, message.to_owned()))
+        };
+        let workspace = self
+            .workspace
+            .upgrade()
+            .ok_or_else(|| refused(503, "The workspace is closing"))?;
+        let writes = workspace.writes.get().ok_or_else(|| {
+            refused(
+                501,
+                "changing About me in a workspace that cannot be written is not ported to the Rust backend",
+            )
+        })?;
+        let lease = writes.writable.lease.blocking_lock();
+        lease.ensure_current()?;
+        let root = lease.open_root()?;
+        if !config_save::read_alike(&self.directory, &root)? {
+            return Err(refused(
+                501,
+                "changing About me in a settings file of this shape is not ported to the Rust backend",
+            ));
+        }
+        let mut profile = Profile {
+            directory: &self.directory,
+            text: config_save::about_me_in(&self.directory),
+            saved: false,
+        };
+        let done = work(&mut profile);
+        if profile.saved {
+            workspace.publish_provider_refresh(&root);
+        }
+        done
     }
 
     fn unported(&self, bot_id: &str, thread_id: &str) -> Option<&'static str> {
         self.unported_for(bot_id, thread_id)
     }
+}
+
+/// The server's one About me in `config.json`, held under the workspace lease.
+struct Profile<'a> {
+    directory: &'a std::path::Path,
+    text: String,
+    saved: bool,
+}
+
+impl AboutMe for Profile<'_> {
+    fn text(&self) -> &str {
+        &self.text
+    }
+
+    fn save(&mut self, text: &str) -> Result<(), Failure> {
+        config_save::save_about_me(self.directory, text)?
+            .map_err(|refused| StoreError::new("unavailable", 503, refused.0))?;
+        self.text = text.to_owned();
+        self.saved = true;
+        Ok(())
+    }
+}
+
+/// The newest ask of a branch, read from its end: a person's own line, or one that is not theirs.
+fn own_ask(branch: &[Value], has_more: bool) -> Option<bool> {
+    for message in branch.iter().rev() {
+        if message["roomRequest"]["phase"] == "request" {
+            return Some(false);
+        }
+        if message["role"] == "user" && message["kind"] == "text" {
+            return Some(
+                !["sender", "peerAsk", "via"]
+                    .iter()
+                    .any(|mark| truthy(message.get(*mark))),
+            );
+        }
+    }
+    (!has_more).then_some(false)
 }
 
 /// The one `WorkspaceMemory` the harness and the panel share.
@@ -345,8 +438,17 @@ impl MemorySource for SharedMemory {
     fn thread_scoped(&self, bot_id: &str, thread_id: &str) -> bool {
         self.0.thread_scoped(bot_id, thread_id)
     }
-    fn owners_own_ask(&self, bot_id: &str, thread_id: &str) -> bool {
+    fn owners_own_ask(&self, bot_id: &str, thread_id: &str) -> Option<bool> {
         self.0.owners_own_ask(bot_id, thread_id)
+    }
+    fn automated(&self, bot_id: &str, thread_id: &str) -> bool {
+        self.0.automated(bot_id, thread_id)
+    }
+    fn bot_name(&self, bot_id: &str) -> Option<String> {
+        self.0.bot_name(bot_id)
+    }
+    fn with_about_me(&self, work: AboutMeWork<'_>) -> Result<(), Failure> {
+        self.0.with_about_me(work)
     }
     fn unported(&self, bot_id: &str, thread_id: &str) -> Option<&'static str> {
         self.0.unported(bot_id, thread_id)
@@ -449,6 +551,7 @@ fn rule(method: &Method, path: &str) -> (Scope, bool) {
         ("GET", _, Class::Inner | Class::Upkeep)
             | ("PUT", "file", Class::Inner)
             | ("POST", "revert", Class::Inner)
+            | (_, _, Class::Learned)
     );
     (if client { Scope::Client } else { Scope::Admin }, companion)
 }
@@ -456,6 +559,7 @@ fn rule(method: &Method, path: &str) -> (Scope, bool) {
 struct Front {
     inner: Router,
     memory: Arc<WorkspaceMemory>,
+    upkeep: Arc<Upkeep>,
 }
 
 fn no_route(method: &Method, path: &str) -> Response {
@@ -477,6 +581,184 @@ fn reply(status: StatusCode, body: &Value) -> Response {
         .into_response()
 }
 
+/// The app's own window on this computer: the gate has checked a browser's request that names the desktop owner.
+fn at_this_computer(request: &Request) -> bool {
+    let headers = request.headers();
+    request.extensions().get::<CompanionRead>().is_none()
+        && !headers.contains_key("x-openmausbot-companion")
+        && matches!(Caller::of(request.extensions()), Caller::Owner)
+        && headers.contains_key("sec-fetch-site")
+        && headers.contains_key("x-openmausbot-desktop-owner")
+}
+
+fn failed(failure: Failure) -> Response {
+    match failure {
+        Failure::Store(error) => reply(
+            StatusCode::from_u16(error.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            &error.body(),
+        ),
+        Failure::Io(error) => reply(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            &json!({ "error": error.to_string() }),
+        ),
+    }
+}
+
+async fn blocking(work: impl FnOnce() -> Response + Send + 'static) -> Response {
+    tokio::task::spawn_blocking(work)
+        .await
+        .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
+}
+
+/// What bots learned into the server's one About me. A person who signs in with an address of their own may have an About
+/// me of their own on Node, which this backend does not hold.
+async fn learned_facts(front: &Front, request: Request) -> Response {
+    if let Caller::Session(session) = Caller::of(request.extensions())
+        && session.email.is_some()
+    {
+        return reply(
+            StatusCode::NOT_IMPLEMENTED,
+            &json!({ "error": "the About me of a person who signed in with their own address is not ported to the Rust backend, so this call was not answered" }),
+        );
+    }
+    let memory = front.memory.clone();
+    let id = request
+        .uri()
+        .path()
+        .strip_prefix("/api/profile/learned/")
+        .and_then(|rest| rest.strip_suffix("/remove"))
+        .map(str::to_owned);
+    blocking(move || {
+        let Some(id) = id else {
+            return reply(
+                StatusCode::OK,
+                &json!({ "learned": learned::list_learned(&memory.directory) }),
+            );
+        };
+        let mut answer = None;
+        let done = memory.with_about_me(&mut |held| {
+            if learned::remove_learned(&memory.directory, held, &id)? {
+                answer = Some(json!({
+                    "ok": true,
+                    "aboutMe": held.text(),
+                    "learned": learned::list_learned(&memory.directory),
+                }));
+            }
+            Ok(())
+        });
+        match (done, answer) {
+            (Err(failure), _) => failed(failure),
+            (Ok(()), Some(answer)) => reply(StatusCode::OK, &answer),
+            (Ok(()), None) => reply(StatusCode::NOT_FOUND, &json!({ "error": ALREADY_REMOVED })),
+        }
+    })
+    .await
+}
+
+/// `/memory/upkeep`, `/memory/tidy` and `/memory/open`.
+async fn upkeep_routes(front: &Front, bot: String, request: Request) -> Response {
+    let Some(stored) = front
+        .memory
+        .bot_exists(&bot)
+        .then(|| front.memory.stored_bot(&bot))
+    else {
+        return reply(StatusCode::NOT_FOUND, &json!({ "error": "no such bot" }));
+    };
+    let Some(stored) = stored else {
+        return reply(
+            StatusCode::SERVICE_UNAVAILABLE,
+            &json!({ "error": "The bot's settings could not be read" }),
+        );
+    };
+    let here = at_this_computer(&request);
+    let action = request
+        .uri()
+        .path()
+        .rsplit('/')
+        .next()
+        .unwrap_or_default()
+        .to_owned();
+    let runs = front.upkeep.clone();
+    match action.as_str() {
+        "upkeep" => {
+            blocking(move || {
+                let mut body = serde_json::Map::new();
+                body.insert("enabled".into(), json!(upkeep::enabled(&stored)));
+                body.extend(runs.status(&bot));
+                reply(StatusCode::OK, &Value::Object(body))
+            })
+            .await
+        }
+        "tidy" => {
+            if !upkeep::enabled(&stored) {
+                return reply(
+                    StatusCode::CONFLICT,
+                    &json!({ "error": "Switch on Memory upkeep for this bot first." }),
+                );
+            }
+            blocking(move || {
+                let now = jiff::Timestamp::now();
+                let today = jiff::tz::TimeZone::system()
+                    .to_datetime(now)
+                    .strftime("%Y-%m-%d")
+                    .to_string();
+                match runs.tidy(&bot, &today, now.as_millisecond()) {
+                    Ok(report) => reply(
+                        StatusCode::OK,
+                        &json!({ "report": report, "overview": overview_value(runs.journal(), &bot, here) }),
+                    ),
+                    Err(failure) => failed(failure),
+                }
+            })
+            .await
+        }
+        _ => open_folder(front, &bot, request).await,
+    }
+}
+
+async fn open_folder(front: &Front, bot: &str, request: Request) -> Response {
+    let local = matches!(Caller::of(request.extensions()), Caller::Owner);
+    let target = axum::body::to_bytes(request.into_body(), OPEN_BODY_MAX)
+        .await
+        .ok()
+        .and_then(|bytes| omb_backend::json_input::from_slice::<Value>(&bytes).ok())
+        .and_then(|body| match body["target"].as_str()? {
+            "obsidian" => Some(Target::Obsidian),
+            "folder" => Some(Target::Folder),
+            _ => None,
+        });
+    let Some(target) = target else {
+        return reply(
+            StatusCode::BAD_REQUEST,
+            &json!({ "error": "target must be obsidian or folder" }),
+        );
+    };
+    let folder = match front.memory.files.ensure_workspace(bot) {
+        Ok(folder) => folder,
+        Err(error) => return failed(error.into()),
+    };
+    let shown = folder.display().to_string();
+    if !local {
+        return reply(
+            StatusCode::FORBIDDEN,
+            &json!({
+                "error": format!("This only works on the computer running OpenMausBot. The memory folder there is {shown}"),
+                "workspacePath": shown,
+            }),
+        );
+    }
+    match upkeep::open_location(&folder, target).await {
+        Ok(()) => reply(
+            StatusCode::OK,
+            &json!({ "ok": true, "workspacePath": shown }),
+        ),
+        Err(error) => reply(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            &json!({ "error": error, "workspacePath": shown }),
+        ),
+    }
+}
+
 async fn serve(State(front): State<Arc<Front>>, request: Request) -> Response {
     let (method, path) = (request.method().clone(), request.uri().path().to_owned());
     let (bot, class) = classify(&method, &path);
@@ -484,20 +766,8 @@ async fn serve(State(front): State<Arc<Front>>, request: Request) -> Response {
         Class::NoRoute => no_route(&method, &path),
         Class::NotFound => reply(StatusCode::NOT_FOUND, &json!({ "error": "not found" })),
         Class::NoSuchBot => reply(StatusCode::NOT_FOUND, &json!({ "error": "no such bot" })),
-        Class::Learned => reply(
-            StatusCode::NOT_IMPLEMENTED,
-            &json!({ "error": "the facts the person's About me learned are not ported to the Rust backend, so this call was not answered" }),
-        ),
-        Class::Upkeep => {
-            let bot = bot.unwrap_or_default();
-            if !front.memory.bot_exists(&bot) {
-                return reply(StatusCode::NOT_FOUND, &json!({ "error": "no such bot" }));
-            }
-            reply(
-                StatusCode::NOT_IMPLEMENTED,
-                &json!({ "error": "memory upkeep, tidying and opening the memory folder are not ported to the Rust backend, so this call was not answered" }),
-            )
-        }
+        Class::Learned => learned_facts(&front, request).await,
+        Class::Upkeep => upkeep_routes(&front, bot.unwrap_or_default(), request).await,
         Class::InnerThread(thread) => {
             let bot = bot.unwrap_or_default();
             if front.memory.bot_exists(&bot)
@@ -515,7 +785,10 @@ async fn serve(State(front): State<Arc<Front>>, request: Request) -> Response {
     }
 }
 
-async fn run_inner(front: &Front, request: Request) -> Response {
+async fn run_inner(front: &Front, mut request: Request) -> Response {
+    if at_this_computer(&request) {
+        request.extensions_mut().insert(OpensHere);
+    }
     match front.inner.clone().oneshot(request).await {
         Ok(response) => response,
         Err(never) => match never {},
@@ -534,6 +807,7 @@ pub(crate) fn memory_router(
         memory.clone(),
         memory.clone(),
     );
+    let upkeep = Arc::new(Upkeep::new(journal.clone()));
     let inner = MemoryRoutes::new(journal, move |id| exists.bot_exists(id))
         .with_task_titles(move |bot, thread| titles.task_title(bot, thread))
         .with_thread_notes(
@@ -541,7 +815,11 @@ pub(crate) fn memory_router(
             move |bot, thread| scoped.scoped(bot, thread),
         )
         .router();
-    let front = Arc::new(Front { inner, memory });
+    let front = Arc::new(Front {
+        inner,
+        memory,
+        upkeep,
+    });
     let rule: Rule = rule;
     Router::new()
         .route("/api/bots/{id}/memory", any(serve))
@@ -553,4 +831,52 @@ pub(crate) fn memory_router(
             Gate { desktop, rule },
             gate,
         ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn said(extra: Value) -> Value {
+        let mut row = json!({ "role": "user", "kind": "text", "text": "x" });
+        row.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        row
+    }
+
+    #[test]
+    fn only_the_newest_ask_in_the_persons_own_words_may_change_about_me() {
+        let answer = json!({ "role": "bot", "kind": "text", "text": "y" });
+        let handed =
+            json!({ "role": "bot", "kind": "text", "roomRequest": { "phase": "request" } });
+        let mine = said(json!({}));
+        assert_eq!(own_ask(&[mine.clone(), answer.clone()], false), Some(true));
+        assert_eq!(
+            own_ask(&[mine.clone(), handed, answer.clone()], false),
+            Some(false)
+        );
+        for mark in [
+            json!({ "sender": { "id": "p2" } }),
+            json!({ "peerAsk": { "botId": "b2" } }),
+            json!({ "via": "api" }),
+        ] {
+            assert_eq!(own_ask(&[mine.clone(), said(mark)], false), Some(false));
+        }
+        assert_eq!(own_ask(std::slice::from_ref(&answer), false), Some(false));
+        assert_eq!(own_ask(&[answer], true), None);
+    }
+
+    #[test]
+    fn phones_reach_what_the_companion_lets_through_and_no_more() {
+        let phone = |method: Method, path: &str| rule(&method, path).1;
+        assert!(phone(Method::GET, "/api/profile/learned"));
+        assert!(phone(Method::POST, "/api/profile/learned/l1/remove"));
+        assert!(phone(Method::GET, "/api/bots/b1/memory/upkeep"));
+        assert!(phone(Method::PUT, "/api/bots/b1/memory/file"));
+        assert!(!phone(Method::POST, "/api/bots/b1/memory/tidy"));
+        assert!(!phone(Method::POST, "/api/bots/b1/memory/open"));
+        assert!(!phone(Method::DELETE, "/api/bots/b1/memory/file"));
+        assert!(!phone(Method::GET, "/api/bots/b1/memory/thread/t1"));
+    }
 }

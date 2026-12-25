@@ -4,8 +4,8 @@
 //! Security invariant: the backend binary takes the key out of its environment first in `main`, before any thread
 //! exists, and hands it to `keep_at_start`; it is kept in memory only and never written anywhere.
 use super::Document;
-use super::gcm::{Gcm, TAG_BYTES};
 use crate::json_input;
+use crate::workspace_backup::gcm::{Gcm, TAG_BYTES};
 use base64::Engine;
 use base64::engine::general_purpose::{STANDARD, STANDARD_NO_PAD, URL_SAFE, URL_SAFE_NO_PAD};
 use serde_json::{Map, Value, json};

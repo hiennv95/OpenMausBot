@@ -30,6 +30,8 @@ pub struct Call<'a> {
     pub body: Vec<u8>,
     pub within: Duration,
     pub limit: usize,
+    /// Ends the reading once what has come so far is enough, for a server that keeps an event stream open.
+    pub until: Option<&'a (dyn Fn(&[u8]) -> bool + Send + Sync)>,
 }
 
 impl<'a> Call<'a> {
@@ -41,6 +43,7 @@ impl<'a> Call<'a> {
             body: Vec::new(),
             within: WITHIN,
             limit: ANSWER_MAX,
+            until: None,
         }
     }
 }
@@ -48,7 +51,14 @@ impl<'a> Call<'a> {
 #[derive(Debug)]
 pub struct Answer {
     pub status: u16,
+    pub headers: hyper::HeaderMap,
     pub body: Bytes,
+}
+
+impl Answer {
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers.get(name)?.to_str().ok()
+    }
 }
 
 /// Why no answer came. None of them carries the address's query, a header or the body.
@@ -143,28 +153,33 @@ pub(crate) async fn send_with(redirects: &Redirects, call: Call<'_>) -> Result<A
     let request = request
         .body(Body::from(call.body))
         .map_err(|_| Failure::Address)?;
-    let limit = call.limit;
+    let (limit, until) = (call.limit, call.until);
     let exchange = async {
         let stream = tokio::time::timeout(CONNECT, TcpStream::connect((at.host.as_str(), at.port)))
             .await
             .map_err(|_| Failure::Timeout)?
             .map_err(|_| Failure::Unreachable)?;
         if !at.tls {
-            return talk(stream, request, limit).await;
+            return talk(stream, request, limit, until).await;
         }
         let name = ServerName::try_from(at.host.clone()).map_err(|_| Failure::Address)?;
         let secured = tokio::time::timeout(CONNECT, mozilla()?.connect(name, stream))
             .await
             .map_err(|_| Failure::Timeout)?
             .map_err(|_| Failure::Insecure)?;
-        talk(secured, request, limit).await
+        talk(secured, request, limit, until).await
     };
     tokio::time::timeout(call.within, exchange)
         .await
         .map_err(|_| Failure::Timeout)?
 }
 
-async fn talk<S>(stream: S, request: hyper::Request<Body>, limit: usize) -> Result<Answer, Failure>
+async fn talk<S>(
+    stream: S,
+    request: hyper::Request<Body>,
+    limit: usize,
+    until: Option<&(dyn Fn(&[u8]) -> bool + Send + Sync)>,
+) -> Result<Answer, Failure>
 where
     S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
@@ -177,6 +192,7 @@ where
             .await
             .map_err(|_| Failure::Unreachable)?;
         let status = response.status().as_u16();
+        let headers = response.headers().clone();
         let declared = response
             .headers()
             .get("content-length")
@@ -192,9 +208,16 @@ where
                 return Err(Failure::TooLarge);
             }
             body.extend_from_slice(&chunk);
+            if until.is_some_and(|enough| enough(&body)) {
+                break;
+            }
         }
         let body = Bytes::from(body);
-        Ok(Answer { status, body })
+        Ok(Answer {
+            status,
+            headers,
+            body,
+        })
     };
     tokio::pin!(connection);
     tokio::pin!(reading);

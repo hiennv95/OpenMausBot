@@ -107,6 +107,15 @@ impl Engine {
         self.0.kind
     }
 
+    pub fn name(self) -> &'static str {
+        self.0.name
+    }
+
+    /// Whether pictures go to it as pictures; for the others a picture stays a file named in the words.
+    pub fn takes_pictures(self) -> bool {
+        self.0.images
+    }
+
     pub fn all() -> impl Iterator<Item = Self> {
         ENGINES.iter().map(|spec| Self(spec))
     }
@@ -177,6 +186,7 @@ pub struct Turn {
     /// OpenMausBot's own MCP servers, as ACP's session takes them.
     pub mcp: Vec<Value>,
     pub recovery_text: Option<String>,
+    pub images: Vec<crate::codex::Image>,
 }
 
 impl Turn {
@@ -197,7 +207,6 @@ impl Turn {
             "systemVolatile",
             "noEngineImages",
             "mentionTurn",
-            "images",
             "deniedNativeSkills",
         ] {
             let empty = match map.get(key) {
@@ -231,6 +240,7 @@ impl Turn {
             effort: named("effort")?,
             mcp: servers(map.get("integrations"))?,
             recovery_text: named("recoveryText")?,
+            images: crate::codex::turn_images(map.get("images"))?,
         })
     }
 }
@@ -376,6 +386,11 @@ pub fn replay_output(
     let setup = core::Setup {
         cwd: turn.cwd.clone().unwrap_or_else(|| "/work".to_owned()),
         mcp: turn.mcp.clone(),
+        pictures: turn
+            .images
+            .iter()
+            .map(|image| json!({"type": "image", "data": "", "mimeType": image.mime}))
+            .collect(),
         turn,
         env: Entries::default(),
         home: PathBuf::from("/nonexistent"),
