@@ -37,7 +37,8 @@ Chính sách theo từng bot (đội bot không cho hai bot khác quyền dùng 
    - `backend/rust/tests/differential/d1-vault-logins.test.mjs` — 6 kiểu người gọi, chuỗi thêm/sửa/xóa, đọc chéo Node→Rust và Rust→Node, file hỏng.
    - `backend/rust/tests/differential/d1-command-allowlist.test.mjs` — 6 kiểu người gọi, quy tắc Node lưu được Rust đọc/xóa, kho hỏng.
    - `backend/rust/tests/differential/d1-companion.test.mjs` — T1/T2/T3, 14 route mở và 6 route phải bị từ chối.
-   - `backend/rust/tests/differential/d1-secret-cards.test.mjs` — 6 kiểu người gọi, các trả lời trước khi cần thẻ (404, 413, 415, 400, 500 body `null`, không có route). So các trạng thái thẻ (đã lưu, đã resume, bị bỏ, phòng) cần thêm fixture gieo tin nhắn thẻ vào `messages.db`: chưa viết.
+   - `backend/rust/tests/differential/d1-secret-cards.test.mjs` — 6 kiểu người gọi, các trả lời trước khi cần thẻ (404, 413, 415, 400, 500 body `null`, không có route).
+   - `backend/rust/tests/differential/d1-secret-card-states.test.mjs` — thẻ ở mọi trạng thái (mở, dạng file, đã lưu chờ resume, đã resume, bị bỏ, bị thay, dừng theo task, khóa có tên, email, nhãn chứa token giả, thẻ ở nhánh khác, thẻ trong phòng của bot khác). Dữ liệu do Store của Node mốc ghi qua `backend/rust/tests/fixtures/secret-cards.mjs`, chỉ dùng khóa giả. Request để thẻ nguyên trạng được so trước; request Node trả bằng cách lưu giá trị hay resume thì chạy sau, chỉ kiểm phía Rust trả 501 (Gap) và ghi trạng thái Node vào diagnostic.
 3. `scripts/login_site_oracle.sh` — so `login_site` với tldts thật.
 4. test-without-node.
 5. `fuzz/smoke.sh` (cần nightly) cho `fuzz_targets/login_site.rs`, `fuzz_targets/vault_store.rs`.
@@ -47,7 +48,8 @@ Chính sách theo từng bot (đội bot không cho hai bot khác quyền dùng 
 
 - Kết nối 1Password và Bitwarden (cả Secrets Manager): Rust trả 501 "This backend does not read 1Password or Bitwarden yet"; phần chỉ cục bộ (xóa token, bỏ cấp item) đã làm.
 - Vault của team hosted.
-- Báo `keyChanged` cho MCP khi khóa đổi (`secretChanged` của Node).
+- Báo `keyChanged` cho MCP khi khóa đổi (`secretChanged` của Node): vẫn Gap, chưa làm trong lượt này.
+- P0 (fixture HTTP/SSE/SQLite, so crate connector/rust): chưa làm trong lượt này.
 - Thẻ xin khóa, phần cần lượt bot đang chạy, trả 501 "This backend does not … yet" trước mọi bước ghi (nên thẻ không bị kẹt ở `alreadySaved`):
   - lưu giá trị từ thẻ và trao cho bot (`save`, `use`);
   - nối lại lượt bot đang dừng (`provided`, `resume`, `dismiss` khi thẻ chưa resume);
@@ -56,9 +58,9 @@ Chính sách theo từng bot (đội bot không cho hai bot khác quyền dùng 
   - kiểm khóa có tên lưu trong Settings;
   - chọn khóa khi đã nối 1Password/Bitwarden;
   - `/api/internal/request-credential` (công cụ của bot).
-- Thẻ xin khóa: tham số `{label}` chưa qua `redactSecretsInText`; nhánh đang chọn tính theo `search.rs`, không theo `isLinearPath` của Node; mọi trả lời có `cache-control: no-store` (Node chỉ đặt cho `saved`/`use`).
-- Lớp cách ly: nối vào dispatch; Claude khởi động/resume/đăng nhập trong sandbox; danh sách cho phép đo với engine thật; proxy ra mạng cho danh sách mạng (rủi ro đang mở); Keychain.
-- Đua symlink giữa tạo thư mục và `set_permissions` trong layout (rủi ro đang mở, nhỏ).
+- Thẻ xin khóa: mọi trả lời có `cache-control: no-store` (Node chỉ đặt cho `saved`/`use`). Tham số chữ của lỗi đi qua `redact_credentials` như `redactParams` của Node, nhưng không quét giá trị khóa đang giữ trong bộ nhớ (Rust chưa giữ khóa nào cho thẻ). Nhánh đang chọn tính theo `load`/`isLinearPath`/`branchPath` của Node; riêng vòng lặp cha–con Node sẽ treo, Rust dừng lại.
+- Lớp cách ly: nối vào dispatch; Claude khởi động/resume/đăng nhập trong sandbox; danh sách cho phép đo với engine thật; proxy ra mạng cho danh sách mạng (chưa viết, rủi ro đang mở); Keychain.
+- Layout của lớp cách ly giờ tạo thư mục 0700 qua file descriptor của thư mục cha (`mkdirat`, `openat` với `O_NOFOLLOW`, `fchmod`): symlink cài vào giữa chừng bị từ chối, mode của đích symlink không bị đổi (test `a_layout_never_changes_the_mode_of_what_a_planted_link_points_at`). Kiểm `canonicalize` ở `verify` vẫn đi theo đường dẫn.
 - Bot đứng thay (stand-in): Rust không phân biệt được nên trả "no such bot" chỗ Node trả "no such task".
 - Lỗi ném ra từ kho: Rust trả 500 `{error}` / "Internal error"; dạng trả lời của Node cần đối chiếu ở lượt so.
 - `saveSecret` trả bản ghi bị thay có thứ tự khóa hơi khác Node (`refOnly` ở cuối).
