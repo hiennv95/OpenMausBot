@@ -289,10 +289,11 @@ pub fn sanitize(
         return Err(Refused::Unsupported("cloud routines"));
     }
     let continuity = input("continuity") == Some(Value::Bool(true));
-    if let Some(overlap) = input("overlap") {
-        if overlap != "skip" && overlap != "queue" {
-            return Err(error("Choose skip or queue for overlapping runs"));
-        }
+    if let Some(overlap) = input("overlap")
+        && overlap != "skip"
+        && overlap != "queue"
+    {
+        return Err(error("Choose skip or queue for overlapping runs"));
     }
     let mut same_conversation = input("sameConversation") == Some(Value::Bool(true));
     if input("modelSelection").is_some_and(|model| !model.is_null()) {
@@ -321,12 +322,12 @@ pub fn sanitize(
     if checks.is_some() {
         return Err(Refused::Unsupported("checks"));
     }
-    if let Some(accounts) = input("accounts").filter(|accounts| !accounts.is_null()) {
-        if !check_accounts_shape(&accounts) {
-            return Err(error(
-                "Choose a connected account for each app this routine reads",
-            ));
-        }
+    if let Some(accounts) = input("accounts").filter(|accounts| !accounts.is_null())
+        && !check_accounts_shape(&accounts)
+    {
+        return Err(error(
+            "Choose a connected account for each app this routine reads",
+        ));
     }
     for (field, what) in [
         ("script", "scripts"),

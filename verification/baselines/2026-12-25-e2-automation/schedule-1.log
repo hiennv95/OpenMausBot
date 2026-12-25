@@ -1,0 +1,161 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 363
+Progress: resolved 613, reused 613, downloaded 0, added 600
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.6s using pnpm v10.33.0
+✖ routine schedules are cleaned and placed in time like pinned Node in every time zone (694.377792ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1076.379834
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/routine-schedule.test.mjs:76:1
+✖ routine schedules are cleaned and placed in time like pinned Node in every time zone (694.377792ms)
+  AssertionError [ERR_ASSERTION]: UTC
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        ok: {
+          time: '02:30',
+          type: 'daily',
+  ...
+      {
+  +     unsupported: 'cron schedules'
+  -     ok: {
+  -       expression: '0 9 * * 1',
+  -       timeZone: 'UTC',
+  -       type: 'cron'
+  -     }
+      },
+      1772937000000,
+      1772937000000,
+      1773023400000,
+      1773023400000,
+  
+      at TestContext.<anonymous> (file://<home>/projects/OpenMausBot/.worktrees/e2/backend/rust/tests/differential/routine-schedule.test.mjs:91:36)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [
+      { ok: [Object] },                                                                   { ok: [Object] },
+      { ok: [Object] },                                                                   { ok: [Object] },
+      { ok: [Object] },                                                                   { ok: [Object] },
+      { ok: [Object] },                                                                   { ok: [Object] },
+      { ok: [Object] },                                                                   { ok: [Object] },
+      { ok: [Object] },                                                                   { status: 400, error: 'Choose a supported schedule' },
+      { status: 400, error: 'Choose a supported schedule' },                              { status: 400, error: 'Choose a supported schedule' },
+      { status: 400, error: 'Choose a supported schedule' },                              { status: 400, error: 'Event schedules accept only type' },
+      { status: 400, error: 'Choose a valid date and time' },                             { ok: [Object] },
+      { ok: [Object] },                                                                   { ok: [Object] },
+      { status: 400, error: 'Choose a valid date and time' },                             { ok: [Object] },
+      { status: 400, error: 'Time must use HH:MM' },                                      { ok: [Object] },
+      { status: 400, error: 'Time must use HH:MM' },                                      { ok: [Object] },
+      { status: 400, error: 'Interval must be a whole number from 5 to 1440 minutes' },   { ok: [Object] },
+      { status: 400, error: 'Interval must be a whole number from 5 to 1440 minutes' },   { status: 400, error: 'Interval must be a whole number from 5 to 1440 minutes' },
+      { status: 400, error: 'Choose a valid interval start time' },                       { status: 400, error: 'Choose a valid interval start time' },
+      { status: 400, error: 'Choose at least one valid interval day' },                   { status: 400, error: 'Choose each interval day only once' },
+      { ok: [Object] },                                                                   { status: 400, error: 'Interval days must be whole numbers from 0 to 6' },
+      { status: 400, error: 'Interval days must be whole numbers from 0 to 6' },          { ok: [Object] },
+      { status: 400, error: 'Choose a valid interval time window' },                      { status: 400, error: 'Interval window must start before it ends on the same day' },
+      { status: 400, error: 'Interval window must be at least as long as the interval' }, { status: 400, error: 'Interval window times must use HH:MM' },
+      { status: 400, error: 'Choose a valid interval end time after its start' },         { ok: [Object] },
+      { status: 400, error: "Choose which AI's limit to wait for" },                      { status: 400, error: 'Choose once or every reset' },
+      { status: 400, error: "Choose which AI's limit to wait for" },                      { ok: [Object] },
+      { unsupported: 'cron schedules' },                                                  1772937000000,
+      1772937000000,                                                                      1773023400000,
+      1773023400000,                                                                      1774751400000,
+      1774751400000,                                                                      1775356200000,
+      1775356200000,                                                                      1788661800000,
+      1788661800000,                                                                      1791081000000,
+      1791081000000,                                                                      1792895400000,
+      1792895400000,                                                                      1793586600000,
+      1793586600000,                                                                      1835404200000,
+      1835404200000,                                                                      1798770600000,
+      1798770600000,                                                                      1772933400000,
+      1772933400000,                                                                      1773019800000,
+      1773019800000,                                                                      1774747800000,
+      1774747800000,                                                                      1775352600000,
+      1775352600000,                                                                      1788658200000,
+      1788658200000,                                                                      1791077400000,
+      1791077400000,                                                                      1792891800000,
+      1792891800000,                                                                      1793583000000,
+      1793583000000,                                                                      1835400600000,
+      1835400600000,                                                                      1798767000000,
+      1798767000000,                                                                      1772928000000,
+      1772928000000,                                                                      1773446400000,
+      1773446400000,                                                                      1775260800000,
+      1775260800000,                                                                      1775347200000,
+      1775347200000,                                                                      1788652800000,
+      1788652800000,                                                                      1791072000000,
+      ... 213 more items
+    ],
+    expected: [
+      { ok: [Object] },                                                                   { ok: [Object] },
+      { ok: [Object] },                                                                   { ok: [Object] },
+      { ok: [Object] },                                                                   { ok: [Object] },
+      { ok: [Object] },                                                                   { ok: [Object] },
+      { ok: [Object] },                                                                   { ok: [Object] },
+      { ok: [Object] },                                                                   { status: 400, error: 'Choose a supported schedule' },
+      { status: 400, error: 'Choose a supported schedule' },                              { status: 400, error: 'Choose a supported schedule' },
+      { status: 400, error: 'Choose a supported schedule' },                              { status: 400, error: 'Event schedules accept only type' },
+      { status: 400, error: 'Choose a valid date and time' },                             { ok: [Object] },
+      { ok: [Object] },                                                                   { ok: [Object] },
+      { status: 400, error: 'Choose a valid date and time' },                             { ok: [Object] },
+      { status: 400, error: 'Time must use HH:MM' },                                      { ok: [Object] },
+      { status: 400, error: 'Time must use HH:MM' },                                      { ok: [Object] },
+      { status: 400, error: 'Interval must be a whole number from 5 to 1440 minutes' },   { ok: [Object] },
+      { status: 400, error: 'Interval must be a whole number from 5 to 1440 minutes' },   { status: 400, error: 'Interval must be a whole number from 5 to 1440 minutes' },
+      { status: 400, error: 'Choose a valid interval start time' },                       { status: 400, error: 'Choose a valid interval start time' },
+      { status: 400, error: 'Choose at least one valid interval day' },                   { status: 400, error: 'Choose each interval day only once' },
+      { ok: [Object] },                                                                   { status: 400, error: 'Interval days must be whole numbers from 0 to 6' },
+      { status: 400, error: 'Interval days must be whole numbers from 0 to 6' },          { ok: [Object] },
+      { status: 400, error: 'Choose a valid interval time window' },                      { status: 400, error: 'Interval window must start before it ends on the same day' },
+      { status: 400, error: 'Interval window must be at least as long as the interval' }, { status: 400, error: 'Interval window times must use HH:MM' },
+      { status: 400, error: 'Choose a valid interval end time after its start' },         { ok: [Object] },
+      { status: 400, error: "Choose which AI's limit to wait for" },                      { status: 400, error: 'Choose once or every reset' },
+      { status: 400, error: "Choose which AI's limit to wait for" },                      { ok: [Object] },
+      { ok: [Object] },                                                                   1772937000000,
+      1772937000000,                                                                      1773023400000,
+      1773023400000,                                                                      1774751400000,
+      1774751400000,                                                                      1775356200000,
+      1775356200000,                                                                      1788661800000,
+      1788661800000,                                                                      1791081000000,
+      1791081000000,                                                                      1792895400000,
+      1792895400000,                                                                      1793586600000,
+      1793586600000,                                                                      1835404200000,
+      1835404200000,                                                                      1798770600000,
+      1798770600000,                                                                      1772933400000,
+      1772933400000,                                                                      1773019800000,
+      1773019800000,                                                                      1774747800000,
+      1774747800000,                                                                      1775352600000,
+      1775352600000,                                                                      1788658200000,
+      1788658200000,                                                                      1791077400000,
+      1791077400000,                                                                      1792891800000,
+      1792891800000,                                                                      1793583000000,
+      1793583000000,                                                                      1835400600000,
+      1835400600000,                                                                      1798767000000,
+      1798767000000,                                                                      1772928000000,
+      1772928000000,                                                                      1773446400000,
+      1773446400000,                                                                      1775260800000,
+      1775260800000,                                                                      1775347200000,
+      1775347200000,                                                                      1788652800000,
+      1788652800000,                                                                      1791072000000,
+      ... 213 more items
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

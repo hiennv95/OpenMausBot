@@ -135,10 +135,7 @@ fn load(lease: &WorkspaceLease, now: f64) -> io::Result<Result<Routines, Refused
 /// `adoptExistingRoutines`: on a desktop that has kept no records yet, every routine is its owner's, and the file that
 /// says records are kept is written. Node does this at start; here it is done when routines are first read.
 fn adopt_existing(root: &File, lease: &WorkspaceLease, routines: &Routines) -> io::Result<()> {
-    let existed = match folder::read(root, OWNERS_FILE, 0) {
-        Err(error) if error.kind() == io::ErrorKind::NotFound => false,
-        _ => true,
-    };
+    let existed = !matches!(folder::read(root, OWNERS_FILE, 0), Err(error) if error.kind() == io::ErrorKind::NotFound);
     if existed || std::env::var_os("OMB_ADMIN_MEMBERSHIP").is_some() {
         return Ok(());
     }
@@ -291,28 +288,28 @@ fn target(path: &str) -> Target {
     }
 }
 
-async fn body_json(body: Body) -> Result<Value, Response> {
-    let bytes = to_bytes(body, MAX_BODY + 1).await.map_err(|_| {
-        answer(
+async fn body_json(body: Body) -> Result<Value, Box<Response>> {
+    let too_large = || {
+        Box::new(answer(
             StatusCode::PAYLOAD_TOO_LARGE,
             json!({ "error": "body too large" }),
-        )
-    })?;
+        ))
+    };
+    let bytes = to_bytes(body, MAX_BODY + 1)
+        .await
+        .map_err(|_| too_large())?;
     if bytes.len() > MAX_BODY {
-        return Err(answer(
-            StatusCode::PAYLOAD_TOO_LARGE,
-            json!({ "error": "body too large" }),
-        ));
+        return Err(too_large());
     }
     if bytes.is_empty() {
         return Ok(json!({}));
     }
     let text = String::from_utf8_lossy(&bytes);
     omb_backend::json_input::from_str::<Value>(&text).map_err(|_| {
-        answer(
+        Box::new(answer(
             StatusCode::BAD_REQUEST,
             json!({ "error": "invalid JSON body" }),
-        )
+        ))
     })
 }
 
@@ -361,7 +358,7 @@ async fn serve(
         (&Method::POST, Target::List) => {
             let body = match body_json(body).await {
                 Ok(body) => body,
-                Err(response) => return response,
+                Err(response) => return *response,
             };
             let present = match bot_present(&lease) {
                 Ok(present) => present,
@@ -393,7 +390,7 @@ async fn serve(
         (&Method::PATCH, Target::One(id)) => {
             let body = match body_json(body).await {
                 Ok(body) => body,
-                Err(response) => return response,
+                Err(response) => return *response,
             };
             let present = match bot_present(&lease) {
                 Ok(present) => present,
@@ -455,11 +452,10 @@ async fn serve(
         (&Method::POST, Target::Run(id) | Target::Event(id)) if routines.find(&id).is_none() => {
             answer(StatusCode::NOT_FOUND, json!({ "error": "no such routine" }))
         }
-        (&Method::POST, Target::Run(_) | Target::Event(_)) | (&Method::GET, Target::Wake) => {
-            refused(Refused::Unsupported(
-                "a scheduler, which this backend does not run",
-            ))
-        }
+        (&Method::GET, Target::Wake) => answer(StatusCode::OK, routines.wake_hold(now)),
+        (&Method::POST, Target::Run(_) | Target::Event(_)) => refused(Refused::Unsupported(
+            "a scheduler, which this backend does not run",
+        )),
         _ => no_route(&method, &path),
     }
 }

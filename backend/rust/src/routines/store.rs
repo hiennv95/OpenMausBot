@@ -14,6 +14,7 @@ pub const EVENTS_FILE: &str = "routines-events.json";
 pub const LEDGER_FILE: &str = "routines.ledger.jsonl";
 pub const LEDGER_MARK: &str = "routines.ledger.mark";
 pub const OWNERS_FILE: &str = "owner-routines.json";
+const WAKE_HORIZON_MS: f64 = 60.0 * 60_000.0;
 
 const TOP_KEYS: [&str; 9] = [
     "version",
@@ -265,6 +266,21 @@ impl Routines {
             .join(",")
     }
 
+    /// `wakeHold`: with no run held, a routine due within the hour keeps the desktop awake.
+    pub fn wake_hold(&self, now: f64) -> Value {
+        let due = self
+            .routines
+            .iter()
+            .filter(|routine| routine.get("enabled") == Some(&Value::Bool(true)))
+            .filter_map(|routine| routine.get("nextRunAt").and_then(Value::as_f64))
+            .filter(|at| *at <= now + WAKE_HORIZON_MS)
+            .reduce(f64::min);
+        match due {
+            Some(at) => json!({ "hold": true, "reason": "due", "at": js_json_number(at) }),
+            None => json!({ "hold": false }),
+        }
+    }
+
     pub fn find(&self, id: &str) -> Option<&JsObject> {
         self.routines
             .iter()
@@ -429,7 +445,8 @@ impl Routines {
                 "Create a separate automation to switch between event and timed schedules",
             ));
         }
-        let schedule_changed = new_schedule.to_string() != old_schedule.to_string();
+        let (new_text, old_text) = (new_schedule.to_string(), old_schedule.to_string());
+        let schedule_changed = new_text != old_text;
         let enabled = clean.get("enabled") == Some(&Value::Bool(true));
         let enabled_changed = clean.get("enabled") != routine.get("enabled");
         if enabled_changed

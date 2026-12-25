@@ -111,7 +111,7 @@ test("routine creation, edits, switching on and off, and deletion match pinned N
       created[side][name] = JSON.parse(both.last[side].raw).routine.id;
     }
   };
-  await compare(t, "empty", both, [["GET", "/api/routines"], ["GET", "/api/routines?since=0&history=x"]]);
+  await compare(t, "empty", both, [["GET", "/api/routines"], ["GET", "/api/routines?since=0&history=x"], ["GET", "/api/routines/wake"]]);
   await compare(t, "refusals", both, [
     ["POST", "/api/routines", { name: "", prompt: "x", botId }],
     ["POST", "/api/routines", { name: "a", prompt: " ", botId }],
@@ -140,6 +140,10 @@ test("routine creation, edits, switching on and off, and deletion match pinned N
     ["POST", "/api/routines", { name: "Once", prompt: "Remind me", botId, enabled: false, schedule: { type: "once", at: later }, timeoutMinutes: 90, continuity: true, runOnStartup: true }],
   ]);
   remember("once");
+  await compare(t, "soon", both, [["POST", "/api/routines", { name: "Soon", prompt: "x", botId, schedule: { type: "once", at: Date.now() + 30 * 60_000 }, enabled: false }]]);
+  remember("soon");
+  await compare(t, "wake", both, [["GET", "/api/routines/wake"]]);
+  await compare(t, "wake held", both, [["PATCH", (side) => `/api/routines/${idOf("soon")(side)}`, { enabled: true }], ["GET", "/api/routines/wake"]]);
   await compare(t, "create interval", both, [
     ["POST", "/api/routines", { name: "Every so often", prompt: "Check", botId, sameConversation: false, schedule: { type: "interval", everyMinutes: 45, anchorAt: later, window: { start: "09:00", end: "17:00" } } }],
   ]);
