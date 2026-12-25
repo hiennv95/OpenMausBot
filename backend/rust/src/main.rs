@@ -34,6 +34,12 @@ async fn main() -> io::Result<()> {
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("sqlite-version")) {
         return print_sqlite_version();
     }
+    #[cfg(unix)]
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("sentinel")) {
+        std::process::exit(omb_backend::sentinel::run_cli(
+            &std::env::args().skip(2).collect::<Vec<_>>(),
+        ));
+    }
     if let Some(server) = mcp_server_argument() {
         return tokio::task::spawn_blocking(move || serve_mcp(server))
             .await
