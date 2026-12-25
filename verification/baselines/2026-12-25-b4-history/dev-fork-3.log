@@ -1,0 +1,32 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 366
+Progress: resolved 613, reused 613, downloaded 0, added 610
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.9s using pnpm v10.33.0
+✔ forking a conversation copies its history like pinned Node on format 3 (6482.341ms)
+✔ forking a conversation copies its history like pinned Node on format 2 (5184.874875ms)
+✔ a conversation that is running a turn refuses a fork like pinned Node on format 3 (3765.339209ms)
+✔ a conversation that is running a turn refuses a fork like pinned Node on format 2 (3760.501167ms)
+fork failed: disk full
+fork failed: disk full
+✔ a fork that cannot be written leaves nothing behind like pinned Node on format 3 (3045.297875ms)
+fork failed: Permission denied (os error 13) at path "<tmp>"
+fork failed: Permission denied (os error 13) at path "<tmp>"
+✔ a fork that cannot be written leaves nothing behind like pinned Node on format 2 (2996.292292ms)
+✔ a conversation longer than the read budget forks like pinned Node on format 3 (4990.8105ms)
+✔ a conversation longer than the read budget forks like pinned Node on format 2 (5077.9585ms)
+✔ forking a room conversation copies its history like pinned Node on format 3 (4950.121917ms)
+✔ forking a room conversation copies its history like pinned Node on format 2 (4845.505875ms)
+✔ a fork killed between its history write and its roster write leaves what pinned Node leaves on format 3 (4952.793708ms)
+✔ a fork killed between its history write and its roster write leaves what pinned Node leaves on format 2 (4915.705875ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 55535.392958

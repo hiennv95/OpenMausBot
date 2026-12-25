@@ -1,0 +1,32 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 223
+Progress: resolved 613, reused 613, downloaded 0, added 546
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3.3s using pnpm v10.33.0
+✔ Rust previews Node-exported BotMRR v2 uploads through the desktop route (2819.669583ms)
+community catalog unavailable: teams[0]: unsafe catalog path
+community catalog unavailable: invalid or repeated slug at teams[1]
+community catalog unavailable: community file exceeds 2000000 bytes
+✔ the Rust backend serves a validated community catalog from disk (148.964583ms)
+✔ the offline team preview matches Node's legacy manifests and stays inside the catalog root (35.279375ms)
+✔ Electron's existing probe verifies the Rust child and its mounted assets (2639.113708ms)
+✔ the workspace banner requires desktop owner proof for writes (2402.3955ms)
+✔ the production banner survives failed publication, process exit, and Node switchback (4088.415292ms)
+✔ the default backend serves a Node format-2 workspace read-only under its lease and Node resumes it (6603.580083ms)
+✔ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (2352.655ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ the default backend accepts only its allowlisted write routes (702.308542ms)
+✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (4637.069292ms)
+✔ standalone sessions keep one workspace writer even before a roster exists (52.896625ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27109.518042

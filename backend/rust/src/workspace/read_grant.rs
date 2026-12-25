@@ -26,6 +26,14 @@ impl ReadGrant {
         None
     }
 
+    pub(super) fn session_id(&self) -> Option<String> {
+        #[cfg(unix)]
+        if let Self::Session(session) = self {
+            return Some(session.id().to_owned());
+        }
+        None
+    }
+
     pub(super) fn member(&self) -> bool {
         #[cfg(unix)]
         if let Self::Session(session) = self {
