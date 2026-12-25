@@ -1,7 +1,8 @@
 use super::policy::{BotId, BotPolicy};
-use std::fs::{self, DirBuilder, Permissions};
+use rustix::fd::OwnedFd;
+use rustix::fs::{Mode, OFlags};
 use std::io;
-use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
 /// One bot's private HOME, temp, config and session directories under its policy's state root, each 0700 and owned
@@ -30,8 +31,27 @@ impl BotLayout {
             session: root.join("session"),
             root,
         };
-        for dir in layout.dirs() {
-            private_dir(dir)?;
+        let parent = layout
+            .root
+            .parent()
+            .ok_or_else(|| refused(&layout.root, "has no parent"))?;
+        let name = layout
+            .root
+            .file_name()
+            .ok_or_else(|| refused(&layout.root, "has no name"))?;
+        let parent = rustix::fs::open(
+            parent,
+            OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+            Mode::empty(),
+        )?;
+        let root = private_dir_at(&parent, Path::new(name), &layout.root)?;
+        for (dir, name) in [
+            (&layout.home, "home"),
+            (&layout.temp, "tmp"),
+            (&layout.config, "config"),
+            (&layout.session, "session"),
+        ] {
+            private_dir_at(&root, Path::new(name), dir)?;
         }
         layout.verify()?;
         Ok(layout)
@@ -100,20 +120,31 @@ fn refused(dir: &Path, reason: &str) -> io::Error {
     )
 }
 
-fn private_dir(dir: &Path) -> io::Result<()> {
-    match dir.symlink_metadata() {
-        Ok(metadata) => {
-            if metadata.file_type().is_symlink() || !metadata.is_dir() {
-                return Err(refused(dir, "is not a directory"));
-            }
-            if metadata.uid() != rustix::process::geteuid().as_raw() {
-                return Err(refused(dir, "is owned by another user"));
-            }
-        }
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            DirBuilder::new().mode(0o700).create(dir)?;
-        }
-        Err(error) => return Err(error),
+/// Creates `name` under the open directory `parent` as 0700, or opens it, and tightens it through its own descriptor.
+/// Security invariant: no step follows a symlink at `name`, so a link planted between creating and tightening is
+/// refused instead of having its target's mode changed.
+fn private_dir_at(parent: &OwnedFd, name: &Path, shown: &Path) -> io::Result<OwnedFd> {
+    match rustix::fs::mkdirat(parent, name, Mode::RWXU) {
+        Ok(()) | Err(rustix::io::Errno::EXIST) => {}
+        Err(error) => return Err(error.into()),
     }
-    fs::set_permissions(dir, Permissions::from_mode(0o700))
+    let dir = rustix::fs::openat(
+        parent,
+        name,
+        OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+        Mode::empty(),
+    )
+    .map_err(|error| match error {
+        rustix::io::Errno::LOOP | rustix::io::Errno::NOTDIR => refused(shown, "is not a directory"),
+        other => other.into(),
+    })?;
+    let metadata = rustix::fs::fstat(&dir)?;
+    if rustix::fs::FileType::from_raw_mode(metadata.st_mode) != rustix::fs::FileType::Directory {
+        return Err(refused(shown, "is not a directory"));
+    }
+    if metadata.st_uid != rustix::process::geteuid().as_raw() {
+        return Err(refused(shown, "is owned by another user"));
+    }
+    rustix::fs::fchmod(&dir, Mode::RWXU)?;
+    Ok(dir)
 }
