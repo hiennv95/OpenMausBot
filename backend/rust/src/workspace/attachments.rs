@@ -1,3 +1,4 @@
+use super::CompanionRead;
 use super::history::History;
 use super::phone_history::{Needs, phone};
 use crate::desktop::{Desktop, FixturePeer};
@@ -1387,7 +1388,7 @@ async fn download(State(uploads): State<Uploads>, request: Request) -> Response 
     if let Some(response) = outside_route(&request, &uploads) {
         return response;
     }
-    if request.extensions().get::<CompanionUpload>().is_none() {
+    if request.extensions().get::<CompanionRead>().is_none() {
         match phone(&uploads.desktop, request.headers(), Needs::Client) {
             Ok(Some(_)) => {}
             Ok(None) => {

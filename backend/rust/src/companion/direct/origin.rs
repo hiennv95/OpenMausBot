@@ -438,6 +438,11 @@ async fn forward(
             forwarded.insert(name, value);
         }
     }
+    if attachment_name(parts.uri.path()).is_some()
+        && let Some(range) = parts.headers.get(header::RANGE).and_then(single_range)
+    {
+        forwarded.insert(header::RANGE, range);
+    }
     parts.extensions.clear();
     let extended = matches!(route, Route::Send | Route::Edit);
     let _large_body = if extended
@@ -686,6 +691,17 @@ fn item_route(path: &str, prefix: &str, collection: &str) -> bool {
         .is_some_and(|(bot, item)| resource_id(bot) && resource_id(item))
 }
 
+/// A `bytes=` range in its one canonical shape; pinned Companion serves the whole file for any other.
+fn single_range(value: &axum::http::HeaderValue) -> Option<axum::http::HeaderValue> {
+    let range = value.to_str().ok()?.trim();
+    let (start, end) = range.strip_prefix("bytes=")?.split_once('-')?;
+    [start, end]
+        .iter()
+        .all(|part| part.bytes().all(|byte| byte.is_ascii_digit()))
+        .then(|| axum::http::HeaderValue::from_str(range).ok())
+        .flatten()
+}
+
 fn attachment_name(path: &str) -> Option<&str> {
     path.strip_prefix("/api/attachments/")
         .filter(|name| !name.contains('/'))
@@ -922,7 +938,10 @@ fn authorize_locked(
                         | "/api/live/call/end"
                         | "/api/live/session"
                         | "/api/limit-resets/continue"
-                ) || inbox_line_route(path) =>
+                ) || inbox_line_route(path)
+                    || path
+                        .strip_suffix("/file")
+                        .is_some_and(|path| item_route(path, "/api/threads/", "/messages/")) =>
             {
                 Route::Compat
             }

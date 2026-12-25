@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use axum::extract::{Request, State};
-use axum::http::Method;
+use axum::http::{HeaderValue, Method};
 use axum::middleware::Next;
 use axum::response::Response;
 use omb_backend::companion::direct::origin::CompanionRead;
@@ -25,7 +25,7 @@ pub(super) struct Gate {
 
 /// Security invariant: the routes behind this check no session; a caller Node's `resolveRequestAuth` refuses never
 /// reaches them. A bot link's sign-in is refused before it (`link_guard`), a frozen or restoring server before that.
-pub(super) async fn gate(State(gate): State<Gate>, request: Request, next: Next) -> Response {
+pub(super) async fn gate(State(gate): State<Gate>, mut request: Request, next: Next) -> Response {
     let (scope, companion_may) = (gate.rule)(request.method(), request.uri().path());
     let write = !matches!(
         *request.method(),
@@ -49,6 +49,9 @@ pub(super) async fn gate(State(gate): State<Gate>, request: Request, next: Next)
     let refuse = |refusal| crate::protocol::refusal_response(refusal);
     if request.extensions().get::<CompanionRead>().is_some() {
         return if companion_may {
+            request
+                .headers_mut()
+                .insert("x-openmausbot-companion", HeaderValue::from_static("1"));
             next.run(request).await
         } else {
             refuse(Refusal::InvalidCompanion)
