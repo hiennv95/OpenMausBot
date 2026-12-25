@@ -14,6 +14,7 @@ mod text;
 
 mod engines {
     pub(super) mod cline;
+    pub(super) mod command_code;
     pub(super) mod copilot;
     pub(super) mod custom;
     pub(super) mod droid;
@@ -21,6 +22,9 @@ mod engines {
     pub(super) mod grok;
     pub(super) mod hermes;
     pub(super) mod kimi;
+    pub(super) mod kiro;
+    pub(super) mod minimax;
+    pub(super) mod qoder;
     pub(super) mod qwen;
 }
 
@@ -57,8 +61,9 @@ const TURN_FIELDS: [&str; 17] = [
     "recoveryText",
 ];
 
-const ENGINES: [&Spec; 9] = [
+const ENGINES: [&Spec; 13] = [
     &engines::cline::SPEC,
+    &engines::command_code::SPEC,
     &engines::copilot::SPEC,
     &engines::custom::SPEC,
     &engines::droid::SPEC,
@@ -66,6 +71,9 @@ const ENGINES: [&Spec; 9] = [
     &engines::grok::SPEC,
     &engines::hermes::SPEC,
     &engines::kimi::SPEC,
+    &engines::kiro::SPEC,
+    &engines::minimax::SPEC,
+    &engines::qoder::SPEC,
     &engines::qwen::SPEC,
 ];
 
