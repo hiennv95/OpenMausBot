@@ -6,6 +6,7 @@ pub mod bodies;
 pub mod bot_fields;
 pub mod changes;
 pub mod chats;
+pub mod connections;
 pub mod copied;
 pub mod file_writes;
 pub mod files;

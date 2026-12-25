@@ -75,14 +75,32 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
 }
 
 for (const format of [2, 3]) {
-  test(`a credential in the settings is fingerprinted by Node and refused whole by Rust, which says nothing of it, format ${format}`, { timeout: 900_000 }, async (t) => {
-    const settings = [
+  test(`a credential in the settings is fingerprinted as Node does, or refused whole, format ${format}`, { timeout: 900_000 }, async (t) => {
+    const served = [
       { groq: { key: fake("groq") } },
-      { openai: { key: fake("openai") }, mistral: { key: fake("mistral") } },
-      { mcpServers: { tool: { command: "npx", args: ["a-tool"], env: { SECRET_SETTING: fake("env") }, enabled: true } } },
+      { openai: { key: fake("openai") }, mistral: { key: ` ${fake("mistral")}\n` } },
+      { xai: { key: fake("xai"), url: "https://api.example.test/v1" }, meta: { key: fake("meta"), url: "http://localhost:9" }, groq: { key: fake("g"), url: " " } },
+      { anthropic: { key: fake("anthropic"), url: "https://proxy.example.test" }, openrouter: { key: fake("openrouter") }, cerebras: { key: "" } },
+      { anthropic: { key: fake("anthropic"), url: "http://10.0.0.5:1" }, greenference: { key: fake("green") }, modelgo: { key: fake("modelgo") } },
       { composio: { apiKey: fake("composio"), userId: "user-1" } },
+      { composio: { apiKey: ["uak", fake("personal")].join("_"), userId: "user-1" } },
+      { composio: { apiKey: fake("composio") } },
+      { instances: {} },
     ];
-    for (const one of settings) {
+    for (const one of served) {
+      const found = await started(t, format, () => one);
+      const { want, got } = await ask(found, owner, { nonce: NONCE });
+      assert.equal(want.status, 200, "Node fingerprints what is saved");
+      assert.deepEqual(got, want, JSON.stringify(Object.keys(one)));
+      const said = JSON.stringify(got);
+      for (const value of JSON.stringify(one).match(/fake-[a-z]+-made-by-the-test/gu) ?? []) assert.equal(said.includes(value), false, "no credential is echoed");
+    }
+    const refused = [
+      { mcpServers: { tool: { command: "npx", args: ["a-tool"], env: { SECRET_SETTING: fake("env") }, enabled: true } } },
+      { openaiCompat: { key: fake("compat"), url: "https://api.example.test" } },
+      { opencodeGo: { apiKey: fake("opencode") } },
+    ];
+    for (const one of refused) {
       const found = await started(t, format, () => one);
       const { want, got } = await ask(found, owner, { nonce: NONCE });
       assert.equal(want.status, 200, "Node fingerprints what is saved");

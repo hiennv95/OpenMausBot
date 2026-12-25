@@ -1129,16 +1129,20 @@ async fn verify_route(reads: &Reads, body: Body) -> Response {
             "send { nonce }: at least 32 random bytes, base64url",
         );
     }
+    let nonce = sent["nonce"].as_str().unwrap_or_default().to_owned();
     let held = async {
         let root = data_root(reads).await?;
-        tokio::task::spawn_blocking(move || kinds::credentials_may_be_held(&root))
+        tokio::task::spawn_blocking(move || kinds::credential_fingerprints(&root, &nonce))
             .await
             .map_err(io::Error::other)?
     }
     .await;
     match held {
-        Ok(false) => answer(StatusCode::OK, json!({"v": 1, "vault": 1, "secrets": {}})),
-        Ok(true) => unserved(),
+        Ok(Some(secrets)) => answer(
+            StatusCode::OK,
+            json!({"v": 1, "vault": 1, "secrets": secrets}),
+        ),
+        Ok(None) => unserved(),
         Err(cause) => io_failed("credentials", &cause),
     }
 }

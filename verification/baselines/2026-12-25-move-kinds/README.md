@@ -51,8 +51,26 @@ mark in a bot's skill state, a skills library that cannot be read.
 Masked: description-history `until` and library `importedAt` clocks. Fixed on the way: the library's description history wrote `until` as a float
 (`1.7e12` with a fraction) where Node writes an integer.
 
+## Slice 3: credentials in the settings
+
+`POST /api/cloud-send/verify-secrets` now answers Node's keyed fingerprint (HMAC-SHA256 under the nonce of the canonical JSON) for the key
+providers `openai`, `openrouter`, `mistral`, `cerebras`, `greenference`, `modelgo`, `xai`, `groq`, `meta`, `anthropic` and the connected-apps
+key (`composio`), by the id `key:<provider>` / `composio`: a key trimmed as Node trims it, a url kept only where Node keeps it (an address on this
+computer or its network leaves the key out; a personal `uak_` Composio key is left out). A secret is never in the answer but as a fingerprint,
+and the nonce and settings are never logged.
+
+Still 501, nothing said: `mcpServers`, `openaiCompat`, `opencodeGo` (their stored forms are parsed by Node's registry), a setting that is not text,
+a vault file (`logins.json.enc`, `member-secrets.json.enc`), a credential variable in the environment, an unreadable `config.json`.
+The names of connections in the summary and the `connections` item list are unchanged by this slice.
+
+| Test | Result |
+| --- | --- |
+| `move-verify-secrets.test.mjs` (formats 2 and 3, 9 settings answered equal to Node, 3 refused, callers, nonces, vault files, variables) | 19 pass |
+| `cargo test --lib connections` | 2 pass |
+
+Not run yet (left to the final run): clippy, other differentials touching the route.
+
 ## Not done in this branch
 
-Slices 3 (credentials and connections beyond `verify-secrets`), 4 (file tags in quotes/lists/HTML, `scope`/`lease`/`home` cases that depend on
-them, the waiting note and `closesAt`) and 5 (routines and webhooks of a moved bot) are not started. Their routes still answer 501 with
-nothing written, as before.
+Slice 4 (file tags in quotes/lists/HTML, `scope`/`lease`/`home` cases that depend on them, the waiting note and `closesAt`) and slice 5
+(routines and webhooks of a moved bot) are not started; vault logins and secrets, MCP servers and the connections list are still refused.
