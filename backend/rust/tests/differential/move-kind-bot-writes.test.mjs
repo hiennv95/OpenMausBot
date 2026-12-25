@@ -33,9 +33,9 @@ for (const format of [2, 3]) {
     const { found } = world;
     const all = { hidden: true, pinned: true, sidebarHidden: true, welcomed: true, managedSections: ["K"], projects: [{ id: "k", name: "K" }], playbooks: [], installedPackage: { a: 1 }, assignedSkills: [], fallback: [] };
     const asked = found.ask(found.sides[1], 1, OWNER, "PUT", KIND, JSON.stringify(body(world.ids.two, all))).catch(() => null);
+    const exited = new Promise((resolve) => found.live.live.rust.child.once("exit", resolve));
     found.live.live.rust.child.kill("SIGKILL");
-    await asked;
-    await new Promise((resolve) => found.live.live.rust.child.once("exit", resolve));
+    await Promise.all([asked, exited]);
     const parsed = JSON.parse(readFileSync(join(found.sides[1].dir, "bots.json"), "utf8"));
     const bot = parsed.find((entry) => entry.id === world.ids.two);
     assert.ok(bot.welcomed === true ? bot.pinned === true && bot.sidebarHidden === true && bot.managedSections?.[0] === "K" : bot.managedSections?.[0] !== "K", "whole or not at all");
