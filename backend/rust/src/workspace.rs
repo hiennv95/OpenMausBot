@@ -69,6 +69,8 @@ mod diagnostics;
 #[cfg(unix)]
 mod engine_fill;
 #[cfg(unix)]
+mod extension_login;
+#[cfg(unix)]
 mod first_bot;
 #[cfg(unix)]
 pub(super) mod maintenance;
@@ -83,6 +85,8 @@ mod themes;
 #[cfg(unix)]
 mod turn_target;
 mod turn_text;
+#[cfg(unix)]
+mod unserved_surfaces;
 #[cfg(unix)]
 mod usage;
 #[cfg(unix)]
@@ -1452,7 +1456,9 @@ pub(super) async fn owned_reads(
         ))
         .merge(admin_routes::router(desktop.clone()))
         .merge(routines::router(desktop.clone(), lease.clone()))
-        .merge(webhooks::router(desktop.clone(), lease.clone()));
+        .merge(webhooks::router(desktop.clone(), lease.clone()))
+        .merge(extension_login::router(desktop.clone()))
+        .merge(unserved_surfaces::router(desktop.clone()));
     let mut present = false;
     for name in [
         "data-format.json",

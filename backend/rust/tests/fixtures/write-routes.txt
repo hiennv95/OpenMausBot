@@ -1,6 +1,8 @@
 /.well-known/openmausbot/environment
 /api/attachments
 /api/attachments/{name}
+/api/auth/extension-login
+/api/auth/extension-login/{*rest}
 /api/auth/logout
 /api/auth/pair
 /api/auth/pairing
