@@ -88,6 +88,8 @@ mod email;
 #[cfg(unix)]
 mod engine_fill;
 #[cfg(unix)]
+mod evidence;
+#[cfg(unix)]
 mod extension_login;
 #[cfg(unix)]
 mod first_bot;
@@ -1555,6 +1557,7 @@ pub(super) async fn owned_reads(
         ))
         .merge(x_connector::router(desktop.clone(), lease.clone()))
         .merge(home_widgets::router(desktop.clone(), lease.clone()))
+        .merge(evidence::router(desktop.clone(), lease.clone()))
         .merge(extension_login::router(desktop.clone()))
         .merge(unserved_surfaces::router(desktop.clone()));
     let mut present = false;

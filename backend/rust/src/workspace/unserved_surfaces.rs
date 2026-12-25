@@ -49,9 +49,6 @@ pub(super) fn router(desktop: Arc<Desktop>) -> Router {
         "/api/desktop/shared-computer-control",
         "/api/usb-phones",
         "/api/usb-phones/{serial}/stream",
-        "/api/threads/{id}/evidence",
-        "/api/threads/{id}/evidence.tar",
-        "/api/threads/{id}/evidence/{run}/{step}",
         "/pair/extension",
     ] {
         routes = routes.route(path, any(serve));
@@ -104,11 +101,6 @@ fn client_may(request: &Request) -> bool {
             "GET",
             ["api", "threads", _, "messages", _, "app"]
             | ["api", "threads", _, "messages", _, "app", "download"],
-        ) => true,
-        (
-            "GET",
-            ["api", "threads", _, "evidence" | "evidence.tar"]
-            | ["api", "threads", _, "evidence", _, _],
         ) => true,
         ("POST", ["api", "bots", _, "apps", _, "rpc" | "context"]) => true,
         ("GET" | "POST", ["api", "local-apps"]) => true,

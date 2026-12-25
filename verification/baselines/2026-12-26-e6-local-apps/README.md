@@ -9,7 +9,7 @@
 | Extension đăng nhập vào máy này (bắt đầu, nhận phiên, gia hạn, cho phép, từ chối, gõ mã, gỡ) | `server/routes/extension-login.ts` | `src/workspace/extension_login.rs`, `extension_login/schema.rs` |
 | Gỡ mọi phiên của một bản cài extension | `sessions.revokeInstallation` | `standalone_sessions.rs` (`end_copy`, `revoke_installation`) |
 | Mô tả máy cho extension (`capabilities.extension`) khi có `OMB_EXTENSION_IDS` | `environmentDescriptor` | `environment.rs` |
-| Route app cục bộ, trình duyệt, máy tính, bằng chứng, `/pair/extension`: người qua được cổng nhận 501, không bao giờ có dữ liệu hay thay đổi | `server/routes/*` tương ứng | `src/workspace/unserved_surfaces.rs` |
+| Route app cục bộ, trình duyệt, máy tính, `/pair/extension`: người qua được cổng nhận 501, không bao giờ có dữ liệu hay thay đổi | `server/routes/*` tương ứng | `src/workspace/unserved_surfaces.rs` |
 
 Bắt đầu đăng nhập chỉ nhận JSON từ extension có trong `OMB_EXTENSION_IDS`, Host là loopback, không qua proxy; điện thoại đã ghép đôi luôn bị từ chối ở các route này. Ba kiểm tra khác của Node (`hosted`, `desktopManaged`, `serviceLoopback`) luôn qua ở Rust vì router chỉ được gắn khi máy chạy dưới app desktop (Node khi đó cũng tin loopback như chủ máy).
 
@@ -43,13 +43,27 @@ Unit test (8 bài): mẫu id và đường dẫn, các file Node không đọc �
 
 Gap của phần này: không phát sự kiện `home-widget.deleted`; `pin_widget` và `unpin_widget` từ lượt chạy của bot (`/api/internal/home-widgets/*`) cần dispatch; xoá bot chưa gỡ widget của bot đó (`removeForBot`, phần tạo và xoá bot ở D3).
 
+## Bằng chứng trình duyệt (26/12, đợt hai)
+
+Đã viết, chưa so với Node. `src/workspace/evidence.rs` đọc `evidence/<cuộc trò chuyện>/<lượt>/` trong thư mục dữ liệu như `server/routes/browser-evidence.ts` và `server/browser-evidence.ts`; Rust không ghi gì vào đó.
+
+- `GET /api/threads/<id>/evidence`: các dòng JSON của `steps.jsonl` ghi đúng lượt của mình và có số bước, xếp theo bước; `after`, `limit` (1 đến 500, mặc định 200) và `generation` kiểm như Node, sai trả 400. Mỗi bước có `imageUrl`, hoặc `imageGone: "evicted"` khi ảnh đã bị xoá.
+- `GET /api/threads/<id>/evidence/<lượt>/step-<n>.jpg`: ảnh JPEG, `private, no-store`, gửi theo từng đoạn.
+- `GET /api/threads/<id>/evidence.tar`: `index.json` (thụt lề 1 dấu cách như `JSON.stringify(…, null, 1)`) rồi mỗi ảnh còn giữ một lần, mode 0600, định dạng ustar, gửi theo từng đoạn; người tải đóng kết nối thì dừng ghi.
+- Cuộc trò chuyện không bot hay phòng nào giữ trả 404; thành viên hỏi cuộc trò chuyện mình không đọc được trả 404 `no such conversation` trước mọi route, như host của Node. Điện thoại không vào được các route này, như Companion.
+- Khác Node có chủ ý: Rust không đi theo bất kỳ symlink nào trong kho (Node cho phép thư mục trung gian là symlink nếu đường dẫn thật vẫn trong kho); các lượt được đọc theo thứ tự tên; header tar ghi uid và gid là số 0 thay vì để trống, nên byte của file tar có thể khác Node dù nội dung giống.
+
+Unit test (8 bài): mẫu tên, header tar đúng checksum, danh sách đúng thứ tự với ảnh còn và ảnh đã xoá, phân trang và lọc theo lượt, query sai trả 400, symlink không bao giờ được đi theo, ảnh trả đúng byte và header, cuộc trò chuyện không ai giữ hoặc bị ẩn trả 404, file tar chứa index và mỗi ảnh một lần, đóng tải thì dừng ghi. Thử bốn mutant (bỏ `NOFOLLOW`, bỏ kiểm thành viên, bỏ kiểm cuộc trò chuyện có chủ, bỏ lọc `after`): đều bị bắt.
+
 ## Gap
 
-- Mọi route còn lại trong `unserved_surfaces.rs` (app cục bộ và trang của nó, gợi ý connector, khung web, liên kết trình duyệt, máy tính, VPS, máy của team, máy cục bộ, trình duyệt của bot, điện thoại USB, bằng chứng, `/pair/extension`): 501.
+- Mọi route còn lại trong `unserved_surfaces.rs` (app cục bộ và trang của nó, gợi ý connector, khung web, liên kết trình duyệt, máy tính, VPS, máy của team, máy cục bộ, trình duyệt của bot, điện thoại USB, `/pair/extension`): 501.
 - Không phát sự kiện `extension-login` khi danh sách chờ đổi.
 - Phần Companion của các route E6 còn lại trong `origin.rs` vẫn ghi Gap("E6").
 
 ## Bài cho lượt cuối
+
+Thêm cho đợt hai: liệt kê, tải ảnh và tải `.tar` bằng chứng trên một kho do Node 0.1.213 ghi, so nội dung (không so byte header tar); widget màn hình chính trên `home-widgets.json` do Node ghi, gồm thành viên và điện thoại.
 
 1. `backend/rust/tests/differential/extension-login.test.mjs`
 2. `backend/rust/tests/differential/local-surfaces.test.mjs`
