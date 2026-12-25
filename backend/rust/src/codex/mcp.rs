@@ -63,7 +63,18 @@ fn unescape(text: &str) -> String {
     out
 }
 
+/// One of OpenMausBot's own servers, mounted on the app-server's command line.
+#[derive(Debug, PartialEq, Clone)]
+pub struct Harness {
+    pub name: &'static str,
+    pub server: Stdio,
+    pub approval: &'static str,
+    pub timeout: Option<u32>,
+}
+
 pub(super) struct Mounted {
+    /// The `-c` overrides of OpenMausBot's own servers.
+    pub args: Vec<String>,
     pub names: Vec<String>,
     /// The dotted `mcp_servers.*` keys of the thread's `config`.
     pub config: Map<String, Value>,
@@ -86,14 +97,51 @@ pub(super) fn check(custom: &[(String, Stdio)], declared: &HashSet<String>) -> R
 pub(super) fn mount(
     env: &mut Entries<String>,
     base: &Entries<String>,
-    custom: &[(String, Stdio)],
+    (harness, custom): (&[Harness], &[(String, Stdio)]),
 ) -> Mounted {
     let mut mounted = Mounted {
+        args: Vec::new(),
         names: Vec::new(),
         config: Map::new(),
         private_env: Vec::new(),
     };
     let mut brought = Vec::new();
+    for Harness {
+        name,
+        server,
+        approval,
+        timeout,
+    } in harness
+    {
+        let prefix = format!("mcp_servers.{name}");
+        let mut names: Vec<&str> = Vec::new();
+        for (key, value) in &server.env {
+            env.set(key, value.clone());
+            brought.push(key.clone());
+            if !names.contains(&key.as_str()) {
+                names.push(key);
+            }
+        }
+        for (key, value) in [
+            ("command", json!(server.command)),
+            ("args", json!(server.args)),
+            ("env_vars", json!(names)),
+            ("default_tools_approval_mode", json!(approval)),
+        ] {
+            mounted
+                .args
+                .extend(["-c".to_owned(), format!("{prefix}.{key}={value}")]);
+        }
+        if let Some(seconds) = timeout {
+            mounted.args.extend([
+                "-c".to_owned(),
+                format!("{prefix}.tool_timeout_sec={seconds}"),
+            ]);
+        }
+        if *name != "openmausbot_phone" {
+            mounted.names.push((*name).to_owned());
+        }
+    }
     for (name, server) in custom {
         for (key, value) in &server.env {
             env.set(key, value.clone());
@@ -116,6 +164,9 @@ pub(super) fn mount(
             .config
             .insert(format!("{prefix}.env_vars"), json!(names));
         mounted.names.push(name.clone());
+    }
+    if harness.iter().any(|one| one.name == "openmausbot_phone") {
+        mounted.names.push("openmausbot_phone".to_owned());
     }
     let mut private: Vec<String> = brought
         .into_iter()
@@ -264,7 +315,7 @@ mod tests {
                 ("LC_ALL", "C"),
             ]),
         )];
-        let mounted = mount(&mut env, &base, &custom);
+        let mounted = mount(&mut env, &base, (&[], &custom));
         assert_eq!(
             env.get("TOKEN_WORDS").map(String::as_str),
             Some("fake words")

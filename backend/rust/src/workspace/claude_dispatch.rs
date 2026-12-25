@@ -1,9 +1,11 @@
 mod agents_mount;
 pub(super) mod asks;
+mod codex_turn;
 mod control;
 mod edit;
 mod floor;
 mod grants;
+mod live_step;
 pub(super) use grants::outbound;
 mod late;
 mod native_skills;
@@ -48,7 +50,7 @@ use omb_backend::companion::direct::origin::{CompanionApproval, CompanionStop};
 use omb_backend::thread_link::{ThreadLink, last_change_request};
 use omb_backend::{
     engine::claude_invocation::{ClaudeCliUnavailable, ClaudeInvocation, LaunchIds},
-    registry::{BotReadChange, DesktopSendId, note_bot_thread_asked, note_bot_thread_usage},
+    registry::{BotReadChange, DesktopSendId, note_bot_thread_asked, note_bot_thread_usage_in},
     workspace_lease::WorkspaceLease,
 };
 use serde::{Deserialize, Deserializer};
@@ -541,6 +543,9 @@ impl Dispatch {
             billing: OnceLock::new(),
             answer: Mutex::default(),
             cut: AtomicBool::new(false),
+            driver: OnceLock::new(),
+            reason: Mutex::default(),
+            interrupted: Mutex::default(),
         });
         active.bind(turn.clone());
         if !earlier.is_empty() {
@@ -877,6 +882,9 @@ async fn stop(
                     billing: OnceLock::new(),
                     answer: Mutex::default(),
                     cut: AtomicBool::new(false),
+                    driver: OnceLock::new(),
+                    reason: Mutex::default(),
+                    interrupted: Mutex::default(),
                 };
                 let mut state = conversations
                     .app
@@ -964,6 +972,9 @@ fn recover_stop(
         billing: OnceLock::new(),
         answer: Mutex::default(),
         cut: AtomicBool::new(false),
+        driver: OnceLock::new(),
+        reason: Mutex::default(),
+        interrupted: Mutex::default(),
     };
     recovered.publish_settlement(held, &saved, None);
     Ok(true)
@@ -1214,6 +1225,13 @@ struct RunningTurn {
     answer: Mutex<String>,
     /// Another conversation's stop is ending it.
     cut: AtomicBool,
+    /// The engine's driver as runtime events name it; unset for a Claude turn.
+    driver: OnceLock<&'static str>,
+    /// What the engine itself said a failed turn failed on.
+    /// The latest engine error of the turn; a turn that then completes has none.
+    reason: Mutex<Option<(String, Value)>>,
+    /// What a Codex turn reported as it ended on a stop.
+    interrupted: Mutex<Option<super::history::Completion>>,
 }
 
 impl RunningTurn {
@@ -1266,7 +1284,7 @@ impl RunningTurn {
         let owner = self.clone();
         let owned_lease = lease.clone();
         let hook_url = harness.url.clone();
-        let capabilities = harness.capabilities;
+        let capabilities = harness.capabilities.clone();
         let preparation = tokio::task::spawn_blocking(move || {
             let held = owned_lease.blocking_lock();
             owner.ensure_pending(&held)?;
@@ -1294,7 +1312,7 @@ impl RunningTurn {
                     .await;
             }
         };
-        if let Some(cwd) = &prepared.pinned_cwd {
+        if let Some(cwd) = prepared.pinned_cwd() {
             let fields = serde_json::Map::from_iter([("cwd".to_owned(), json!(cwd))]);
             if let Some(mut stored) = self.conversations.writable.stored() {
                 stored.set_task_fields(&self.target.bot_id, &self.target.thread, &fields);
@@ -1322,6 +1340,24 @@ impl RunningTurn {
                 task.insert("cwd".into(), json!(cwd));
             }
         }
+        let prepared = match prepared {
+            prepare::Prepared::Claude(prepared) => *prepared,
+            prepare::Prepared::Codex(prepared) => {
+                let instance = prepared.instance_id.clone();
+                let finished = codex_turn::run(
+                    &self,
+                    *prepared,
+                    (&harness, &began_hooks, brief),
+                    (turns, audit, steering),
+                    &mut stop,
+                )
+                .await;
+                let provider = finished.ran.then_some(instance);
+                return self
+                    .settle(active, provider.as_deref(), finished.end, finished.link)
+                    .await;
+            }
+        };
         let provider = prepared.instance.instance_id.as_str();
         let launched = async {
             let directory = tempfile::tempdir()?;
@@ -1664,7 +1700,11 @@ impl RunningTurn {
         let mut failed_result = None;
         let (outcome, event) = match end {
             Ok(EngineEnd::Completed(completion)) => {
-                let mut event = json!({"type": "turn.completed", "ok": true, "stopReason": "end_turn", "cost": completion.cost});
+                let stop_reason = match self.driver.get() {
+                    Some(_) => Value::Null,
+                    None => json!("end_turn"),
+                };
+                let mut event = json!({"type": "turn.completed", "ok": true, "stopReason": stop_reason, "cost": completion.cost});
                 if let Some(usage) = &completion.usage {
                     event["usage"] = json!(usage);
                 }
@@ -1673,6 +1713,10 @@ impl RunningTurn {
             Ok(EngineEnd::Stopped(cost)) => (
                 Some(if self.cut.load(Ordering::Relaxed) {
                     LiveOutcome::Cut
+                } else if let Some(completion) =
+                    self.interrupted.lock().expect("interrupted").take()
+                {
+                    LiveOutcome::Interrupted(completion)
                 } else {
                     LiveOutcome::Stopped
                 }),
@@ -1703,7 +1747,9 @@ impl RunningTurn {
         let bot_id = &self.target.bot_id;
         let thread = &self.target.thread;
         let completion = match &outcome {
-            Some(LiveOutcome::Answered(completion)) => Some(completion),
+            Some(LiveOutcome::Answered(completion) | LiveOutcome::Interrupted(completion)) => {
+                Some(completion)
+            }
             _ => failed_result.as_ref().map(|result| &result.completion),
         };
         if let Some(completion) = completion {
@@ -1715,7 +1761,14 @@ impl RunningTurn {
                 .unwrap_or_else(|| json!({}));
             usage["costUsd"] = json!(completion.cost);
             usage["billing"] = json!(self.billing.get());
-            note_bot_thread_usage(held, bot_id, thread, &usage, completion.context_tokens)?;
+            let written = note_bot_thread_usage_in(
+                held,
+                bot_id,
+                thread,
+                &usage,
+                (completion.context_tokens, completion.context_window),
+            )?;
+            self.show_task_fields(bot_id, thread, &written);
         }
         if let Some(outcome) = outcome {
             let saved = writer.finish_bot_turn(
@@ -1741,15 +1794,16 @@ impl RunningTurn {
             self.publish_settlement(held, &saved, provider.map(|provider| (provider, event)));
         } else {
             let (partial, failure, digest) = if let Some(provider) = provider {
+                let reason = self.reason.lock().expect("turn reason").clone();
                 let stored = writer.fail_running_bot_turn(
                     held,
                     &self.target,
                     &self.turn_id,
                     &self.request_id,
-                    if cut {
-                        RESTART_INTERRUPTED
-                    } else {
-                        "Claude turn failed."
+                    match &reason {
+                        _ if cut => (RESTART_INTERRUPTED, &Value::Null),
+                        Some((cause, facts)) => (cause.as_str(), facts),
+                        None => ("Claude turn failed.", &Value::Null),
                     },
                     failed_result.as_ref().map(|result| &result.completion),
                 );
@@ -1834,6 +1888,35 @@ impl RunningTurn {
         Ok(())
     }
 
+    fn show_task_fields(
+        &self,
+        bot_id: &str,
+        thread: &str,
+        fields: &serde_json::Map<String, Value>,
+    ) {
+        if let Some(mut stored) = self.conversations.writable.stored() {
+            stored.set_task_fields(bot_id, thread, fields);
+        }
+        let mut state = self
+            .conversations
+            .app
+            .workspace
+            .state
+            .lock()
+            .expect("workspace lock");
+        if let Some(task) = state.snapshot["bots"]
+            .as_array_mut()
+            .into_iter()
+            .flatten()
+            .find(|bot| bot["id"] == bot_id)
+            .and_then(|bot| bot["tasks"].as_array_mut())
+            .and_then(|tasks| tasks.iter_mut().find(|task| task["threadId"] == thread))
+            && let Some(usage) = fields.get("usage")
+        {
+            task["usage"] = usage.clone();
+        }
+    }
+
     fn publish_settlement(
         &self,
         held: &WorkspaceLease,
@@ -1876,7 +1959,17 @@ impl RunningTurn {
         let Some(bot) = self.bot(state) else { return };
         let busy = started.is_some();
         let waiting = self.left_question.load(Ordering::Relaxed);
-        let resting = if waiting { "waiting-on-you" } else { "idle" };
+        let unusable = self
+            .reason
+            .lock()
+            .expect("turn reason")
+            .as_ref()
+            .is_some_and(|(_, facts)| facts["setup"] == true);
+        let resting = if waiting || unusable {
+            "waiting-on-you"
+        } else {
+            "idle"
+        };
         let activity = if busy { "working" } else { resting };
         if let Some(task) = bot["tasks"]
             .as_array_mut()
@@ -1944,7 +2037,7 @@ impl RunningTurn {
     ) {
         event["eventId"] = json!(Uuid::new_v4().to_string());
         event["createdAt"] = json!(created_at);
-        event["provider"] = json!("claudeAgent");
+        event["provider"] = json!(self.driver.get().copied().unwrap_or("claudeAgent"));
         event["providerInstanceId"] = json!(provider);
         event["threadId"] = json!(self.target.thread);
         event["turnId"] = json!(self.turn_id);

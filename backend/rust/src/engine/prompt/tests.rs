@@ -198,6 +198,7 @@ fn arbitrary_records_never_panic() {
             },
             busy_teammates: Vec::new(),
             data_guide: false,
+            engine_images: false,
         };
         match build(&ws, &input) {
             Ok(_) => built += 1,
