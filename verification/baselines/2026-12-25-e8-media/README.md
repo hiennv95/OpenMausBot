@@ -86,3 +86,8 @@ Gap của phần này:
 - Node huỷ việc đọc khi người gọi đóng kết nối; Rust dừng khi request bị bỏ, chưa kiểm.
 
 Bài cho lượt cuối: so `prepare` với Node trên các đoạn trả lời thật (gồm chữ Hán, Nhật, Thái dài không dấu cách) và cấu hình từng nhà cung cấp; so `speak` qua máy chủ giả như mục trên.
+
+### Cuộc họp (đối chiếu 26/12)
+
+Giữ Gap. Mọi route của cuộc họp ở Node là `/api/internal/meetings/*` (`server/meetings/routes.ts`), bot gọi bằng quyền của lượt chạy; `meetbot.ts` chạy Chrome có giao diện, PulseAudio và ffmpeg trên máy cloud của bot để vào cuộc gọi. Phần này cần dispatch (đang tắt tới khi #9726 xong) và máy từ xa thật, nên không viết được trong giới hạn hiện tại.
+

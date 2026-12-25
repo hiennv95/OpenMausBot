@@ -64,3 +64,11 @@ Checks on `ee2a081a8`:
 | Team Cloud people | Hosted only; on a workspace of its own the owner is the only person, as on Node. |
 | Zod wording for a body with several problems | Only the wordings in the recorded answers are compared. |
 | Linux, Windows | Owner's decision of 24 December: macOS first. |
+
+## Đối chiếu lại ngày 26/12 (trên cloud Linux)
+
+Đối chiếu bảng trên với code ở `467c992ea`:
+- File theme (`/api/theme-assets/<theme>/<file>`) đã được phục vụ ở `src/workspace/themes.rs` từ `7e6875ecd`; nhập theme có file cũng đã có (`Themes::add_asset`). Dòng Gap tương ứng ở trên đã cũ.
+- Banner của workspace (`GET`, `PUT`, `DELETE /api/workspace/banner`) đã có ở `src/protocol.rs` và `src/banner_check.rs`; `/api/brand` đọc `brand.json` qua `omb_backend::brand`. Dòng Gap "`brand.json`, workspace banner" ở trên đã cũ.
+- Còn Gap, không làm được nếu không có lượt chạy của bot hoặc mạng thật: giới hạn dùng dừng lượt chạy và thông báo, cảnh báo chi tiêu, trace sử dụng và thời gian công cụ, `bot-usage.ts` và `engine-limits.ts`, `plan-usage.ts`, công cụ theme của bot, `onPlan` cho hàng không ghi cách tính tiền.
+

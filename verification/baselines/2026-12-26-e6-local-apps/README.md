@@ -61,6 +61,12 @@ Unit test (8 bài): mẫu tên, header tar đúng checksum, danh sách đúng th
 - Không phát sự kiện `extension-login` khi danh sách chờ đổi.
 - Phần Companion của các route E6 còn lại trong `origin.rs` vẫn ghi Gap("E6").
 
+## Đối chiếu phần còn 501 (26/12, đợt hai)
+
+- App cục bộ (`/api/local-apps*`): `get` của Node kéo phiên bản mới từ hàng tin nhắn của trang (`appRow`), lưu tài liệu trong `app-docs`, thêm app mẫu lúc khởi động (`seedStarterApps`) và dựng trang bằng `botHtmlDocument` cùng file của trang (`page-files`). Rust chưa có kho `app-docs`, chưa dựng được trang app và chưa có app mẫu, nên nếu chỉ phục vụ danh sách thì sẽ khác Node (thiếu app mẫu). Giữ 501.
+- App trong chat (`/api/threads/<id>/messages/<m>/app*`, `/api/bots/<b>/apps/<m>/rpc|context`): cùng kho tài liệu đó, và `rpc`, `context` cần lượt chạy của bot. Giữ 501.
+- Trình duyệt và máy tính của bot, máy cục bộ, máy của team, VPS, điện thoại USB, liên kết trình duyệt: cần lượt chạy của bot, thiết bị hoặc máy từ xa thật. Giữ 501.
+
 ## Bài cho lượt cuối
 
 Thêm cho đợt hai: liệt kê, tải ảnh và tải `.tar` bằng chứng trên một kho do Node 0.1.213 ghi, so nội dung (không so byte header tar); widget màn hình chính trên `home-widgets.json` do Node ghi, gồm thành viên và điện thoại.
