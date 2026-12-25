@@ -1,6 +1,10 @@
 # B4 Markdown: bot-linked files, previews, fences after blocks, a link corpus (2026-12-25)
 
 Branch `rust/team2-b4-markdown`, from `c5f99aca0` of `codex/rust-backend-replay-baseline`.
+Code commit `b0bd79b4f`; merged with `49a1fc51d` of `codex/rust-backend-replay-baseline` in `845c24e7b`. The merge
+touched no file of this item except `src/lib.rs` (module lines on both sides); on the merge, `cargo check --all-targets
+--all-features` is clean, `cargo test --lib markdown_links` passes 11 and `cargo test --bin omb-backend history::`
+passes 50. The other results below ran on `b0bd79b4f`.
 Pinned Node: `7e949472` (`verification/upstream.lock`). Only temporary data folders, made-up Markdown and the fake
 Claude CLI were used. Claude dispatch stays opt-in.
 
