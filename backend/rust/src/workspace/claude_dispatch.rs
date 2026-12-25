@@ -1,8 +1,10 @@
 mod agents_mount;
 pub(super) mod asks;
 mod codex_images;
+mod codex_live;
 mod codex_notice;
 mod codex_turn;
+mod compact;
 mod control;
 mod edit;
 mod floor;
@@ -103,10 +105,11 @@ pub(super) async fn drain() {
         tokio::pin!(settled);
         settled.as_mut().enable();
         if SETTLING.load(Ordering::SeqCst) == 0 {
-            return;
+            break;
         }
         settled.await;
     }
+    codex_turn::close_kept(None).await;
 }
 
 #[derive(Debug)]
@@ -199,6 +202,7 @@ impl Dispatch {
         for settled in settlements {
             stopped &= control::confirmed_stop(settled).await;
         }
+        codex_turn::close_kept(Some(threads)).await;
         stopped
     }
 
@@ -292,6 +296,7 @@ impl Dispatch {
                 )),
             )
             .route("/api/bots/{id}/interrupt", post(stop))
+            .route("/api/bots/{id}/compact", post(compact::compact))
             .route(
                 "/api/bots/{id}/respond",
                 post(respond).layer(DefaultBodyLimit::max(8192)),
@@ -320,6 +325,9 @@ impl Dispatch {
             }
             return error(StatusCode::CONFLICT, "this task already has an active turn");
         };
+        if requests.is_closed() {
+            return self.queue(conversations, held, target, &text, origin);
+        }
         drop(held);
         let (response, answer) = oneshot::channel();
         let request = steer::SteerRequest {
@@ -905,6 +913,17 @@ async fn stop(
         bot_id: bot,
         thread,
     };
+    // A compaction holds the conversation with no turn of its own.
+    if turn.is_none()
+        && let Some(settled) = dispatch.active.stop(&target.bot_id, &target.thread, None)
+    {
+        drop(held);
+        return if control::confirmed_stop(settled).await {
+            Json(json!({ "ok": true })).into_response()
+        } else {
+            dispatch_unavailable()
+        };
+    }
     match recover_stop(&conversations, &held, &target, turn.as_deref()) {
         Ok(true) => return Json(json!({ "ok": true })).into_response(),
         Ok(false) => {}

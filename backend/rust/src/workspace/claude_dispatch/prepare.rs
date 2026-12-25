@@ -57,6 +57,10 @@ pub(super) struct Check {
 }
 
 impl Check {
+    pub(super) fn settings(&self) -> &[u8] {
+        &self.config_bytes
+    }
+
     pub(super) fn roster(&self) -> &Value {
         &self.roster
     }
@@ -280,7 +284,7 @@ fn build(
         departments,
         team_memory: lease.directory().join("team-memory.json").try_exists()?,
     };
-    let history = conversations.history.claude_prompt_history(
+    let mut history = conversations.history.claude_prompt_history(
         &target.thread,
         request_id,
         bot_row["name"].as_str().unwrap_or_default(),
@@ -301,6 +305,24 @@ fn build(
     } else {
         (prompt.into_owned(), Vec::new())
     };
+    let transcript = history.transcript.clone();
+    // A Codex turn that rebuilds the chat in words carries its earlier pictures again.
+    let pictures = match codex.as_deref() {
+        Some(instance) => {
+            let (fresh, external) =
+                thread.replay_reasons(instance, history.has_prior_user_message());
+            if thread.rewound || fresh || external {
+                let store = lease.configured_directory().join("attachments");
+                let mut earlier =
+                    super::codex_images::replay(&mut history.transcript, &pictures, &store);
+                earlier.extend(pictures);
+                earlier
+            } else {
+                pictures
+            }
+        }
+        None => pictures,
+    };
     let data = data_mount(host, places.hook_url, bot_row);
     let data_guide = data_guide(
         data.is_some(),
@@ -309,7 +331,6 @@ fn build(
         &target.thread,
         &prompt,
     );
-    let transcript = history.transcript.clone();
     let input = TurnInput {
         bot_id: &target.bot_id,
         thread_id: &target.thread,

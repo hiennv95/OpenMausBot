@@ -21,6 +21,7 @@
 /api/bots/{id}/bot-api/{action}
 /api/bots/{id}/command-allowlist
 /api/bots/{id}/command-allowlist/{rule}
+/api/bots/{id}/compact
 /api/bots/{id}/context
 /api/bots/{id}/data
 /api/bots/{id}/data/
@@ -30,6 +31,7 @@
 /api/bots/{id}/memory/{*rest}
 /api/bots/{id}/messages
 /api/bots/{id}/messages/{message}/edit
+/api/bots/{id}/model
 /api/bots/{id}/profile
 /api/bots/{id}/queue/{queue}
 /api/bots/{id}/queue/{queue}/steer

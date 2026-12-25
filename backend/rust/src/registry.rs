@@ -13,13 +13,14 @@ pub use write::{
     adopt_room_turn_timeout, adopt_task_settings, append_carried_room_task, append_carried_task,
     apply_bot_thread_selection, bots_without_model, change_bot_thread_read, chiefs_in_charge_of,
     create_desktop_task, create_desktop_task_with, create_personal_bot, create_room,
-    create_room_task, create_unselected_ask_task, department_names, give_bots_a_model,
-    invalidate_bot_thread_resume, note_bot_thread_activity, note_bot_thread_asked,
-    note_bot_thread_usage, note_bot_thread_usage_in, note_room_thread_activity, patch_bot_profile,
-    patch_bot_thread, pick_bot_thread_model, pin_bot_turn_folder, prepend_forked_room_task,
-    prepend_forked_task, read_bot_turn_records, recover_pending_bot_append, register_department,
-    save_bot_resume_cursor, select_bot_thread, select_room_task, set_bot_main_thread,
-    suggest_bot_thread_link, validate_task_workspace,
+    create_room_task, create_unselected_ask_task, department_names, forget_bot_thread_context_in,
+    give_bots_a_model, invalidate_bot_thread_resume, note_bot_thread_activity,
+    note_bot_thread_asked, note_bot_thread_usage, note_bot_thread_usage_in,
+    note_room_thread_activity, patch_bot_profile, patch_bot_thread, pick_bot_thread_model,
+    pin_bot_turn_folder, prepend_forked_room_task, prepend_forked_task, read_bot_turn_records,
+    recover_pending_bot_append, register_department, save_bot_resume_cursor, select_bot_thread,
+    select_room_task, set_bot_main_thread, set_fields, suggest_bot_thread_link,
+    validate_task_workspace,
 };
 #[cfg(unix)]
 pub use write::{delete_bot, leave_room, leave_rooms, patch_bot_fields, prune_bot_from_group};

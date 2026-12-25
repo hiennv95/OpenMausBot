@@ -489,6 +489,10 @@ where
 {
     Router::new()
         .route(
+            "/api/bots/{id}/model",
+            patch(model_pick::switch).layer(DefaultBodyLimit::max(8192)),
+        )
+        .route(
             "/api/bots/{id}/read",
             post(read_mark::mark).layer(DefaultBodyLimit::max(8192)),
         )

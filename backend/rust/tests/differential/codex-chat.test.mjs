@@ -48,6 +48,12 @@ function storedRows(place, name = "chat") {
   }
 }
 
+/** Every app-server that ran a turn, numbered in order, so a kept process shows as one number across turns. */
+function processCalls(calls) {
+  const owners = [...new Set(calls.filter((call) => /^(turn\/start|thread\/compact\/start)$/.test(call.method)).map((call) => call.pid))];
+  return calls.filter((call) => owners.includes(call.pid)).map(({ pid, method, params }) => ({ process: owners.indexOf(pid), method, params }));
+}
+
 /** The fake's calls from the process that took the turn (Node also starts catalog and account probes). */
 function turnCalls(calls) {
   const owner = calls.find((call) => call.method === "turn/start")?.pid;
@@ -74,7 +80,7 @@ async function capture(kind, format, steps, options = {}) {
       rows: shown,
       events: feed.frames.filter((frame) => frame.kind === "runtime" && frame.event.threadId === place.thread()).map(({ event }) => event),
       task: { usage: task.usage, modelSelection: task.modelSelection, resumeCursors: task.resumeCursors, cwd: task.cwd, busy: task.busy, activity: task.activity },
-      calls: turnCalls(await place.calls()),
+      calls: (options.processes ? processCalls : turnCalls)(await place.calls()),
       ...(options.claude ? { prompts: await place.prompts() } : {}),
       ...(options.fake?.FAKE_CODEX_MCP_START ? { mounts: JSON.parse(readFileSync(join(place.root, "dump.json"), "utf8")).mcpStartup } : {}),
     });
@@ -131,6 +137,8 @@ equalToNode("signed-out twice in one stretch", async ({ place, send }) => {
 }, SIGNED_OUT);
 equalToNode("signed-out with a second bot on the same engine", async ({ send }) => { await send("Say hello"); },
   { ...SIGNED_OUT, names: ["chat", "other", "third", "fourth", "fifth"] });
+equalToNode("signed-out with a backup on the same engine", async ({ send }) => { await send("Say hello"); },
+  { ...SIGNED_OUT, patches: { chat: { fallback: [{ instanceId: "codex", model: "gpt-fake-other" }] } } });
 const OTHER = { instanceId: "codex", model: "gpt-fake-other" };
 equalToNode("model changed for one conversation", async ({ send, pick }) => {
   await pick({ modelSelection: OTHER });
@@ -326,6 +334,22 @@ equalToNode("two image attachments", async ({ place, send }) => {
 equalToNode("image attachment on the line after the words", async ({ place, send }) => { await send(`What is in this?\n${tag(await store(place))}\nand then`); }, {});
 equalToNode("image attachment with words on the next line", async ({ place, send }) => { await send(`What is in this?\n\n${tag(await store(place))}\nand then`); }, {});
 equalToNode("image attachment inside a code fence", async ({ place, send }) => { await send(`Look:\n\n\`\`\`\n${tag(await store(place))}\n\`\`\`\n`); }, {});
+equalToNode("earlier picture replayed after a rewind", async ({ place, send }) => {
+  const first = await send(`What is in this?\n\n${tag(await store(place))}`);
+  await settledMessages(place);
+  const second = await send("And again");
+  await settledMessages(place);
+  assert.ok(first.body.message && second.body.message);
+  await request(place.url, `/api/bots/${place.bot()}/messages/${second.body.message.id}/edit`, {
+    method: "POST", headers: place.json, body: JSON.stringify({ threadId: place.thread(), text: "Say it differently.", sendId: randomUUID() }),
+  });
+}, {});
+equalToNode("picture sent while the turn runs", async ({ place, send }) => {
+  await send("Say hello");
+  await waitFor(async () => (await place.calls()).some((call) => call.method === "turn/start"), 30_000);
+  await send(`And this?\n\n${tag(await store(place))}`);
+  await interrupt(place);
+}, { fake: { FAKE_CODEX_COMMAND_GATE: neverOpened() } });
 equalToNode("image attachment whose file is gone", async ({ place, send }) => {
   const path = await store(place);
   unlinkSync(path);
@@ -356,6 +380,88 @@ equalToNode("first Codex send in a conversation that ran on Claude", async ({ se
 }, { patches: { chat: { resumeCursors: CLAUDE_CURSOR } } },
 "Seeding a cursor through the store makes pinned Node run the thread in the data folder with a null task folder; the Rust dispatch gives it its task folder, as it does for Claude. The cursor itself is kept alongside Codex's in both");
 
+// Warm reuse: the app-server of a completed turn serves the conversation's next turn while nothing it was started with changed.
+const KEEP = { env: { OMB_CODEX_SESSION_KEEP: "1" }, processes: true };
+const twice = (between) => async ({ place, send, pick }) => {
+  await send("Say hello");
+  await settledMessages(place);
+  await between?.({ place, send, pick });
+  await send("And again");
+};
+equalToNode("second send on the kept app-server", twice(), KEEP);
+equalToNode("third send on the kept app-server", async (context) => {
+  await twice()(context);
+  await settledMessages(context.place);
+  await context.send("Once more");
+}, KEEP);
+equalToNode("send after the model changed", twice(({ pick }) => pick({ modelSelection: OTHER })), KEEP);
+equalToNode("send after the kept app-server was killed", twice(async ({ place }) => {
+  const { pid } = (await place.calls()).find((call) => call.method === "turn/start");
+  process.kill(pid, "SIGKILL");
+  await waitFor(async () => { try { process.kill(pid, 0); return false; } catch { return true; } }, 30_000);
+}), KEEP);
+equalToNode("send after a turn that failed", twice(), { ...KEEP, fake: { FAKE_CODEX_MODE: "usage-limit" } });
+
+const compactNow = (then) => async ({ place, send }) => {
+  await send("Say hello");
+  await settledMessages(place);
+  await request(place.url, `/api/bots/${place.bot()}/compact`, { method: "POST", headers: place.json, body: JSON.stringify({ threadId: place.thread() }) });
+  await then({ place, send });
+};
+equalToNode("compact now on the kept app-server", compactNow(async ({ place, send }) => {
+  await settledMessages(place);
+  await send("And again");
+}), KEEP);
+equalToNode("compact now with a compaction that never completes, then stopped", compactNow(async ({ place }) => {
+  await waitFor(async () => (await place.calls()).some((call) => call.method === "thread/compact/start"), 30_000);
+  await interrupt(place);
+  await settledMessages(place);
+}), { ...KEEP, fake: { FAKE_CODEX_COMPACT: "hang" } });
+equalToNode("Codex compacts by itself during a turn", async ({ send }) => { await send("Say hello"); }, { fake: { FAKE_CODEX_COMPACTION: "1" } });
+equalToNode("a command's output in the status line", async ({ send }) => { await send("Say hello"); }, {
+  fake: {
+    FAKE_CODEX_COMMAND_OUTPUT: JSON.stringify(["building\n", "export WORDS=quiet words\n", "done\n"]),
+    FAKE_CODEX_COMMAND_OUTPUT_MS: "1100",
+  },
+});
+
+const botModel = (place, body) => request(place.url, `/api/bots/${place.bot()}/model`, { method: "PATCH", headers: place.json, body: JSON.stringify(body) });
+equalToNode("bot's model changed", async ({ place, send, pick, answers }) => {
+  await pick({ modelSelection: OTHER });
+  answers.push(await botModel(place, OTHER));
+  await send("Say hello");
+}, { status: 200 });
+equalToNode("bot's model changed with a variant", async ({ place, answers }) => {
+  answers.push(await botModel(place, { ...OTHER, variant: "high" }));
+}, { status: 400 });
+equalToNode("bot's model changed with a field that is none of a model's", async ({ place, answers }) => {
+  answers.push(await botModel(place, { ...OTHER, approvalMode: "full" }));
+}, { status: 400 });
+equalToNode("model picked as the bot's new default", async ({ send, pick }) => {
+  await pick({ modelSelection: OTHER, updateBotDefault: true });
+  await send("Say hello");
+}, { status: 200 });
+equalToNode("model picked with the permissions reset to Ask", async ({ pick }) => {
+  await pick({ modelSelection: OTHER, resetApprovalToAsk: true });
+}, { status: 200 });
+equalToNode("model picked as the default with the permissions reset to Ask", async ({ pick }) => {
+  await pick({ modelSelection: OTHER, updateBotDefault: true, resetApprovalToAsk: true });
+}, { status: 200 });
+
 // The fake starts every mount the turn names over stdio, as codex-cli does, and lists its tools: a real MCP handshake with
 // each of the OpenMausBot mounts. No tool is called through them here.
 equalToNode("OpenMausBot mounts started by the engine", async ({ send }) => { await send("Say hello"); }, { fake: { FAKE_CODEX_MCP_START: "1" } });
+
+// A plan with a usable token would have pinned Node call the real service, so only the signed-out plan is compared.
+test("A signed-out ChatGPT plan offers the same models as on Node", { timeout: 120_000 }, async () => {
+  const offered = async (kind) => {
+    const place = await startCodexPlace(kind, 3, { config: { instances: { chatgpt: { driver: "codex", config: { authMode: "chatgpt-plan" } } } } });
+    try {
+      const { body } = await request(place.url, "/api/instances", { headers: place.desk });
+      return body.instances.find((row) => row.instanceId === "chatgpt").models;
+    } finally {
+      await place.close();
+    }
+  };
+  assert.deepEqual(await offered("rust"), await offered("node"));
+});

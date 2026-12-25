@@ -60,7 +60,7 @@ export async function startCodexPlace(kind, format, { fake = {}, level = "ask", 
   await writeFile(join(root, "environment-id"), randomUUID());
   await mkdir(join(root, "home", ".codex"), { recursive: true });
   const cli = await fakeCodex(root, fake);
-  const instances = { codex: { driver: "codex", config: { cli } }, ...(claude ? { claude: await fakeClaude(root) } : {}) };
+  const instances = { codex: { driver: "codex", config: { cli } }, ...(claude ? { claude: await fakeClaude(root) } : {}), ...config.instances };
   await prepare?.(root, seeded);
   const place = { kind, root, owner, format, seeded, bot: (name = "chat") => seeded.bots[name], thread: (name = "chat") => seeded.threads[name] };
   if (kind === "node") {
@@ -76,7 +76,7 @@ export async function startCodexPlace(kind, format, { fake = {}, level = "ask", 
   } else {
     await writeFile(join(root, "config.json"), JSON.stringify({ ...config, instances }));
     await mkdir(join(root, "tmp"), { recursive: true });
-    const rustEnv = { OMB_CLAUDE_DISPATCH: "1", OMB_APP_VERSION: "0.1.213", TZ: ZONE, HOME: root, PATH: process.env.PATH, ...env };
+    const rustEnv = { OMB_CLAUDE_DISPATCH: "1", OMB_CODEX_SESSION_KEEP: "0", OMB_APP_VERSION: "0.1.213", TZ: ZONE, HOME: root, PATH: process.env.PATH, ...env };
     const rust = await startRust(root, owner, rustEnv);
     Object.assign(place, { rust, url: rust.url, dir: root });
     /** Ends the server with `signal` and starts it again over the same data folder. */

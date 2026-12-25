@@ -21,15 +21,15 @@ pub use bots::{
     ApprovalSuggestion, BotDraft, CreatedBot, FilePackage, ModelChoice, RequiredApp, RoomDraft,
     RoomResponder, RoomTaskSave, TeamBatch, add_personal_bots, add_team, adopt_room_audience_floor,
     adopt_room_turn_timeout, apply_bot_thread_selection, bots_without_model, chiefs_in_charge_of,
-    create_personal_bot, create_room, create_room_task, give_bots_a_model,
-    note_bot_thread_activity, note_bot_thread_asked, note_bot_thread_usage,
+    create_personal_bot, create_room, create_room_task, forget_bot_thread_context_in,
+    give_bots_a_model, note_bot_thread_activity, note_bot_thread_asked, note_bot_thread_usage,
     note_bot_thread_usage_in, note_room_thread_activity, patch_bot_profile, pin_bot_turn_folder,
     read_bot_turn_records, recover_pending_bot_append, save_bot_resume_cursor, select_bot_thread,
     select_room_task, set_bot_main_thread,
 };
 pub use bots::{
     delete_bot, leave_room, leave_rooms, patch_bot_fields, pick_bot_thread_model,
-    prune_bot_from_group,
+    prune_bot_from_group, set_fields,
 };
 pub use departments::{department_names, register_department};
 

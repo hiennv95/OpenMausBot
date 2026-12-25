@@ -173,10 +173,34 @@ pub(super) struct Usage {
     cached_input: Option<f64>,
 }
 
+impl Usage {
+    /// A `thread/tokenUsage/updated` total.
+    pub fn total(total: &Value) -> Self {
+        Self {
+            input: number_or_zero(&total["inputTokens"]),
+            output: number_or_zero(&total["outputTokens"]),
+            cached_input: Some(number_or_zero(&total["cachedInputTokens"])),
+        }
+    }
+}
+
 pub(super) struct Relaunch {
     pub reason: String,
     pub message: String,
     pub failed_stop: &'static str,
+    /// Replaces a kept process: no retry is told and no attempt is spent.
+    pub quiet: bool,
+}
+
+impl Relaunch {
+    pub fn quiet() -> Self {
+        Self {
+            reason: String::new(),
+            message: "Codex did not shut down while being replaced".into(),
+            failed_stop: "rpc_error",
+            quiet: true,
+        }
+    }
 }
 
 /// What a turn on Codex's own ChatGPT login needs to tell a refused or half-written login from other failures.
@@ -223,6 +247,10 @@ pub(super) struct Core {
     asks: Vec<Ask>,
     usage: Option<Usage>,
     usage_baseline: Option<Usage>,
+    /// The thread's running token total as this process last told it.
+    usage_total: Option<Usage>,
+    /// This launch took over a kept process.
+    pub reused: bool,
     last_text: String,
     saw_stream_delta: bool,
     streamed: bool,
@@ -379,6 +407,8 @@ impl Core {
             asks: Vec::new(),
             usage: None,
             usage_baseline: None,
+            usage_total: None,
+            reused: false,
             last_text: String::new(),
             saw_stream_delta: false,
             streamed: false,
@@ -399,6 +429,24 @@ impl Core {
             interrupt_done: false,
             ids,
         }
+    }
+
+    /// Carries on the request ids, native thread and token total of a kept process.
+    pub fn carry(&mut self, next_id: i64, thread: &str, usage_total: Option<Usage>) {
+        self.reused = true;
+        self.next_id = next_id;
+        self.codex_thread_id = Some(thread.to_owned());
+        self.resumed_native_thread = true;
+        self.usage_total = usage_total.clone();
+        self.usage_baseline = usage_total;
+    }
+
+    pub fn next_id(&self) -> i64 {
+        self.next_id
+    }
+
+    pub fn usage_total(&self) -> Option<Usage> {
+        self.usage_total.clone()
     }
 
     pub fn emit(&mut self, fields: Fields) {
@@ -800,13 +848,16 @@ impl Core {
         let message = format!("codex exited {code_text}{signal_text} before turn/completed{tail}");
         if self.codex_turn_id.is_none()
             && self.early.is_empty()
-            && verdict.transient
-            && attempt < max_attempts - 1
+            && (self.reused || verdict.transient && attempt < max_attempts - 1)
         {
+            if self.reused {
+                return Closed::Relaunch(Relaunch::quiet());
+            }
             return Closed::Relaunch(Relaunch {
                 reason: verdict.reason.to_owned(),
                 message,
                 failed_stop: "exit_before_result",
+                quiet: false,
             });
         }
         self.notice_error(fields_of(json!({"message": message})));

@@ -275,6 +275,13 @@ impl Startup {
         }
     }
 
+    /// Whether any server this process started failed, which makes it unfit to keep.
+    pub fn any_failed(&self) -> bool {
+        self.states
+            .values()
+            .any(|status| matches!(status.as_str(), "failed" | "cancelled"))
+    }
+
     pub fn settled(&self, names: &[String]) -> bool {
         names.iter().all(|name| {
             matches!(

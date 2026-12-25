@@ -12,7 +12,7 @@ mod lifecycle;
 mod node_undo;
 mod profile;
 pub use create::create_personal_bot;
-pub use fields::{patch_bot_fields, pick_bot_thread_model};
+pub use fields::{patch_bot_fields, pick_bot_thread_model, set_fields};
 pub use inline_batch::chiefs_in_charge_of;
 pub(crate) use inline_batch::recover as recover_inline_append;
 pub use lifecycle::{delete_bot, leave_room, leave_rooms, prune_bot_from_group};
@@ -595,6 +595,32 @@ pub fn note_bot_thread_usage(
     context_tokens: Option<u64>,
 ) -> io::Result<()> {
     note_bot_thread_usage_in(lease, bot, thread, turn, (context_tokens, None)).map(drop)
+}
+
+/// Drops a thread's context reading after its engine compacted the session; returns the usage as it now stands.
+pub fn forget_bot_thread_context_in(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+) -> io::Result<Value> {
+    let mut usage = Value::Null;
+    update_bot_turn_record(
+        lease,
+        bot,
+        thread,
+        |_| {},
+        |task, _| {
+            if let Some(task) = task.as_object_mut() {
+                task.shift_remove("lastContextModel");
+            }
+            if let Some(held) = task.get_mut("usage").and_then(Value::as_object_mut) {
+                held.shift_remove("context");
+                usage = task["usage"].clone();
+            }
+            Ok(true)
+        },
+    )?;
+    Ok(usage)
 }
 
 /// `context.1` is the window the engine itself reported, which replaces the one a model's name implies. Returns the
