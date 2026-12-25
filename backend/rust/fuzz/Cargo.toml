@@ -228,3 +228,10 @@ path = "fuzz_targets/acp_messages.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "chat_api_stream"
+path = "fuzz_targets/chat_api_stream.rs"
+test = false
+doc = false
+bench = false
