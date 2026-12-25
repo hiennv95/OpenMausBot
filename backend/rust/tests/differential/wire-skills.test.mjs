@@ -183,8 +183,16 @@ const normalized = () => {
   return walk;
 };
 
-test("skills_list and skill_manage: the same answers, cards and person's answer as pinned Node", { timeout: 600_000 }, async (t) => {
-  const { node, rust } = await rigBoth(t, { bots: [rigBot("asker")] }, async (rigged) => {
+const LANGUAGES = [
+  ["", {}],
+  [" in German", { config: { language: "de" } }],
+  [" in Japanese, whose pack lacks some lines", { config: { language: "ja" } }],
+  [" in Dutch, which the server has no pack for", { config: { language: "nl" } }],
+  [" in the one language the apps heard", { files: { "person-languages.json": JSON.stringify({ version: 1, people: { "this-computer": { language: "pt-br", at: 1 } } }) } }],
+];
+let englishCards;
+for (const [label, language] of LANGUAGES) test(`skills_list and skill_manage${label}: the same answers, cards and person's answer as pinned Node`, { timeout: 600_000 }, async (t) => {
+  const { node, rust } = await rigBoth(t, { bots: [rigBot("asker")], ...language }, async (rigged) => {
     const { bot, thread } = rigged.ids.asker;
     const walk = normalized();
     const out = { steps: [] };
@@ -238,6 +246,10 @@ test("skills_list and skill_manage: the same answers, cards and person's answer 
     return out;
   });
   assert.ok(node.switches >= 3, "three switch cards were answered");
+  const cardsSaid = JSON.stringify(node.steps.find(([name]) => name === "cards"));
+  englishCards ??= cardsSaid;
+  if (["de", "ja", "pt-br"].includes(language.config?.language) || language.files) assert.notEqual(cardsSaid, englishCards, "the cards are in the language");
+  else assert.equal(cardsSaid, englishCards);
   const said = (label) => node.steps.find(([name]) => name === label)[1];
   assert.equal(said("undo of the newest").status, 200);
   assert.equal(said("undo of an older change").status, 409);

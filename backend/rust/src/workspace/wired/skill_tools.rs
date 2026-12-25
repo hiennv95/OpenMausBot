@@ -19,7 +19,6 @@ const TOOLS_OFF: &str = "skill authoring for a bot with tools switched off";
 /// What pinned Node answers when no parked turn took a settled card's continuation.
 const SETTLEMENT_PENDING: &str =
     "The skill request settled, but its continuation could not be sent yet.";
-const LANGUAGE: &str = "skill lines in a language other than English";
 
 fn truthy(value: Option<&Value>) -> bool {
     match value {
@@ -30,24 +29,32 @@ fn truthy(value: Option<&Value>) -> bool {
     }
 }
 
-/// Whether a language other than English is set or heard, which the skill lines are not ported for.
-pub(super) fn speaks_other_than_english(source: &WorkspaceSkills) -> bool {
-    let config = source.config();
-    let english = |tag: &str| {
-        tag.get(..2)
-            .is_some_and(|head| head.eq_ignore_ascii_case("en"))
-    };
-    config["language"].as_str().is_some_and(|tag| !english(tag))
-        || std::fs::read(source.directory.join("person-languages.json"))
-            .ok()
-            .and_then(|bytes| omb_backend::json_input::from_slice::<Value>(&bytes).ok())
-            .is_some_and(|file| {
-                file["people"].as_object().is_some_and(|people| {
-                    people
-                        .values()
-                        .any(|heard| heard["language"].as_str().is_none_or(|tag| !english(tag)))
-                })
-            })
+/// `personLanguages.forThread` outside a Team Cloud: the language set on this server, else the one every app that
+/// pinged it shows, else none (English).
+pub(super) fn line_language(source: &WorkspaceSkills) -> Option<String> {
+    if let Some(tag) = source.config()["language"].as_str() {
+        return Some(tag.to_owned());
+    }
+    let file: Value = omb_backend::json_input::from_slice(
+        &std::fs::read(source.directory.join("person-languages.json")).ok()?,
+    )
+    .ok()?;
+    let tag = regex::Regex::new(r"\A[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,3}\z").expect("language tag");
+    let people = file["people"]
+        .as_object()
+        .filter(|_| file["version"] == 1)?;
+    let mut heard = std::collections::BTreeSet::new();
+    for (person, entry) in people {
+        let language = entry["language"].as_str().filter(|text| tag.is_match(text));
+        let (Some(language), true) = (language, entry["at"].is_number()) else {
+            return None;
+        };
+        if person.is_empty() || person.chars().count() > 200 {
+            return None;
+        }
+        heard.insert(language.to_owned());
+    }
+    (heard.len() == 1).then(|| heard.into_iter().next().expect("one language"))
 }
 
 /// The conversation's cards: written through the workspace's one message writer and announced as Node's store does.
@@ -148,6 +155,10 @@ impl SkillCards for WorkspaceCards {
                     && !truthy(card.get("dismissed"))
             })
             .count()
+    }
+
+    fn language(&self, _thread_id: &str) -> Option<String> {
+        line_language(&self.skills)
     }
 
     fn full_access(&self, bot_id: &str, thread_id: &str) -> bool {
@@ -334,7 +345,7 @@ impl SkillToolSource for SharedSkillTools {
         if truthy(bot.get("toolsOff")) || truthy(bot.get("toolScope")) {
             return Some(TOOLS_OFF);
         }
-        speaks_other_than_english(&self.0.source).then_some(LANGUAGE)
+        None
     }
 }
 

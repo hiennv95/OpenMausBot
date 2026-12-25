@@ -4,7 +4,6 @@ use std::sync::{Arc, Weak};
 use axum::Router;
 use axum::extract::{Request, State};
 use axum::http::{HeaderMap, Method, StatusCode, header};
-use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
 use omb_backend::registry::{self, Part};
@@ -20,7 +19,7 @@ use tower::ServiceExt;
 
 use super::departments;
 use super::gate::{Gate, Rule, Scope, gate};
-use super::skill_tools::{WorkspaceCards, speaks_other_than_english};
+use super::skill_tools::WorkspaceCards;
 use crate::desktop::Desktop;
 use crate::workspace::Workspace;
 
@@ -629,17 +628,6 @@ impl ShareRoutes for Share {
     }
 }
 
-async fn english_only(
-    State(skills): State<WorkspaceSkills>,
-    request: Request,
-    next: Next,
-) -> Response {
-    if speaks_other_than_english(&skills) {
-        return unported("skill lines in a language other than English");
-    }
-    next.run(request).await
-}
-
 fn skills_share_router(skills: &WorkspaceSkills) -> Router {
     let share = Arc::new(Share {
         skills: BotSkills::new(skills.directory.clone(), skills.clone()),
@@ -649,10 +637,7 @@ fn skills_share_router(skills: &WorkspaceSkills) -> Router {
         },
         source: skills.clone(),
     });
-    omb_backend::skills::share_routes::router(share).layer(axum::middleware::from_fn_with_state(
-        skills.clone(),
-        english_only,
-    ))
+    omb_backend::skills::share_routes::router(share)
 }
 
 async fn undo(

@@ -113,7 +113,9 @@ export async function rig(t, side, spec) {
   ].join("\n"), { mode: 0o700 });
   await writeFile(join(dir, "config.json"), JSON.stringify({
     instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+    ...spec.config,
   }));
+  for (const [name, text] of Object.entries(spec.files ?? {})) await writeFile(join(dir, name), text);
   await mkdir(join(dir, "tmp"), { recursive: true });
   const server = side === "node"
     ? await startNode(children, dir, owner)

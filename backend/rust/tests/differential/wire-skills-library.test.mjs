@@ -358,8 +358,8 @@ const cardsOf = async (ask, side, bot) => {
   return { thread: found.threadId, cards: page.body.messages.filter((message) => message.card?.skillBatch || message.card?.skillRequest) };
 };
 
-for (const format of [2, 3]) {
-  test(`a batch card answered by the person, format ${format}: decisions, review bindings and settled answers as pinned Node`, { timeout: 600_000 }, async (t) => {
+for (const [format, language] of [[2], [3], [2, "de"]]) {
+  test(`a batch card answered by the person, format ${format}${language ? `, in ${language}` : ""}: decisions, review bindings and settled answers as pinned Node`, { timeout: 600_000 }, async (t) => {
     const arrange = `${ARRANGE}${CARDS}
       const threadId = store.bot(bots.one).threadId;
       await batch(bots.one, threadId, ["b-one", "b-two", "b-three"]);
@@ -368,7 +368,7 @@ for (const format of [2, 3]) {
       await batch(bots.one, threadId, ["e-one", "e-two"]);
       receipt(bots.one, threadId, "r-one");
     `;
-    const { live, ask, both, agree, same } = await rig(t, format, { arrange, config: () => ({}), rustEnv: DISPATCH });
+    const { live, ask, both, agree, same } = await rig(t, format, { arrange, config: () => (language ? { language } : {}), rustEnv: DISPATCH });
     const one = live.ids.one;
     const { thread, cards } = await cardsOf(ask, live.live.node, one);
     const batches = cards.filter((message) => message.card.skillBatch);
