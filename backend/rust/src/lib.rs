@@ -1,3 +1,5 @@
+#[cfg(unix)]
+pub mod acp;
 pub mod bot_api_door;
 pub mod bot_link;
 #[cfg(unix)]
