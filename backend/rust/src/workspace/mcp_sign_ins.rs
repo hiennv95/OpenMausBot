@@ -7,8 +7,6 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 pub(super) const FILE: &str = "mcp-oauth.json";
-/// Set by the packaged desktop app to seal sign-ins (server/mcp-oauth-sealed.ts `MCP_SIGN_IN_KEY_ENV`).
-const SEAL_KEY: &str = "OMB_MCP_SIGN_IN_KEY";
 const RECORD_KEYS: [&str; 12] = [
     "url",
     "state",
@@ -46,7 +44,11 @@ struct Document {
 
 /// None where the desktop app hands over a sealing key, whose sealed or locked sign-ins this backend does not read yet.
 pub(super) fn open(directory: &Path) -> Option<SignIns> {
-    std::env::var_os(SEAL_KEY).is_none().then(|| SignIns {
+    matches!(
+        omb_backend::mcp_oauth::sealed::at_start(),
+        omb_backend::mcp_oauth::sealed::Seal::Plain
+    )
+    .then(|| SignIns {
         file: directory.join(FILE),
     })
 }

@@ -600,6 +600,35 @@ fn two_bots_with_different_rights_never_share_a_path() {
 }
 
 #[test]
+fn a_layout_never_changes_the_mode_of_what_a_planted_link_points_at() {
+    let fixture = fixture();
+    let fleet = two_bots(&fixture);
+    let a = policy(&fleet, "a");
+    let target = fixture.root.join("user/projects");
+    fs::set_permissions(&target, Permissions::from_mode(0o755)).unwrap();
+    fs::create_dir_all(a.state_root()).unwrap();
+    for name in ["home", "tmp", "config", "session"] {
+        symlink(&target, a.state_root().join(name)).unwrap();
+        assert!(BotLayout::prepare(a).is_err(), "{name}");
+        assert_eq!(
+            fs::metadata(&target).unwrap().permissions().mode() & 0o7777,
+            0o755,
+            "{name}"
+        );
+        fs::remove_file(a.state_root().join(name)).unwrap();
+    }
+    let b = policy(&fleet, "b");
+    fs::create_dir_all(b.state_root().parent().unwrap()).unwrap();
+    symlink(&target, b.state_root()).unwrap();
+    assert!(BotLayout::prepare(b).is_err());
+    assert_eq!(
+        fs::metadata(&target).unwrap().permissions().mode() & 0o7777,
+        0o755
+    );
+    assert!(!target.join("home").exists());
+}
+
+#[test]
 fn layout_directories_are_private_and_refuse_symlinks() {
     let fixture = fixture();
     let fleet = two_bots(&fixture);

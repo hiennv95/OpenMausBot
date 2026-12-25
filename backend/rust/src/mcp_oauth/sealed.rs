@@ -1,9 +1,8 @@
 //! The sealed sign-in file (pinned Node server/mcp-oauth-sealed.ts): `{"v":1,"iv","tag","data"}`, AES-256-GCM under the
 //! key the packaged desktop app hands over in `OMB_MCP_SIGN_IN_KEY`, bound to the file's own name.
 //!
-//! Security invariant: the key is read from the environment once, kept in memory only and never written anywhere.
-//! Known open risk: the key stays in this process's environment, so a child that inherits the environment inherits it.
-//! Node removes it at start; doing so here needs `std::env::remove_var` (unsafe) first in `main`, an owner decision.
+//! Security invariant: the backend binary takes the key out of its environment first in `main`, before any thread
+//! exists, and hands it to `keep_at_start`; it is kept in memory only and never written anywhere.
 use super::Document;
 use super::gcm::{Gcm, TAG_BYTES};
 use crate::json_input;
@@ -44,6 +43,13 @@ pub fn seal_from(value: Option<&str>) -> Seal {
 
 static AT_START: OnceLock<Seal> = OnceLock::new();
 
+/// `takeSignInSeal`: the value `main` removed from the environment. Only the first call counts.
+pub fn keep_at_start(value: Option<&std::ffi::OsStr>) {
+    let value = value.map(|value| value.to_str().unwrap_or_default());
+    let _ = AT_START.set(seal_from(value));
+}
+
+/// The seal `main` kept; a process that never called `keep_at_start` reads the environment without changing it.
 pub fn at_start() -> Seal {
     AT_START
         .get_or_init(|| {
