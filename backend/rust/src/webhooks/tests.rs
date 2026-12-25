@@ -20,6 +20,17 @@ impl Keys for FakeKeys {
     }
 }
 
+struct NoRuns;
+
+impl RunBook for NoRuns {
+    fn receipt(&self, _: &str, _: &str) -> Option<String> {
+        None
+    }
+    fn unfinished(&self, _: &str) -> usize {
+        0
+    }
+}
+
 const NOW: f64 = 1_798_000_000_000.0;
 
 fn present(id: &str) -> bool {
@@ -80,14 +91,32 @@ fn deliveries_are_captured_ignored_deduplicated_and_limited() {
         content_type: Some("application/json".into()),
         event_name: None,
         delivery_id: Some(id.into()),
+        user_agent: None,
     };
     let captured = hooks
-        .receive(&endpoint, &event("d1", "x"), NOW, &present, &mut keys)
+        .receive(
+            &endpoint,
+            &event("d1", "x"),
+            NOW,
+            &present,
+            &NoRuns,
+            &mut keys,
+        )
         .expect("captured");
+    let Outcome::Done(captured) = captured else {
+        panic!("captured")
+    };
     assert_eq!(captured["captured"], true);
     assert_eq!(
         hooks
-            .receive(&endpoint, &event("d2", "x"), NOW, &present, &mut keys)
+            .receive(
+                &endpoint,
+                &event("d2", "x"),
+                NOW,
+                &present,
+                &NoRuns,
+                &mut keys
+            )
             .err(),
         Some(fail(409, "This webhook is paused"))
     );
@@ -96,21 +125,37 @@ fn deliveries_are_captured_ignored_deduplicated_and_limited() {
         .update(id, &json!({ "enabled": true }), NOW, &present)
         .expect("ok");
     let ignored = hooks
-        .receive(&endpoint, &event("d3", "closed"), NOW, &present, &mut keys)
+        .receive(
+            &endpoint,
+            &event("d3", "closed"),
+            NOW,
+            &present,
+            &NoRuns,
+            &mut keys,
+        )
         .expect("ignored");
+    let Outcome::Done(ignored) = ignored else {
+        panic!("ignored")
+    };
     assert_eq!(ignored["ignored"], true);
-    assert_eq!(
-        hooks
-            .receive(&endpoint, &event("d4", "Opened "), NOW, &present, &mut keys)
-            .err(),
-        Some(Refused::Unsupported(RUN_UNSUPPORTED))
-    );
+    let Ok(Outcome::Run(pending)) = hooks.receive(
+        &endpoint,
+        &event("d4", "Opened "),
+        NOW,
+        &present,
+        &NoRuns,
+        &mut keys,
+    ) else {
+        panic!("a delivery that clears every check waits for its run")
+    };
+    assert_eq!(pending.delivery_id, "d4");
     for at in 0..9 {
         let _ = hooks.receive(
             &endpoint,
             &event(&format!("r{at}"), "opened"),
             NOW + 1.0,
             &present,
+            &NoRuns,
             &mut keys,
         );
     }
@@ -121,6 +166,7 @@ fn deliveries_are_captured_ignored_deduplicated_and_limited() {
                 &event("r10", "opened"),
                 NOW + 2.0,
                 &present,
+                &NoRuns,
                 &mut keys
             )
             .err(),

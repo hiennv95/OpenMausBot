@@ -129,6 +129,7 @@ pub(super) struct Ended {
     /// Someone stopped it.
     pub(super) stopped: bool,
     pub(super) text: String,
+    pub(super) cost: Option<f64>,
 }
 
 pub(super) type EndedHook = Arc<dyn Fn(Ended) + Send + Sync>;
@@ -622,6 +623,35 @@ impl Dispatch {
         text: TurnText,
         origin: SendOrigin<'_>,
     ) -> Response {
+        self.start_as(conversations, held, target, text, origin, false)
+    }
+
+    /// A turn nobody asked for in a message: an automation's run. Its request row says so (`automated`), and it never
+    /// joins the work of a conversation that is already busy.
+    pub(super) fn start_automated(
+        self,
+        conversations: ConversationWrites,
+        held: OwnedMutexGuard<WorkspaceLease>,
+        target: TurnTarget,
+        text: TurnText,
+    ) -> Response {
+        let origin = SendOrigin {
+            send_id: None,
+            follow_up: None,
+            peer: FixturePeer::Local,
+        };
+        self.start_as(conversations, held, target, text, origin, true)
+    }
+
+    fn start_as(
+        self,
+        conversations: ConversationWrites,
+        held: OwnedMutexGuard<WorkspaceLease>,
+        target: TurnTarget,
+        text: TurnText,
+        origin: SendOrigin<'_>,
+        automated: bool,
+    ) -> Response {
         let SendOrigin {
             send_id,
             follow_up,
@@ -632,6 +662,12 @@ impl Dispatch {
             .active
             .register(&target.bot_id, &target.thread, &turn_id)
         else {
+            if automated {
+                return error(
+                    StatusCode::CONFLICT,
+                    "this thread is already working — interrupt it first",
+                );
+            }
             return match follow_up {
                 None | Some(FollowUp::Steer) => self.steer(
                     &conversations,
@@ -668,7 +704,20 @@ impl Dispatch {
             &text,
             send_id.map(DesktopSendId::as_str),
         ) {
-            Ok(TurnStart::Started(user, created_at)) => (user, created_at),
+            Ok(TurnStart::Started(mut user, created_at)) => {
+                if automated {
+                    match conversations.writable.messages.patch_row(
+                        &held,
+                        &target.thread,
+                        user["id"].as_str().expect("user row ID"),
+                        json!({"automated": true}),
+                    ) {
+                        Ok(Some(row)) => user = row,
+                        _ => return dispatch_unavailable(),
+                    }
+                }
+                (user, created_at)
+            }
             Ok(TurnStart::Existing(StoredReceipt::Accepted(row))) => {
                 return accepted(&target.thread, row);
             }
@@ -1677,6 +1726,7 @@ impl RunningTurn {
                 ok: answered && settled,
                 stopped,
                 text: turn.answer.lock().expect("turn answer lock").clone(),
+                cost,
             }
         })
         .await
@@ -1685,6 +1735,7 @@ impl RunningTurn {
             ok: false,
             stopped: false,
             text: String::new(),
+            cost: None,
         })
     }
 

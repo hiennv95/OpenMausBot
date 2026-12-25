@@ -33,9 +33,14 @@ struct RoutineRoutes {
     desktop: Arc<Desktop>,
     lease: Arc<Mutex<WorkspaceLease>>,
     held: Arc<Mutex<Option<Result<Routines, Refused>>>>,
+    automation: Arc<super::automation::Automation>,
 }
 
-pub(super) fn router(desktop: Arc<Desktop>, lease: Arc<Mutex<WorkspaceLease>>) -> Router {
+pub(super) fn router(
+    desktop: Arc<Desktop>,
+    lease: Arc<Mutex<WorkspaceLease>>,
+    automation: &Arc<super::automation::Automation>,
+) -> Router {
     Router::new()
         .route("/api/routines", any(serve))
         .route("/api/routines/{*rest}", any(serve))
@@ -43,7 +48,8 @@ pub(super) fn router(desktop: Arc<Desktop>, lease: Arc<Mutex<WorkspaceLease>>) -
         .with_state(RoutineRoutes {
             desktop,
             lease,
-            held: Arc::new(Mutex::new(None)),
+            held: automation.routines.clone(),
+            automation: automation.clone(),
         })
 }
 
@@ -139,6 +145,26 @@ fn load(
     Ok(loaded)
 }
 
+/// The routines, read on the first ask.
+pub(super) fn ensure<'a>(
+    held: &'a mut Option<Result<Routines, Refused>>,
+    lease: &WorkspaceLease,
+    desktop: &Desktop,
+    now: f64,
+) -> io::Result<Result<&'a mut Routines, Refused>> {
+    if held.is_none() {
+        let other_people = desktop
+            .session_authority()
+            .is_some_and(|sessions| sessions.has_session_without_admin());
+        *held = Some(load(lease, now, other_people)?);
+    }
+    Ok(match held.as_mut().expect("loaded") {
+        Ok(routines) => Ok(routines),
+        Err(Refused::Unsupported(what)) => Err(Refused::Unsupported(what)),
+        Err(Refused::Status(status, error)) => Err(Refused::Status(*status, error.clone())),
+    })
+}
+
 /// `adoptExistingRoutines`: on a desktop that has kept no records yet, every routine is its owner's, and the file that
 /// says records are kept is written. Node does this at start; here it is done when routines are first read.
 fn adopt_existing(
@@ -173,7 +199,12 @@ fn bot_present(lease: &WorkspaceLease) -> io::Result<impl Fn(&str) -> bool> {
 }
 
 /// One save as Node makes it: routines.json whole, then the ledger when the routines' fingerprint moved.
-fn save(lease: &WorkspaceLease, routines: &Routines, before: &str, now: f64) -> io::Result<()> {
+pub(super) fn save(
+    lease: &WorkspaceLease,
+    routines: &Routines,
+    before: &str,
+    now: f64,
+) -> io::Result<()> {
     let root = lease.open_root()?;
     folder::write_private_atomic(
         &root,
@@ -256,7 +287,19 @@ fn listing(routines: &Routines, query: &[(String, String)], visible: &Visibility
             .map(|routine| Routines::with_health(routine, platform))
             .collect(),
     );
-    body.insert("runs".into(), json!([]));
+    // A run names conversations and carries the text of what started it; only someone who sees everything is sent it.
+    let mut runs = if visible.everything() {
+        routines.runs.clone()
+    } else {
+        Vec::new()
+    };
+    runs.sort_by(|a, b| {
+        b["scheduledFor"]
+            .as_f64()
+            .partial_cmp(&a["scheduledFor"].as_f64())
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    body.insert("runs".into(), Value::Array(runs));
     if query_value(query, "history")
         .and_then(|id| routines.find(id))
         .is_some_and(|routine| shown(routine, visible))
@@ -457,22 +500,10 @@ async fn answer_for(
     let mut held = routes.held.lock().await;
     let lease = routes.lease.lock().await;
     let now = now_ms();
-    if held.is_none() {
-        let other_people = routes
-            .desktop
-            .session_authority()
-            .is_some_and(|sessions| sessions.has_session_without_admin());
-        match load(&lease, now, other_people) {
-            Ok(loaded) => *held = Some(loaded),
-            Err(_) => return unavailable(),
-        }
-    }
-    let routines = match held.as_mut().expect("loaded") {
-        Ok(routines) => routines,
-        Err(Refused::Unsupported(what)) => return refused(Refused::Unsupported(what)),
-        Err(Refused::Status(status, error)) => {
-            return refused(Refused::Status(*status, error.clone()));
-        }
+    let routines = match ensure(&mut held, &lease, &routes.desktop, now) {
+        Ok(Ok(routines)) => routines,
+        Ok(Err(refusal)) => return refused(refusal),
+        Err(_) => return unavailable(),
     };
     let (visible, members_roster) = if grant.member() {
         match roster(&lease) {
@@ -559,6 +590,9 @@ async fn answer_for(
                 }
                 Err(refusal) => return refused(refusal),
             };
+            if body.get("enabled") == Some(&Value::Bool(false)) {
+                next.cancel_queued(&id, true, now);
+            }
             if save(&lease, &next, &before, now).is_err() {
                 return unavailable();
             }
@@ -582,6 +616,7 @@ async fn answer_for(
         (&Method::DELETE, Target::One(id)) => {
             let before = routines.fingerprint();
             let mut next = routines.clone();
+            next.cancel_queued(&id, false, now);
             if !next.remove(&id) {
                 return answer(StatusCode::NOT_FOUND, json!({ "error": "no such routine" }));
             }
@@ -609,6 +644,15 @@ async fn answer_for(
             StatusCode::NOT_FOUND,
             json!({ "error": "no such active run" }),
         ),
+        (&Method::POST, Target::Run(id)) if visible.everything() && routes.automation.enabled() => {
+            match routes.automation.run_now(routines, &lease, &id, now) {
+                Ok(run) => {
+                    routes.automation.kick();
+                    answer(StatusCode::CREATED, json!({ "run": run }))
+                }
+                Err(refusal) => refused(refusal),
+            }
+        }
         (&Method::POST, Target::Run(_) | Target::Event(_)) => refused(Refused::Unsupported(
             "a scheduler, which this backend does not run",
         )),
@@ -719,12 +763,14 @@ mod tests {
             crate::standalone_sessions::StandaloneAuth::read_test_session(desktop.clone(), dir);
         desktop.bind_sessions(&authority).unwrap();
         let lease = Arc::new(Mutex::new(WorkspaceLease::acquire(dir).unwrap()));
+        let automation = super::super::automation::Automation::new(desktop.clone(), lease.clone());
         let state = RoutineRoutes {
             desktop: desktop.clone(),
             lease: lease.clone(),
             held: Arc::new(Mutex::new(None)),
+            automation: automation.clone(),
         };
-        let app = router(desktop, lease);
+        let app = router(desktop, lease, &automation);
         let send = |request| app.clone().oneshot(request);
         let member = Some(token.as_str());
 

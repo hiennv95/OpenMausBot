@@ -138,6 +138,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
 - [ ] **E2 · Tự động hóa** — Chạy lịch, webhook, thông báo và Sentinel qua restart. So trạng thái bật/tắt, retry, chống lặp, quyền và kết quả khi nguồn lỗi.
   Tiến độ 25/12: lịch, webhook và Sentinel đã quản lý được như Node ở phía chủ máy: tạo, sửa, bật tắt, xóa, kiểm tra webhook gửi đến, và Sentinel quét tiếp sau khi khởi động lại ([bằng chứng](../verification/baselines/2026-12-25-e2-automation/README.md)). Chưa chạy lượt bot nào: bộ hẹn giờ, chạy bù sau khởi động lại, chống chạy hai lần, webhook gọi bot, thông báo và `kill -9` giữa lượt còn chờ điểm vào chạy lượt từ B3, A1 và A2. Còn trả 501: lịch cron, lịch theo giới hạn dùng, app trigger, phòng, và người gọi không phải chủ máy.
+  Tiến độ tối 25/12: khi bật `OMB_CLAUDE_DISPATCH=1`, webhook, nút thử, chạy ngay, lịch một lần và lịch hằng ngày khởi động được bot ở mức Ask, có báo kết quả và thông báo. Đã viết; bài so với Node chạy trên bản trước khi thêm thông báo, chưa chạy lại ([bằng chứng và danh sách bài](../verification/baselines/2026-12-25-turn-entry/README.md)). Còn: giới hạn thời gian chạy, thử lại, chạy bù, lịch theo khoảng, sự kiện, frame `routine`, và các bài từ chối.
 
   `routines`, `webhooks`, `notifications`, `sentinel`
 

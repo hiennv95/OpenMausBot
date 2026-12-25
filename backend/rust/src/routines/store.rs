@@ -9,6 +9,9 @@ use jiff::tz::TimeZone;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
+mod runs;
+pub use runs::WebhookRun;
+
 pub const ROUTINES_FILE: &str = "routines.json";
 pub const EVENTS_FILE: &str = "routines-events.json";
 pub const LEDGER_FILE: &str = "routines.ledger.jsonl";
@@ -61,6 +64,9 @@ fn error(message: &str) -> Refused {
 #[derive(Clone, Debug)]
 pub struct Routines {
     pub routines: Vec<JsObject>,
+    /// The runs, newest last, as the file keeps them.
+    pub runs: Vec<Value>,
+    receipts: Vec<Value>,
     startup_launch_id: Option<Value>,
     /// The file was there at start, so Node's one look for routines it once switched off was taken.
     no_start_offs_checked: bool,
@@ -177,6 +183,8 @@ pub fn load(text: Option<&str>, now: f64) -> Result<Routines, Refused> {
     let Some(text) = text else {
         return Ok(Routines {
             routines: Vec::new(),
+            runs: Vec::new(),
+            receipts: Vec::new(),
             startup_launch_id: None,
             no_start_offs_checked: false,
         });
@@ -192,14 +200,18 @@ pub fn load(text: Option<&str>, now: f64) -> Result<Routines, Refused> {
     {
         return Err(unsupported("a routines.json from an older version"));
     }
-    for key in ["runs", "routineRequestReceipts", "webhookRunReceipts"] {
-        if disk
-            .get(key)
-            .is_some_and(|rows| rows.as_array().is_none_or(|rows| !rows.is_empty()))
-        {
-            return Err(unsupported("routine runs, which only a scheduler makes"));
-        }
+    if disk
+        .get("routineRequestReceipts")
+        .is_some_and(|rows| rows.as_array().is_none_or(|rows| !rows.is_empty()))
+    {
+        return Err(unsupported("routine request receipts"));
     }
+    let runs = runs::load_runs(disk.get("runs"))?;
+    let receipts = match disk.get("webhookRunReceipts") {
+        None => Vec::new(),
+        Some(Value::Array(rows)) => rows.clone(),
+        Some(_) => return Err(unsupported("a routines.json that cannot be read")),
+    };
     let routines = match disk.get("routines") {
         None => Vec::new(),
         Some(Value::Array(rows)) => rows
@@ -210,6 +222,8 @@ pub fn load(text: Option<&str>, now: f64) -> Result<Routines, Refused> {
     };
     Ok(Routines {
         routines,
+        runs,
+        receipts,
         startup_launch_id: disk
             .get("startupLaunchId")
             .filter(|id| id.is_string())
@@ -227,9 +241,12 @@ impl Routines {
             "routines".into(),
             Value::Array(self.routines.iter().map(JsObject::to_value).collect()),
         );
-        for key in ["runs", "routineRequestReceipts", "webhookRunReceipts"] {
-            file.insert(key.into(), json!([]));
-        }
+        file.insert("runs".into(), Value::Array(self.runs.clone()));
+        file.insert("routineRequestReceipts".into(), json!([]));
+        file.insert(
+            "webhookRunReceipts".into(),
+            Value::Array(self.receipts.clone()),
+        );
         if let Some(id) = &self.startup_launch_id {
             file.insert("startupLaunchId".into(), id.clone());
         }

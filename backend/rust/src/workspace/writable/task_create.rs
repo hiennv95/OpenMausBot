@@ -311,6 +311,17 @@ pub(in crate::workspace) fn persist(
     bot_id: &str,
     new: NewTask,
 ) -> Response {
+    persist_run(writes, lease, bot_id, new, None)
+}
+
+/// `persist` for the thread an automation's run works in.
+pub(in crate::workspace) fn persist_run(
+    writes: &ConversationWrites,
+    lease: &mut WorkspaceLease,
+    bot_id: &str,
+    new: NewTask,
+    routine_run_id: Option<String>,
+) -> Response {
     let workspace = &writes.app.workspace;
     let mut projected = {
         let state = workspace.state.lock().expect("workspace lock");
@@ -367,6 +378,7 @@ pub(in crate::workspace) fn persist(
         device,
         opened_by,
         thread_id,
+        routine_run_id: routine_run_id.clone(),
         ..TaskOptions::default()
     };
     let admit = |options: &mut TaskOptions| {
@@ -456,6 +468,9 @@ pub(in crate::workspace) fn persist(
     }
     if let Some(by) = shown_opener {
         wire["openedBy"] = by;
+    }
+    if let Some(run) = &routine_run_id {
+        wire["routineRunId"] = json!(run);
     }
     if let Some(key) = task.creation_key() {
         wire["creationKey"] = json!(key);

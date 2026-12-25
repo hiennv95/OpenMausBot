@@ -89,6 +89,8 @@ pub struct CreatedTask {
     pub quiet: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     opened_by: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    routine_run_id: Option<String>,
 }
 
 /// What a person's request adds to a new task beyond its title and approval.
@@ -103,6 +105,8 @@ pub struct TaskOptions {
     pub opened_by: Option<Value>,
     /// The id the thread takes, when the caller needs it before the task exists.
     pub thread_id: Option<String>,
+    /// The automation run this thread is the working place of.
+    pub routine_run_id: Option<String>,
 }
 
 impl CreatedTask {
@@ -130,6 +134,7 @@ impl CreatedTask {
             unread: false,
             quiet: options.quiet.then_some(true),
             opened_by: options.opened_by,
+            routine_run_id: options.routine_run_id,
         })
     }
 
@@ -1199,6 +1204,7 @@ mod tests {
             unread: false,
             quiet: None,
             opened_by: None,
+            routine_run_id: None,
         };
         assert_eq!(task.creation_key(), Some("key"));
         let bare = CreatedTask {
