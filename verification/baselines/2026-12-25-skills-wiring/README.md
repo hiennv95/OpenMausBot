@@ -52,8 +52,3 @@ Each differential was red first against the binary before the slice (slice 4: 9 
 - `cardAnswerRefusal` is `None` past the gate: Rust has no loopback "service" trust, and the routes need admin scope.
 - `SkillCards::messages` and `source_audience` for a room are exercised only through the Share routes' error paths; a
   receipt share needs a skill_manage create card, which is still a 501.
-
-## Pre-existing, unrelated
-
-`cargo test --lib companion::tests::shared_handshake_keys_are_bound_to_the_first_messages_point` fails on this branch; it
-does not touch this code.
