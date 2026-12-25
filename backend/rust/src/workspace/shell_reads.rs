@@ -20,15 +20,7 @@ struct Shell {
 }
 
 pub(super) fn router(desktop: Arc<Desktop>, directory: PathBuf) -> Router {
-    let reads: [(&str, Body); 12] = [
-        (
-            "/api/routines",
-            |_| json!({ "routines": [], "runs": [], "runLimits": { "runMinutes": 180, "goalMinutes": 720 } }),
-        ),
-        (
-            "/api/webhooks",
-            |_| json!({ "webhooks": [], "attempts": [], "ingress": { "available": false } }),
-        ),
+    let reads: [(&str, Body); 10] = [
         ("/api/brand", |shell| {
             let configured = std::env::var("OMB_BRAND_FILE").ok();
             omb_backend::brand::brand_status(&omb_backend::brand::brand_file(

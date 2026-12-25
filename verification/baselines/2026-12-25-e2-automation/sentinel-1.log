@@ -1,0 +1,47 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 366
+Progress: resolved 613, reused 613, downloaded 0, added 610
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.8s using pnpm v10.33.0
+✔ sentinel scans, rescans and continues after new records like pinned Node (1631.254125ms)
+✔ sentinel in Rust continues from pinned Node's files, and Node from Rust's, after a restart (520.802375ms)
+✔ sentinel after a scan killed between its two writes, or with damaged files, matches pinned Node (1770.336125ms)
+✖ sentinel refuses arguments and places like pinned Node (2654.472667ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7067.538458
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/sentinel.test.mjs:172:1
+✖ sentinel refuses arguments and places like pinned Node (2654.472667ms)
+  AssertionError [ERR_ASSERTION]: --data-dir <tmp>/omb-sentinel-NO4Ogh/data --out <tmp>/omb-sentinel-NO4Ogh/ok --queue-wait 0x10 --cost  2.5  --once
+  + actual - expected
+  
+    {
+      code: 0,
+      stderr: '',
+  +   stdout: 'sentinel: nothing changed since the last scan (0 issues in <tmp>/omb-sentinel-NO4Ogh/ok/issues.jsonl)\n'
+  -   stdout: 'sentinel: read 0 failed tool calls, 0 finished turns, 0 queue waits; 0 new occurrences in 0 issues (0 total)\n' +
+  -     'issues: <tmp>/omb-sentinel-NO4Ogh/ok/issues.jsonl\n'
+    }
+  
+      at TestContext.<anonymous> (file://<home>/projects/OpenMausBot/.worktrees/e2/backend/rust/tests/differential/sentinel.test.mjs:193:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { code: 0, stdout: 'sentinel: nothing changed since the last scan (0 issues in <tmp>/omb-sentinel-NO4Ogh/ok/issues.jsonl)\n', stderr: '' },
+    expected: { code: 0, stdout: 'sentinel: read 0 failed tool calls, 0 finished turns, 0 queue waits; 0 new occurrences in 0 issues (0 total)\nissues: <tmp>/omb-sentinel-NO4Ogh/ok/issues.jsonl\n', stderr: '' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

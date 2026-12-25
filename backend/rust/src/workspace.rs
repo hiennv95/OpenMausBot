@@ -73,6 +73,8 @@ mod first_bot;
 #[cfg(unix)]
 pub(super) mod maintenance;
 #[cfg(unix)]
+mod routines;
+#[cfg(unix)]
 mod shell_reads;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod task_writes;
@@ -83,6 +85,8 @@ mod turn_target;
 mod turn_text;
 #[cfg(unix)]
 mod usage;
+#[cfg(unix)]
+mod webhooks;
 #[cfg(unix)]
 mod writable;
 
@@ -944,11 +948,47 @@ fn heartbeat_interval(configured: Option<&str>) -> Duration {
         .map_or(DEFAULT_HEARTBEAT, |ms| Duration::from_millis(ms as u64))
 }
 
+/// One frame as a stream carries it: SSE writes it as an event, a WebSocket as `{"id":…,"frame":…}`.
+struct Wire {
+    id: Option<String>,
+    data: String,
+    keepalive: bool,
+}
+
+impl Wire {
+    fn new(id: Option<String>, data: impl Into<String>) -> Self {
+        Self {
+            id,
+            data: data.into(),
+            keepalive: false,
+        }
+    }
+
+    fn event(self) -> Event {
+        let mut event = Event::default();
+        if let Some(id) = self.id {
+            event = event.id(id);
+        }
+        if self.keepalive {
+            event = event.comment("keepalive");
+        }
+        event.data(self.data)
+    }
+
+    #[cfg(feature = "companion-direct")]
+    fn message(self) -> String {
+        match self.id {
+            Some(id) => format!(r#"{{"id":{},"frame":{}}}"#, Value::String(id), self.data),
+            None => format!(r#"{{"frame":{}}}"#, self.data),
+        }
+    }
+}
+
 struct Subscriber {
     workspace: Arc<Workspace>,
     updates: watch::Receiver<u64>,
     sequence: u64,
-    hello: Option<Event>,
+    hello: Option<Wire>,
     whole_listener: Option<Arc<()>>,
     next_heartbeat: Instant,
     reader: ReadGrant,
@@ -957,12 +997,12 @@ struct Subscriber {
 }
 
 impl Subscriber {
-    async fn next(mut self) -> Option<(Result<Event, std::convert::Infallible>, Self)> {
+    async fn next(mut self) -> Option<(Wire, Self)> {
         if !self.reader.live() {
             return None;
         }
         if let Some(hello) = self.hello.take() {
-            return Some((Ok(hello), self));
+            return Some((hello, self));
         }
         loop {
             if !self.reader.live() {
@@ -978,10 +1018,11 @@ impl Subscriber {
                 if now >= self.next_heartbeat {
                     drop(state);
                     self.next_heartbeat = now + self.workspace.heartbeat;
-                    let ping = Event::default()
-                        .comment("keepalive")
-                        .data(r#"{"kind":"ping"}"#);
-                    return Some((Ok(ping), self));
+                    let ping = Wire {
+                        keepalive: true,
+                        ..Wire::new(None, r#"{"kind":"ping"}"#)
+                    };
+                    return Some((ping, self));
                 }
                 let mut next = None;
                 for frame in state.replay.after(self.sequence) {
@@ -1007,21 +1048,21 @@ impl Subscriber {
                     let Some(data) = frame.json.as_deref() else {
                         continue;
                     };
-                    let event = Event::default().id(self.workspace.cursor(frame.seq));
+                    let id = Some(self.workspace.cursor(frame.seq));
                     #[cfg(unix)]
                     if self.reader.companion() {
                         if matches!(frame.kind.as_str(), "bot.queued" | "thread") {
                             let Some(data) = &frame.client_json else {
                                 continue;
                             };
-                            next = Some(event.data(data));
+                            next = Some(Wire::new(id, data));
                             break;
                         }
                         let Ok(mut value) = serde_json::from_str(data) else {
                             continue;
                         };
                         scrub(&mut value);
-                        next = Some(event.data(value.to_string()));
+                        next = Some(Wire::new(id, value.to_string()));
                         break;
                     }
                     if self.reader.member() {
@@ -1040,16 +1081,16 @@ impl Subscriber {
                         ) else {
                             continue;
                         };
-                        next = Some(event.data(value.to_string()));
+                        next = Some(Wire::new(id, value.to_string()));
                     } else {
-                        next = Some(event.data(data));
+                        next = Some(Wire::new(id, data));
                     }
                     break;
                 }
                 next
             };
-            if let Some(event) = next {
-                return Some((Ok(event), self));
+            if let Some(wire) = next {
+                return Some((wire, self));
             }
             tokio::select! {
                 update = self.updates.changed() => update.ok()?,
@@ -1064,6 +1105,10 @@ async fn events(
     State(app): State<FixtureRouter>,
     headers: HeaderMap,
     RawQuery(query): RawQuery,
+    #[cfg(feature = "companion-direct")] socket: Result<
+        axum::extract::WebSocketUpgrade,
+        axum::extract::ws::rejection::WebSocketUpgradeRejection,
+    >,
     #[cfg(unix)] companion: Option<Extension<CompanionRead>>,
 ) -> Response {
     let query = ResumeQuery::parse(query.as_deref());
@@ -1127,7 +1172,7 @@ async fn events(
                     || sequence > state.audience.changed_at
                     || state.audience.changed_at == 0
             });
-        let hello = Event::default().data(json!({
+        let hello = Wire::new(None, json!({
             "kind": "hello", "cursor": workspace.cursor(state.sequence), "resumed": resume.is_some(),
         }).to_string());
         (resume.unwrap_or(state.sequence), hello, whole_listener)
@@ -1148,8 +1193,29 @@ async fn events(
         seen,
     };
     let mut stopping = app.stopping;
-    let stream =
-        futures_util::stream::unfold(subscriber, Subscriber::next).take_until(async move {
+    #[cfg(feature = "companion-direct")]
+    if is_upgrade(&headers) {
+        if !subscriber.reader.cookie_session()
+            || !crate::standalone_sessions::from_own_page(&headers)
+        {
+            return StatusCode::FORBIDDEN.into_response();
+        }
+        let protocol = match handshake(&headers) {
+            Ok(protocol) => protocol,
+            Err(refusal) => return *refusal,
+        };
+        return match socket {
+            Ok(socket) => socket
+                .protocols(protocol)
+                .max_message_size(SOCKET_MAX_PAYLOAD)
+                .max_frame_size(SOCKET_MAX_PAYLOAD)
+                .on_upgrade(move |socket| serve_socket(socket, subscriber, stopping)),
+            Err(_) => StatusCode::BAD_REQUEST.into_response(),
+        };
+    }
+    let stream = futures_util::stream::unfold(subscriber, Subscriber::next)
+        .map(|wire| Ok::<_, std::convert::Infallible>(wire.event()))
+        .take_until(async move {
             let _ = stopping.changed().await;
         });
     let mut response = Sse::new(stream).into_response();
@@ -1157,6 +1223,126 @@ async fn events(
         .headers_mut()
         .insert("x-accel-buffering", HeaderValue::from_static("no"));
     response
+}
+
+/// Pinned Node's `ws` server refuses a client message past this many bytes.
+#[cfg(feature = "companion-direct")]
+const SOCKET_MAX_PAYLOAD: usize = 128;
+
+/// What makes Node's HTTP server hand a request to its `upgrade` handler.
+#[cfg(feature = "companion-direct")]
+fn is_upgrade(headers: &HeaderMap) -> bool {
+    headers.contains_key(axum::http::header::UPGRADE)
+        && headers
+            .get_all(axum::http::header::CONNECTION)
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+            .flat_map(|value| value.split(','))
+            .any(|token| token.trim().eq_ignore_ascii_case("upgrade"))
+}
+
+/// `ws`'s handshake checks, in its order: the subprotocol it would pick, or its refusal.
+#[cfg(feature = "companion-direct")]
+fn handshake(headers: &HeaderMap) -> Result<Option<String>, Box<Response>> {
+    use axum::http::header::{CONNECTION, CONTENT_LENGTH, CONTENT_TYPE};
+    let refuse = |message: &'static str, version: bool| {
+        let mut response = Response::new(axum::body::Body::from(message));
+        *response.status_mut() = StatusCode::BAD_REQUEST;
+        let fields = response.headers_mut();
+        fields.insert(CONNECTION, HeaderValue::from_static("close"));
+        fields.insert(CONTENT_TYPE, HeaderValue::from_static("text/html"));
+        fields.insert(CONTENT_LENGTH, HeaderValue::from(message.len()));
+        if version {
+            fields.insert("sec-websocket-version", HeaderValue::from_static("13, 8"));
+        }
+        Box::new(response)
+    };
+    let text = |name: &str| headers.get(name).and_then(|value| value.to_str().ok());
+    if !text("upgrade").is_some_and(|value| value.eq_ignore_ascii_case("websocket")) {
+        return Err(refuse("Invalid Upgrade header", false));
+    }
+    let key = text("sec-websocket-key").unwrap_or_default().as_bytes();
+    if key.len() != 24
+        || !key.ends_with(b"==")
+        || !key[..22]
+            .iter()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'/'))
+    {
+        return Err(refuse("Missing or invalid Sec-WebSocket-Key header", false));
+    }
+    if !matches!(
+        text("sec-websocket-version").map(omb_backend::js_data::number),
+        Some(13.0 | 8.0)
+    ) {
+        return Err(refuse(
+            "Missing or invalid Sec-WebSocket-Version header",
+            true,
+        ));
+    }
+    let offered = headers
+        .get_all("sec-websocket-protocol")
+        .iter()
+        .map(|value| value.to_str().unwrap_or("\u{0}"))
+        .collect::<Vec<_>>();
+    if offered.is_empty() {
+        return Ok(None);
+    }
+    let offered = offered.join(", ");
+    let mut tokens = Vec::<&str>::new();
+    for token in offered
+        .split(',')
+        .map(|token| token.trim_matches([' ', '\t']))
+    {
+        let valid = !token.is_empty()
+            && token
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&byte));
+        if !valid || tokens.contains(&token) {
+            return Err(refuse("Invalid Sec-WebSocket-Protocol header", false));
+        }
+        tokens.push(token);
+    }
+    Ok(tokens.first().map(|token| (*token).to_owned()))
+}
+
+/// Frames until the stream ends; anything the client sends ends it, as on pinned Node. The socket is dropped without a
+/// closing frame, as `terminate()` does there.
+#[cfg(feature = "companion-direct")]
+async fn serve_socket(
+    mut socket: axum::extract::ws::WebSocket,
+    subscriber: Subscriber,
+    mut stopping: watch::Receiver<()>,
+) {
+    use axum::extract::ws::Message;
+    let mut frames = Box::pin(futures_util::stream::unfold(subscriber, Subscriber::next));
+    loop {
+        let wire = tokio::select! {
+            biased;
+            _ = stopping.changed() => return,
+            incoming = socket.recv() => match incoming {
+                Some(Ok(Message::Ping(_) | Message::Pong(_))) => continue,
+                Some(Ok(Message::Close(_))) => {
+                    let _ = futures_util::SinkExt::flush(&mut socket).await;
+                    return;
+                }
+                Some(Err(error)) if error.to_string().contains("Space limit exceeded") => {
+                    let too_big = axum::extract::ws::CloseFrame { code: 1009, reason: "".into() };
+                    let _ = socket.send(Message::Close(Some(too_big))).await;
+                    return;
+                }
+                _ => return,
+            },
+            wire = frames.next() => match wire {
+                Some(wire) => wire,
+                None => return,
+            },
+        };
+        tokio::select! {
+            biased;
+            _ = stopping.changed() => return,
+            sent = socket.send(Message::Text(wire.message().into())) => if sent.is_err() { return },
+        }
+    }
 }
 
 #[cfg(feature = "contract-fixture")]
@@ -1264,7 +1450,9 @@ pub(super) async fn owned_reads(
             desktop.clone(),
             directory.to_path_buf(),
         ))
-        .merge(admin_routes::router(desktop.clone()));
+        .merge(admin_routes::router(desktop.clone()))
+        .merge(routines::router(desktop.clone(), lease.clone()))
+        .merge(webhooks::router(desktop.clone(), lease.clone()));
     let mut present = false;
     for name in [
         "data-format.json",
@@ -2040,7 +2228,10 @@ mod tests {
             .expect("runtime delta must reach the companion before settlement")
             .expect("the replay must remain open");
         assert_eq!(subscriber.sequence, 1);
-        let response = Sse::new(futures_util::stream::once(async { event })).into_response();
+        let response = Sse::new(futures_util::stream::once(async {
+            Ok::<_, std::convert::Infallible>(event.event())
+        }))
+        .into_response();
         let bytes = to_bytes(response.into_body(), 65536).await.unwrap();
         let text = std::str::from_utf8(&bytes).unwrap();
         let data = text
@@ -2469,6 +2660,62 @@ mod tests {
         assert_eq!(
             workspace.resume_sequence(&state, None, Some(&workspace.cursor(503))),
             Some(503)
+        );
+    }
+
+    #[cfg(feature = "companion-direct")]
+    #[test]
+    fn a_socket_message_wraps_the_frame_as_pinned_node_does() {
+        let with_id = Wire::new(Some("e:3".into()), r#"{"kind":"x"}"#).message();
+        assert_eq!(with_id, r#"{"id":"e:3","frame":{"kind":"x"}}"#);
+        assert_eq!(
+            Wire::new(None, r#"{"kind":"ping"}"#).message(),
+            r#"{"frame":{"kind":"ping"}}"#
+        );
+    }
+
+    #[cfg(feature = "companion-direct")]
+    #[test]
+    fn a_handshake_is_refused_in_the_order_ws_checks_it() {
+        let headers = |pairs: &[(&'static str, &'static str)]| {
+            let mut map = HeaderMap::new();
+            for (name, value) in pairs {
+                map.append(*name, HeaderValue::from_static(value));
+            }
+            map
+        };
+        let key = ("sec-websocket-key", "dGhlIHNhbXBsZSBub25jZQ==");
+        let version = ("sec-websocket-version", "13");
+        let upgrade = ("upgrade", "WebSocket");
+        let refusal = |pairs: &[(&'static str, &'static str)]| match handshake(&headers(pairs)) {
+            Err(response) => response.status().as_u16(),
+            Ok(_) => 0,
+        };
+        assert_eq!(refusal(&[key, version]), 400);
+        assert_eq!(refusal(&[upgrade, version]), 400);
+        assert_eq!(
+            refusal(&[upgrade, key, ("sec-websocket-version", "12")]),
+            400
+        );
+        assert_eq!(
+            refusal(&[upgrade, ("sec-websocket-key", "short=="), version]),
+            400
+        );
+        assert_eq!(
+            refusal(&[upgrade, key, version, ("sec-websocket-protocol", "a, a")]),
+            400
+        );
+        assert_eq!(
+            handshake(&headers(&[
+                upgrade,
+                key,
+                version,
+                ("sec-websocket-protocol", "a, b")
+            ]))
+            .ok()
+            .flatten()
+            .as_deref(),
+            Some("a")
         );
     }
 }

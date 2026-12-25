@@ -18,7 +18,10 @@ pub mod json_input;
 pub mod launch_timings;
 pub mod memory;
 pub mod registry;
+pub mod routines;
 pub mod runtime_record;
+#[cfg(unix)]
+pub mod sentinel;
 #[cfg(unix)]
 pub mod settings_credentials;
 #[cfg(unix)]
@@ -30,6 +33,8 @@ pub mod themes;
 #[cfg(unix)]
 pub mod thread_link;
 pub mod usage;
+#[cfg(unix)]
+pub mod webhooks;
 #[cfg(unix)]
 pub mod workspace_backup;
 #[cfg(unix)]

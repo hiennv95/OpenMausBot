@@ -318,6 +318,7 @@ fn listed_cli(entry: &ProviderInstance, env: &Entries<String>) -> Cli {
         "grokAgent" => "grok",
         "qwenAgent" => "qwen",
         "droidAgent" => "droid",
+        "hermesAgent" if hermes_catalog::runs_acp(env) => "hermes",
         _ => return Cli::Missing,
     };
     let cli = cli_name(entry, default);

@@ -16,8 +16,18 @@ export function importUpstream(path) {
   return import(pathToFileURL(upstreamPath(path)));
 }
 
-export function launchVerificationServer(env = {}, ...args) {
-  return launchFixture({ ...env, OMB_VERIFY_LOOPBACK_ONLY: "1", OMB_VERIFY_UPSTREAM_SOURCE: upstreamPath("."), ...(process.env.OMB_TEST_HOME ? { OMB_TEST_HOME: process.env.OMB_TEST_HOME } : {}) }, ...args);
+const LOST_START = /did not seed exactly one starter bot|did not become ready|exited before it was ready/;
+
+// The pinned fixture frees the port it probed before its server binds it (scripts/control-omb.ts, server/testing/ports.ts),
+// so another program on this computer can take it, and the readiness check then reads that program's /api/health.
+export async function launchVerificationServer(env = {}, ...args) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await launchFixture({ ...env, OMB_VERIFY_LOOPBACK_ONLY: "1", OMB_VERIFY_UPSTREAM_SOURCE: upstreamPath("."), ...(process.env.OMB_TEST_HOME ? { OMB_TEST_HOME: process.env.OMB_TEST_HOME } : {}) }, ...args);
+    } catch (error) {
+      if (attempt === 3 || !LOST_START.test(error.message)) throw error;
+    }
+  }
 }
 
 export function copyVerificationWorkspace(source, target) {

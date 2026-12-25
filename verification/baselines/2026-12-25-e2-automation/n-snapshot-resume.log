@@ -1,0 +1,19 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 259
+Progress: resolved 613, reused 613, downloaded 0, added 555
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.8s using pnpm v10.33.0
+✔ snapshot and SSE preserve the upstream reconnect scenario in isolated workspaces (17538.810375ms)
+✔ the default backend reconnects from a snapshot after a real bot profile write on format 3 (2338.846916ms)
+✔ the default backend reconnects from a snapshot after a real bot profile write on format 2 (2331.362ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22721.087417

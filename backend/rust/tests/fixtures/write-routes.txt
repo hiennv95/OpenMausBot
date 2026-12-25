@@ -78,6 +78,8 @@
 /api/profile/learned
 /api/profile/learned/{*rest}
 /api/push/activity
+/api/routines
+/api/routines/{*rest}
 /api/seats
 /api/share/export
 /api/share/import
@@ -95,6 +97,8 @@
 /api/threads/{thread}/share-skill
 /api/time-zone
 /api/usage/caps
+/api/webhooks
+/api/webhooks/{*rest}
 /api/workspace-backup/{*rest}
 /api/workspace/banner
 /v1/e2e

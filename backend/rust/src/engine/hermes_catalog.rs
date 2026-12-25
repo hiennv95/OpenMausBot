@@ -449,28 +449,41 @@ async fn acp_models(cli: &str, env: &Entries<String>) -> Vec<Map<String, Value>>
     models.ok().flatten().unwrap_or_default()
 }
 
-/// Hermes' model list: the model its provider account is set to, the models `hermes acp` announces, the local
-/// model servers, else Hermes' own default entry. `None` only where the list is empty.
-pub async fn refresh(cli: &str, env: &Entries<String>) -> Option<ModelCatalog> {
+/// The config, and the model of the hosted provider account it or a key beside it names, whose list only `hermes acp`
+/// gives. `None` where the config cannot be read here.
+fn account(env: &Entries<String>) -> Option<(Value, Option<String>)> {
     let home = hermes_home(env)?;
     let config = match std::fs::read(home.join("config.yaml")) {
         Ok(bytes) => yaml(&String::from_utf8_lossy(&bytes)).ok()?,
         Err(_) => Value::Null,
     };
-    let mut options = Vec::new();
     let default = config_default(&config);
     let local = default.as_ref().is_some_and(|(_, provider)| {
         let provider = provider.to_lowercase();
         LOCAL_PROVIDERS.contains(&provider.as_str()) || provider.starts_with("custom:")
     });
-    if !local {
+    let hosted = !local && {
         let secrets = std::fs::read(home.join(".env")).unwrap_or_default();
         let secrets = String::from_utf8_lossy(&secrets);
-        if default.is_some() || HOSTED_KEYS.iter().any(|name| dotenv_sets(&secrets, name)) {
-            let model = default.map(|(model, _)| model).unwrap_or_default();
-            options.push(config_option(&model));
-            options.extend(acp_models(cli, env).await);
-        }
+        default.is_some() || HOSTED_KEYS.iter().any(|name| dotenv_sets(&secrets, name))
+    };
+    let model = hosted.then(|| default.map(|(model, _)| model).unwrap_or_default());
+    Some((config, model))
+}
+
+/// Whether the read starts `hermes acp`.
+pub fn runs_acp(env: &Entries<String>) -> bool {
+    account(env).is_some_and(|(_, model)| model.is_some())
+}
+
+/// Hermes' model list: the model its provider account is set to, the models `hermes acp` announces, the local
+/// model servers, else Hermes' own default entry. `None` only where the list is empty.
+pub async fn refresh(cli: &str, env: &Entries<String>) -> Option<ModelCatalog> {
+    let (config, model) = account(env)?;
+    let mut options = Vec::new();
+    if let Some(model) = model {
+        options.push(config_option(&model));
+        options.extend(acp_models(cli, env).await);
     }
     options.extend(
         merge(
