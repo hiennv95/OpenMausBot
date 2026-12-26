@@ -98,6 +98,9 @@ fn a_codex_home_that_adds_models_is_left_to_node() {
         "model_catalog_json = \"x\"",
         " model_provider=\"y\"",
         "[model_providers.z]",
+        "[model_providers]",
+        "model_providers = { z = {} }",
+        "model_providers.z.base_url = 'http://localhost:8080'",
     ] {
         std::fs::write(home.path().join("config.toml"), text).unwrap();
         assert!(native_default(home.path()).is_err(), "{text}");
@@ -128,12 +131,12 @@ fn only_a_listed_root_model_overrides_the_cli_default() {
         }))
         .unwrap();
         let model = native_default(home.path()).unwrap();
-        assert_eq!(model.apply(catalog).unwrap().default, expected, "{config}");
+        assert_eq!(model.apply(catalog).default, expected, "{config}");
     }
 }
 
 #[test]
-fn an_unlisted_explicit_openai_model_needs_nodes_custom_row() {
+fn an_unlisted_explicit_openai_model_is_a_refreshable_custom_row() {
     let home = tempfile::tempdir().unwrap();
     std::fs::write(
         home.path().join("config.toml"),
@@ -145,7 +148,30 @@ fn an_unlisted_explicit_openai_model_needs_nodes_custom_row() {
         "default": "first", "options": [{"id": "first", "label": "First"}]
     }))
     .unwrap();
-    assert!(selection.apply(catalog).is_none());
+    let catalog = selection.apply(catalog);
+    assert_eq!(catalog.default, "openai::other");
+    assert_eq!(catalog.options()[1]["label"], "other");
+    assert!(codex_catalog::is_native_openai_row(&catalog.options()[1]));
+    let fleet = provider_fleet(
+        json!({"instances":{"native":{"driver":"codex","environment":{
+            "HOME":home.path(),"CODEX_HOME":home.path()
+        }}}})
+        .to_string()
+        .as_bytes(),
+    )
+    .unwrap();
+    let entry = fleet.native_codex_instances().next().unwrap();
+    let root = std::fs::File::open(home.path()).unwrap();
+    startup_catalog::write_instance(&root, &entry.id, &catalog, 0.0, "test").unwrap();
+    assert!(native_source(&root, entry).is_some());
+
+    let other_provider = startup_catalog::ModelCatalog::from_value(json!({
+        "default":"local::other",
+        "options":[{"id":"local::other","label":"other","custom":true}]
+    }))
+    .unwrap();
+    startup_catalog::write_instance(&root, &entry.id, &other_provider, 0.0, "test").unwrap();
+    assert!(native_source(&root, entry).is_none());
 }
 
 #[test]

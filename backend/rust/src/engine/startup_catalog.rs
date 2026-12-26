@@ -16,7 +16,7 @@ const DIRECTORY: OFlags = OFlags::RDONLY
 #[derive(Debug, PartialEq, Serialize)]
 pub struct ModelCatalog {
     pub default: String,
-    options: Vec<Map<String, Value>>,
+    pub(super) options: Vec<Map<String, Value>>,
 }
 
 impl ModelCatalog {

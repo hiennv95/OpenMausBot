@@ -10,7 +10,7 @@ default = ["companion-direct"]
 companion-direct = ["axum/ws", "dep:tower"]
 contract-fixture = ["companion-direct"]
 # Opt-in Data MCP engine: bundled DuckDB 1.5.6, the version pinned Node ships. Off by default (build size/packaging undecided).
-data = ["dep:duckdb"]
+data = ["dep:duckdb", "dep:globset"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
@@ -21,6 +21,7 @@ rusqlite = { version = "0.32.1", features = ["functions", "hooks"] }
 sha1 = "0.10.7"
 sha2 = "0.10.9"
 duckdb = { version = "=1.10506.1", default-features = false, features = ["bundled", "json", "parquet"], optional = true }
+globset = { version = "0.4.18", default-features = false, optional = true }
 hyper = { version = "1", features = ["client", "http1", "server"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
 tower = { version = "0.5", features = ["util"], optional = true }

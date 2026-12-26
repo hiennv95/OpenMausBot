@@ -7,6 +7,7 @@ use axum::http::{Method, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
+use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use omb_backend::data::load::{FOLDER_ENTRIES_MAX, LoadScope, supported_folder_file};
 use omb_backend::data::tools::DataService;
 use omb_backend::harness_mcp::Capability;
@@ -186,18 +187,14 @@ impl WorkspaceSkills {
 }
 
 fn data_file(places: &bot_files::source::Places, source: &str) -> Option<LoadScope> {
-    if source.is_empty()
-        || source.contains(['*', '?', '[', ']'])
-        || !id_segment(places.bot)
-        || !id_segment(places.thread)
-    {
+    if source.is_empty() || !id_segment(places.bot) || !id_segment(places.thread) {
         return None;
     }
     let cwd = places.roots.first()?.clone();
     if !cwd.is_absolute() {
         return None;
     }
-    let requested = cwd.join(source);
+    let (requested, glob) = source_folder(&cwd, source)?;
     let real = requested.canonicalize().ok()?;
     let data = places.data_dir.canonicalize().ok()?;
     let workspace = data.join("workspaces").join(places.bot);
@@ -227,7 +224,7 @@ fn data_file(places: &bot_files::source::Places, source: &str) -> Option<LoadSco
     {
         return None;
     }
-    let roots = if real.is_file() {
+    let roots = if real.is_file() && glob.is_none() {
         vec![real]
     } else if !attached
         && real.is_dir()
@@ -235,14 +232,47 @@ fn data_file(places: &bot_files::source::Places, source: &str) -> Option<LoadSco
             .components()
             .any(|part| part == std::path::Component::ParentDir)
     {
-        folder_files(&real, &data)?
+        folder_files(&real, &data, glob.as_ref())?
     } else {
         return None;
     };
     Some(LoadScope { cwd, roots })
 }
 
-fn folder_files(folder: &Path, data: &Path) -> Option<Vec<PathBuf>> {
+fn source_folder(cwd: &Path, source: &str) -> Option<(PathBuf, Option<GlobSet>)> {
+    let path = cwd.join(source);
+    if !source.contains(['*', '?', '[', ']']) || path.exists() {
+        return Some((path, None));
+    }
+    let relative = Path::new(source);
+    if source.encode_utf16().take(4_001).count() > 4_000
+        || relative
+            .components()
+            .any(|part| part == std::path::Component::ParentDir)
+    {
+        return None;
+    }
+    let mut pattern = relative.components().peekable();
+    let mut prefix = cwd.to_owned();
+    while let Some(part) = pattern.next_if(|part| {
+        !part
+            .as_os_str()
+            .to_string_lossy()
+            .contains(['*', '?', '[', ']'])
+    }) {
+        prefix.push(part.as_os_str());
+    }
+    let suffix: PathBuf = pattern.map(|part| part.as_os_str()).collect();
+    let glob = GlobBuilder::new(suffix.to_str()?)
+        .literal_separator(true)
+        .backslash_escape(false)
+        .build()
+        .ok()?;
+    let glob = GlobSetBuilder::new().add(glob).build().ok()?;
+    Some((prefix, Some(glob)))
+}
+
+fn folder_files(folder: &Path, data: &Path, glob: Option<&GlobSet>) -> Option<Vec<PathBuf>> {
     let mut dirs = vec![folder.to_owned()];
     let mut files = Vec::new();
     let mut seen = 0;
@@ -263,7 +293,12 @@ fn folder_files(folder: &Path, data: &Path) -> Option<Vec<PathBuf>> {
             if kind.is_dir() {
                 dirs.push(path);
             } else if kind.is_file()
-                && supported_folder_file(&path)
+                && match glob {
+                    Some(glob) => path
+                        .strip_prefix(folder)
+                        .is_ok_and(|path| glob.is_match(path)),
+                    None => supported_folder_file(&path),
+                }
                 && path.canonicalize().as_ref().ok() == Some(&path)
             {
                 files.push(path);
@@ -486,7 +521,9 @@ mod tests {
             "../sibling/sales.csv",
             ".openmausbot-secrets/private.csv",
             "linked-folder",
-            "*.csv",
+            "../sibling/*.csv",
+            ".openmausbot-secrets/*.csv",
+            "linked-folder/*.csv",
         ] {
             assert!(data_file(&places, path).is_none(), "{path}");
         }
@@ -506,5 +543,29 @@ mod tests {
         assert_eq!(tables.len(), 2);
         assert!(tables.iter().all(|table| table["rowCount"] == 1));
         assert!(tables.iter().any(|table| table["name"] == "reports_csv"));
+
+        fs::write(work.join("nested/sales.csv"), "id\n3\n").unwrap();
+        assert_eq!(
+            data_file(&places, "[sS]ales.csv").unwrap().roots,
+            [work.join("sales.csv")]
+        );
+        let pattern = work.join("**/*.csv");
+        let source = pattern.to_str().unwrap();
+        let scope = data_file(&places, source).unwrap();
+        assert_eq!(
+            scope.roots,
+            [work.join("nested/sales.csv"), work.join("sales.csv")]
+        );
+        let request = json!({"method":"tools/call", "params":{
+            "name":"data_load", "arguments":{"source":source, "name":"csv_files"}
+        }});
+        let (result, _) = service
+            .call_showing("bot", &request, Arc::new(|| true), Some(scope))
+            .await
+            .unwrap();
+        assert_eq!(
+            result["structuredContent"]["tables"][0]["rowCount"], 2,
+            "{result}"
+        );
     }
 }

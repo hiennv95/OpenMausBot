@@ -1,7 +1,7 @@
 use super::EFFORT_LEVELS;
 use super::probe_process::ProbeProcess;
 use super::startup_catalog::ModelCatalog;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::collections::HashSet;
 use std::io;
 use std::process::Stdio;
@@ -10,6 +10,34 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader, Take};
 use tokio::process::{ChildStdin, ChildStdout, Command};
 
 const MAX_RESPONSE_BYTES: u64 = 4 * 1024 * 1024;
+
+pub fn select_native_model(catalog: &mut ModelCatalog, model: &str, explicit_openai: bool) {
+    if catalog.options.iter().any(|row| row["id"] == model) {
+        catalog.default = model.to_owned();
+    } else if explicit_openai && model_id(model) {
+        let id = format!("openai::{model}");
+        if !catalog.options.iter().any(|row| row["id"] == id) {
+            catalog.options.push(Map::from_iter([
+                ("id".into(), json!(id)),
+                ("label".into(), json!(model)),
+                ("custom".into(), json!(true)),
+            ]));
+        }
+        catalog.default = id;
+    }
+}
+
+pub fn is_native_openai_row(row: &Map<String, Value>) -> bool {
+    row.len() == 3
+        && row.get("custom") == Some(&Value::Bool(true))
+        && row
+            .get("id")
+            .and_then(Value::as_str)
+            .and_then(|id| id.strip_prefix("openai::"))
+            .is_some_and(|model| {
+                model_id(model) && row.get("label").and_then(Value::as_str) == Some(model)
+            })
+}
 
 pub async fn read(command: &mut Command, deadline: Duration) -> io::Result<Option<ModelCatalog>> {
     read_until(command, deadline, std::future::pending()).await

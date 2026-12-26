@@ -147,7 +147,7 @@ pub(super) async fn refresh(
                     Source::Native { account, selection } => {
                         let codex_home = account.codex.as_ref().map(|codex| codex.path.as_path());
                         let catalog = native_models(&host, &workspace, &account.home, codex_home).await;
-                        (catalog.and_then(|catalog| selection.apply(catalog)), 0.0)
+                        (catalog.map(|catalog| selection.apply(catalog)), 0.0)
                     }
                 }
             } => found,
@@ -198,11 +198,10 @@ fn native_source(root: &std::fs::File, entry: &ProviderInstance) -> Option<Sourc
     let custom = startup_catalog::read_instance(root, &entry.id)
         .ok()?
         .is_some_and(|saved| {
-            saved
-                .catalog
-                .options()
-                .iter()
-                .any(|option| option.get("custom") == Some(&Value::Bool(true)))
+            saved.catalog.options().iter().any(|option| {
+                option.get("custom") == Some(&Value::Bool(true))
+                    && !codex_catalog::is_native_openai_row(option)
+            })
         });
     (!custom).then(|| Source::Native {
         selection,
@@ -217,23 +216,11 @@ struct NativeSelection {
 }
 
 impl NativeSelection {
-    fn apply(
-        &self,
-        mut catalog: startup_catalog::ModelCatalog,
-    ) -> Option<startup_catalog::ModelCatalog> {
+    fn apply(&self, mut catalog: startup_catalog::ModelCatalog) -> startup_catalog::ModelCatalog {
         if let Some(model) = &self.model {
-            if catalog
-                .options()
-                .iter()
-                .any(|option| option["id"] == model.as_str())
-            {
-                catalog.default.clone_from(model);
-            } else if self.openai {
-                // Pinned Node adds an openai::model custom row for an unlisted explicit provider selection.
-                return None;
-            }
+            codex_catalog::select_native_model(&mut catalog, model, self.openai);
         }
-        Some(catalog)
+        catalog
     }
 }
 
@@ -247,7 +234,7 @@ fn native_default(home: &Path) -> Result<NativeSelection, ()> {
     let mut selection = NativeSelection::default();
     let mut root = true;
     for line in config.lines().map(trim) {
-        if line.starts_with("[model_providers.") {
+        if line.starts_with("[model_providers.") || line == "[model_providers]" {
             return Err(());
         }
         if line.starts_with('[') && line.ends_with(']') {
@@ -257,7 +244,8 @@ fn native_default(home: &Path) -> Result<NativeSelection, ()> {
             continue;
         };
         match trim(key) {
-            "model_catalog_json" => return Err(()),
+            "model_catalog_json" | "model_providers" => return Err(()),
+            key if key.starts_with("model_providers.") => return Err(()),
             "model_provider" if !root => return Err(()),
             key @ ("model" | "model_provider") if root => {
                 let value = trim(value);

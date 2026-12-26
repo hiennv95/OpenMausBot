@@ -329,27 +329,16 @@ fn plan(scope: &LoadScope, args: &Value, exact_files: bool) -> Result<Vec<Plan>,
                     .iter()
                     .all(|file| file != &folder && file.starts_with(&folder))
         });
-    let globbed = local.contains(['*', '?', '[', ']']);
-    let glob_base = match local.find(['*', '?', '[', ']']) {
-        Some(at) => Path::new(&local[..at]).to_owned(),
-        None => path.clone(),
-    };
+    let globbed = (if exact_files { source } else { &local }).contains(['*', '?', '[', ']']);
     let exists = exact_folder || (scope.admits(&path) && path.exists());
     if (globbed || kind == "folder") && !exists {
-        if exact_files {
-            return Err(unsupported(
-                "The source does not name a granted file or folder.",
-            ));
+        if !exact_files {
+            scope.check(match local.find(['*', '?', '[', ']']) {
+                Some(at) if local[..at].ends_with('/') => Path::new(&local[..at]),
+                Some(at) => Path::new(&local[..at]).parent().unwrap_or(&path),
+                None => &path,
+            })?;
         }
-        scope.check(if globbed {
-            if local[..glob_base.as_os_str().len()].ends_with('/') {
-                &glob_base
-            } else {
-                glob_base.parent().unwrap_or(&glob_base)
-            }
-        } else {
-            &path
-        })?;
         let reader = reader_for(extension_of(&local), kind)
             .ok()
             .flatten()
@@ -359,6 +348,21 @@ fn plan(scope: &LoadScope, args: &Value, exact_files: bool) -> Result<Vec<Plan>,
                 )
                 .with_hint("Pass kind: csv, json or parquet with the glob.")
             })?;
+        let targets = if exact_files {
+            if scope.roots.is_empty() {
+                return Err(DataError::new(
+                    "source_not_found",
+                    &format!("{local} matches no files."),
+                ));
+            }
+            scope
+                .roots
+                .iter()
+                .map(|path| escape_glob(&path.to_string_lossy()))
+                .collect()
+        } else {
+            vec![local.clone()]
+        };
         let folder = path
             .parent()
             .and_then(Path::file_name)
@@ -369,7 +373,7 @@ fn plan(scope: &LoadScope, args: &Value, exact_files: bool) -> Result<Vec<Plan>,
             source: local.clone(),
             stem: name.map_or(folder, str::to_owned),
             reader,
-            targets: vec![local],
+            targets,
             many: true,
             warnings: Vec::new(),
         }]);
