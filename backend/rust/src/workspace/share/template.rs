@@ -319,6 +319,42 @@ fn keeps_ask(record: &Value) -> bool {
             .is_none_or(|tasks| tasks.iter().all(asks))
 }
 
+fn give_pictures(
+    lease: &WorkspaceLease,
+    records: &[Value],
+    bots: &mut [Value],
+    pictures: &[(usize, std::path::PathBuf, &str)],
+) -> io::Result<()> {
+    for (index, path, crop) in pictures {
+        let (Some(record), Some(bot), Some(name)) = (
+            records.get(*index),
+            bots.get_mut(*index),
+            path.file_name().and_then(|name| name.to_str()),
+        ) else {
+            return Err(io::Error::other("a pictured bot was not created"));
+        };
+        let (Some(id), Some(thread)) = (
+            record["id"].as_str(),
+            record["tasks"][0]["threadId"].as_str(),
+        ) else {
+            return Err(io::Error::other("a created bot has no conversation"));
+        };
+        let url = json!(format!("/api/attachments/{name}"));
+        patch_bot_fields(
+            lease,
+            id,
+            thread,
+            &[
+                ("avatarUrl", Some(url.clone())),
+                ("avatarCrop", Some(json!(crop))),
+            ],
+        )?;
+        bot["avatarUrl"] = url;
+        bot["avatarCrop"] = json!(crop);
+    }
+    Ok(())
+}
+
 fn apply_visibility(
     lease: &WorkspaceLease,
     records: &[Value],
@@ -546,6 +582,19 @@ pub(super) fn install_template(
         )?;
         Ok((section, bots, rooms, rows, records))
     };
+    let pictures: Vec<(usize, std::path::PathBuf, &str)> = match template_files::save_pictures(
+        &directory,
+        (0..drafts.len()).filter_map(|index| Some((index, template.agent_picture(index)?))),
+    ) {
+        Ok(Some(pictures)) => pictures,
+        Ok(None) => {
+            return crate::workspace::attachments::store_full_response();
+        }
+        Err(cause) => {
+            eprintln!("template installation failed: {cause}");
+            return install_failed();
+        }
+    };
     let saved = match template.department() {
         None => add_personal_bots(&mut *lease, &drafts, &selection, |bots| {
             project(String::new(), bots, Vec::new())
@@ -565,14 +614,18 @@ pub(super) fn install_template(
     let (section, mut bots, rooms, routines, records) = match saved {
         Ok(saved) => saved,
         Err(cause) => {
+            template_files::remove_pictures(&pictures);
             template_files::remove_package_files(&directory, &written, &routines_backup);
             eprintln!("template installation failed: {cause}");
             return install_failed();
         }
     };
-    if let Some(visibility) = &options.visibility
-        && let Err(cause) = apply_visibility(lease, &records, visibility)
-    {
+    let finished = give_pictures(lease, &records, &mut bots, &pictures).and_then(|()| {
+        options.visibility.as_ref().map_or(Ok(()), |visibility| {
+            apply_visibility(lease, &records, visibility)
+        })
+    });
+    if let Err(cause) = finished {
         for record in &records {
             if let Some(id) = record["id"].as_str()
                 && let Err(cause) = delete_bot(lease, id)
@@ -580,6 +633,7 @@ pub(super) fn install_template(
                 eprintln!("template installation: could not take {id} back: {cause}");
             }
         }
+        template_files::remove_pictures(&pictures);
         template_files::remove_package_files(&directory, &written, &routines_backup);
         eprintln!("template installation failed: {cause}");
         return install_failed();

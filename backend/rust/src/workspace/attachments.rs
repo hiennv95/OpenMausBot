@@ -310,6 +310,10 @@ pub(in crate::workspace) fn store_full(max: u64) -> Rejection {
     )
 }
 
+pub(in crate::workspace) fn store_full_response() -> Response {
+    refused(store_full(attachments_max_bytes()))
+}
+
 pub(in crate::workspace) fn store_usage(dir: &File) -> u64 {
     let Ok(entries) = Dir::read_from(dir) else {
         return 0;

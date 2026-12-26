@@ -1,4 +1,5 @@
 use super::skill_files::{Seed, read_listed};
+use base64::{Engine, engine::general_purpose::STANDARD};
 use super::{
     MANIFEST_LIMIT, ManifestKind, PreviewError, Upload, folder, frontmatter, key, legacy, text,
 };
@@ -279,6 +280,8 @@ struct Agent {
     #[serde(default)]
     skills: Vec<String>,
     seed: Option<Seed>,
+    #[serde(skip)]
+    picture: Option<PackagePicture>,
 }
 
 #[derive(Deserialize)]
@@ -341,6 +344,48 @@ pub(crate) struct InstallSkip {
 #[serde(deny_unknown_fields)]
 struct Appearance {
     color: String,
+    avatar: Option<String>,
+    #[serde(rename = "avatarCrop")]
+    avatar_crop: Option<Value>,
+}
+
+/// A packaged bot's picture, checked: what is saved as its attachment.
+pub(crate) struct PackagePicture {
+    pub bytes: Vec<u8>,
+    pub extension: &'static str,
+    pub crop: &'static str,
+}
+
+fn package_picture(
+    path: &str,
+    crop: Option<&Value>,
+    read: &mut impl FnMut(&str, usize) -> Result<String, PreviewError>,
+) -> Result<PackagePicture, PreviewError> {
+    let (_, extension) = path
+        .strip_prefix("avatars/")
+        .and_then(|rest| rest.split_once('.'))
+        .filter(|(name, _)| name.len() <= 64 && key(name, true))
+        .ok_or(PreviewError::Invalid)?;
+    let (mime, extension) = match extension {
+        "png" => ("png", ".png"),
+        "webp" => ("webp", ".webp"),
+        "jpg" | "jpeg" => ("jpeg", ".jpg"),
+        _ => return Err(PreviewError::Invalid),
+    };
+    let picture = read(path, MANIFEST_LIMIT)?;
+    let data = picture
+        .strip_prefix(&format!("data:image/{mime};base64,"))
+        .filter(|_| crate::community_catalog::valid_picture(&picture))
+        .ok_or(PreviewError::Invalid)?;
+    Ok(PackagePicture {
+        bytes: STANDARD.decode(data).map_err(|_| PreviewError::Invalid)?,
+        extension,
+        crop: match crop.and_then(Value::as_str) {
+            Some("rounded") => "rounded",
+            Some("square") => "square",
+            _ => "circle",
+        },
+    })
 }
 
 #[derive(Deserialize)]
@@ -524,6 +569,13 @@ impl InstallTemplate {
                 })
                 .unwrap_or_default(),
             Self::Department(_) => Vec::new(),
+        }
+    }
+
+    pub(crate) fn agent_picture(&self, index: usize) -> Option<&PackagePicture> {
+        match self {
+            Self::Personal(bot) | Self::Team(bot) => bot.agents.get(index)?.picture.as_ref(),
+            Self::Department(_) => None,
         }
     }
 
@@ -1119,7 +1171,12 @@ fn parse_metadata(
             if fields
                 .get("appearance")
                 .and_then(Value::as_object)
-                .is_some_and(|look| look.keys().any(|key| key != "color"))
+                .is_some_and(|look| {
+                    let pictured = look.contains_key("avatar");
+                    look.keys().any(|key| {
+                        !(key == "color" || pictured && (key == "avatar" || key == "avatarCrop"))
+                    })
+                })
             {
                 return Err(PreviewError::Unsupported);
             }
@@ -1502,6 +1559,12 @@ impl BotPackage {
             });
         }
         self.skill_entries = entries;
+        for agent in &mut self.agents {
+            if let Some(path) = &agent.appearance.avatar {
+                let crop = agent.appearance.avatar_crop.as_ref();
+                agent.picture = Some(package_picture(path, crop, read)?);
+            }
+        }
         Ok(())
     }
 
@@ -1781,11 +1844,10 @@ mod tests {
             refused(json_package(), 4.0),
             Err(PreviewError::Refused(message)) if message == crate::botmrr::NEWER_PACKAGE
         ));
-        let mut pictured = json_package();
-        pictured["agents"][0]["appearance"]["avatar"] =
-            json!({ "mime": "image/png", "data": "iVBORw0KGgo=", "crop": "rounded" });
+        let mut mascot = json_package();
+        mascot["agents"][0]["appearance"]["mascotBody"] = json!("cat");
         assert!(matches!(
-            refused(pictured, 2.0),
+            refused(mascot, 2.0),
             Err(PreviewError::Unsupported)
         ));
         let mut briefed = json_package();

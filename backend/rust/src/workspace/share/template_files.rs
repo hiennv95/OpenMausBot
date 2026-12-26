@@ -158,6 +158,52 @@ pub(super) fn remove_package_files(dir: &Path, folders: &[PathBuf], backup: &Opt
     }
 }
 
+type SavedPicture = (usize, PathBuf, &'static str);
+
+/// Writes each bot's picture as a new attachment, mode 0600. `None`, with nothing left written, when the attachment
+/// store has no room for them.
+pub(super) fn save_pictures<'a>(
+    dir: &Path,
+    pictures: impl Iterator<Item = (usize, &'a PackagePicture)>,
+) -> io::Result<Option<Vec<SavedPicture>>> {
+    let pictures: Vec<_> = pictures.collect();
+    if pictures.is_empty() {
+        return Ok(Some(Vec::new()));
+    }
+    let folder = dir.join("attachments");
+    let open = attachments::ensure_dir(&folder)?;
+    let needed: u64 = pictures.iter().map(|(_, p)| p.bytes.len() as u64).sum();
+    if attachments::store_usage(&open).saturating_add(needed) > attachments::attachments_max_bytes()
+    {
+        return Ok(None);
+    }
+    let mut saved = Vec::with_capacity(pictures.len());
+    for (index, picture) in pictures {
+        let path = folder.join(format!("{}{}", uuid::Uuid::new_v4(), picture.extension));
+        let written = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&path)
+            .and_then(|mut file| {
+                file.write_all(&picture.bytes)?;
+                file.sync_all()
+            });
+        saved.push((index, path, picture.crop));
+        if let Err(cause) = written {
+            remove_pictures(&saved);
+            return Err(cause);
+        }
+    }
+    Ok(Some(saved))
+}
+
+pub(super) fn remove_pictures(saved: &[(usize, PathBuf, &str)]) {
+    for (_, path, _) in saved {
+        fs::remove_file(path).ok();
+    }
+}
+
 pub(super) fn skip_list(skipped: &[InstallSkip]) -> Vec<Value> {
     skipped
         .iter()
