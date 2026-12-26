@@ -85,14 +85,19 @@ async fn trailing_slash(request: Request) -> Response {
 pub(crate) fn data_router(
     desktop: Arc<Desktop>,
     data: Arc<DataService>,
-    workspace: Weak<Workspace>,
+    skills: WorkspaceSkills,
 ) -> Router {
     let rule: Rule = rule;
-    omb_backend::data::routes::router(data, move |bot| {
-        workspace
-            .upgrade()
-            .is_some_and(|workspace| workspace.has_bot(bot))
-    })
+    let workspace = skills.workspace.clone();
+    omb_backend::data::routes::router_with_panel_files(
+        data,
+        move |bot| {
+            workspace
+                .upgrade()
+                .is_some_and(|workspace| workspace.has_bot(bot))
+        },
+        move |bot| Some(skills.panel_files(bot)),
+    )
     .route("/api/bots/{id}/data/", any(trailing_slash))
     .layer(axum::middleware::from_fn(named_no_route))
     .layer(axum::middleware::from_fn_with_state(
@@ -117,6 +122,36 @@ pub(crate) fn export_roots(skills: &WorkspaceSkills, bot: &str) -> Vec<PathBuf> 
 }
 
 impl WorkspaceSkills {
+    fn panel_files(&self, bot: &str) -> Vec<PathBuf> {
+        let Some(workspace) = self.workspace.upgrade() else {
+            return Vec::new();
+        };
+        let attachments = self.directory.join("attachments");
+        let state = workspace.state.lock().expect("workspace lock");
+        let Some(bots) = state.snapshot["bots"].as_array() else {
+            return Vec::new();
+        };
+        let Some(thread) = bots
+            .iter()
+            .find(|record| record["id"] == bot)
+            .and_then(|record| record["mainThreadId"].as_str())
+            .filter(|thread| projection::owns_thread(bots, bot, thread))
+            .map(str::to_owned)
+        else {
+            return Vec::new();
+        };
+        let places = bot_files::places(
+            &state.snapshot,
+            &self.directory,
+            &attachments,
+            (bot, &thread),
+            &[],
+            None,
+        );
+        drop(state);
+        data_file(&places, ".").map_or_else(Vec::new, |scope| scope.roots)
+    }
+
     pub(crate) fn data_file(&self, turn: &Capability, source: &str) -> Option<LoadScope> {
         let workspace = self.workspace.upgrade()?;
         let bot = &turn.bot_id;
@@ -293,6 +328,74 @@ mod tests {
     use super::*;
     use std::fs;
     use std::os::unix::fs::symlink;
+
+    #[test]
+    fn data_panel_grants_files_from_the_main_conversation() {
+        use omb_backend::data::engine::{BotDb, ReadRoot};
+
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        let main = root.join("task-workspaces/bot/main");
+        let selected = root.join("task-workspaces/bot/selected");
+        let secret = main.join(".openmausbot-secrets");
+        fs::create_dir_all(&secret).unwrap();
+        fs::create_dir_all(&selected).unwrap();
+        fs::write(main.join("panel-sales.csv"), "id\n11\n").unwrap();
+        fs::write(selected.join("panel-sales.csv"), "id\n99\n").unwrap();
+        fs::write(secret.join("private.csv"), "id\n42\n").unwrap();
+        symlink(selected.join("panel-sales.csv"), main.join("alias.csv")).unwrap();
+        let workspace = Arc::new(Workspace::from_fixture(crate::workspace::Fixture {
+            epoch: "data-panel".into(),
+            snapshot: json!({"bots": [{
+                "id":"bot", "threadId":"selected", "mainThreadId":"main",
+                "tasks":[{"threadId":"main","cwd":main}, {"threadId":"selected","cwd":selected}]
+            }]})
+            .as_object()
+            .unwrap()
+            .clone(),
+        }));
+        let skills = WorkspaceSkills {
+            workspace: Arc::downgrade(&workspace),
+            directory: root.clone(),
+        };
+        let files: Vec<_> = skills
+            .panel_files("bot")
+            .into_iter()
+            .map(ReadRoot::File)
+            .collect();
+        let db = BotDb::open(&root.join("db"), &[], &files)
+            .unwrap()
+            .second()
+            .unwrap();
+        assert_eq!(
+            db.run(
+                &format!(
+                    "SELECT id FROM read_csv('{}')",
+                    main.join("panel-sales.csv").display()
+                ),
+                1,
+            )
+            .unwrap()
+            .rows,
+            [vec![json!("11")]]
+        );
+        for file in [
+            selected.join("panel-sales.csv"),
+            secret.join("private.csv"),
+            main.join("alias.csv"),
+        ] {
+            let sql = format!("SELECT id FROM read_csv('{}')", file.display());
+            assert!(db.run(&sql, 1).is_err(), "{file:?}");
+        }
+        for folder in [&selected, &secret] {
+            let sql = format!("SELECT file FROM glob('{}/*.csv')", folder.display());
+            assert!(
+                !db.run(&sql, 1).is_ok_and(|result| !result.rows.is_empty()),
+                "{folder:?}"
+            );
+        }
+        assert!(skills.panel_files("missing").is_empty());
+    }
 
     #[test]
     fn saved_data_sheet_is_published_only_for_an_existing_bot() {

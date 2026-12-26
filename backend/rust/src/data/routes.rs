@@ -5,6 +5,7 @@
 //! reach more than `GET /data`, `POST /data/page` and a card's image (`server/request-auth.ts`).
 
 use super::engine::ReadRoot;
+use std::path::PathBuf;
 use std::sync::{Arc, LazyLock};
 
 use axum::Router;
@@ -28,14 +29,25 @@ use super::{DATA_RESULTS_SCHEMA, DataError, quote_identifier};
 
 const MAX_BODY_BYTES: usize = 256_000;
 
+type PanelFiles = Box<dyn Fn(&str) -> Option<Vec<PathBuf>> + Send + Sync>;
+
 struct Routes {
     data: Arc<DataService>,
     bot_exists: Box<dyn Fn(&str) -> bool + Send + Sync>,
+    panel_files: PanelFiles,
 }
 
 pub fn router(
     data: Arc<DataService>,
     bot_exists: impl Fn(&str) -> bool + Send + Sync + 'static,
+) -> Router {
+    router_with_panel_files(data, bot_exists, |_| None)
+}
+
+pub fn router_with_panel_files(
+    data: Arc<DataService>,
+    bot_exists: impl Fn(&str) -> bool + Send + Sync + 'static,
+    panel_files: impl Fn(&str) -> Option<Vec<PathBuf>> + Send + Sync + 'static,
 ) -> Router {
     Router::new()
         .route("/api/bots/{id}/data", any(answer))
@@ -43,6 +55,7 @@ pub fn router(
         .with_state(Arc::new(Routes {
             data,
             bot_exists: Box::new(bot_exists),
+            panel_files: Box::new(panel_files),
         }))
 }
 
@@ -88,7 +101,7 @@ async fn answer(State(routes): State<Arc<Routes>>, request: Request) -> Response
     let bot_id = &matched[1];
     let outcome = if (routes.bot_exists)(bot_id) {
         let rest = matched.get(2).map_or("", |rest| rest.as_str());
-        handle(&routes.data, bot_id, rest, request).await
+        handle(routes, bot_id, rest, request).await
     } else {
         Err(DataError::new("source_not_found", "no such bot"))
     };
@@ -164,11 +177,12 @@ impl Work {
 }
 
 async fn handle(
-    data: &DataService,
+    routes: Arc<Routes>,
     bot_id: &str,
     rest: &str,
     request: Request,
 ) -> Result<Value, DataError> {
+    let data = &routes.data;
     let roots = data
         .scope(bot_id)
         .as_ref()
@@ -200,8 +214,13 @@ async fn handle(
         }
         ("POST", "run") => {
             let input = read(body, &requests::RUN).await?;
+            let bot_id = bot_id.to_owned();
             return work
-                .run(move |bot, roots, call| run(bot, roots, call, &input))
+                .run(move |bot, roots, call| {
+                    let panel = (routes.panel_files)(&bot_id)
+                        .map(|files| files.into_iter().map(ReadRoot::File).collect::<Vec<_>>());
+                    run(bot, panel.as_deref().unwrap_or(roots), call, &input)
+                })
                 .await;
         }
         ("POST", "cancel") => {

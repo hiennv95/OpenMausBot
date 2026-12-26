@@ -331,7 +331,7 @@ async fn serve() -> io::Result<()> {
                     wired_routes = wired_routes.merge(workspace::wired::data_router(
                         owner.clone(),
                         service.clone(),
-                        std::sync::Arc::downgrade(events),
+                        skills.clone(),
                     ));
                     let files = skills.clone();
                     harness
