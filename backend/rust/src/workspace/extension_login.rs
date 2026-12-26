@@ -1,5 +1,6 @@
 mod schema;
 
+use super::Workspace;
 use crate::desktop::{Desktop, FixturePeer};
 use crate::standalone_sessions::{StandaloneAuth, request_source};
 use axum::{
@@ -93,14 +94,16 @@ struct Login {
     book: Arc<Mutex<Book>>,
     origins: Arc<BTreeSet<String>>,
     now: fn() -> u64,
+    workspace: Option<Arc<Workspace>>,
 }
 
-pub(super) fn router(desktop: Arc<Desktop>) -> Router {
+pub(super) fn router(desktop: Arc<Desktop>, workspace: Option<Arc<Workspace>>) -> Router {
     let login = Login {
         desktop,
         book: Arc::default(),
         origins: Arc::new(crate::environment::extension_origins()),
         now: now_ms,
+        workspace,
     };
     Router::new()
         .route("/api/auth/extension-login", any(serve))
@@ -444,9 +447,17 @@ async fn serve(State(login): State<Login>, request: Request) -> Response {
 }
 
 impl Login {
+    fn changed(&self) {
+        if let Some(workspace) = &self.workspace {
+            let mut state = workspace.state.lock().expect("workspace lock");
+            workspace.publish_frame(&mut state, "extension-login", json!({}));
+        }
+    }
+
     fn prune(&self, book: &mut Book, sessions: Option<&Arc<StandaloneAuth>>) {
         let now = (self.now)();
         let mut keep = Vec::new();
+        let mut changed = false;
         for mut request in std::mem::take(&mut book.requests) {
             let uncollected = request.state == State_::Allowed
                 && now.saturating_sub(request.answered_at) > UNCOLLECTED_MS;
@@ -458,6 +469,7 @@ impl Login {
             }
             if request.state == State_::Waiting && !request.lapsed && now >= request.expires_at {
                 request.lapsed = true;
+                changed = true;
             }
             if uncollected
                 || (request.state != State_::Allowed && now >= request.expires_at + EXPIRED_KEPT_MS)
@@ -467,6 +479,9 @@ impl Login {
             keep.push(request);
         }
         book.requests = keep;
+        if changed {
+            self.changed();
+        }
     }
 
     fn waiting_ids(&self, book: &mut Book) -> Vec<usize> {
@@ -533,6 +548,7 @@ impl Login {
             wrong_codes: 0,
             lapsed: false,
         });
+        self.changed();
         Some(book.requests.len() - 1)
     }
 
@@ -584,11 +600,13 @@ impl Login {
             .book
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut cancelled = false;
         for index in self.waiting_ids(&mut book).into_iter().rev() {
             if book.requests[index].installation == start.installation
                 && !book.requests[index].renew
             {
                 book.requests.remove(index);
+                cancelled = true;
             }
         }
         let pending = self.waiting_ids(&mut book);
@@ -599,6 +617,9 @@ impl Login {
                 .count()
                 >= MAX_WAITING_PER_SOURCE
         {
+            if cancelled {
+                self.changed();
+            }
             return refuse(
                 429,
                 "extension_login_too_many",
@@ -614,6 +635,9 @@ impl Login {
             None,
             source,
         ) else {
+            if cancelled {
+                self.changed();
+            }
             return refuse(
                 500,
                 "extension_login_failed",
@@ -784,7 +808,10 @@ impl Login {
                 .book
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
-            let Some(request) = book.requests.iter_mut().find(|request| request.id == id) else {
+            let now = (self.now)();
+            let Some(request) = book.requests.iter_mut().find(|request| {
+                request.id == id && request.state == State_::Waiting && now < request.expires_at
+            }) else {
                 return gone();
             };
             let Some(typed) = typed.filter(|_| !request.renew) else {
@@ -804,7 +831,8 @@ impl Login {
             let left = MAX_CODE_TRIES.saturating_sub(request.wrong_codes);
             if left == 0 {
                 request.state = State_::Denied;
-                request.answered_at = (self.now)();
+                request.answered_at = now;
+                self.changed();
             }
             return answer(
                 403,
@@ -889,6 +917,7 @@ impl Login {
                 }
             }
         }
+        self.changed();
         if request.state == State_::Failed {
             let error = request
                 .error
@@ -1008,6 +1037,7 @@ mod tests {
             book: Arc::default(),
             origins: Arc::new(BTreeSet::from([ORIGIN.to_owned()])),
             now: now_ms,
+            workspace: None,
         }
     }
 
@@ -1047,6 +1077,35 @@ mod tests {
         ("origin", ORIGIN),
         ("host", "127.0.0.1:3000"),
     ];
+
+    #[tokio::test]
+    async fn pending_login_changes_publish_no_request_details() {
+        let mut login = login();
+        let workspace = Arc::new(Workspace::from_fixture(super::super::Fixture {
+            epoch: "extension".into(),
+            snapshot: Default::default(),
+        }));
+        login.workspace = Some(workspace.clone());
+        login.now = || 100;
+        let (status, _) = status_and_code(
+            login
+                .start(start_request(&FROM_HERE, start_body('a')))
+                .await,
+        )
+        .await;
+        assert_eq!(status, 201);
+        assert_eq!(login.waiting_wire().len(), 1);
+        login.now = || 100 + TTL_MS;
+        assert!(login.waiting_wire().is_empty());
+        assert!(login.waiting_wire().is_empty());
+        let state = workspace.state.lock().unwrap();
+        let frames: Vec<_> = state.replay.after(0).collect();
+        assert_eq!(frames.len(), 2);
+        for (at, frame) in frames.into_iter().enumerate() {
+            let payload: Value = serde_json::from_str(frame.json.as_deref().unwrap()).unwrap();
+            assert_eq!(payload, json!({"kind":"extension-login","seq":at + 1}));
+        }
+    }
 
     #[tokio::test]
     async fn a_start_is_refused_unless_it_is_json_from_the_listed_extension_on_this_computer() {

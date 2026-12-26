@@ -58,7 +58,6 @@ Unit test (8 bài): mẫu tên, header tar đúng checksum, danh sách đúng th
 ## Gap
 
 - Mọi route còn lại trong `unserved_surfaces.rs` (app cục bộ và trang của nó, gợi ý connector, khung web, liên kết trình duyệt, máy tính, VPS, máy của team, máy cục bộ, trình duyệt của bot, điện thoại USB, `/pair/extension`): 501.
-- Không phát sự kiện `extension-login` khi danh sách chờ đổi.
 - Phần Companion của các route E6 còn lại trong `origin.rs` vẫn ghi Gap("E6").
 
 ## Đối chiếu phần còn 501 (26/12, đợt hai)
@@ -70,6 +69,8 @@ Unit test (8 bài): mẫu tên, header tar đúng checksum, danh sách đúng th
 ## Bài cho lượt cuối
 
 Thêm cho đợt hai: liệt kê, tải ảnh và tải `.tar` bằng chứng trên một kho do Node 0.1.213 ghi, so nội dung (không so byte header tar); widget màn hình chính trên `home-widgets.json` do Node ghi, gồm thành viên và điện thoại.
+
+So thêm SSE `extension-login` cho desktop quản trị khi yêu cầu chờ được tạo, thay thế, chấp nhận, từ chối hoặc hết hạn. Frame chỉ có loại sự kiện và số thứ tự. Thành viên không nhận frame.
 
 1. `backend/rust/tests/differential/extension-login.test.mjs`
 2. `backend/rust/tests/differential/local-surfaces.test.mjs`

@@ -174,6 +174,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   Tiến độ 26/12: đăng nhập extension vào máy này và gỡ phiên theo bản cài đã viết, có unit test, chưa so với Node; các route app cục bộ, trình duyệt và máy tính trả 501 không đổi gì ([bằng chứng](../verification/baselines/2026-12-26-e6-local-apps/README.md)).
   Tiến độ 26/12, đợt hai: xem và gỡ widget màn hình chính (`/api/home-widgets`) và đọc bằng chứng trình duyệt (danh sách bước, ảnh, `.tar`) đã viết, có unit test, chưa so với Node; ghim widget từ lượt chạy của bot còn chờ dispatch ([bằng chứng](../verification/baselines/2026-12-26-e6-local-apps/README.md)).
   Tiến độ 26/12, đợt ba: gỡ widget phát `home-widget.deleted` cho desktop và Companion. Xóa bot dọn widget của bot đó.
+  Tiến độ 26/12, đợt bốn: desktop quản trị nhận SSE `extension-login` khi danh sách yêu cầu đăng nhập thay đổi. Đối chiếu với Node ở lượt cuối.
 
   `browser-and-computer`, `browser-extension-access`, `chat-and-local-apps`
 

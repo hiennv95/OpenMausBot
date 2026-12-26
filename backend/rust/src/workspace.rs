@@ -1152,7 +1152,9 @@ impl Subscriber {
                     if self.reader.member() {
                         let data = match frame.client_json.as_deref() {
                             Some(client) => client,
-                            None if frame.kind == "config" => continue,
+                            None if matches!(frame.kind.as_str(), "config" | "extension-login") => {
+                                continue;
+                            }
                             None => data,
                         };
                         let Ok(value) = serde_json::from_str(data) else {
@@ -1587,7 +1589,6 @@ pub(super) async fn owned_reads(
         .merge(x_connector::router(desktop.clone(), lease.clone()))
         .merge(team_only::router(desktop.clone()))
         .merge(evidence::router(desktop.clone(), lease.clone()))
-        .merge(extension_login::router(desktop.clone()))
         .merge(unserved_surfaces::router(desktop.clone()));
     let mut present = false;
     for name in [
@@ -1606,6 +1607,7 @@ pub(super) async fn owned_reads(
         let audit = audit::open_owned(&lease, stopping).await?;
         return Ok((
             settings
+                .merge(extension_login::router(desktop.clone(), None))
                 .merge(home_widgets::router(desktop.clone(), lease.clone(), None))
                 .merge(themes::router(desktop.clone(), lease.clone(), None))
                 .merge(diagnostics::router(desktop.clone(), &data_dir, None))
@@ -1681,6 +1683,10 @@ pub(super) async fn owned_reads(
     let _ = workspace.automation.set(automation);
     let mut routes = routes
         .merge(settings)
+        .merge(extension_login::router(
+            app.desktop.clone(),
+            Some(workspace.clone()),
+        ))
         .merge(home_widgets::router(
             app.desktop.clone(),
             lease.clone(),
@@ -1880,6 +1886,7 @@ mod tests {
             );
             Arc::new(std::sync::RwLock::new(inbox::Inbox::load(&lease, roster)))
         };
+        let workspace = app.workspace.clone();
         let routes = read_router(app.clone())
             .merge(inbox::router(app.clone(), history.clone(), inbox))
             .merge(history::router(
@@ -1964,6 +1971,10 @@ mod tests {
         let mut stream = response.into_body().into_data_stream();
         let hello = stream.next().await.unwrap().unwrap();
         assert!(std::str::from_utf8(&hello).unwrap().contains("hello"));
+        {
+            let mut state = workspace.state.lock().unwrap();
+            workspace.publish_frame(&mut state, "extension-login", json!({}));
+        }
         let mut pending = tokio::spawn(async move { stream.next().await });
         assert!(
             tokio::time::timeout(Duration::from_millis(25), &mut pending)
