@@ -197,6 +197,20 @@ fn data_file(places: &bot_files::source::Places, source: &str) -> Option<LoadSco
     })
 }
 
+pub(crate) fn publish_sheet(workspace: &Weak<Workspace>, frame: Value) {
+    let Some(workspace) = workspace.upgrade() else {
+        return;
+    };
+    let mut state = workspace.state.lock().expect("workspace lock");
+    if !state.snapshot["bots"]
+        .as_array()
+        .is_some_and(|bots| bots.iter().any(|bot| bot["id"] == frame["botId"]))
+    {
+        return;
+    }
+    workspace.publish_frame(&mut state, "data", frame);
+}
+
 /// `onShow`: the card a bot's `data_show` made goes into the conversation the turn runs in.
 pub(crate) fn post_shown(skills: &WorkspaceSkills, turn: &Capability, card: &Value) {
     let Some(bot) = skills.raw_bot(&turn.bot_id) else {
@@ -237,6 +251,40 @@ mod tests {
     use super::*;
     use std::fs;
     use std::os::unix::fs::symlink;
+
+    #[test]
+    fn saved_data_sheet_is_published_only_for_an_existing_bot() {
+        use crate::workspace::Fixture;
+        use omb_backend::data::sheet::Sheet;
+
+        let tmp = tempfile::tempdir().unwrap();
+        let workspace = Arc::new(Workspace::from_fixture(Fixture {
+            epoch: "data".into(),
+            snapshot: json!({"bots": [
+                {"id":"owner-only","threadId":"thread","visibility":"admins"},
+                {"id":"shared","threadId":"shared-thread"}
+            ]})
+            .as_object()
+            .unwrap()
+            .clone(),
+        }));
+        for id in ["missing", "owner-only", "shared"] {
+            let weak = Arc::downgrade(&workspace);
+            let mut sheet = Sheet::load(&tmp.path().join(id), id)
+                .with_broadcast(Some(Arc::new(move |frame| publish_sheet(&weak, frame))));
+            sheet.record_source(json!({"name":"sales"})).unwrap();
+        }
+
+        let state = workspace.state.lock().unwrap();
+        let frames: Vec<_> = state.replay.after(0).collect();
+        assert_eq!(frames.len(), 2);
+        for (frame, id) in frames.into_iter().zip(["owner-only", "shared"]) {
+            let value: Value = serde_json::from_str(frame.json.as_deref().unwrap()).unwrap();
+            assert_eq!(value["kind"], "data");
+            assert_eq!(value["botId"], id);
+            assert_eq!(value["sheet"]["sources"][0]["name"], "sales");
+        }
+    }
 
     #[test]
     fn data_file_is_one_file_in_the_calling_task_or_its_own_attachment() {

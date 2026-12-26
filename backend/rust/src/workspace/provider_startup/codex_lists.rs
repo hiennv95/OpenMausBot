@@ -1,8 +1,8 @@
 //! The model lists of single Codex instances: a ChatGPT plan's from the account, a native one's from its own CLI.
 
 use super::{
-    AccountHome, CODEX_READ_DEADLINE, app_build, executable, has_bots, host_path, read_config,
-    unix_ms,
+    AccountHome, CODEX_READ_DEADLINE, FileIdentity, app_build, executable, has_bots, host_path,
+    read_config, unix_ms,
 };
 use omb_backend::bot_link::dial;
 use omb_backend::engine::claude_invocation::{Entries, bot_box_requested, strip_credentials};
@@ -26,12 +26,35 @@ const PLAN_ANSWER_MAX: usize = 1024 * 1024;
 const FILE_MAX: u64 = 512_000;
 
 enum Source {
-    Plan,
+    Plan(FileIdentity),
     Native {
-        home: PathBuf,
-        codex_home: Option<PathBuf>,
-        model: Option<String>,
+        account: Box<AccountHome>,
+        selection: NativeSelection,
     },
+}
+
+impl Source {
+    fn still_current(&self, workspace: &Path, entry: &ProviderInstance) -> bool {
+        match self {
+            Self::Plan(original) => plan_identity(workspace, &entry.id).as_ref() == Some(original),
+            Self::Native { account, .. } => {
+                AccountHome::select(entry).as_ref() == Some(account.as_ref())
+            }
+        }
+    }
+}
+
+fn plan_directory(data: &Path, instance: &str) -> PathBuf {
+    data.join("providers/chatgpt-plan")
+        .join(format!("{:x}", Sha256::digest(instance)))
+}
+
+fn plan_identity(data: &Path, instance: &str) -> Option<FileIdentity> {
+    let metadata = plan_directory(data, instance)
+        .join("credentials.json")
+        .symlink_metadata()
+        .ok()?;
+    metadata.is_file().then(|| FileIdentity::from(&metadata))
 }
 
 pub(super) async fn refresh(
@@ -78,7 +101,7 @@ pub(super) async fn refresh(
         let now = unix_ms().unwrap_or_default();
         let sources: Vec<_> = fleet
             .instances
-            .iter()
+            .into_iter()
             .filter(|entry| entry.driver == "codex" && entry.enabled && !entry.hidden)
             .filter(|entry| {
                 !startup_catalog::read_instance(&root, &entry.id)
@@ -89,18 +112,24 @@ pub(super) async fn refresh(
             .filter_map(|entry| {
                 let saved = &config["instances"][&entry.id];
                 let source = if plan(&entry.id, saved) {
-                    saved["environment"].is_null().then_some(Source::Plan)
+                    if !saved["environment"].is_null() {
+                        return None;
+                    }
+                    plan_identity(held.directory(), &entry.id).map(Source::Plan)
                 } else if native.contains(&entry.id) && home_overrides_only(saved) {
-                    native_source(&root, entry)
+                    native_source(&root, &entry)
                 } else {
                     None
                 };
-                Some((entry.id.clone(), source?))
+                Some((entry, source?))
             })
             .collect();
         (held.directory().to_owned(), config_bytes, sources)
     };
-    for (id, source) in sources {
+    for (entry, source) in sources {
+        if !source.still_current(&workspace, &entry) {
+            continue;
+        }
         let Some(observed_at) = unix_ms() else {
             return;
         };
@@ -109,15 +138,16 @@ pub(super) async fn refresh(
             _ = stopping.changed() => return,
             found = async {
                 match &source {
-                    Source::Plan => (
-                        plan_models(&workspace, &id, PLAN_API, observed_at).await,
+                    Source::Plan(_) => (
+                        plan_models(&workspace, &entry.id, PLAN_API, observed_at).await,
                         observed_at,
                     ),
                     // Pinned Node also lists models served on this computer, which are not asked for here: a list
                     // saved without them is marked as not confirmed, so Node reads its own.
-                    Source::Native { home, codex_home, model } => {
-                        let catalog = native_models(&host, &workspace, home, codex_home.as_deref()).await;
-                        (catalog.map(|catalog| select_model(catalog, model.as_deref())), 0.0)
+                    Source::Native { account, selection } => {
+                        let codex_home = account.codex.as_ref().map(|codex| codex.path.as_path());
+                        let catalog = native_models(&host, &workspace, &account.home, codex_home).await;
+                        (catalog.and_then(|catalog| selection.apply(catalog)), 0.0)
                     }
                 }
             } => found,
@@ -132,7 +162,10 @@ pub(super) async fn refresh(
         if !read_config(&root).is_ok_and(|latest| latest == config_bytes) {
             return;
         }
-        if startup_catalog::write_instance(&root, &id, &catalog, checked_at, &build).is_ok()
+        if !source.still_current(&workspace, &entry) {
+            continue;
+        }
+        if startup_catalog::write_instance(&root, &entry.id, &catalog, checked_at, &build).is_ok()
             && let Some(events) = workspace_events
             && has_bots(&workspace)
         {
@@ -158,9 +191,9 @@ fn home_overrides_only(saved: &Value) -> bool {
 /// the saved list holds none of Node's additions that a new read would drop.
 fn native_source(root: &std::fs::File, entry: &ProviderInstance) -> Option<Source> {
     let account = AccountHome::select(entry)?;
-    let model = match &account.codex {
+    let selection = match &account.codex {
         Some(codex) => native_default(&codex.path).ok()?,
-        None => None,
+        None => NativeSelection::default(),
     };
     let custom = startup_catalog::read_instance(root, &entry.id)
         .ok()?
@@ -172,32 +205,46 @@ fn native_source(root: &std::fs::File, entry: &ProviderInstance) -> Option<Sourc
                 .any(|option| option.get("custom") == Some(&Value::Bool(true)))
         });
     (!custom).then(|| Source::Native {
-        model,
-        home: account.home,
-        codex_home: account.codex.map(|codex| codex.path),
+        selection,
+        account: Box::new(account),
     })
 }
 
-fn select_model(
-    mut catalog: startup_catalog::ModelCatalog,
-    model: Option<&str>,
-) -> startup_catalog::ModelCatalog {
-    if let Some(model) = model
-        && catalog.options().iter().any(|option| option["id"] == model)
-    {
-        catalog.default = model.to_owned();
-    }
-    catalog
+#[derive(Default, Debug, PartialEq, Eq)]
+struct NativeSelection {
+    model: Option<String>,
+    openai: bool,
 }
 
-fn native_default(home: &Path) -> Result<Option<String>, ()> {
+impl NativeSelection {
+    fn apply(
+        &self,
+        mut catalog: startup_catalog::ModelCatalog,
+    ) -> Option<startup_catalog::ModelCatalog> {
+        if let Some(model) = &self.model {
+            if catalog
+                .options()
+                .iter()
+                .any(|option| option["id"] == model.as_str())
+            {
+                catalog.default.clone_from(model);
+            } else if self.openai {
+                // Pinned Node adds an openai::model custom row for an unlisted explicit provider selection.
+                return None;
+            }
+        }
+        Some(catalog)
+    }
+}
+
+fn native_default(home: &Path) -> Result<NativeSelection, ()> {
     let missing = |error: &std::io::Error| error.kind() == std::io::ErrorKind::NotFound;
     let config = match read_small(&home.join("config.toml")) {
         Ok(text) => text,
         Err(error) if missing(&error) => String::new(),
         Err(_) => return Err(()),
     };
-    let mut model = None;
+    let mut selection = NativeSelection::default();
     let mut root = true;
     for line in config.lines().map(trim) {
         if line.starts_with("[model_providers.") {
@@ -210,15 +257,21 @@ fn native_default(home: &Path) -> Result<Option<String>, ()> {
             continue;
         };
         match trim(key) {
-            "model_provider" | "model_catalog_json" => return Err(()),
-            "model" if root => {
+            "model_catalog_json" => return Err(()),
+            "model_provider" if !root => return Err(()),
+            key @ ("model" | "model_provider") if root => {
                 let value = trim(value);
                 let value = match value.chars().next() {
                     Some(quote @ ('"' | '\'')) => value[1..].strip_suffix(quote).unwrap_or(value),
                     _ => trim(value.split_once(" #").map_or(value, |(id, _)| id)),
                 };
-                if !value.is_empty() {
-                    model = Some(value.to_owned());
+                if key == "model_provider" {
+                    if value != "openai" {
+                        return Err(());
+                    }
+                    selection.openai = true;
+                } else if !value.is_empty() {
+                    selection.model = Some(value.to_owned());
                 }
             }
             _ => {}
@@ -235,7 +288,7 @@ fn native_default(home: &Path) -> Result<Option<String>, ()> {
     if has(home, ".config.toml") || has(&home.join("model-catalogs"), ".json") {
         return Err(());
     }
-    Ok(model)
+    Ok(selection)
 }
 
 fn read_small(path: &Path) -> std::io::Result<String> {
@@ -295,9 +348,7 @@ async fn plan_models(
     api: &str,
     now: f64,
 ) -> Option<startup_catalog::ModelCatalog> {
-    let directory = data
-        .join("providers/chatgpt-plan")
-        .join(format!("{:x}", Sha256::digest(instance)));
+    let directory = plan_directory(data, instance);
     let record: Value =
         omb_backend::json_input::from_str(&read_small(&directory.join("credentials.json")).ok()?)
             .ok()?;

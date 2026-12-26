@@ -166,12 +166,14 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
   Quyết định 23/12: bot cài từ gói giữ quyền `ask`, dù Node cho `full` ([quyết định](rust-migration-master-plan.md#quyết-định-của-chủ-dự-án)). Giữ khác biệt này trong test đối chiếu và ghi vào sổ khác biệt khi gộp E5.
   Tiến độ 25/12: nguồn import, export đầy đủ, import đội và link GitHub ([bằng chứng](../verification/baselines/2026-12-25-e5-rest/README.md)). Còn lỗi: một bài `github-link-import` và một bài `task-writes`.
+  Tiến độ 26/12: brief của gói nhóm được lưu cùng danh mục phòng ban trên format 2 và 3. Đối chiếu lần nhập và phục hồi sau restart trong lượt cuối.
 
   `community-packages`, `community-publishing`, `org-library`
 
 - [ ] **E6 · Trình duyệt và app cục bộ** — Đối chiếu cấp và thu hồi quyền extension, browser, computer và app trong chat. Thử sai origin, đổi session và hủy thao tác.
   Tiến độ 26/12: đăng nhập extension vào máy này và gỡ phiên theo bản cài đã viết, có unit test, chưa so với Node; các route app cục bộ, trình duyệt và máy tính trả 501 không đổi gì ([bằng chứng](../verification/baselines/2026-12-26-e6-local-apps/README.md)).
   Tiến độ 26/12, đợt hai: xem và gỡ widget màn hình chính (`/api/home-widgets`) và đọc bằng chứng trình duyệt (danh sách bước, ảnh, `.tar`) đã viết, có unit test, chưa so với Node; ghim widget từ lượt chạy của bot còn chờ dispatch ([bằng chứng](../verification/baselines/2026-12-26-e6-local-apps/README.md)).
+  Tiến độ 26/12, đợt ba: gỡ widget phát `home-widget.deleted` cho desktop và Companion. Xóa bot dọn widget của bot đó.
 
   `browser-and-computer`, `browser-extension-access`, `chat-and-local-apps`
 
@@ -191,6 +193,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   Tiến độ 24/12: trang Data và công cụ Data của bot đã nối vào server khi build với `--features data`; bản mặc định chưa có ([bằng chứng](../verification/baselines/2026-12-24-wiring/README.md)). Còn: `data_load` theo thư mục hội thoại, tin báo `data` trực tiếp.
 
   Tiến độ 24/12: nạp file, bảng, chart và xuất csv, parquet khớp Node trong test sau cờ biên dịch `data` ([bằng chứng](../verification/baselines/2026-12-24-e9-charts/README.md)). Còn: nối vào backend đang chạy, ảnh chart, chart viết tay; Excel, SQLite và URL tạm chặn theo quyết định 24/12.
+  Tiến độ 26/12: MCP cấp quyền đọc một file theo hội thoại và sheet đã lưu phát sự kiện `data` theo quyền xem bot. Folder, glob, SQL đọc file tùy ý và đối chiếu SSE còn mở.
 
   `data-workspace`
 

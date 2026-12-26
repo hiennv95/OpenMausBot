@@ -309,10 +309,16 @@ async fn serve() -> io::Result<()> {
                         directory,
                     };
                     let roots = skills.clone();
-                    let service =
-                        std::sync::Arc::new(service.with_export_roots(move |bot| {
-                            workspace::wired::export_roots(&roots, bot)
-                        }));
+                    let stream = std::sync::Arc::downgrade(events);
+                    let service = std::sync::Arc::new(
+                        service
+                            .with_export_roots(move |bot| {
+                                workspace::wired::export_roots(&roots, bot)
+                            })
+                            .with_broadcast(move |frame| {
+                                workspace::wired::publish_sheet(&stream, frame)
+                            }),
+                    );
                     drop(service.spawn_idle_closer());
                     let releasing = service.clone();
                     workspace::backup_routes::release_data_before_backup(move || {

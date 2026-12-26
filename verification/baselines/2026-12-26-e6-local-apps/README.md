@@ -41,7 +41,7 @@ Bài `the_session_cookie_matches_pinned_node_across_repeated_fields` cần oracl
 
 Unit test (8 bài): mẫu id và đường dẫn, các file Node không đọc được và mục hỏng bị bỏ, thành viên chỉ thấy widget của cuộc trò chuyện mình đọc, không có bot hạn chế thì thấy hết, chỉ admin gỡ được và widget bị ẩn trả 404, file không đọc được không bị ghi đè, các method khác trả 405, thành viên bị từ chối route chỉ dành cho admin. Thử ba mutant: bỏ kiểm admin và bỏ kiểm cuộc trò chuyện bị bắt; coi lỗi đọc là file rỗng không đổi kết quả của hai route này (không có widget thì không ghi).
 
-Gap của phần này: không phát sự kiện `home-widget.deleted`; `pin_widget` và `unpin_widget` từ lượt chạy của bot (`/api/internal/home-widgets/*`) cần dispatch; xoá bot chưa gỡ widget của bot đó (`removeForBot`, phần tạo và xoá bot ở D3).
+Đợt ba thêm sự kiện `home-widget.deleted` cho desktop và Companion sau khi gỡ thành công. Xóa bot cũng xóa các widget của bot đó và phát sự kiện cho từng id sau `bot.deleted` trên stream desktop. Còn `pin_widget` và `unpin_widget` từ lượt chạy của bot (`/api/internal/home-widgets/*`), cần dispatch.
 
 ## Bằng chứng trình duyệt (26/12, đợt hai)
 

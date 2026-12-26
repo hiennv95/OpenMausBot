@@ -544,6 +544,17 @@ impl InstallTemplate {
             Self::Department(team) => team.members.iter().map(LegacyMember::draft).collect(),
         }
     }
+    pub(crate) fn brief(&self) -> Option<&str> {
+        match self {
+            Self::Team(team) => team
+                .team
+                .brief
+                .as_deref()
+                .filter(|text| !omb_backend::js_data::trim(text).is_empty()),
+            _ => None,
+        }
+    }
+
     pub(crate) fn department(&self) -> Option<&str> {
         match self {
             Self::Personal(_) => None,
@@ -1223,15 +1234,6 @@ fn parse_metadata(
 
 impl BotPackage {
     fn validate(&mut self, department: bool) -> Result<(), PreviewError> {
-        if department
-            && self
-                .team
-                .brief
-                .as_ref()
-                .is_some_and(|brief| !brief.trim().is_empty())
-        {
-            return Err(PreviewError::Unsupported);
-        }
         if !(1..=if department { 200 } else { 1 }).contains(&self.agents.len()) {
             return Err(PreviewError::Invalid);
         }
@@ -1869,11 +1871,8 @@ mod tests {
             Err(PreviewError::Refused(message)) if message == crate::botmrr::NEWER_PACKAGE
         ));
         let mut briefed = json_package();
-        briefed["team"]["brief"] = json!("A brief");
-        assert!(matches!(
-            refused(briefed, 2.0),
-            Err(PreviewError::Unsupported)
-        ));
+        briefed["team"]["brief"] = json!("é".repeat(12_001));
+        assert!(matches!(refused(briefed, 2.0), Err(PreviewError::Invalid)));
     }
 
     #[test]
@@ -2227,11 +2226,24 @@ mod tests {
         assert_eq!(rooms[0].name, "War");
 
         let mut briefed = package();
-        briefed["team"] = json!({ "brief": "A long lived brief" });
-        assert!(matches!(
-            parse(ManifestKind::Team, &md(briefed)),
-            Err(PreviewError::Unsupported)
-        ));
+        briefed["team"] = json!({ "brief": "  A long lived brief\n" });
+        assert_eq!(
+            parse(ManifestKind::Team, &md(briefed.clone()))
+                .unwrap()
+                .brief(),
+            Some("  A long lived brief\n")
+        );
+        assert_eq!(
+            parse(ManifestKind::Bot, &md(briefed.clone()))
+                .unwrap()
+                .brief(),
+            None
+        );
+        briefed["team"]["brief"] = json!(" \u{feff}\t");
+        assert_eq!(
+            parse(ManifestKind::Team, &md(briefed)).unwrap().brief(),
+            None
+        );
 
         let mut ghost = package();
         ghost["rooms"] = json!([{

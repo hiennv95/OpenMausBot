@@ -2,7 +2,7 @@
 //! home-widgets/store.ts): the widgets bots pinned for phones' home screens, listed to whoever reads their chat and
 //! removed only by someone who may edit the bot. Pinning and unpinning from a bot's turn are not served here.
 use super::read_grant::{ReadGrant, Visibility, caller};
-use super::{CompanionRead, folder};
+use super::{CompanionRead, Workspace, folder};
 use crate::desktop::Desktop;
 use axum::extract::{Extension, State};
 use axum::http::{HeaderMap, Method, StatusCode, Uri, header};
@@ -25,13 +25,22 @@ const MAX_FILE: usize = 64 * 1024 * 1024;
 struct Widgets {
     desktop: Arc<Desktop>,
     lease: Arc<Mutex<WorkspaceLease>>,
+    workspace: Option<Arc<Workspace>>,
 }
 
-pub(super) fn router(desktop: Arc<Desktop>, lease: Arc<Mutex<WorkspaceLease>>) -> Router {
+pub(super) fn router(
+    desktop: Arc<Desktop>,
+    lease: Arc<Mutex<WorkspaceLease>>,
+    workspace: Option<Arc<Workspace>>,
+) -> Router {
     Router::new()
         .route(LIST, any(serve))
         .route("/api/home-widgets/{id}", any(serve))
-        .with_state(Widgets { desktop, lease })
+        .with_state(Widgets {
+            desktop,
+            lease,
+            workspace,
+        })
 }
 
 fn answer(status: StatusCode, body: Value) -> Response {
@@ -123,6 +132,27 @@ fn save(lease: &WorkspaceLease, widgets: &[Value]) -> io::Result<()> {
         ".home-widgets.json.",
         text.as_bytes(),
     )
+}
+
+pub(super) fn remove_for_bot(lease: &WorkspaceLease, bot: &str) -> io::Result<Vec<String>> {
+    let mut widgets = read(lease)?.unwrap_or_default();
+    let mut removed = Vec::new();
+    widgets.retain(|widget| {
+        if widget["botId"] != bot {
+            return true;
+        }
+        removed.push(
+            widget["id"]
+                .as_str()
+                .expect("validated widget id")
+                .to_owned(),
+        );
+        false
+    });
+    if !removed.is_empty() {
+        save(lease, &widgets)?;
+    }
+    Ok(removed)
 }
 
 fn roster(lease: &WorkspaceLease) -> io::Result<Map<String, Value>> {
@@ -223,6 +253,10 @@ async fn answer_for(routes: &Widgets, grant: &ReadGrant, method: &Method, path: 
     if save(&lease, &left).is_err() {
         return error(StatusCode::INTERNAL_SERVER_ERROR, "Internal error");
     }
+    if let Some(workspace) = &routes.workspace {
+        let mut state = workspace.state.lock().expect("workspace lock");
+        workspace.publish_frame(&mut state, "home-widget.deleted", json!({ "id": id }));
+    }
     answer(StatusCode::OK, json!({ "ok": true }))
 }
 
@@ -266,6 +300,7 @@ mod tests {
     struct Fixture {
         directory: tempfile::TempDir,
         app: Router,
+        workspace: Arc<Workspace>,
         member: String,
         _sessions: Arc<crate::standalone_sessions::StandaloneAuth>,
     }
@@ -290,8 +325,13 @@ mod tests {
             crate::standalone_sessions::StandaloneAuth::read_test_session(desktop.clone(), dir);
         desktop.bind_sessions(&authority).unwrap();
         let lease = Arc::new(Mutex::new(WorkspaceLease::acquire(dir).unwrap()));
+        let workspace = Arc::new(Workspace::from_fixture(super::super::Fixture {
+            epoch: "widgets".into(),
+            snapshot: Map::new(),
+        }));
         Fixture {
-            app: router(desktop, lease),
+            app: router(desktop, lease, Some(workspace.clone())),
+            workspace,
             directory,
             member,
             _sessions: authority,
@@ -493,6 +533,40 @@ mod tests {
             .permissions()
             .mode();
         assert_eq!(mode & 0o777, 0o600);
+        let state = fixture.workspace.state.lock().unwrap();
+        let mut frames = state.replay.after(0);
+        let frame = frames.next().unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(frame.json.as_deref().unwrap()).unwrap(),
+            json!({ "kind": "home-widget.deleted", "id": "hwOpen0001", "seq": 1 })
+        );
+        assert!(frames.next().is_none());
+    }
+
+    #[test]
+    fn removing_a_bot_returns_its_widget_ids_in_order_only_after_saving() {
+        let directory = tempfile::tempdir().unwrap();
+        let lease = WorkspaceLease::acquire(directory.path()).unwrap();
+        let kept = widget("hwOther001", "other", "another-chat");
+        save(
+            &lease,
+            &[
+                widget("hwOpen0001", "open", "open-chat"),
+                kept.clone(),
+                widget("hwOpen0002", "open", "open-task"),
+            ],
+        )
+        .unwrap();
+        assert_eq!(
+            remove_for_bot(&lease, "open").unwrap(),
+            ["hwOpen0001", "hwOpen0002"]
+        );
+        assert_eq!(read(&lease).unwrap(), Some(vec![kept]));
+        assert!(remove_for_bot(&lease, "open").unwrap().is_empty());
+        let file = directory.path().join(FILE);
+        std::fs::write(&file, "unreadable").unwrap();
+        assert!(remove_for_bot(&lease, "open").unwrap().is_empty());
+        assert_eq!(std::fs::read_to_string(file).unwrap(), "unreadable");
     }
 
     #[tokio::test]

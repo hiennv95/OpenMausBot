@@ -101,6 +101,7 @@ pub enum RoomResponder {
 
 pub struct TeamBatch<'a> {
     pub department: &'a str,
+    pub brief: Option<&'a str>,
     pub bots: &'a [BotDraft<'a>],
     pub rooms: &'a [RoomDraft],
     pub leader: Option<usize>,
@@ -224,7 +225,7 @@ pub fn add_team<T>(
         lease,
         team.bots,
         model,
-        Some((team.department, team.rooms, team.leader)),
+        Some(&team),
         |section, bots, rooms| prepare(section.expect("department batch"), bots, rooms),
         |_| {},
     )
@@ -1489,7 +1490,7 @@ fn append<T>(
     lease: &mut WorkspaceLease,
     drafts: &[BotDraft<'_>],
     model: &ModelChoice<'_>,
-    team: Option<(&str, &[RoomDraft], Option<usize>)>,
+    team: Option<&TeamBatch<'_>>,
     prepare: impl FnOnce(Option<String>, Vec<CreatedBot>, Vec<Value>) -> io::Result<T>,
     checkpoint: impl Fn(Phase),
 ) -> io::Result<T> {
@@ -1522,7 +1523,8 @@ fn append<T>(
         })
         .collect();
     let department = team
-        .map(|(name, rooms, leader)| {
+        .map(|team| {
+            let (name, rooms, leader) = (team.department, team.rooms, team.leader);
             if name.trim().is_empty()
                 || rooms.len() > 30
                 || rooms.iter().any(|room| !valid_room(room, drafts.len()))
@@ -1542,7 +1544,10 @@ fn append<T>(
                 )
                 .map(|name| name.trim().to_lowercase())
                 .collect();
-            Ok::<_, io::Error>(Department::new(available_name(name, &mut occupied, 60)))
+            Ok::<_, io::Error>(Department::new(
+                available_name(name, &mut occupied, 60),
+                team.brief,
+            ))
         })
         .transpose()?;
     let staged_department = match &department {
@@ -1580,7 +1585,7 @@ fn append<T>(
         });
         if let Some(department) = &department {
             record["section"] = json!(department.name);
-            if team.and_then(|(_, _, leader)| leader) == Some(index) {
+            if team.and_then(|team| team.leader) == Some(index) {
                 record["chiefOfStaff"] = json!(true);
                 record["hidden"] = json!(false);
             }
@@ -1624,8 +1629,8 @@ fn append<T>(
             prev: None,
         })
         .collect();
-    if let (Some((_, rooms, _)), Some(department)) = (team, &department) {
-        for room in rooms {
+    if let (Some(team), Some(department)) = (team, &department) {
+        for room in team.rooms {
             let (thread, record, view) =
                 stage_room(&tx, room, &bots, &department.name, time, next)?;
             undo_rows.push(UndoRow {
@@ -2825,6 +2830,7 @@ mod tests {
                     add_team(
                         &mut lease,
                         TeamBatch {
+                            brief: None,
                             department: "Imported department",
                             bots: &[DRAFT, DRAFT],
                             rooms: &[RoomDraft {
@@ -3084,18 +3090,29 @@ mod tests {
             bulletin: "A shared room".into(),
             responder: RoomResponder::Member(0),
         }];
+        let drafts = [DRAFT, DRAFT];
+        let team = TeamBatch {
+            department: "Imported department",
+            brief: None,
+            bots: &drafts,
+            rooms: &[],
+            leader: None,
+        };
         let department = match std::env::var("OMB_BOT_APPEND_MODE").as_deref() {
             Ok("personal") => None,
-            Ok("department") => Some(("Imported department", [].as_slice(), None)),
-            Ok("rooms") => Some(("Imported department", rooms.as_slice(), Some(0))),
+            Ok("department") => Some(team),
+            Ok("rooms") => Some(TeamBatch {
+                rooms: &rooms,
+                leader: Some(0),
+                ..team
+            }),
             _ => panic!("invalid append mode"),
         };
-        let drafts = [DRAFT, DRAFT];
         append(
             &mut lease,
             &drafts[..if department.is_some() { 2 } else { 1 }],
             &MODEL,
-            department,
+            department.as_ref(),
             |_, bots, _| Ok(bots),
             checkpoint,
         )
@@ -3143,6 +3160,7 @@ mod tests {
             add_team(
                 &mut lease,
                 TeamBatch {
+                    brief: None,
                     department: " ",
                     bots: &drafts,
                     rooms: &no_rooms,
@@ -3157,6 +3175,7 @@ mod tests {
             add_team(
                 &mut lease,
                 TeamBatch {
+                    brief: None,
                     department: "Dept",
                     bots: &drafts,
                     rooms: &no_rooms,
@@ -3177,6 +3196,7 @@ mod tests {
             add_team(
                 &mut lease,
                 TeamBatch {
+                    brief: None,
                     department: "Dept",
                     bots: &drafts,
                     rooms: &bad_room,
@@ -3197,6 +3217,7 @@ mod tests {
             add_team(
                 &mut lease,
                 TeamBatch {
+                    brief: None,
                     department: "Dept",
                     bots: &drafts,
                     rooms: &ghost_responder,

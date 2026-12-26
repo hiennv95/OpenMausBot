@@ -87,13 +87,13 @@ async fn a_token_that_needs_renewing_is_not_sent() {
 #[test]
 fn a_codex_home_that_adds_models_is_left_to_node() {
     let home = tempfile::tempdir().unwrap();
-    assert_eq!(native_default(home.path()), Ok(None));
+    assert_eq!(native_default(home.path()), Ok(NativeSelection::default()));
     std::fs::write(
         home.path().join("config.toml"),
         "[features]\nmodels = true\n",
     )
     .unwrap();
-    assert_eq!(native_default(home.path()), Ok(None));
+    assert_eq!(native_default(home.path()), Ok(NativeSelection::default()));
     for text in [
         "model_catalog_json = \"x\"",
         " model_provider=\"y\"",
@@ -113,6 +113,8 @@ fn only_a_listed_root_model_overrides_the_cli_default() {
     for (config, expected) in [
         ("model = \"extra\"\n[profile]\nmodel = 'missing'", "extra"),
         (" model = 'extra' ", "extra"),
+        ("model_provider = 'openai'\nmodel = 'extra'", "extra"),
+        ("model_provider = 'openai'", "first"),
         ("model = extra # preferred", "extra"),
         ("model = \"extra\" # preferred", "first"),
         ("model = 'unknown'", "first"),
@@ -126,10 +128,62 @@ fn only_a_listed_root_model_overrides_the_cli_default() {
         }))
         .unwrap();
         let model = native_default(home.path()).unwrap();
-        assert_eq!(
-            select_model(catalog, model.as_deref()).default,
-            expected,
-            "{config}"
-        );
+        assert_eq!(model.apply(catalog).unwrap().default, expected, "{config}");
     }
+}
+
+#[test]
+fn an_unlisted_explicit_openai_model_needs_nodes_custom_row() {
+    let home = tempfile::tempdir().unwrap();
+    std::fs::write(
+        home.path().join("config.toml"),
+        "model = 'other'\nmodel_provider = 'openai'",
+    )
+    .unwrap();
+    let selection = native_default(home.path()).unwrap();
+    let catalog = startup_catalog::ModelCatalog::from_value(json!({
+        "default": "first", "options": [{"id": "first", "label": "First"}]
+    }))
+    .unwrap();
+    assert!(selection.apply(catalog).is_none());
+}
+
+#[test]
+fn pending_native_list_is_discarded_on_login_or_config_change() {
+    let home = tempfile::tempdir().unwrap();
+    let path = home.path();
+    let config = json!({"instances":{"native":{"driver":"codex","environment":{"HOME":path,"CODEX_HOME":path}}}});
+    let fleet = provider_fleet(config.to_string().as_bytes()).unwrap();
+    let entry = fleet.native_codex_instances().next().unwrap();
+    let root = std::fs::File::open(path).unwrap();
+    let source = native_source(&root, entry).unwrap();
+    assert!(source.still_current(path, entry));
+    std::fs::write(path.join("auth.json"), "{}").unwrap();
+    assert!(!source.still_current(path, entry));
+    let source = native_source(&root, entry).unwrap();
+    std::fs::write(path.join("config.toml"), "model = 'other'").unwrap();
+    assert!(!source.still_current(path, entry));
+    let source = native_source(&root, entry).unwrap();
+    std::fs::remove_file(path.join("auth.json")).unwrap();
+    assert!(!source.still_current(path, entry));
+}
+
+#[test]
+fn pending_plan_list_is_discarded_on_token_replacement_or_sign_out() {
+    let data = tempfile::tempdir().unwrap();
+    let path = data.path();
+    let fleet = provider_fleet(
+        br#"{"instances":{"chatgpt":{"driver":"codex","config":{"authMode":"chatgpt-plan"}}}}"#,
+    )
+    .unwrap();
+    let entry = &fleet.instances[0];
+    store(path, NOW + 120_000.0);
+    let source = Source::Plan(plan_identity(path, &entry.id).unwrap());
+    assert!(source.still_current(path, entry));
+    let credentials = plan_directory(path, &entry.id).join("credentials.json");
+    std::fs::write(&credentials, "{}").unwrap();
+    assert!(!source.still_current(path, entry));
+    let source = Source::Plan(plan_identity(path, &entry.id).unwrap());
+    std::fs::remove_file(credentials).unwrap();
+    assert!(!source.still_current(path, entry));
 }

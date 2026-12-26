@@ -40,6 +40,18 @@ Mốc audit `6627e119`, cập nhật theo đầu nhánh `39dc97f2`, đối chứ
 - `b3-move-kinds` (`6627e119`) được ghi vào lịch sử cùng bản sửa local. Giữ đường cài gói trên nhánh chung vì đã lưu ảnh qua bộ lưu attachment dùng chung, kiểm quota, hỗ trợ mascot và xóa ảnh khi cài lỗi.
 - Đưa ca dựng lại hội thoại ACP với ảnh cũ, tin mới có ảnh và gói có avatar vào lượt đối chiếu cuối. Chưa đóng A2 hoặc E5.
 
+### Bổ sung ngày 26/12 sau khi gộp
+
+| Mục | Phần đã viết | Tình huống cần đối chiếu trong lượt cuối |
+|---|---|---|
+| A2 | Kiểm lại danh tính cấu hình và credential trước và sau truy vấn model Codex. Đọc lựa chọn OpenAI khai báo tường minh khi CLI có liệt kê model. | Chạy `codex-startup` với thay đổi cấu hình hoặc credential trong lúc truy vấn, và model khai báo tường minh còn hoặc mất khỏi danh mục. Xem [ghi chú A2](../verification/baselines/2026-12-26-a2-codex-catalog/README.md). |
+| B3 | Kiểm bot và phòng ban dưới lease khi cập nhật tạm dừng. Xóa dấu tạm dừng riêng của bot khi xóa bot, giữ trạng thái tạm dừng của phòng ban. | So thao tác tạm dừng cạnh tranh với lượt xóa, thứ tự frame, và trạng thái sau restart khi phòng ban vẫn bị tạm dừng. |
+| E5 | Lưu brief của gói nhóm cùng danh mục phòng ban, có journal cho format 2 và 3. | Nhập nhóm có brief, kiểm dữ liệu sau restart và Node mở lại, phục hồi lần ghi gián đoạn, và nhập gói cá nhân có brief. Các tính năng gói còn bị từ chối vẫn mở. |
+| E6 | Phát `home-widget.deleted` khi gỡ widget và khi xóa bot sở hữu widget. | So sự kiện desktop và Companion, thứ tự sau `bot.deleted`, widget của bot khác và danh sách sau restart. Ghim widget từ lượt bot vẫn chờ dispatch. |
+| E9 | Nối sự kiện `data` từ sheet đã lưu vào SSE, áp dụng quyền xem bot cho thành viên. | Chạy `wire-data` với nguồn của hội thoại hiện tại, nguồn của hội thoại khác, live SSE và replay cho owner/thành viên. Phạm vi folder, glob và SQL đọc file tùy ý vẫn mở. |
+
+`cargo fmt --all`, `cargo check --locked --all-features --all-targets` và 53 unit test của các mục trên đã đạt. Lượt này giữ việc đối chiếu Node và thử điện thoại ở đợt nghiệm thu cuối theo quyết định 13.
+
 ## 1. Kiến trúc đích và mục tiêu
 
 Chuyển backend, Companion và phần điều phối agent runtime sang Rust. Desktop Dayfold và Nếp dùng chung host Rust và giao diện [Rune](https://github.com/anomalyco/rune) trên macOS arm64 và Windows x64. C++ chỉ dùng cho module hoặc bridge có nhu cầu cụ thể.

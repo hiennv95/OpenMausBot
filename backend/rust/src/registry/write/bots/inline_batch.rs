@@ -210,7 +210,7 @@ pub(super) fn append<T>(
     lease: &mut WorkspaceLease,
     drafts: &[BotDraft<'_>],
     model: &ModelChoice<'_>,
-    team: Option<(&str, &[RoomDraft], Option<usize>)>,
+    team: Option<&TeamBatch<'_>>,
     prepare: impl FnOnce(Option<String>, Vec<CreatedBot>, Vec<Value>) -> io::Result<T>,
     checkpoint: impl Fn(Phase),
 ) -> io::Result<T> {
@@ -231,7 +231,8 @@ pub(super) fn append<T>(
         })
         .collect();
     let department = team
-        .map(|(name, rooms, leader)| {
+        .map(|team| {
+            let (name, rooms, leader) = (team.department, team.rooms, team.leader);
             if name.trim().is_empty()
                 || rooms.len() > 30
                 || rooms.iter().any(|room| !valid_room(room, drafts.len()))
@@ -251,7 +252,10 @@ pub(super) fn append<T>(
                 )
                 .map(|name| name.trim().to_lowercase())
                 .collect();
-            Ok::<_, io::Error>(Department::new(available_name(name, &mut taken, 60)))
+            Ok::<_, io::Error>(Department::new(
+                available_name(name, &mut taken, 60),
+                team.brief,
+            ))
         })
         .transpose()?;
     let staged_department = match &department {
@@ -308,7 +312,7 @@ pub(super) fn append<T>(
             }
             record["installedPackage"] = installed;
         }
-        if department.is_some() && team.and_then(|(_, _, leader)| leader) == Some(index) {
+        if department.is_some() && team.and_then(|team| team.leader) == Some(index) {
             record["chiefOfStaff"] = json!(true);
             record["hidden"] = json!(false);
         }
@@ -321,9 +325,9 @@ pub(super) fn append<T>(
         });
     }
     let mut rooms = Vec::new();
-    if let (Some((_, drafted, _)), Some(department)) = (team, &department) {
+    if let (Some(team), Some(department)) = (team, &department) {
         let at = time + drafts.len() as u64;
-        for room in drafted {
+        for room in team.rooms {
             let id = Uuid::new_v4();
             let thread_id = Uuid::new_v4().to_string();
             let bot_id = |index: usize| bots[index].id.to_string();
@@ -501,7 +505,13 @@ mod tests {
             lease,
             drafts,
             &MODEL,
-            Some(("Sales desk", &rooms, Some(0))),
+            Some(&TeamBatch {
+                department: "Sales desk",
+                bots: drafts,
+                rooms: &rooms,
+                leader: Some(0),
+                brief: Some("  Cite sources.\n"),
+            }),
             prepare,
             checkpoint,
         )
@@ -579,6 +589,13 @@ mod tests {
             json!({ "kind": "member", "botId": ids[0] })
         );
         assert_eq!(groups[0]["section"], "Sales desk");
+        let catalog: Value =
+            serde_json::from_slice(&fs::read(dir.path().join(SECTIONS)).unwrap()).unwrap();
+        assert_eq!(
+            catalog["contexts"]["Sales desk"]["text"],
+            "  Cite sources.\n"
+        );
+        assert!(catalog["contexts"]["Sales desk"]["updatedAt"].is_u64());
         assert!(groups[0].get("busyBotId").is_none());
         assert_eq!(
             departments::department_names(&lease).unwrap(),

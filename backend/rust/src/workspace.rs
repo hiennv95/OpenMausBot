@@ -1116,7 +1116,13 @@ impl Subscriber {
                         continue;
                     }
                     let companion_frame = match frame.kind.as_str() {
-                        "bot" | "group" | "message" | "message.patch" | "runtime" => true,
+                        "bot"
+                        | "group"
+                        | "message"
+                        | "message.patch"
+                        | "runtime"
+                        | "data"
+                        | "home-widget.deleted" => true,
                         "bot.queued" | "thread" => frame.client_json.is_some(),
                         _ => false,
                     };
@@ -1580,7 +1586,6 @@ pub(super) async fn owned_reads(
         ))
         .merge(x_connector::router(desktop.clone(), lease.clone()))
         .merge(team_only::router(desktop.clone()))
-        .merge(home_widgets::router(desktop.clone(), lease.clone()))
         .merge(evidence::router(desktop.clone(), lease.clone()))
         .merge(extension_login::router(desktop.clone()))
         .merge(unserved_surfaces::router(desktop.clone()));
@@ -1601,6 +1606,7 @@ pub(super) async fn owned_reads(
         let audit = audit::open_owned(&lease, stopping).await?;
         return Ok((
             settings
+                .merge(home_widgets::router(desktop.clone(), lease.clone(), None))
                 .merge(themes::router(desktop.clone(), lease.clone(), None))
                 .merge(diagnostics::router(desktop.clone(), &data_dir, None))
                 .merge(usage::router(desktop.clone(), lease.clone(), None))
@@ -1675,6 +1681,11 @@ pub(super) async fn owned_reads(
     let _ = workspace.automation.set(automation);
     let mut routes = routes
         .merge(settings)
+        .merge(home_widgets::router(
+            app.desktop.clone(),
+            lease.clone(),
+            Some(workspace.clone()),
+        ))
         .merge(provider_settings::router(
             app.desktop.clone(),
             lease.clone(),
@@ -2417,12 +2428,25 @@ mod tests {
                 });
             }
             workspace.publish_frame(&mut state, "message", json!({ "message": "public" }));
+            workspace.publish_frame(
+                &mut state,
+                "home-widget.deleted",
+                json!({ "id": "hwOpen0001" }),
+            );
         }
         let (_, subscriber) = tokio::time::timeout(Duration::from_secs(1), subscriber.next())
             .await
             .expect("the public frame must reach the companion")
             .expect("the replay must remain open");
         assert_eq!(subscriber.sequence, 3);
+        let (wire, _) = tokio::time::timeout(Duration::from_secs(1), subscriber.next())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&wire.data).unwrap(),
+            json!({ "kind": "home-widget.deleted", "id": "hwOpen0001", "seq": 4 })
+        );
     }
 
     #[tokio::test]

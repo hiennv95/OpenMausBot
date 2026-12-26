@@ -11,7 +11,7 @@ struct Catalog {
     version: u8,
     #[serde(default)]
     sections: Vec<String>,
-    contexts: BTreeMap<String, Value>,
+    contexts: BTreeMap<String, Brief>,
     #[serde(default)]
     memory_keys: BTreeMap<String, String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -19,17 +19,27 @@ struct Catalog {
 }
 
 #[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Brief {
+    text: String,
+    updated_at: u64,
+}
+
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Department {
     pub(super) name: String,
     key: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    brief: Option<String>,
 }
 
 impl Department {
-    pub(super) fn new(name: String) -> Self {
+    pub(super) fn new(name: String, brief: Option<&str>) -> Self {
         Self {
             name,
             key: format!("team:{}", Uuid::new_v4()),
+            brief: brief.map(str::to_owned),
         }
     }
 
@@ -58,6 +68,18 @@ impl Department {
             return Err(invalid(
                 "department identity already belongs to another import",
             ));
+        }
+        if let Some(text) = &self.brief {
+            if text.len() > 24_000 || crate::js_data::trim(text).is_empty() {
+                return Err(invalid("invalid department brief in bot append journal"));
+            }
+            catalog.contexts.insert(
+                self.name.clone(),
+                Brief {
+                    text: text.clone(),
+                    updated_at: timestamp()?,
+                },
+            );
         }
         catalog.sections.push(self.name.clone());
         catalog
@@ -109,7 +131,9 @@ fn load(directory: &Path) -> io::Result<Catalog> {
     let catalog: Catalog = serde_json::from_slice(&bytes)?;
     let names: HashSet<_> = catalog.sections.iter().collect();
     if catalog.version != 1
-        || !catalog.contexts.is_empty()
+        || catalog.contexts.iter().any(|(name, brief)| {
+            (!name.is_empty() && !names.contains(name)) || brief.text.len() > 24_000
+        })
         || catalog.ordered == Some(false)
         || names.len() != catalog.sections.len()
         || names.iter().any(|name| !valid_name(name))
@@ -138,7 +162,7 @@ pub fn register_department(lease: &WorkspaceLease, name: &str) -> io::Result<boo
     if load(directory)?.sections.iter().any(|known| known == name) {
         return Ok(false);
     }
-    Department::new(name.to_owned()).ensure_registered(directory)?;
+    Department::new(name.to_owned(), None).ensure_registered(directory)?;
     Ok(true)
 }
 
@@ -154,24 +178,51 @@ mod tests {
     #[test]
     fn registration_roundtrip_and_conflicts() {
         let dir = tempfile::tempdir().unwrap();
-        let department = Department::new("Research".to_owned());
+        let department = Department::new("Research".to_owned(), None);
         department.ensure_registered(dir.path()).unwrap();
         assert_eq!(load(dir.path()).unwrap().sections, ["Research"]);
         department.ensure_registered(dir.path()).unwrap();
 
-        let conflict = Department::new("Research".to_owned());
+        let conflict = Department::new("Research".to_owned(), None);
         assert!(conflict.stage(dir.path()).is_err());
 
-        let other = Department::new("Ops".to_owned());
+        let other = Department::new("Ops".to_owned(), None);
         other.ensure_registered(dir.path()).unwrap();
         assert_eq!(load(dir.path()).unwrap().sections, ["Research", "Ops"]);
+    }
+
+    #[test]
+    fn a_brief_survives_journal_replay_and_later_registrations() {
+        let dir = tempfile::tempdir().unwrap();
+        let text = "  Reference notes.\n";
+        let source = Department::new("Support".into(), Some(text));
+        let pending: Department =
+            serde_json::from_value(serde_json::to_value(source).unwrap()).unwrap();
+        let staged = pending.stage(dir.path()).unwrap().unwrap();
+        assert!(!dir.path().join(FILE).exists());
+        drop(staged);
+        pending.ensure_registered(dir.path()).unwrap();
+        let before = load(dir.path()).unwrap().contexts["Support"].updated_at;
+        pending.ensure_registered(dir.path()).unwrap();
+        Department::new("Sales".into(), None)
+            .ensure_registered(dir.path())
+            .unwrap();
+        let catalog = load(dir.path()).unwrap();
+        assert_eq!(catalog.contexts.len(), 1);
+        assert_eq!(catalog.contexts["Support"].text, text);
+        assert_eq!(catalog.contexts["Support"].updated_at, before);
+        assert!(
+            Department::new("Other".into(), Some(&"é".repeat(12_001)))
+                .stage(dir.path())
+                .is_err()
+        );
     }
 
     #[test]
     fn invalid_departments_and_names_fail() {
         let dir = tempfile::tempdir().unwrap();
         for name in ["", " padded ", &"x".repeat(61)] {
-            let department = Department::new(name.to_owned());
+            let department = Department::new(name.to_owned(), None);
             assert!(department.stage(dir.path()).is_err(), "{name:?}");
         }
         assert!(valid_name("Research"));
@@ -181,6 +232,7 @@ mod tests {
         let broken = Department {
             name: "Research".to_owned(),
             key: "not-a-team-key".to_owned(),
+            brief: None,
         };
         assert!(broken.stage(dir.path()).is_err());
     }
@@ -235,7 +287,7 @@ mod tests {
                 break;
             }
         }
-        let department = Department::new("Overflow".to_owned());
+        let department = Department::new("Overflow".to_owned(), None);
         assert!(department.stage(dir.path()).is_err());
     }
 }

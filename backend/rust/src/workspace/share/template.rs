@@ -618,6 +618,7 @@ pub(super) fn install_template(
         )?;
         Ok((section, bots, rooms, rows, records))
     };
+    let brief = template.brief();
     let saved = match template.department() {
         None => add_personal_bots(&mut *lease, &drafts, &selection, |bots| {
             project(String::new(), bots, Vec::new())
@@ -626,6 +627,7 @@ pub(super) fn install_template(
             &mut *lease,
             TeamBatch {
                 department,
+                brief,
                 bots: &drafts,
                 rooms: &rooms,
                 leader,
@@ -746,7 +748,7 @@ pub(super) fn install_template(
         Answer::Share => json!({
             "name": template.name(), "section": section, "bots": bots, "groups": rooms, "routines": routines,
             "offeredSkills": template.offered_skills(), "connections": [],
-            "skipped": skipped, "brief": false,
+            "skipped": skipped, "brief": brief.is_some(),
             "appsToConnect": template.apps_to_connect(),
         }),
         Answer::Teams => {
@@ -772,7 +774,7 @@ pub(super) fn install_template(
             answer.insert("offeredSkills".into(), json!(template.offered_skills()));
             answer.insert("connections".into(), json!([]));
             answer.insert("skipped".into(), json!(skipped));
-            answer.insert("brief".into(), json!(false));
+            answer.insert("brief".into(), json!(brief.is_some()));
             answer.insert("notes".into(), json!(notes));
             answer.insert("presets".into(), json!([]));
             Value::Object(answer)

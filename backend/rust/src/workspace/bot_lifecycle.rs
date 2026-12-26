@@ -122,15 +122,18 @@ async fn remove(
         for folder in ["workspaces", "skill-state", "bots"] {
             let _ = std::fs::remove_dir_all(directory.join(folder).join(&bot));
         }
-        #[cfg(unix)]
-        if let Err(cause) = super::bot_pause::forget(&held, &bot) {
-            eprintln!("bot pause state could not forget a deleted bot: {cause}");
-        }
         let _ = std::fs::remove_file(
             directory
                 .join("memory-journal")
                 .join(format!("{bot}.ndjson")),
         );
+        let widgets = match super::home_widgets::remove_for_bot(&held, &bot) {
+            Ok(widgets) => widgets,
+            Err(cause) => {
+                eprintln!("home widgets could not forget a deleted bot: {cause}");
+                Vec::new()
+            }
+        };
         let mut snapshot = state
             .writes
             .app
@@ -163,12 +166,24 @@ async fn remove(
             "bot.deleted",
             json!({"botId": bot}),
         );
+        for id in widgets {
+            state.writes.app.workspace.publish_frame(
+                &mut snapshot,
+                "home-widget.deleted",
+                json!({"id": id}),
+            );
+        }
         for group in changed {
             state.writes.app.workspace.publish_frame(
                 &mut snapshot,
                 "group",
                 json!({"group": group}),
             );
+        }
+        drop(snapshot);
+        #[cfg(unix)]
+        if let Err(cause) = super::bot_pause::forget(&held, &state.writes.app.workspace, &bot) {
+            eprintln!("bot pause state could not forget a deleted bot: {cause}");
         }
         Ok::<_, std::io::Error>(())
     })

@@ -5,7 +5,7 @@ use super::admin_caller::admitted;
 use super::claude_dispatch::Dispatch;
 use super::provider_settings::{PauseState, paused_by_person};
 use super::writable::ConversationWrites;
-use super::{CompanionRead, folder};
+use super::{CompanionRead, Workspace, folder};
 use axum::body::{Body, to_bytes};
 use axum::extract::{Extension, State};
 use axum::http::{HeaderMap, Method, StatusCode, Uri};
@@ -111,10 +111,12 @@ fn save(root: &std::fs::File, state: &PauseState) -> io::Result<()> {
 }
 
 /// A deleted bot leaves the list of paused ones.
-pub(super) fn forget(lease: &WorkspaceLease, bot: &str) -> io::Result<()> {
+pub(super) fn forget(lease: &WorkspaceLease, workspace: &Workspace, bot: &str) -> io::Result<()> {
     let mut state = read(lease)?;
     if state.set_bot(bot, false) {
-        save(&lease.open_root()?, &state)?;
+        let root = lease.open_root()?;
+        save(&root, &state)?;
+        workspace.publish_provider_refresh(&root);
     }
     Ok(())
 }
@@ -211,17 +213,17 @@ impl Pause {
     }
 
     async fn set(&self, target: Target, paused: bool) -> Response {
-        if !self.exists(&target) {
-            return error(
-                StatusCode::NOT_FOUND,
-                match target {
-                    Target::Bot(_) => "No such bot.",
-                    _ => "No such department.",
-                },
-            );
-        }
         let saved = {
             let lease = self.writes.writable.lease.lock().await;
+            if !self.exists(&target) {
+                return error(
+                    StatusCode::NOT_FOUND,
+                    match target {
+                        Target::Bot(_) => "No such bot.",
+                        _ => "No such department.",
+                    },
+                );
+            }
             let bots = bots(&self.writes);
             read(&lease).and_then(|mut state| {
                 let before = held(&state, &bots);
@@ -368,6 +370,34 @@ mod tests {
         ] {
             assert_eq!(stopping(&bad), None, "{bad}");
         }
+    }
+
+    #[test]
+    fn forgetting_a_deleted_bot_refreshes_the_remaining_holds_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let lease = WorkspaceLease::acquire(dir.path()).unwrap();
+        let workspace = Workspace::from_fixture(super::super::Fixture {
+            epoch: "pause".into(),
+            snapshot: Map::from_iter([("bots".into(), json!([{"id":"other","section":"Ops"}]))]),
+        });
+        let mut paused = PauseState::default();
+        paused.set_bot("gone", true);
+        paused.set_department("Ops", true);
+        save(&lease.open_root().unwrap(), &paused).unwrap();
+
+        forget(&lease, &workspace, "gone").unwrap();
+        forget(&lease, &workspace, "gone").unwrap();
+
+        let saved = json!(read(&lease).unwrap());
+        assert_eq!(saved, json!({"bots": [], "departments": ["Ops"]}));
+        let state = workspace.state.lock().unwrap();
+        let mut frames = state.replay.after(0);
+        let frame = frames.next().unwrap();
+        assert_eq!(frame.kind, "config");
+        let status: Value = serde_json::from_str(frame.json.as_deref().unwrap()).unwrap();
+        assert_eq!(status["pausedByPerson"], saved);
+        assert_eq!(status["heldBots"], json!(["other"]));
+        assert!(frames.next().is_none());
     }
 
     #[test]

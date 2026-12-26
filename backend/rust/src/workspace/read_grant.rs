@@ -806,6 +806,17 @@ mod tests {
     }
 
     #[test]
+    fn a_data_sheet_frame_is_visible_only_if_the_member_can_see_its_bot() {
+        let source = corpus();
+        let member = Visibility::member(&source, None);
+        let mut seen = member.seen();
+        for (bot, visible) in [("open", true), ("admin", false), ("missing", false)] {
+            let frame = json!({"kind":"data", "botId":bot, "sheet":{"sources":["report"]}});
+            assert_eq!(member.frame(frame, &mut seen, &source).is_some(), visible);
+        }
+    }
+
+    #[test]
     fn nested_inbox_origins_spend_and_hidden_computer_help_are_filtered() {
         let source = corpus();
         let visible = Visibility::member(&source, None);

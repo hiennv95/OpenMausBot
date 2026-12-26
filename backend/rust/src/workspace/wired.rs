@@ -9,7 +9,7 @@ mod skill_tools;
 mod skills;
 pub(crate) use burgers::{SharedBurgers, WorkspaceBurgers, burgers_router};
 #[cfg(feature = "data")]
-pub(crate) use data::{data_router, export_roots, post_shown};
+pub(crate) use data::{data_router, export_roots, post_shown, publish_sheet};
 pub(crate) use media::media_router;
 pub(crate) use memory::{MemoryIndexing, SharedMemory, WorkspaceMemory, memory_router};
 pub(crate) use skill_tools::{SharedSkillTools, SkillTools};
