@@ -32,6 +32,7 @@ pub(super) enum Launch {
     },
     Acp {
         engine: acp::Engine,
+        only_replayed_images: bool,
         host: acp::Host,
         config: acp::Config,
     },
@@ -92,8 +93,10 @@ impl Launch {
                 engine,
                 host,
                 config,
+                only_replayed_images,
             } => {
-                let turn = acp::Turn::parse(text).map_err(io::Error::other)?;
+                let mut turn = acp::Turn::parse(text).map_err(io::Error::other)?;
+                turn.only_replayed_images = only_replayed_images;
                 let names = Names(uuid::Uuid::new_v4().simple().to_string());
                 let shaper = Mutex::new(names.scoped());
                 let sink: acp::Sink = Arc::new(move |event| {

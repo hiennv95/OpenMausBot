@@ -101,6 +101,7 @@ pub(super) struct Inputs<'a> {
     pub transcript: Vec<omb_backend::engine::prompt::TranscriptLine>,
     pub private_folder: &'a str,
     pub pictures: Vec<Value>,
+    pub has_current_picture: bool,
     pub mounts: Vec<(&'static str, StdioMount)>,
 }
 
@@ -177,6 +178,7 @@ pub(super) fn prepare(inputs: Inputs<'_>) -> io::Result<Built> {
         transcript,
         private_folder,
         pictures,
+        has_current_picture,
         mounts,
     } = inputs;
     // An API engine is sent the conversation as messages, so none of it is put in the turn's words.
@@ -291,6 +293,7 @@ pub(super) fn prepare(inputs: Inputs<'_>) -> io::Result<Built> {
         Some(engine) => {
             turn = acp_turn(turn, input.bot_id);
             Launch::Acp {
+                only_replayed_images: !has_current_picture,
                 engine,
                 host: acp::Host {
                     instance_id: instance_id.clone(),

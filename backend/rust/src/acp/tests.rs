@@ -436,11 +436,12 @@ fn pi_confirms_only_when_the_person_allows() {
 
 #[test]
 fn a_picture_goes_to_a_runtime_that_takes_it_and_stops_the_turn_at_one_that_does_not() {
-    let pictured = || turn(json!({"images": [{"path": "/store/x.png", "mime": "image/png"}]}));
-    let start = |init: Value| {
+    let start = |init: Value, replayed| {
+        let mut pictured = turn(json!({"images": [{"path": "/store/x.png", "mime": "image/png"}]}));
+        pictured.only_replayed_images = replayed;
         let mut lines = opening("grokAgent");
         lines[0] = line(json!({"id": 1, "result": init}));
-        replay_output(engine("grokAgent"), pictured(), &lines.join("\n"), None)
+        replay_output(engine("grokAgent"), pictured, &lines.join("\n"), None)
     };
     let sent = |writes: &[Value]| {
         writes
@@ -457,10 +458,10 @@ fn a_picture_goes_to_a_runtime_that_takes_it_and_stops_the_turn_at_one_that_does
     let mut advertised = grok("1.0.24");
     advertised["agentCapabilities"] = json!({"promptCapabilities": {"image": true}});
     for takes in [advertised, grok("1.0.25")] {
-        assert_eq!(sent(&start(takes).1), Some(json!("image/png")));
+        assert_eq!(sent(&start(takes, false).1), Some(json!("image/png")));
     }
     for version in ["1.0.24", "1.1.30", "1.0.x"] {
-        let (events, writes) = start(grok(version));
+        let (events, writes) = start(grok(version), false);
         assert_eq!(sent(&writes), None, "{version}");
         assert!(
             events.iter().any(|event| event["message"]
@@ -469,4 +470,16 @@ fn a_picture_goes_to_a_runtime_that_takes_it_and_stops_the_turn_at_one_that_does
             "{events:?}"
         );
     }
+    let (_, writes) = start(grok("1.0.24"), true);
+    let prompt = writes
+        .iter()
+        .find(|write| write["method"] == "session/prompt")
+        .expect("Grok continues when only older pictures are unavailable");
+    assert!(
+        prompt["params"]["prompt"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|block| block["type"] != "image")
+    );
 }

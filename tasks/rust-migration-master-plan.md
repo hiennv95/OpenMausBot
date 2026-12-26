@@ -34,6 +34,12 @@ Mốc audit `6627e119`, cập nhật theo đầu nhánh `39dc97f2`, đối chứ
 
 `cargo check --locked --all-features --all-targets` đạt. Lượt kiểm chứng R2–R4, fuzz và benchmark vẫn cần chạy trước khi xét M1. Không đổi bản Node mặc định hay mở dispatch cho người dùng.
 
+### Gộp hai worktree Claude còn local
+
+- `a2-codex-rest` (`2e1d6656`) được ghi vào lịch sử cùng các thay đổi local. Giữ dispatcher trên nhánh chung vì đã hỗ trợ cả ACP và HTTP API. Bổ sung phát lại ảnh cũ khi dựng lại hội thoại cho ACP có hỗ trợ ảnh. Grok chỉ bỏ qua ảnh cũ khi runtime không nhận ảnh. Nếu tin mới có ảnh, lượt chạy vẫn trả lỗi rõ ràng.
+- `b3-move-kinds` (`6627e119`) được ghi vào lịch sử cùng bản sửa local. Giữ đường cài gói trên nhánh chung vì đã lưu ảnh qua bộ lưu attachment dùng chung, kiểm quota, hỗ trợ mascot và xóa ảnh khi cài lỗi.
+- Đưa ca dựng lại hội thoại ACP với ảnh cũ, tin mới có ảnh và gói có avatar vào lượt đối chiếu cuối. Chưa đóng A2 hoặc E5.
+
 ## 1. Kiến trúc đích và mục tiêu
 
 Chuyển backend, Companion và phần điều phối agent runtime sang Rust. Desktop Dayfold và Nếp dùng chung host Rust và giao diện [Rune](https://github.com/anomalyco/rune) trên macOS arm64 và Windows x64. C++ chỉ dùng cho module hoặc bridge có nhu cầu cụ thể.

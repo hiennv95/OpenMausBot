@@ -489,6 +489,9 @@ impl Core {
     fn open_session(&mut self) {
         let takes = self.init["agentCapabilities"]["promptCapabilities"]["image"] == true
             || (self.spec.unadvertised_images)(&self.init);
+        if !takes && self.spec.kind == "grokAgent" && self.setup.turn.only_replayed_images {
+            self.setup.pictures.clear();
+        }
         if !takes && !self.setup.pictures.is_empty() {
             let name = self.spec.name;
             let message = format!(

@@ -301,10 +301,8 @@ fn build(
             .unwrap_or(24_000),
     )?;
     let prompt = text.prompt();
-    let (prompt, pictures) = if engine.is_some()
-        && api.is_none()
-        && acp.as_ref().is_none_or(|engine| engine.takes_pictures())
-    {
+    let takes_pictures = api.is_none() && acp.as_ref().is_none_or(|engine| engine.takes_pictures());
+    let (prompt, pictures) = if engine.is_some() && takes_pictures {
         let found = super::codex_images::extract(
             &prompt,
             &lease.configured_directory().join("attachments"),
@@ -315,8 +313,8 @@ fn build(
         (prompt.into_owned(), Vec::new())
     };
     let transcript = history.transcript.clone();
-    // A Codex turn that rebuilds the chat in words carries its earlier pictures again.
-    let pictures = match engine.as_deref().filter(|_| acp.is_none() && api.is_none()) {
+    let has_current_picture = !pictures.is_empty();
+    let pictures = match engine.as_deref().filter(|_| takes_pictures) {
         Some(instance) => {
             let (fresh, external) =
                 thread.replay_reasons(instance, history.has_prior_user_message());
@@ -374,6 +372,7 @@ fn build(
             transcript,
             private_folder: places.private_folder,
             pictures,
+            has_current_picture,
             mounts: [
                 Some((
                     "agents",

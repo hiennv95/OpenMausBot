@@ -187,6 +187,7 @@ pub struct Turn {
     pub mcp: Vec<Value>,
     pub recovery_text: Option<String>,
     pub images: Vec<crate::codex::Image>,
+    pub only_replayed_images: bool,
 }
 
 impl Turn {
@@ -241,6 +242,7 @@ impl Turn {
             mcp: servers(map.get("integrations"))?,
             recovery_text: named("recoveryText")?,
             images: crate::codex::turn_images(map.get("images"))?,
+            only_replayed_images: false,
         })
     }
 }
