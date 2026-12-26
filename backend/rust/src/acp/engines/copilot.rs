@@ -28,5 +28,6 @@ pub(in super::super) const SPEC: Spec = Spec {
         }
         Ok(steps)
     },
+    images: true,
     ..BASE
 };

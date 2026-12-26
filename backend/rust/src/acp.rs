@@ -111,6 +111,10 @@ impl Engine {
         self.0.name
     }
 
+    pub fn takes_images(self) -> bool {
+        self.0.images
+    }
+
     pub fn all() -> impl Iterator<Item = Self> {
         ENGINES.iter().map(|spec| Self(spec))
     }
@@ -181,6 +185,10 @@ pub struct Turn {
     /// OpenMausBot's own MCP servers, as ACP's session takes them.
     pub mcp: Vec<Value>,
     pub recovery_text: Option<String>,
+    /// The message's pictures as ACP image blocks, sent by the engines that take them.
+    pub images: Vec<Value>,
+    /// How many of the leading `images` are earlier messages', sent again.
+    pub replayed_images: usize,
     /// The whole prompt of a session that resumed, in place of `system` and `text`.
     pub resumed_prompt: Option<String>,
 }
@@ -237,6 +245,8 @@ impl Turn {
             effort: named("effort")?,
             mcp: servers(map.get("integrations"))?,
             recovery_text: named("recoveryText")?,
+            images: Vec::new(),
+            replayed_images: 0,
             resumed_prompt: None,
         })
     }

@@ -50,5 +50,6 @@ pub(in super::super) const SPEC: Spec = Spec {
         steps.push(confirmed_mode("Devin", session, "mode", "accept-edits"));
         Ok(steps)
     },
+    images: true,
     ..BASE
 };

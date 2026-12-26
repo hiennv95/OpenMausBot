@@ -52,6 +52,8 @@ pub(super) enum EngineHost {
         engine: acp::Engine,
         config: acp::Config,
         split: Option<acp_turn::Split>,
+        images: Vec<Value>,
+        replayed: usize,
     },
 }
 
@@ -249,8 +251,12 @@ async fn start(
             engine,
             config,
             split,
+            images,
+            replayed,
         } => {
             let mut turn = acp::Turn::parse(text).map_err(io::Error::other)?;
+            turn.images = images;
+            turn.replayed_images = replayed;
             turn.resumed_prompt = split.as_ref().and_then(acp_turn::Split::resumed_prompt);
             let driver = acp::Driver::new(*host, engine, config);
             let handle = driver

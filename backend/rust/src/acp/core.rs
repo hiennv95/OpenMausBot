@@ -388,6 +388,21 @@ impl Core {
         match self.phase {
             Phase::Initialize => {
                 self.init = result.clone();
+                let accepts = result["agentCapabilities"]["promptCapabilities"]["image"] == true
+                    || (self.spec.kind == "grokAgent" && grok_takes_images_unsaid(result));
+                // Grok goes on without an earlier message's picture, never without this one's.
+                let only_replayed = self.spec.kind == "grokAgent"
+                    && self.setup.turn.images.len() == self.setup.turn.replayed_images;
+                if !accepts && only_replayed {
+                    self.setup.turn.images.clear();
+                }
+                if self.spec.images && !accepts && !self.setup.turn.images.is_empty() {
+                    let message = format!(
+                        "{} is configured for image attachments, but this installed runtime does not advertise ACP image input. Update the {} CLI or send the message without an image.",
+                        self.spec.name, self.spec.name
+                    );
+                    return self.fail(json!({"message": message}), "rpc_error", false);
+                }
                 let offered: Vec<&str> = result["authMethods"]
                     .as_array()
                     .into_iter()
@@ -594,6 +609,9 @@ impl Core {
             turn.system = None;
         }
         let mut blocks = vec![json!({"type": "text", "text": (self.spec.prompt)(&turn)})];
+        if self.spec.images {
+            blocks.append(&mut turn.images);
+        }
         if let Some(note) = self.spec.prompt_note {
             blocks.push(json!({"type": "text", "text": note}));
         }
@@ -1256,4 +1274,15 @@ impl Machine for Core {
         );
         self.fail(json!({"message": message}), "exit_before_result", false);
     }
+}
+
+/// `grokAcceptsUnadvertisedImages`: Grok Build 1.0.25 and later take pictures without saying so.
+fn grok_takes_images_unsaid(init: &Value) -> bool {
+    init["_meta"]["grokShell"] == true
+        && init["_meta"]["agentVersion"]
+            .as_str()
+            .and_then(|version| version.strip_prefix("1.0."))
+            .filter(|patch| patch.bytes().all(|byte| byte.is_ascii_digit()))
+            .and_then(|patch| patch.parse::<u64>().ok())
+            .is_some_and(|patch| patch >= 25)
 }

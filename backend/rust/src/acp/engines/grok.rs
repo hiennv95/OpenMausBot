@@ -46,5 +46,6 @@ pub(in super::super) const SPEC: Spec = Spec {
             format!("Grok rejected model \"{model}\""),
         )])
     },
+    images: true,
     ..BASE
 };

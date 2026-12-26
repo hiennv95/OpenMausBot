@@ -3,6 +3,7 @@
 use super::RunningTurn;
 use super::engine_turn::{Built, EngineHost, Inputs, instance_env, integrations, settings_of};
 use crate::workspace::folder;
+use base64::Engine as _;
 use omb_backend::{
     acp,
     engine::{
@@ -16,7 +17,12 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{io, path::PathBuf, sync::Arc};
 
-pub(super) fn prepare(inputs: Inputs<'_>, engine: acp::Engine) -> io::Result<Built> {
+/// `replayed`: how many of the leading pictures are earlier messages', sent again.
+pub(super) fn prepare(
+    inputs: Inputs<'_>,
+    engine: acp::Engine,
+    replayed: usize,
+) -> io::Result<Built> {
     let Inputs {
         lease,
         host,
@@ -31,9 +37,6 @@ pub(super) fn prepare(inputs: Inputs<'_>, engine: acp::Engine) -> io::Result<Bui
         pictures,
         mounts,
     } = inputs;
-    if !pictures.is_empty() {
-        return Err(unsupported("pictures are not sent to this engine yet"));
-    }
     let chosen = thread
         .model_selection
         .as_ref()
@@ -108,6 +111,10 @@ pub(super) fn prepare(inputs: Inputs<'_>, engine: acp::Engine) -> io::Result<Bui
             &prompt.text,
         ),
     )?;
+    let images = pictures
+        .iter()
+        .map(image_block)
+        .collect::<io::Result<_>>()?;
     Ok(Built {
         turn,
         engine: EngineHost::Acp {
@@ -130,10 +137,22 @@ pub(super) fn prepare(inputs: Inputs<'_>, engine: acp::Engine) -> io::Result<Bui
             engine,
             config: acp::Config::parse(&settings_of(entry)).map_err(io::Error::other)?,
             split,
+            images,
+            replayed,
         },
         instance_id,
         rewound: thread.rewound,
     })
+}
+
+/// Node's `readAcpImageBlocks`, over a picture the attachment store already vouched for.
+fn image_block(picture: &Value) -> io::Result<Value> {
+    let path = picture["path"].as_str().unwrap_or_default();
+    Ok(json!({
+        "type": "image",
+        "data": base64::engine::general_purpose::STANDARD.encode(std::fs::read(path)?),
+        "mimeType": picture["mime"],
+    }))
 }
 
 fn unsupported(why: &str) -> io::Error {

@@ -307,7 +307,13 @@ fn build(
             .unwrap_or(24_000),
     )?;
     let prompt = text.prompt();
-    let (prompt, pictures) = if driven.is_some() {
+    // An engine without picture input keeps the tags as words.
+    let takes_pictures = match &driven {
+        Some((_, Driven::Codex)) => true,
+        Some((_, Driven::Acp(engine))) => engine.takes_images(),
+        None => false,
+    };
+    let (prompt, pictures) = if takes_pictures {
         let found = super::codex_images::extract(
             &prompt,
             &lease.configured_directory().join("attachments"),
@@ -318,9 +324,10 @@ fn build(
         (prompt.into_owned(), Vec::new())
     };
     let transcript = history.transcript.clone();
-    // A Codex turn that rebuilds the chat in words carries its earlier pictures again.
+    let own_pictures = pictures.len();
+    // A turn that rebuilds the chat in words carries its earlier pictures again.
     let pictures = match &driven {
-        Some((instance, Driven::Codex)) => {
+        Some((instance, _)) if takes_pictures => {
             let (fresh, external) =
                 thread.replay_reasons(instance, history.has_prior_user_message());
             if thread.rewound || fresh || external {
@@ -335,6 +342,7 @@ fn build(
         }
         _ => pictures,
     };
+    let replayed = pictures.len() - own_pictures;
     let data = data_mount(host, places.hook_url, bot_row);
     let data_guide = data_guide(
         data.is_some(),
@@ -396,7 +404,7 @@ fn build(
         };
         let turn = match kind {
             Driven::Codex => super::codex_turn::prepare(inputs)?,
-            Driven::Acp(engine) => super::acp_turn::prepare(inputs, engine)?,
+            Driven::Acp(engine) => super::acp_turn::prepare(inputs, engine, replayed)?,
         };
         lease.ensure_current()?;
         return Ok(Built {

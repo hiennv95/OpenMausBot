@@ -63,6 +63,8 @@ pub(super) struct Spec {
     pub keep: &'static [&'static str],
     /// Whether this engine asks before it runs a command with nothing set in a file of the person's.
     pub asks: bool,
+    /// Whether a message's pictures are sent as image blocks.
+    pub images: bool,
     pub args: fn(&Launch) -> Vec<String>,
     /// Adjusts the child's environment and returns the model its settings name.
     pub env: fn(&mut Entries<String>, &Host, &[String]) -> Option<String>,
@@ -102,6 +104,7 @@ pub(super) const BASE: Spec = Spec {
     cli: "",
     keep: &[],
     asks: true,
+    images: false,
     args: |_| Vec::new(),
     env: |_, _, _| None,
     signed_out: |_, _, _| None,
