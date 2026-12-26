@@ -2,6 +2,85 @@
 //! `tools.ts`: a statement is judged by its verb (and the verb after a CTE list), never by running it.
 
 use super::DataError;
+use super::load::LoadScope;
+use serde_json::Value;
+use std::path::{Component, Path};
+
+pub(super) fn resolve_file_arguments(node: &mut Value, scope: &LoadScope) -> bool {
+    let mut changed = false;
+    if node["type"] == "TABLE_FUNCTION" {
+        let function = &mut node["function"];
+        if matches!(
+            function["function_name"].as_str(),
+            Some(
+                "read_csv"
+                    | "read_csv_auto"
+                    | "read_json"
+                    | "read_json_auto"
+                    | "read_ndjson"
+                    | "read_ndjson_auto"
+                    | "read_parquet"
+                    | "parquet_scan"
+            )
+        ) && let Some(argument) = function
+            .get_mut("children")
+            .and_then(|args| args.get_mut(0))
+        {
+            if argument["function_name"] == "list_value" {
+                if let Some(paths) = argument["children"].as_array_mut() {
+                    for path in paths {
+                        changed |= resolve_file_literal(path, scope);
+                    }
+                }
+            } else {
+                changed = resolve_file_literal(argument, scope);
+            }
+        }
+    }
+    match node {
+        Value::Array(children) => {
+            for child in children {
+                changed |= resolve_file_arguments(child, scope);
+            }
+        }
+        Value::Object(fields) => {
+            for child in fields.values_mut() {
+                changed |= resolve_file_arguments(child, scope);
+            }
+        }
+        _ => {}
+    }
+    changed
+}
+
+fn resolve_file_literal(node: &mut Value, scope: &LoadScope) -> bool {
+    if node["class"] != "CONSTANT" {
+        return false;
+    }
+    let value = &mut node["value"]["value"];
+    let Some(source) = value.as_str() else {
+        return false;
+    };
+    let path = Path::new(source);
+    if source.is_empty()
+        || source.contains("://")
+        || source.contains(['*', '?', '[', ']'])
+        || path.is_absolute()
+        || path.components().any(|part| part == Component::ParentDir)
+    {
+        return false;
+    }
+    let Ok(file) = scope.cwd.join(path).canonicalize() else {
+        return false;
+    };
+    if scope.roots.contains(&file)
+        && let Some(file) = file.to_str()
+    {
+        *value = Value::String(file.to_owned());
+        return true;
+    }
+    false
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TokenKind {

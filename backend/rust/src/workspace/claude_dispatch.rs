@@ -28,6 +28,7 @@ mod questions;
 mod queued;
 mod reply;
 pub(super) mod steer;
+mod takeover;
 mod user_skills;
 
 use super::{
@@ -1640,6 +1641,23 @@ impl RunningTurn {
             .await;
         if let Ok(status) = status.await {
             let _ = self.billing.set(status["billing"].clone());
+        }
+        if ran {
+            let change = match &end {
+                Ok(EngineEnd::Completed(_)) => Some(takeover::Change::Worked),
+                Err(cause)
+                    if cause
+                        .get_ref()
+                        .is_some_and(|e| e.is::<super::claude_turn::ClaudeSignedOut>()) =>
+                {
+                    Some(takeover::Change::SignedOut)
+                }
+                _ => None,
+            };
+            if let Some(change) = change {
+                let model = prepared.request.model().unwrap_or_default();
+                takeover::record(&self, provider, model, change).await;
+            }
         }
         self.settle(active, ran.then_some(provider), end, suggested_link)
             .await

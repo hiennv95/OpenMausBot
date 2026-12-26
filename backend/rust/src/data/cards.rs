@@ -133,6 +133,7 @@ pub fn raw_spec_refused() -> DataError {
 pub(super) fn show_card(
     bot: &Bot,
     roots: &[ReadRoot],
+    scope: Option<&super::load::LoadScope>,
     call: &Arc<Call>,
     input: CardInput,
 ) -> Result<Value, DataError> {
@@ -196,6 +197,7 @@ pub(super) fn show_card(
     let mut run = CardRun {
         bot,
         roots,
+        scope,
         call,
         input: &input,
         started: Instant::now(),
@@ -234,6 +236,7 @@ fn restore(bot: &Bot, id: &str, card: &Value) -> Result<(), DataError> {
 struct CardRun<'a> {
     bot: &'a Bot,
     roots: &'a [ReadRoot],
+    scope: Option<&'a super::load::LoadScope>,
     call: &'a Arc<Call>,
     input: &'a CardInput,
     started: Instant,
@@ -297,7 +300,13 @@ impl CardRun<'_> {
                 ) {
                     return Err(invalid("A card shows a SELECT's result.").with_sql(sql));
                 }
-                query_relation(sql)?
+                if let Some(scope) = self.scope.filter(|scope| !scope.roots.is_empty()) {
+                    let resolved =
+                        self.with_db(|database| Ok(database.resolve_panel_sql(sql, scope)))?;
+                    query_relation(resolved.as_deref().unwrap_or(sql))?
+                } else {
+                    query_relation(sql)?
+                }
             }
             (None, table) => {
                 let table = table.unwrap_or_default().to_owned();

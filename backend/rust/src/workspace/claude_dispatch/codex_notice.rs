@@ -89,6 +89,51 @@ fn text(engine: &str, stuck: &[&str]) -> String {
     format!("{first} Until then {shown} can't run: {who} no backup.")
 }
 
+fn notices(root: &std::fs::File) -> io::Result<Map<String, Value>> {
+    let mut told: Map<String, Value> = match folder::read(root, FILE, LIMIT) {
+        Ok(bytes) => serde_json::from_slice::<Value>(&bytes)
+            .ok()
+            .and_then(|value| value.as_object().cloned())
+            .unwrap_or_default(),
+        Err(cause) if cause.kind() == io::ErrorKind::NotFound => Map::new(),
+        Err(cause) => return Err(cause),
+    };
+    told.retain(|_, end| end.as_f64().is_some_and(|end| end.is_finite()));
+    Ok(told)
+}
+
+pub(super) fn worked(
+    root: &std::fs::File,
+    bot: &str,
+    instance: &str,
+    model: &str,
+    signed_in: bool,
+    freed: &[(String, String)],
+) -> io::Result<()> {
+    let mut told = notices(root)?;
+    let before = told.len();
+    if signed_in {
+        let suffix = format!("\0signed-out\0{instance}");
+        told.retain(|key, _| !key.ends_with(&suffix));
+    }
+    for who in [bot, &format!("incident\0{bot}")] {
+        told.remove(&format!("{who}\0{instance}"));
+        told.remove(&format!("{who}\0{instance}\0{model}"));
+        for (provider, name) in freed {
+            told.remove(&format!("{who}\0{provider}\0{name}"));
+        }
+    }
+    if told.len() != before {
+        folder::write_private_atomic(
+            root,
+            FILE,
+            ".limit-notices-",
+            Value::Object(told).to_string().as_bytes(),
+        )?;
+    }
+    Ok(())
+}
+
 /// What to tell now, or nothing: the stretch was told already. A bot or engine that a backup might carry on is not told
 /// here: moving the conversation to it is not ported.
 pub(super) fn signed_out(
@@ -114,15 +159,7 @@ pub(super) fn signed_out(
         return Ok(None);
     }
     let root = lease.open_root()?;
-    let mut told: Map<String, Value> = match folder::read(&root, FILE, LIMIT) {
-        Ok(bytes) => serde_json::from_slice::<Value>(&bytes)
-            .ok()
-            .and_then(|value| value.as_object().cloned())
-            .unwrap_or_default(),
-        Err(cause) if cause.kind() == io::ErrorKind::NotFound => Map::new(),
-        Err(cause) => return Err(cause),
-    };
-    told.retain(|_, end| end.as_f64().is_some_and(|end| end.is_finite()));
+    let mut told = notices(&root)?;
     let live = |told: &Map<String, Value>| -> Map<String, Value> {
         told.iter()
             .filter(|(_, end)| end.as_f64().is_some_and(|end| end > now as f64))

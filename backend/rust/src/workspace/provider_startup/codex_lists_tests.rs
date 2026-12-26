@@ -121,6 +121,7 @@ fn only_a_listed_root_model_overrides_the_cli_default() {
         ("model = extra # preferred", "extra"),
         ("model = \"extra\" # preferred", "first"),
         ("model = 'unknown'", "first"),
+        ("model_provider = 'openai'\nmodel = 'bad id'", "first"),
         ("[profile]\nmodel = 'extra'", "first"),
     ] {
         std::fs::write(home.path().join("config.toml"), config).unwrap();

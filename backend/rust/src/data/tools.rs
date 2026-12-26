@@ -121,7 +121,7 @@ impl DataService {
                         by: "bot",
                         lane: Lane::Bot,
                     };
-                    show_card(&bot, &roots, call, input).map(|made| {
+                    show_card(&bot, &roots, None, call, input).map(|made| {
                         *shown_here.lock().unwrap_or_else(|held| held.into_inner()) =
                             Some(made["card"].clone());
                         made["result"].clone()

@@ -405,6 +405,8 @@ pub struct PreparedLaunch<'a> {
     generation: String,
     _directory: tempfile::TempDir,
     executable: Option<probe::ExecutableIdentity>,
+    #[cfg(all(target_os = "macos", feature = "contract-fixture"))]
+    fixture_policy: Option<super::isolation::policy::BotPolicy>,
 }
 
 #[cfg(unix)]
@@ -414,7 +416,53 @@ impl PreparedLaunch<'_> {
         &self.generation
     }
 
+    /// Constrain a prebuilt fake engine without probing or running a real Claude installation.
+    #[cfg(all(target_os = "macos", feature = "contract-fixture"))]
+    pub fn isolate_fixture(mut self, policy: super::isolation::policy::BotPolicy) -> Self {
+        self.fixture_policy = Some(policy);
+        self
+    }
+
     pub fn command(&self) -> std::io::Result<tokio::process::Command> {
+        #[cfg(all(target_os = "macos", feature = "contract-fixture"))]
+        if let Some(policy) = &self.fixture_policy {
+            use super::isolation::{
+                self, Engine,
+                broker::{Broker, MemoryStore},
+                layout::BotLayout,
+            };
+            use std::{io, path::Path, process::Stdio};
+            if self.executable.is_some()
+                || self.invocation.program != "/bin/bash"
+                || self.request.bot_id != policy.id().as_str()
+                || Path::new(&self.request.context.cwd) != policy.workspace()
+                || self.invocation.cwd != self.request.context.cwd
+                || !policy.may_run()
+                || !policy.shares().is_empty()
+                || !policy.credentials().is_empty()
+                || !policy.network().is_empty()
+            {
+                return Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "isolated fixture policy mismatch",
+                ));
+            }
+            let engine = Engine {
+                program: "/bin/bash".into(),
+                runtime: "/bin".into(),
+            };
+            let layout = BotLayout::prepare(policy)?;
+            let broker = Broker::new(MemoryStore::default());
+            let launch =
+                isolation::launch(policy, &layout, &broker, &engine).map_err(io::Error::other)?;
+            let mut command = tokio::process::Command::from(launch.into_command());
+            command
+                .args(&self.invocation.args)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null());
+            return Ok(command);
+        }
         if let Some(expected) = self.executable
             && probe::identity(std::path::Path::new(&self.invocation.program))? != expected
         {
@@ -793,6 +841,8 @@ impl ClaudeInvocation {
             generation,
             _directory: directory,
             executable: None,
+            #[cfg(all(target_os = "macos", feature = "contract-fixture"))]
+            fixture_policy: None,
         };
         if let Some(path) = launch.invocation.hook_token_file.clone() {
             capabilities.write_turn_hook_token(

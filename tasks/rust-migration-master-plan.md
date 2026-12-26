@@ -52,6 +52,14 @@ Mốc audit `6627e119`, cập nhật theo đầu nhánh `39dc97f2`, đối chứ
 
 Lượt tích hợp đầu đạt `cargo fmt --all`, `cargo check --locked --all-features --all-targets` và 53 unit test. Thay đổi nạp thư mục đạt hai unit test Data, gồm lượt nạp CSV và JSON thật bằng DuckDB trong fixture. Đối chiếu Node và thử điện thoại ở đợt nghiệm thu cuối theo quyết định 13.
 
+### Lượt ưu tiên failover, sandbox và SQL tương đối
+
+| Mục | Phần đã viết | Việc còn mở và tình huống đối chiếu cuối |
+|---|---|---|
+| A2 | Dispatch lưu trạng thái đăng xuất và giới hạn model hoặc credit mà driver báo. Lượt thành công gỡ trạng thái liên quan và cập nhật mốc chờ đã lưu của hội thoại. | Còn giới hạn toàn tài khoản, chọn provider dự phòng theo cấu hình, gửi lại an toàn và trả hội thoại về provider gốc. So thứ tự fallback, model vắng mặt, lỗi trước và sau thao tác có tác dụng phụ, đăng nhập lại và restart. [Ghi chú A2](../verification/baselines/2026-12-26-a2-limit-holds/README.md) |
+| D1 | Đường tạo tiến trình Claude nhận policy Seatbelt cho engine giả trên macOS với feature `contract-fixture`. Từ chối policy sai hoặc sandbox lỗi ngay tại đường chạy fixture. | Nối policy vào dispatch với engine thật, cách ly probe, kiểm egress, Keychain, MCP và cây tiến trình theo [quyết định sandbox](../verification/sandbox-decision.md). |
+| E9 | Tab Data của quản trị viên phân giải đối số file tương đối dạng literal trong các hàm đọc CSV, JSON, NDJSON và Parquet của DuckDB. Chỉ cấp file thuộc phạm vi hội thoại chính và giữ SQL gốc khi lưu thẻ. | So `wire-data` trên tab đang chọn hội thoại phụ, SQL chứa CTE và literal ngoài hàm đọc, file bí mật, symlink và SSE sau reconnect. Các biểu thức đường dẫn, glob SQL và cú pháp đọc file ngầm cần kiểm riêng. |
+
 ## 1. Kiến trúc đích và mục tiêu
 
 Chuyển backend, Companion và phần điều phối agent runtime sang Rust. Desktop Dayfold và Nếp dùng chung host Rust và giao diện [Rune](https://github.com/anomalyco/rune) trên macOS arm64 và Windows x64. C++ chỉ dùng cho module hoặc bridge có nhu cầu cụ thể.

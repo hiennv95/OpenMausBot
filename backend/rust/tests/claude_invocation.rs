@@ -1047,3 +1047,82 @@ fn matches_the_pinned_invocation_summary_field_by_field() {
         "volatile half of the system prompt"
     );
 }
+
+#[cfg(all(target_os = "macos", feature = "contract-fixture"))]
+#[tokio::test]
+async fn prepared_fixture_enforces_the_turns_policy_without_an_unconfined_retry() {
+    use omb_backend::engine::isolation::{
+        network::NetworkPolicy,
+        policy::{BotId, Fleet, PolicySpec, Protected},
+    };
+    use std::fs;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().canonicalize().unwrap();
+    let workspace = root.join("work");
+    fs::create_dir(&workspace).unwrap();
+    fs::write(root.join("outside"), "private\n").unwrap();
+    let mut input = scenario(&golden("new-thread")["inputs"]);
+    input.bot.id = "fixture".into();
+    input.context.cwd = workspace.to_str().unwrap().into();
+    let request = TurnRequest::from_records(
+        &input.instance,
+        &input.host,
+        &input.bot,
+        &input.thread,
+        input.context.clone(),
+        &input.new_session_id,
+    )
+    .unwrap();
+    let fleet = Fleet::new(
+        vec![PolicySpec {
+            bot: input.bot.id.clone(),
+            workspace: workspace.clone(),
+            state_root: root.join("state"),
+            shares: vec![],
+            credentials: vec![],
+            network: NetworkPolicy::none(),
+            may_run: true,
+        }],
+        &Protected::new(&root.join("user"), &[]),
+    )
+    .unwrap();
+    let policy = fleet.policy(&BotId::new("fixture").unwrap()).unwrap();
+    let capabilities = omb_backend::harness_mcp::Capabilities::default();
+    let invocation = ClaudeInvocation {
+        expected_session_id: input.new_session_id,
+        cwd: input.context.cwd,
+        program: "/bin/bash".into(),
+        args: vec![
+            "-c".into(),
+            r#"
+            test -z "$FAKE_BACKEND_VALUE" || exit 1
+            if IFS= read -r line < ../outside; then exit 2; fi
+            printf '%s' "$HOME" > own
+        "#
+            .into(),
+        ],
+        env: BTreeMap::from([("FAKE_BACKEND_VALUE".into(), "fixture".into())]),
+        files: vec![],
+        hook_token_file: None,
+        stdin: vec![],
+    };
+    let mut launch = invocation
+        .prepare_launch(tempfile::tempdir().unwrap(), &capabilities, &request)
+        .unwrap()
+        .isolate_fixture(policy.clone());
+    let output = launch.command().unwrap().output().await.unwrap();
+    assert!(output.status.success());
+    assert_eq!(
+        fs::read_to_string(workspace.join("own")).unwrap(),
+        root.join("state/home").to_str().unwrap()
+    );
+    launch.invocation.cwd = root.to_str().unwrap().into();
+    assert_eq!(
+        launch.command().unwrap_err().kind(),
+        std::io::ErrorKind::PermissionDenied
+    );
+    launch.invocation.cwd = workspace.to_str().unwrap().into();
+    fs::rename(&workspace, root.join("removed")).unwrap();
+    assert!(launch.command().is_err());
+}

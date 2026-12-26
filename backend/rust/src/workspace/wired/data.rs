@@ -90,14 +90,14 @@ pub(crate) fn data_router(
 ) -> Router {
     let rule: Rule = rule;
     let workspace = skills.workspace.clone();
-    omb_backend::data::routes::router_with_panel_files(
+    omb_backend::data::routes::router_with_panel_scope(
         data,
         move |bot| {
             workspace
                 .upgrade()
                 .is_some_and(|workspace| workspace.has_bot(bot))
         },
-        move |bot| Some(skills.panel_files(bot)),
+        move |bot| skills.panel_scope(bot),
     )
     .route("/api/bots/{id}/data/", any(trailing_slash))
     .layer(axum::middleware::from_fn(named_no_route))
@@ -123,24 +123,17 @@ pub(crate) fn export_roots(skills: &WorkspaceSkills, bot: &str) -> Vec<PathBuf> 
 }
 
 impl WorkspaceSkills {
-    fn panel_files(&self, bot: &str) -> Vec<PathBuf> {
-        let Some(workspace) = self.workspace.upgrade() else {
-            return Vec::new();
-        };
+    fn panel_scope(&self, bot: &str) -> Option<LoadScope> {
+        let workspace = self.workspace.upgrade()?;
         let attachments = self.directory.join("attachments");
         let state = workspace.state.lock().expect("workspace lock");
-        let Some(bots) = state.snapshot["bots"].as_array() else {
-            return Vec::new();
-        };
-        let Some(thread) = bots
+        let bots = state.snapshot["bots"].as_array()?;
+        let thread = bots
             .iter()
             .find(|record| record["id"] == bot)
             .and_then(|record| record["mainThreadId"].as_str())
             .filter(|thread| projection::owns_thread(bots, bot, thread))
-            .map(str::to_owned)
-        else {
-            return Vec::new();
-        };
+            .map(str::to_owned)?;
         let places = bot_files::places(
             &state.snapshot,
             &self.directory,
@@ -150,7 +143,7 @@ impl WorkspaceSkills {
             None,
         );
         drop(state);
-        data_file(&places, ".").map_or_else(Vec::new, |scope| scope.roots)
+        data_file(&places, ".")
     }
 
     pub(crate) fn data_file(&self, turn: &Capability, source: &str) -> Option<LoadScope> {
@@ -393,11 +386,8 @@ mod tests {
             workspace: Arc::downgrade(&workspace),
             directory: root.clone(),
         };
-        let files: Vec<_> = skills
-            .panel_files("bot")
-            .into_iter()
-            .map(ReadRoot::File)
-            .collect();
+        let scope = skills.panel_scope("bot").unwrap();
+        let files: Vec<_> = scope.roots.iter().cloned().map(ReadRoot::File).collect();
         let db = BotDb::open(&root.join("db"), &[], &files)
             .unwrap()
             .second()
@@ -429,7 +419,26 @@ mod tests {
                 "{folder:?}"
             );
         }
-        assert!(skills.panel_files("missing").is_empty());
+        let query = "WITH sales AS (SELECT id FROM read_csv('panel-sales.csv')) SELECT id, 'panel-sales.csv' AS label FROM sales";
+        let resolved = db.resolve_panel_sql(query, &scope).unwrap_or_else(|| {
+            let ast = format!(
+                "SELECT CAST(json_serialize_sql('{}') AS VARCHAR)",
+                query.replace('\'', "''")
+            );
+            panic!(
+                "Could not resolve fixture SQL: {:?}",
+                db.run(&ast, 1).map(|result| result.rows)
+            );
+        });
+        assert_eq!(
+            db.run(&resolved, 1).unwrap().rows,
+            [vec![json!("11"), json!("panel-sales.csv")]]
+        );
+        let outside = "SELECT * FROM read_csv('../selected/panel-sales.csv')";
+        assert!(db.resolve_panel_sql(outside, &scope).is_none());
+        let secret = "SELECT * FROM read_csv('.openmausbot-secrets/private.csv')";
+        assert!(db.resolve_panel_sql(secret, &scope).is_none());
+        assert!(skills.panel_scope("missing").is_none());
     }
 
     #[test]

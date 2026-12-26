@@ -65,6 +65,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   Tiến độ khuya 25/12 (Codex, phần còn lại): đã viết, chưa so với Node: giữ tiến trình cho lượt sau, nén hội thoại qua tiến trình đó, ảnh của tin cũ và tin xếp hàng, đổi model mặc định của bot, danh sách model của gói ChatGPT và từng Codex riêng ([bằng chứng](../verification/baselines/2026-12-25-codex-rest/README.md)). Còn: chuyển sang engine dự phòng khi hết hạn mức hoặc mất đăng nhập, nén bằng bản tóm tắt của máy chủ, lượt chạy của gói ChatGPT.
   Tiến độ khuya 25/12 (engine khác): đã viết, chưa so với Node: phần chạy lượt của 17 engine ACP (Gemini, Grok, Kimi, Droid, Qwen, Hermes, Cline, Copilot, Command Code, MiniMax Code, Qoder, Kiro, Devin, Mistral Vibe, OMP, OpenCode, tự đặt) và Pi ([bằng chứng](../verification/baselines/2026-12-25-a2-acp/README.md)). Chưa nối vào hội thoại. OMP, OpenCode, engine tự đặt và Pi chạy lệnh mà không hỏi nên bị từ chối theo quyết định luôn hỏi. Còn: engine gọi API qua HTTP, DeepSeek Harness, Antigravity, Grok Build, Muse Code. Lượt cuối thêm `acp-driver` (143 ca, cần build `--examples`).
   Tiến độ 26/12 (engine gọi API qua HTTP): đã viết, có unit test, chưa so với Node: OpenAI-compatible, xAI, Groq, Cerebras, Mistral, MiniMax, Meta, ModelGo và Greenference chạy lượt trong hội thoại, chỉ khi có `OMB_CLAUDE_DISPATCH=1` và ở mức Ask ([bằng chứng](../verification/baselines/2026-12-25-a2-api/README.md)). Còn: Ollama, model Kimi/Moonshot, ảnh, MCP riêng và ứng dụng đã kết nối trong hội thoại, nén ngữ cảnh, Muse Code.
+  Tiến độ failover 26/12: đã nối lưu trạng thái giới hạn model, credit và đăng xuất từ dispatch. Lượt thành công gỡ trạng thái liên quan. Chọn provider dự phòng, gửi lại và quay về provider gốc vẫn mở. [Tình huống đối chiếu](../verification/baselines/2026-12-26-a2-limit-holds/README.md).
   Lượt cuối cần chạy, chưa chạy trên bản gộp tối 25/12: `codex-chat`, `codex-chat-tools`, `codex-chat-lifetime`, `codex-driver`, `task-writes`, `handoff-run*`.
 
   `engine-adapters`, `model-catalog-feeds`
@@ -123,6 +124,8 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   Tiến độ 22/12: Rust loại thêm hai biến môi trường chứa khóa mà v0.1.213 mới có, test đối chiếu trực tiếp danh sách của Node. Sandbox vẫn chỉ ghi log, #9726 còn mở, dispatch Claude vẫn tắt mặc định. Launcher Seatbelt cho engine đã có trong Rust: mặc định chặn, chỉ ghi được workspace, HOME và temp của bot, không mạng, môi trường rỗng, không có đường chạy ngoài sandbox. Với engine giả, 9 test đạt gồm một property test; tắt chặn hoặc bỏ xóa môi trường thì test bắt được ([bằng chứng](../verification/baselines/2026-12-22-seatbelt-launcher/README.md)). Chưa nối vào dispatch: việc nối làm sau cùng, khi các phần khác xong, anh cung cấp tài khoản Claude thử và duyệt allowlist mạng, Keychain (quyết định 22/12).
   Tiến độ 25/12: Vault, đăng nhập đã lưu, quy tắc lệnh, thẻ khóa bí mật và lớp cách ly từng bot: đã viết, chưa so với Node; lớp cách ly chưa nối vào lượt chạy ([bằng chứng và danh sách bài](../verification/baselines/2026-12-25-d1-secrets/README.md)). Còn: nối lớp cách ly vào lượt chạy và `keyChanged`.
   Tiến độ 26/12: proxy ra mạng theo danh sách của từng bot đã viết thành module riêng, chưa nối vào lượt chạy, có unit test, chưa so với Node. `keyChanged` vẫn Gap vì Rust chưa theo dõi sức khỏe MCP server. Fixture `P0` và so crate `connector/rust` là bài so e2e, để lượt cuối ([bằng chứng](../verification/baselines/2026-12-25-d1-secrets/README.md)).
+
+  Tiến độ fixture 26/12: đường spawn của Claude dùng Seatbelt khi launch được gắn policy fixture trên macOS. Kiểm chặn đọc file ngoài, môi trường kế thừa, policy sai và lỗi chuẩn bị. Nối policy, egress và credential vào dispatch thật vẫn mở.
 
   `credentials-and-sandbox`
 
@@ -194,7 +197,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   Tiến độ 24/12: trang Data và công cụ Data của bot đã nối vào server khi build với `--features data`; bản mặc định chưa có ([bằng chứng](../verification/baselines/2026-12-24-wiring/README.md)). Còn: `data_load` theo thư mục hội thoại, tin báo `data` trực tiếp.
 
   Tiến độ 24/12: nạp file, bảng, chart và xuất csv, parquet khớp Node trong test sau cờ biên dịch `data` ([bằng chứng](../verification/baselines/2026-12-24-e9-charts/README.md)). Còn: nối vào backend đang chạy, ảnh chart, chart viết tay; Excel, SQLite và URL tạm chặn theo quyết định 24/12.
-  Tiến độ 26/12: MCP cấp quyền từng file khi nhập một file, thư mục hoặc glob trong hội thoại. Sheet đã lưu phát sự kiện `data` theo quyền xem bot. SQL trong tab Data của quản trị viên đọc được file hợp lệ trong thư mục hội thoại chính bằng đường dẫn tuyệt đối. Đường dẫn SQL tương đối và đối chiếu SSE còn mở.
+  Tiến độ 26/12: MCP cấp quyền từng file khi nhập một file, thư mục hoặc glob trong hội thoại. Sheet đã lưu phát sự kiện `data` theo quyền xem bot. SQL trong tab Data của quản trị viên đọc file hợp lệ trong thư mục hội thoại chính bằng đường dẫn tuyệt đối hoặc đối số tương đối dạng literal trong hàm đọc file hỗ trợ. Đối chiếu SQL và SSE trong lượt cuối.
 
   `data-workspace`
 

@@ -743,6 +743,7 @@ pub(super) async fn run(
     let mut link = None;
     let mut interrupt = None;
     let mut recorded = false;
+    let mut setup = None;
     let mut failure: Option<io::Error> = None;
     let mut after_delta = None;
     loop {
@@ -810,6 +811,15 @@ pub(super) async fn run(
             }
         }
         let kind = event["type"].as_str().unwrap_or_default().to_owned();
+        if kind == "runtime.error" && event["setup"] == true {
+            setup = event["message"].as_str().map(str::to_owned);
+        }
+        if interrupt.is_none()
+            && let Some(change) = super::takeover::Change::for_event(&event, setup.as_deref())
+        {
+            let model = prepared.turn["model"].as_str().unwrap_or_default();
+            super::takeover::record(turn, &prepared.instance_id, model, change).await;
+        }
         let outcome = observe(
             turn,
             &prepared.instance_id,

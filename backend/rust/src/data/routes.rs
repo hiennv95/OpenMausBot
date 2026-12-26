@@ -5,7 +5,6 @@
 //! reach more than `GET /data`, `POST /data/page` and a card's image (`server/request-auth.ts`).
 
 use super::engine::ReadRoot;
-use std::path::PathBuf;
 use std::sync::{Arc, LazyLock};
 
 use axum::Router;
@@ -29,25 +28,33 @@ use super::{DATA_RESULTS_SCHEMA, DataError, quote_identifier};
 
 const MAX_BODY_BYTES: usize = 256_000;
 
-type PanelFiles = Box<dyn Fn(&str) -> Option<Vec<PathBuf>> + Send + Sync>;
+type PanelScope = Box<dyn Fn(&str) -> Option<LoadScope> + Send + Sync>;
 
 struct Routes {
     data: Arc<DataService>,
     bot_exists: Box<dyn Fn(&str) -> bool + Send + Sync>,
-    panel_files: PanelFiles,
+    panel_scope: Option<PanelScope>,
 }
 
 pub fn router(
     data: Arc<DataService>,
     bot_exists: impl Fn(&str) -> bool + Send + Sync + 'static,
 ) -> Router {
-    router_with_panel_files(data, bot_exists, |_| None)
+    routes(data, bot_exists, None)
 }
 
-pub fn router_with_panel_files(
+pub fn router_with_panel_scope(
     data: Arc<DataService>,
     bot_exists: impl Fn(&str) -> bool + Send + Sync + 'static,
-    panel_files: impl Fn(&str) -> Option<Vec<PathBuf>> + Send + Sync + 'static,
+    panel_scope: impl Fn(&str) -> Option<LoadScope> + Send + Sync + 'static,
+) -> Router {
+    routes(data, bot_exists, Some(Box::new(panel_scope)))
+}
+
+fn routes(
+    data: Arc<DataService>,
+    bot_exists: impl Fn(&str) -> bool + Send + Sync + 'static,
+    panel_scope: Option<PanelScope>,
 ) -> Router {
     Router::new()
         .route("/api/bots/{id}/data", any(answer))
@@ -55,7 +62,7 @@ pub fn router_with_panel_files(
         .with_state(Arc::new(Routes {
             data,
             bot_exists: Box::new(bot_exists),
-            panel_files: Box::new(panel_files),
+            panel_scope,
         }))
 }
 
@@ -217,9 +224,21 @@ async fn handle(
             let bot_id = bot_id.to_owned();
             return work
                 .run(move |bot, roots, call| {
-                    let panel = (routes.panel_files)(&bot_id)
-                        .map(|files| files.into_iter().map(ReadRoot::File).collect::<Vec<_>>());
-                    run(bot, panel.as_deref().unwrap_or(roots), call, &input)
+                    let scope = routes.panel_scope.as_ref().and_then(|scope| scope(&bot_id));
+                    let files = scope.as_ref().map(|scope| {
+                        scope
+                            .roots
+                            .iter()
+                            .cloned()
+                            .map(ReadRoot::File)
+                            .collect::<Vec<_>>()
+                    });
+                    let admitted = if routes.panel_scope.is_some() {
+                        files.as_deref().unwrap_or_default()
+                    } else {
+                        roots
+                    };
+                    run(bot, admitted, scope.as_ref(), call, &input)
                 })
                 .await;
         }
@@ -397,6 +416,7 @@ fn page(
 fn run(
     bot: &Bot,
     roots: &[ReadRoot],
+    scope: Option<&LoadScope>,
     call: &Arc<Call>,
     input: &Map<String, Value>,
 ) -> Result<Value, DataError> {
@@ -436,5 +456,5 @@ fn run(
         by: "person",
         lane: Lane::Panel,
     };
-    show_card(bot, roots, call, input)
+    show_card(bot, roots, scope, call, input)
 }

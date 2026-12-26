@@ -187,8 +187,6 @@ fn home_overrides_only(saved: &Value) -> bool {
         })
 }
 
-/// A native instance whose list this server reads as Node does: nothing in its Codex home adds or renames a model, and
-/// the saved list holds none of Node's additions that a new read would drop.
 fn native_source(root: &std::fs::File, entry: &ProviderInstance) -> Option<Source> {
     let account = AccountHome::select(entry)?;
     let selection = match &account.codex {

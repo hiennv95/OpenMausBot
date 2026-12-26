@@ -358,6 +358,29 @@ impl BotDb {
         self.interrupt.clone()
     }
 
+    /// Resolve the literal file arguments of Data tab readers using DuckDB's parser.
+    pub fn resolve_panel_sql(&self, sql: &str, scope: &super::load::LoadScope) -> Option<String> {
+        let ast: String = self
+            .conn
+            .query_row(
+                "SELECT CAST(json_serialize_sql(CAST(? AS VARCHAR)) AS VARCHAR)",
+                [sql],
+                |row| row.get(0),
+            )
+            .ok()?;
+        let mut ast: Value = crate::json_input::from_slice(ast.as_bytes()).ok()?;
+        if ast["error"] != false || !super::sql::resolve_file_arguments(&mut ast, scope) {
+            return None;
+        }
+        self.conn
+            .query_row(
+                "SELECT json_deserialize_sql(CAST(? AS JSON))",
+                [ast.to_string()],
+                |row| row.get(0),
+            )
+            .ok()
+    }
+
     /// One statement on the bot's connection; at most `max_rows` rows are kept, all are counted.
     pub fn run(&self, sql: &str, max_rows: usize) -> Result<RunResult, String> {
         let mut statement = self

@@ -132,7 +132,14 @@ fn a_looser_resolved_sandbox_is_refused() {
 
 #[test]
 fn providers_outside_the_known_three_are_refused() {
-    assert!(args::selected_provider_args(Some("openai::gpt-5")).is_ok());
+    let selection = args::decode_selection(Some("openai::gpt-5+priority"));
+    assert_eq!(selection.provider.as_deref(), Some("openai"));
+    assert_eq!(selection.model.as_deref(), Some("gpt-5+priority"));
+    assert_eq!(selection.service_tier, None);
+    assert_eq!(
+        args::selected_provider_args(Some("openai::gpt-5")).unwrap(),
+        ["-c", r#"model_provider="openai""#]
+    );
     assert!(args::selected_provider_args(Some("evil::gpt-5")).is_err());
 }
 
