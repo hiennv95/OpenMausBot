@@ -160,18 +160,12 @@ fn open_code(settings: &Map<String, Value>) -> Option<Option<String>> {
         return None;
     }
     let key = text(entry, "apiKey").ok()?.map(js_trim).unwrap_or_default();
-    let providers = match entry.get("providerKeys") {
-        None => None,
-        Some(Value::Object(providers))
-            if providers
-                .iter()
-                .all(|(name, value)| name.is_ascii() && value.is_string()) =>
-        {
-            Some(providers)
-        }
-        Some(_) => return None,
-    };
-    if key.is_empty() && providers.is_none_or(Map::is_empty) {
+    let providers = entry.get("providerKeys").map(|value| {
+        let mut keys = value.as_object().cloned().unwrap_or_default();
+        keys.retain(|_, value| value.is_string());
+        keys
+    });
+    if key.is_empty() && providers.as_ref().is_none_or(Map::is_empty) {
         return Some(None);
     }
     let mut fields = Map::new();
@@ -179,7 +173,7 @@ fn open_code(settings: &Map<String, Value>) -> Option<Option<String>> {
         fields.insert("apiKey".to_owned(), key.into());
     }
     if let Some(providers) = providers {
-        fields.insert("providerKeys".to_owned(), providers.clone().into());
+        fields.insert("providerKeys".to_owned(), providers.into());
     }
     Some(Some(canonical_json(
         &serde_json::json!({"opencodeGo": fields}),
@@ -190,6 +184,18 @@ fn open_code(settings: &Map<String, Value>) -> Option<Option<String>> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn open_code_keeps_text_provider_keys_in_utf16_order() {
+        let settings =
+            json!({"opencodeGo": {"providerKeys": {"\u{e000}": "a", "🚀": "b", "bad": 5}}});
+        assert_eq!(
+            open_code(settings.as_object().unwrap()).unwrap().unwrap(),
+            "{\"opencodeGo\":{\"providerKeys\":{\"🚀\":\"b\",\"\u{e000}\":\"a\"}}}"
+        );
+        let settings = json!({"opencodeGo": {"providerKeys": {"bad": false}}});
+        assert_eq!(open_code(settings.as_object().unwrap()), Some(None));
+    }
 
     #[test]
     fn a_key_is_fingerprinted_under_the_nonce_and_a_local_address_stays() {

@@ -327,8 +327,10 @@ async fn serve() -> io::Result<()> {
                         service.clone(),
                         std::sync::Arc::downgrade(events),
                     ));
+                    let files = skills.clone();
                     harness
                         .with_data(service)
+                        .with_data_file(move |turn, path| files.data_file(turn, path))
                         .with_data_shown(move |turn, card| {
                             workspace::wired::post_shown(&skills, turn, card);
                         })

@@ -177,6 +177,13 @@ fn lexical(cwd: &Path, source: &str) -> PathBuf {
 }
 
 impl LoadScope {
+    pub(super) fn read_roots(&self) -> Vec<engine::ReadRoot> {
+        self.real_roots()
+            .into_iter()
+            .map(engine::ReadRoot::Directory)
+            .collect()
+    }
+
     /// The folders that exist, links resolved.
     pub fn real_roots(&self) -> Vec<PathBuf> {
         let mut roots: Vec<PathBuf> = self

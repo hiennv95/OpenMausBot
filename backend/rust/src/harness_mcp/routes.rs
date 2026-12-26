@@ -43,7 +43,13 @@ pub struct Harness {
     data: Option<Arc<crate::data::tools::DataService>>,
     #[cfg(feature = "data")]
     data_shown: Option<DataShown>,
+    #[cfg(feature = "data")]
+    data_file: Option<DataFile>,
 }
+
+#[cfg(feature = "data")]
+type DataFile =
+    Arc<dyn Fn(&Capability, &str) -> Option<crate::data::load::LoadScope> + Send + Sync>;
 
 #[cfg(feature = "data")]
 type DataShown = Arc<dyn Fn(&Capability, &serde_json::Value) + Send + Sync>;
@@ -144,6 +150,8 @@ impl Harness {
             data: None,
             #[cfg(feature = "data")]
             data_shown: None,
+            #[cfg(feature = "data")]
+            data_file: None,
         }
     }
 
@@ -199,6 +207,16 @@ impl Harness {
     #[cfg(feature = "data")]
     pub fn with_data(mut self, data: Arc<crate::data::tools::DataService>) -> Self {
         self.data = Some(data);
+        self
+    }
+
+    /// Resolves one data_load file from the authenticated turn.
+    #[cfg(feature = "data")]
+    pub fn with_data_file(
+        mut self,
+        file: impl Fn(&Capability, &str) -> Option<crate::data::load::LoadScope> + Send + Sync + 'static,
+    ) -> Self {
+        self.data_file = Some(Arc::new(file));
         self
     }
 
@@ -1197,8 +1215,20 @@ async fn data_mcp(harness: &Harness, capability: &Capability, body: Body) -> Res
         let turn = capability.clone();
         let is_active: Arc<dyn Fn() -> bool + Send + Sync> =
             Arc::new(move || capabilities.is_active(&turn));
+        let scope = if request["params"]["name"] == "data_load"
+            && let Some(file) = &harness.data_file
+            && let Some(source) = request["params"]["arguments"]["source"].as_str()
+        {
+            let (file, turn, source) = (file.clone(), capability.clone(), source.to_owned());
+            tokio::task::spawn_blocking(move || file(&turn, &source))
+                .await
+                .ok()
+                .flatten()
+        } else {
+            None
+        };
         return match data
-            .call_showing(&capability.bot_id, &request, is_active)
+            .call_showing(&capability.bot_id, &request, is_active, scope)
             .await
         {
             Ok((result, card)) => {

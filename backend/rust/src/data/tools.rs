@@ -32,7 +32,7 @@ impl DataService {
         request: &Value,
         is_active: Arc<dyn Fn() -> bool + Send + Sync>,
     ) -> Result<Value, RpcRefusal> {
-        self.call_showing(bot_id, request, is_active)
+        self.call_showing(bot_id, request, is_active, None)
             .await
             .map(|(result, _)| result)
     }
@@ -44,12 +44,26 @@ impl DataService {
         bot_id: &str,
         request: &Value,
         is_active: Arc<dyn Fn() -> bool + Send + Sync>,
+        turn_scope: Option<LoadScope>,
     ) -> Result<(Value, Option<Value>), RpcRefusal> {
-        let scope = self.scope(bot_id);
-        let roots = scope
-            .as_ref()
-            .map(LoadScope::real_roots)
-            .unwrap_or_default();
+        let (scope, roots) = match turn_scope {
+            Some(scope) => (
+                Some(scope.clone()),
+                scope
+                    .roots
+                    .into_iter()
+                    .map(engine::ReadRoot::File)
+                    .collect(),
+            ),
+            None => {
+                let scope = self.scope(bot_id);
+                let roots = scope
+                    .as_ref()
+                    .map(LoadScope::read_roots)
+                    .unwrap_or_default();
+                (scope, roots)
+            }
+        };
         let bot = self.bot(bot_id);
         {
             let (bot, roots) = (bot.clone(), roots.clone());

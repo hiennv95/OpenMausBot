@@ -1,7 +1,7 @@
 //! Cards on the Data sheet, from `showCard` and `cancelCardRun` in pinned Node's `server/data/tools.ts`: tables, and
 //! charts from the small spec.
 
-use std::path::PathBuf;
+use super::engine::ReadRoot;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -78,7 +78,7 @@ pub(super) fn cancel_card(bot: &Bot, id: &str) -> Result<Value, DataError> {
     })
 }
 
-pub(super) fn remove_card(bot: &Bot, roots: &[PathBuf], id: &str) -> Result<(), DataError> {
+pub(super) fn remove_card(bot: &Bot, roots: &[ReadRoot], id: &str) -> Result<(), DataError> {
     cancel_run(bot, id);
     let card = bot
         .with_sheet(|sheet| sheet.remove_card(id))
@@ -132,7 +132,7 @@ pub fn raw_spec_refused() -> DataError {
 /// `showCard`.
 pub(super) fn show_card(
     bot: &Bot,
-    roots: &[PathBuf],
+    roots: &[ReadRoot],
     call: &Arc<Call>,
     input: CardInput,
 ) -> Result<Value, DataError> {
@@ -233,7 +233,7 @@ fn restore(bot: &Bot, id: &str, card: &Value) -> Result<(), DataError> {
 
 struct CardRun<'a> {
     bot: &'a Bot,
-    roots: &'a [PathBuf],
+    roots: &'a [ReadRoot],
     call: &'a Arc<Call>,
     input: &'a CardInput,
     started: Instant,

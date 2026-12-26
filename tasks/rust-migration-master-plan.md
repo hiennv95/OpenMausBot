@@ -2,6 +2,38 @@
 
 Giao việc và cập nhật trạng thái backend trong [backlog 35 task](rust-execution-2026-12-21.md). Roadmap phân bổ công việc cho bốn agent theo tuần. Sau S04, dùng số đo thực tế để ước lượng lại các sprint sau.
 
+## Điều phối sau audit ngày 25/12/2026
+
+Mốc audit `6627e119`, cập nhật theo đầu nhánh `39dc97f2`, đối chứng Node 0.1.213 theo [upstream.lock](../verification/upstream.lock). M1 còn mở. Trong [35 mục](rust-execution-2026-12-21.md), chỉ F3 đã đóng theo phạm vi ngày 24/12. Mỗi dòng dưới đây ghi phần đã có ở mốc audit và việc cần kiểm tiếp. **Đã viết** là có code và test, **đã tích hợp** là có trên nhánh chung, **đã đối chiếu** cần log cùng ứng viên, **nghiệm thu** cần đủ điều kiện mục 5.1. Không suy ra tỷ lệ hoàn thành từ số commit.
+
+| Thứ tự và người phụ trách | Đã có ở mốc audit | Việc tiếp theo và bằng chứng cần thu |
+|---|---|---|
+| D · P0, P1, R1, R2 | [Kiểm kê cũ](../verification/baselines/2026-12-25-p1-inventory/README.md) ở `b123260e`, đã cách 128 commit. Test inventory trượt do route đổi file. | Sửa 9 tham chiếu trong 6 nhóm. Kiểm tra riêng inventory và chạy mục 5.4 trên ứng viên cuối. Đối chiếu từng mục trong 55 nhóm, 157 tham chiếu `acceptanceTests` và các mục mới. |
+| A · A2, B1 | [Codex và ACP](../verification/baselines/2026-12-25-codex-rest/README.md) đã tích hợp một phần. | Kiểm model trong cấu hình native, refresh token, catalog, failover và lựa chọn task. Dùng CLI giả cho A2, provider thật ở R4. |
+| C · B3, B2 | [Move](../verification/baselines/2026-12-25-move-kinds/README.md) đã viết, chưa so lượt cuối. | So khóa Unicode, MCP theo máy, header tùy chỉnh, lease hết hạn, xóa bot đang chạy và undo trên format 2/3. |
+| B · E5 | [Lần chạy E5](../verification/baselines/2026-12-25-e5-rest/README.md) ghi HTTP 422 thay vì 201, lỗi khởi động fixture và các lỗi format 2. | Tách lỗi cài gói khỏi lỗi fixture. So `github-link-import`, `task-writes`, quyền Ask, dữ liệu sau restart và các ca import còn 501. |
+| B · D1, D2 | Có [isolation](../backend/rust/src/engine/isolation.rs), chưa nối dispatch. | Giữ dispatch tắt. Hoàn thiện proxy theo bot, kiểm Keychain, MCP, cây tiến trình và 12 tình huống sandbox. P0 còn fixture HTTP/SSE/SQLite và connector. |
+| C · C1, C2, E7, E9 | Đã bỏ khóa MCP khỏi môi trường Unix. Data cần feature `data`, runtime thiếu phạm vi đọc. | Kiểm tiến trình con thật, quyền phone/admin, các 501 và relay. Thử đọc chéo hội thoại, file đính kèm, đường dẫn ngoài và thông báo Data. |
+| A–D · D3, E3, E4, E6, E8 | Cả năm nhánh đã được tích hợp. | Kiểm quyền và persistence trên ứng viên cuối. Đối chiếu các gap còn lại trong báo cáo từng mục. |
+| D · P2, P3, F1–F4, R3–R6 | F3 đã đóng. F4 có Electron opt-in. | Kiểm máy sạch, điện thoại thật, standalone, ký gói, rollback và hiệu năng cùng artifact. R5 chờ M1, R6 chờ cả ủy quyền desktop. |
+
+Điều phối viên giữ hàng đợi build duy nhất. Tối đa ba agent cùng làm, ưu tiên A2 và B3. B4 và E2 giữ phân công riêng. Các mục khác tiếp tục theo bảng mục 3. Lịch 68 sprint là dự toán, chỉ cập nhật ngày hoàn thành khi có số đo công thực tế và thời gian chờ theo mục 2.3.
+
+### Kết quả lượt triển khai sau audit
+
+| Mục | Phần đã triển khai | Việc còn mở |
+|---|---|---|
+| P1, R1, R2 | Sửa 14 tham chiếu route qua hai mốc và cập nhật scanner module Rust. Inventory đạt 13/13 với Node đã ghim. Kiểm kê phụ thuộc đạt 8/8. Kịch bản đối chiếu chọn mỗi file một lần trong lượt chạy thử bằng lệnh giả. | Cập nhật bằng chứng từng nhóm trên ứng viên cuối và chạy kịch bản với binary thật. |
+| A2 | Model native Codex trong `config.toml` được chọn nếu CLI có liệt kê. | Chạy `codex-startup`. Catalog tùy chỉnh, refresh token ChatGPT và failover còn mở. |
+| B3 | Chuẩn hóa `providerKeys` theo Node, gồm khóa Unicode và giá trị sai kiểu. | Chạy `move-verify-secrets`, `move-manifest` và các bài chuyển bot còn lại. |
+| E5 | Cài avatar đã kiểm tra từ gói nhập, giữ quyền Ask. Sửa fixture `task-writes` bị dừng trước POST cuối. | Chạy `github-link-import`, `task-writes`. Các lỗi format 2 chưa được đóng. |
+| D1 | Nhánh chung đã có proxy egress theo danh sách cho phép của bot, bind loopback. | Chưa nối dispatch. `keyChanged` chờ cơ chế quản lý vòng đời MCP. |
+| E7 | Nhánh chung đã thêm test tiến trình con dùng khóa giả, quyền phone/admin và các route iCloud, Postiz và app triggers. | Chạy `conversation-writes`, các tình huống quyền phone/admin của Connectors, iCloud, Postiz và X. Các gap 501 còn trong báo cáo E7. |
+| E9 | `data_load` qua MCP cấp quyền một file cho hội thoại đang gọi. 28 bài Data đạt, gồm test ngăn dùng lại quyền đọc file. | Chạy `wire-data`. Thêm tình huống đọc file của hội thoại hiện tại và từ chối file của hội thoại khác trong lượt cuối. Folder, glob, SQL đọc file tùy ý và thông báo Data vẫn mở. |
+| P2 | ADB nhận Samsung SM-S901E, Android 14, MausBot 3.0.3 (30005) từ Google Play. Kiểm đường USB reverse với fixture loopback rồi gỡ chuyển tiếp. | Chạy luồng app phát hành trên artifact ứng viên theo [giao thức thiết bị](../verification/physical-device-protocol.md). |
+
+`cargo check --locked --all-features --all-targets` đạt. Lượt kiểm chứng R2–R4, fuzz và benchmark vẫn cần chạy trước khi xét M1. Không đổi bản Node mặc định hay mở dispatch cho người dùng.
+
 ## 1. Kiến trúc đích và mục tiêu
 
 Chuyển backend, Companion và phần điều phối agent runtime sang Rust. Desktop Dayfold và Nếp dùng chung host Rust và giao diện [Rune](https://github.com/anomalyco/rune) trên macOS arm64 và Windows x64. C++ chỉ dùng cho module hoặc bridge có nhu cầu cụ thể.
@@ -263,7 +295,7 @@ Các ô cùng hàng có thể chạy song song trên fixture riêng sau khi ch�
 | `F1` | Standalone | S03-C, S19-B, S20-B, S20-D |
 | `F2` | Backup và restore | S09-D, S10-D |
 | `F3` | Loại Enterprise | S32-D |
-| `F4` | Electron và CLI | S31-A, S31-B, S31-C, S32-A, S32-B, S32-C, S36-C |
+| `F4` | Electron và đóng gói | S31-A, S31-B, S31-C, S32-A, S32-B, S32-C, S36-C |
 | `R1` | Từng thay đổi | S01-D, S03-D, S07-D, S14-D, S16-D |
 | `R2` | Ứng viên tích hợp | S31-D, S34-D, S35-D |
 | `R3` | Rollback | S04-D, S08-D, S33-A, S34-A, S36-A |
@@ -494,7 +526,7 @@ Chọn từng nhóm theo contract cần dùng ở mục 2.
 | Sprint | Agent A | Agent B | Agent C | Agent D |
 |---|---|---|---|---|
 | S31 | `F4` Electron supervisor và Rust child | `F4` Audit Node runtime dependency | `F4` Build Electron + Rust package | `R2` CI release matrix |
-| S32 | `F4` Private stdin, PID và shutdown | `F4` Loại dependency Node hệ thống | `F4` CLI và installer | `F3` License và OSS artifact audit |
+| S32 | `F4` Private stdin, PID và shutdown | `F4` Loại dependency Node hệ thống | `F4` Installer và cập nhật | `F3` License và OSS artifact audit |
 | S33 | `R3` Upgrade từ Node 0.1.213 | `P3` Profile RSS và allocations | `R4` macOS arm64 acceptance | `P3` Paired benchmark |
 | S34 | `R3` Interrupted upgrade và rollback | `P3` Buffer và sustained-load optimization | `R4` Lượt thật từng provider (Linux VPS hoãn) | `R2` Full differential matrix |
 | S35 | `R4` Đóng lỗi core còn tồn | `D1/D2` Đóng blocker engine và sandbox | `P2` Physical mobile regression | `R2` Clean-checkout release verification |
@@ -507,7 +539,7 @@ Chọn từng nhóm theo contract cần dùng ở mục 2.
 - Owner credential đi qua private channel.
 - Port conflict, crash, restart và quit hoạt động.
 - Khởi động trên máy không có Node.js hệ thống.
-- CLI không đòi Rust toolchain.
+- Gói desktop chạy trên máy không cài Rust toolchain hoặc Node hệ thống.
 - Package không chứa thành phần Enterprise ngoài quyền.
 - Cài mới và nâng cấp thành công.
 - Rollback sau khi Rust ghi dữ liệu thành công.
@@ -763,7 +795,7 @@ Mỗi tổ hợp phải có quyết định phát hành riêng. Thực hiện Te
 
 ### 4.1. Chu kỳ một sprint
 
-Chốt phạm vi và test tái hiện khi nhận việc. Ngay khi một phần chạy được, gửi review và khởi động các kiểm tra mục 5. Người review nhận phần nhỏ tiếp theo ngay khi rảnh. Merge sau khi đạt kiểm tra áp dụng. Cuối tuần dành cho hồi quy tích hợp và điều chỉnh lịch.
+Chốt phạm vi và test tái hiện khi nhận việc. Trước khi tích hợp, áp dụng điểm 11 và 13 ngày 25/12. Ghi tình huống cần đối chiếu cho lượt cuối. Người review nhận phần nhỏ tiếp theo ngay khi rảnh. Merge sau khi đạt kiểm tra áp dụng. Cuối tuần dành cho hồi quy tích hợp và điều chỉnh lịch.
 
 ### 4.2. Branch và worktree
 
@@ -819,7 +851,7 @@ Ví dụ B1 do A thực hiện và D review. Sau A2, dùng workspace format 2 v�
 
 ### 5.1. Definition of Done
 
-Mỗi task code phải đáp ứng những kiểm tra áp dụng cho phạm vi thay đổi.
+Các điều kiện dưới đây áp dụng khi nghiệm thu. Trước commit, làm theo điểm 11 và 13 ngày 25/12.
 
 - Upstream behavior được xác định.
 - Test tái hiện được lỗi hoặc chứng minh implementation hiện tại đã đúng.
@@ -839,7 +871,7 @@ Test fixture không thay thế bằng chứng production. Những task thuần t
 
 ### 5.2. Chọn kiểm tra theo hành vi thay đổi
 
-Đây là lịch kiểm chứng đề xuất cho R1 và R2. Người viết thay đổi chạy kiểm tra liên quan ngay trên PR. D điều phối các lượt dài trên worker riêng. Gắn kết quả với SHA nguồn, digest binary, phiên bản công cụ, fixture và seed. Mỗi test ghi dữ liệu vào thư mục cô lập. Dùng [quy trình fixture](../docs/verification/README.md) và tài khoản thử được phép.
+Đây là lịch kiểm chứng đề xuất cho R1 và R2. Người viết bổ sung bài kiểm tra trên PR và ghi rõ bài chưa chạy. D điều phối các lượt dài trên worker riêng. Gắn kết quả với SHA nguồn, digest binary, phiên bản công cụ, fixture và seed. Mỗi test ghi dữ liệu vào thư mục cô lập. Dùng [quy trình fixture](../docs/verification/README.md) và tài khoản thử được phép.
 
 | Khi nào và ai chịu trách nhiệm | Cách kiểm tra | Điều kiện đạt |
 |---|---|---|
@@ -863,20 +895,17 @@ TLC kiểm các trạng thái reachable trong cấu hình đã chọn. Z3 và Le
 
 ### 5.4. Rust verification commands
 
-Build release:
+Chạy từng khối từ thư mục gốc. Trong giai đoạn viết code, chạy thêm unit test của module liên quan đến quyền, đường dẫn, ghi đĩa hoặc khóa bí mật.
 
 ```bash
-CARGO_BUILD_JOBS=4 cargo build \
-  --manifest-path backend/rust/Cargo.toml \
-  --locked --release
+cargo fmt --manifest-path backend/rust/Cargo.toml --check
+cargo check --manifest-path backend/rust/Cargo.toml --locked --all-features --all-targets
 ```
 
-Kiểm tra Rust:
+Lượt cuối trên máy đã chuẩn bị theo [README](../backend/rust/README.md#run-the-current-contracts) và [workflow](../.github/workflows/backend-rust.yml).
 
 ```bash
 cd backend/rust
-
-cargo fmt --check
 
 cargo clippy --locked --all-targets -- -D warnings
 
@@ -893,19 +922,18 @@ cargo clippy --locked --all-features \
   --all-targets -- -D warnings
 
 cargo deny --locked check
+./test-without-node.sh
+./test-without-node.sh --features data
 ```
 
-Full integration, chạy local trên máy có Node (quyết định 21/12):
+Đối chiếu đầy đủ với Node đã ghim. Kịch bản đặt `OMB_RUST_CONTRACT_BIN` và `OMB_RUST_FIXTURE_BIN` cùng trỏ đến bản fixture riêng, chạy `wire-data` với DuckDB rồi dựng lại bản mặc định cho SSE và các test còn lại. Bài B3 chờ lease thật hết hạn trong 10 phút.
 
 ```bash
-cargo test \
-  --manifest-path backend/rust/Cargo.toml \
-  --locked --release --all-features
-
-node --test \
-  verification/*.test.mjs \
-  backend/rust/tests/differential/*.test.mjs
+pnpm install --frozen-lockfile
+node verification/with-upstream.mjs bash backend/rust/scripts/check-contracts.sh
 ```
+
+Ghi riêng các bài bị bỏ qua và lý do. Chạy tiếp fuzz, rollback trên gói thật, thiết bị và benchmark theo từng điều kiện nghiệm thu.
 
 Khởi động fixture đối chứng:
 

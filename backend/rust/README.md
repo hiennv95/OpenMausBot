@@ -83,29 +83,12 @@ Run these commands from the repository root with Rust, Node 24 or newer, the rep
 pnpm install --frozen-lockfile
 cargo fmt --manifest-path backend/rust/Cargo.toml --check
 cargo clippy --manifest-path backend/rust/Cargo.toml --locked --all-features --all-targets -- -D warnings
-cargo build --manifest-path backend/rust/Cargo.toml --locked --release --features contract-fixture --target-dir backend/rust/target/contract-fixture
-node verification/with-upstream.mjs bash -e -c '
-  cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features
-  cargo build --manifest-path backend/rust/Cargo.toml --locked --release
-  node --test verification/*.test.mjs backend/rust/tests/differential/*.test.mjs
-'
+node verification/with-upstream.mjs bash backend/rust/scripts/check-contracts.sh
 ```
 
-Build the default executable after the all-features tests. Cargo builds an all-features executable for its integration tests at the same default release path.
+The [contract script](scripts/check-contracts.sh) copies the fixture binary before Cargo replaces it, runs the Data suite with DuckDB enabled, then rebuilds the default executable and examples for the remaining tests. It sets the production binary paths and enables the ten-minute lease expiry case.
 
-For a quicker local HTTP pass after building both binaries, run at most three test files at a time. The task-write file runs four concurrent isolated cases and registers all cases, including those with generated names. The file limit reduces simultaneous Node startups while keeping the fixture readiness deadlines.
-
-```sh
-node verification/with-upstream.mjs bash -e -c '
-  tests=(verification/*.test.mjs)
-  for file in backend/rust/tests/differential/*.test.mjs; do
-    [[ "$file" = */task-writes.test.mjs ]] || tests+=("$file")
-  done
-  node --test --test-concurrency=3 "${tests[@]}" verification/fixtures/task-writes-concurrent.mjs
-'
-```
-
-Homebrew's cargo 1.99.1 strips release artifacts and fails every release build when its `rust-objcopy` is missing. Prefix the `cargo test` and `cargo build` lines above with `CARGO_PROFILE_RELEASE_STRIP=none` on such a toolchain; upstream CI cargo does not strip, so the local result matches.
+Homebrew's cargo 1.99.1 strips release artifacts and fails every release build when its `rust-objcopy` is missing. On such a toolchain, run `export CARGO_PROFILE_RELEASE_STRIP=none` before starting the script.
 
 The reference launcher prepares a separate OSS Git archive from the revision in the upstream lock and installs the reference dependencies from its own frozen lockfile. The HTTP tests use fresh workspace copies and run the reference server from that archive. The fake engine is controlled by the verification harness. See the [implementation plan](../../tasks/plan.md) for production acceptance and packaged client checks.
 

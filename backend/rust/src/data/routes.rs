@@ -4,7 +4,7 @@
 //! Security: these routes check no session. They must be mounted behind the workspace's own gate, and only an admin may
 //! reach more than `GET /data`, `POST /data/page` and a card's image (`server/request-auth.ts`).
 
-use std::path::PathBuf;
+use super::engine::ReadRoot;
 use std::sync::{Arc, LazyLock};
 
 use axum::Router;
@@ -147,13 +147,13 @@ fn decode(segment: &str) -> Option<String> {
 /// One request's work on one bot, off the async threads and cancelled when the client goes away.
 struct Work {
     bot: Arc<Bot>,
-    roots: Vec<PathBuf>,
+    roots: Vec<ReadRoot>,
 }
 
 impl Work {
     async fn run(
         self,
-        job: impl FnOnce(&Bot, &[PathBuf], &Arc<Call>) -> Result<Value, DataError> + Send + 'static,
+        job: impl FnOnce(&Bot, &[ReadRoot], &Arc<Call>) -> Result<Value, DataError> + Send + 'static,
     ) -> Result<Value, DataError> {
         supervised(Arc::new(|| true), move |call| {
             job(&self.bot, &self.roots, call)
@@ -172,7 +172,7 @@ async fn handle(
     let roots = data
         .scope(bot_id)
         .as_ref()
-        .map(LoadScope::real_roots)
+        .map(LoadScope::read_roots)
         .unwrap_or_default();
     let bot = data.bot(bot_id);
     let work = Work { bot, roots };
@@ -315,7 +315,7 @@ async fn handle(
     Err(invalid(&format!("No {method} {path} route.")))
 }
 
-fn overview(bot: &Bot, roots: &[PathBuf], call: &Arc<Call>) -> Result<Value, DataError> {
+fn overview(bot: &Bot, roots: &[ReadRoot], call: &Arc<Call>) -> Result<Value, DataError> {
     let sheet = bot.with_sheet(|sheet| sheet.view());
     let tables = bot.with_db(Lane::Panel, roots, call, |database| {
         let columns = database.table_columns()?;
@@ -336,7 +336,7 @@ fn overview(bot: &Bot, roots: &[PathBuf], call: &Arc<Call>) -> Result<Value, Dat
 
 fn page(
     bot: &Bot,
-    roots: &[PathBuf],
+    roots: &[ReadRoot],
     call: &Arc<Call>,
     input: &Map<String, Value>,
 ) -> Result<Value, DataError> {
@@ -377,7 +377,7 @@ fn page(
 
 fn run(
     bot: &Bot,
-    roots: &[PathBuf],
+    roots: &[ReadRoot],
     call: &Arc<Call>,
     input: &Map<String, Value>,
 ) -> Result<Value, DataError> {

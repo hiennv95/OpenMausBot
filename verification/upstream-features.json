@@ -168,7 +168,7 @@
         },
         {
           "path": "/api/app-triggers",
-          "file": "backend/rust/src/workspace/shell_reads.rs"
+          "file": "backend/rust/src/workspace/app_triggers.rs"
         },
         {
           "path": "/api/attachments",
@@ -260,7 +260,7 @@
         },
         {
           "path": "/api/published-apps",
-          "file": "backend/rust/src/workspace/shell_reads.rs"
+          "file": "backend/rust/src/workspace/published_pages.rs"
         },
         {
           "path": "/api/routines",
@@ -1315,7 +1315,7 @@
         },
         {
           "path": "/api/phones",
-          "file": "backend/rust/src/workspace/shell_reads.rs"
+          "file": "backend/rust/src/workspace/phones.rs"
         }
       ],
       "modules": [
@@ -2536,7 +2536,7 @@
       "routes": [
         {
           "path": "/api/app-triggers",
-          "file": "backend/rust/src/workspace/shell_reads.rs"
+          "file": "backend/rust/src/workspace/app_triggers.rs"
         }
       ],
       "modules": [
@@ -3570,11 +3570,11 @@
       "routes": [
         {
           "path": "/api/connectors/catalog",
-          "file": "backend/rust/src/workspace/shell_reads.rs"
+          "file": "backend/rust/src/workspace/connectors.rs"
         },
         {
           "path": "/api/connectors/connected",
-          "file": "backend/rust/src/workspace/shell_reads.rs"
+          "file": "backend/rust/src/workspace/connectors.rs"
         }
       ]
     }
@@ -4043,7 +4043,7 @@
         },
         {
           "path": "/api/connectors/connected",
-          "file": "backend/rust/src/workspace/shell_reads.rs"
+          "file": "backend/rust/src/workspace/connectors.rs"
         },
         {
           "path": "/api/health",
@@ -4105,7 +4105,7 @@
       "routes": [
         {
           "path": "/api/auth/extension-login",
-          "file": "backend/rust/src/workspace/shell_reads.rs"
+          "file": "backend/rust/src/workspace/extension_login.rs"
         }
       ]
     }
@@ -4177,11 +4177,11 @@
       "routes": [
         {
           "path": "/api/app-triggers",
-          "file": "backend/rust/src/workspace/shell_reads.rs"
+          "file": "backend/rust/src/workspace/app_triggers.rs"
         },
         {
           "path": "/api/published-apps",
-          "file": "backend/rust/src/workspace/shell_reads.rs"
+          "file": "backend/rust/src/workspace/published_pages.rs"
         }
       ]
     }
@@ -4431,7 +4431,7 @@
         },
         {
           "path": "/api/app-triggers",
-          "file": "backend/rust/src/workspace/shell_reads.rs"
+          "file": "backend/rust/src/workspace/app_triggers.rs"
         },
         {
           "path": "/api/attachments",
@@ -4447,11 +4447,11 @@
         },
         {
           "path": "/api/connectors/catalog",
-          "file": "backend/rust/src/workspace/shell_reads.rs"
+          "file": "backend/rust/src/workspace/connectors.rs"
         },
         {
           "path": "/api/connectors/connected",
-          "file": "backend/rust/src/workspace/shell_reads.rs"
+          "file": "backend/rust/src/workspace/connectors.rs"
         },
         {
           "path": "/api/events",
@@ -4523,7 +4523,7 @@
         },
         {
           "path": "/api/published-apps",
-          "file": "backend/rust/src/workspace/shell_reads.rs"
+          "file": "backend/rust/src/workspace/published_pages.rs"
         },
         {
           "path": "/api/push/activity",

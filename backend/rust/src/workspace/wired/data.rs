@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
 
 use axum::Router;
@@ -7,6 +7,7 @@ use axum::http::{Method, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
+use omb_backend::data::load::LoadScope;
 use omb_backend::data::tools::DataService;
 use omb_backend::harness_mcp::Capability;
 use omb_backend::skills::manage::SkillCards;
@@ -16,7 +17,7 @@ use super::gate::{Gate, Rule, Scope, gate};
 use super::skill_tools::WorkspaceCards;
 use super::skills::WorkspaceSkills;
 use crate::desktop::Desktop;
-use crate::workspace::Workspace;
+use crate::workspace::{Workspace, bot_files, history, projection};
 
 fn id_segment(segment: &str) -> bool {
     !segment.is_empty()
@@ -115,6 +116,87 @@ pub(crate) fn export_roots(skills: &WorkspaceSkills, bot: &str) -> Vec<PathBuf> 
         .collect()
 }
 
+impl WorkspaceSkills {
+    pub(crate) fn data_file(&self, turn: &Capability, source: &str) -> Option<LoadScope> {
+        let workspace = self.workspace.upgrade()?;
+        let bot = &turn.bot_id;
+        let thread = &turn.thread_id;
+        let attachments = self.directory.join("attachments");
+        let rows = if Path::new(source).parent() == Some(attachments.as_path()) {
+            history::open_reader(&self.directory)
+                .ok()?
+                .map(|db| omb_backend::cloud_send::rows::naming_attachments(&db, thread))
+                .transpose()
+                .ok()?
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        let places = {
+            let state = workspace.state.lock().ok()?;
+            if !projection::owns_thread(state.snapshot["bots"].as_array()?, bot, thread) {
+                return None;
+            }
+            bot_files::places(
+                &state.snapshot,
+                &self.directory,
+                &attachments,
+                (bot, thread),
+                &rows,
+                None,
+            )
+        };
+        data_file(&places, source)
+    }
+}
+
+fn data_file(places: &bot_files::source::Places, source: &str) -> Option<LoadScope> {
+    if source.is_empty()
+        || source.contains(['*', '?', '[', ']'])
+        || !id_segment(places.bot)
+        || !id_segment(places.thread)
+    {
+        return None;
+    }
+    let cwd = places.roots.first()?.clone();
+    if !cwd.is_absolute() {
+        return None;
+    }
+    let requested = cwd.join(source);
+    let real = requested.canonicalize().ok()?;
+    let data = places.data_dir.canonicalize().ok()?;
+    let workspace = data.join("workspaces").join(places.bot);
+    let task = data
+        .join("task-workspaces")
+        .join(places.bot)
+        .join(places.thread);
+    let attached = real.parent() == Some(data.join("attachments").as_path())
+        && places
+            .attached
+            .iter()
+            .any(|(path, _)| Path::new(path) == requested)
+        && !requested.is_symlink();
+    if !attached {
+        let folder = cwd.canonicalize().ok()?;
+        if !real.starts_with(&folder)
+            || (cwd.starts_with(places.data_dir) && !folder.starts_with(&data))
+            || (real.starts_with(&data)
+                && !real.starts_with(&workspace)
+                && !real.starts_with(&task))
+        {
+            return None;
+        }
+    }
+    if !real.is_file() || history::message_file::in_secret_folder_path(&real) {
+        return None;
+    }
+    // A directory grant would include sibling attachments and the bot's private secrets.
+    Some(LoadScope {
+        cwd,
+        roots: vec![real],
+    })
+}
+
 /// `onShow`: the card a bot's `data_show` made goes into the conversation the turn runs in.
 pub(crate) fn post_shown(skills: &WorkspaceSkills, turn: &Capability, card: &Value) {
     let Some(bot) = skills.raw_bot(&turn.bot_id) else {
@@ -148,4 +230,65 @@ pub(crate) fn post_shown(skills: &WorkspaceSkills, turn: &Capability, card: &Val
         }
     }
     let _ = cards.append(&turn.thread_id, message);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use std::os::unix::fs::symlink;
+
+    #[test]
+    fn data_file_is_one_file_in_the_calling_task_or_its_own_attachment() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        let data = root.join("data");
+        let attachments = data.join("attachments");
+        let work = data.join("task-workspaces/bot/task");
+        let secret = work.join(".openmausbot-secrets");
+        fs::create_dir_all(&attachments).unwrap();
+        fs::create_dir_all(&secret).unwrap();
+        let sibling = data.join("task-workspaces/bot/sibling");
+        fs::create_dir_all(&sibling).unwrap();
+        fs::write(sibling.join("sales.csv"), "id\n2\n").unwrap();
+        let own = attachments.join("own.csv");
+        let other = attachments.join("other.csv");
+        for path in [
+            &own,
+            &other,
+            &work.join("sales.csv"),
+            &secret.join("private.csv"),
+        ] {
+            fs::write(path, "id\n1\n").unwrap();
+        }
+        symlink(&other, work.join("link.csv")).unwrap();
+        let snapshot = json!({"bots":[{"id":"bot","tasks":[{"threadId":"task","cwd":work}]}]});
+        let rows = [json!({"attachments":[{"path":own}]})];
+        let places = bot_files::places(
+            snapshot.as_object().unwrap(),
+            &data,
+            &attachments,
+            ("bot", "task"),
+            &rows,
+            None,
+        );
+        assert_eq!(
+            data_file(&places, "sales.csv").unwrap().roots,
+            [work.join("sales.csv")]
+        );
+        assert_eq!(
+            data_file(&places, own.to_str().unwrap()).unwrap().roots,
+            [own]
+        );
+        for path in [
+            other.to_str().unwrap(),
+            "link.csv",
+            "../sibling/sales.csv",
+            ".openmausbot-secrets/private.csv",
+            ".",
+            "*.csv",
+        ] {
+            assert!(data_file(&places, path).is_none(), "{path}");
+        }
+    }
 }

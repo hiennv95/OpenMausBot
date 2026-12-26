@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use axum::body::{Body, to_bytes};
 use axum::http::Request;
+use omb_backend::data::engine::{BotDb, ReadRoot};
 use omb_backend::data::tools::DataService;
 use omb_backend::harness_mcp::{Harness, Kind, router};
 use serde_json::{Value, json};
@@ -213,4 +214,61 @@ async fn a_turn_that_ends_mid_statement_interrupts_it_and_gets_no_result() {
         (status, body["result"]["structuredContent"]["rows"].clone()),
         (200, json!([[1]]))
     );
+}
+
+#[tokio::test]
+async fn the_same_bots_next_thread_cannot_reuse_a_data_file_grant() {
+    let dir = tempfile::tempdir().unwrap();
+    let cwd = dir.path().canonicalize().unwrap();
+    let file = cwd.join("sales.csv");
+    std::fs::write(&file, "id\n1\n").unwrap();
+    let data = Arc::new(DataService::new(cwd.clone(), |_| None));
+    let harness = Arc::new(
+        Harness::new(|id| id == "bot")
+            .with_data(data)
+            .with_data_file(move |turn, source| {
+                (turn.thread_id == "first" && source == "sales.csv").then(|| {
+                    omb_backend::data::load::LoadScope {
+                        cwd: cwd.clone(),
+                        roots: vec![cwd.join(source)],
+                    }
+                })
+            }),
+    );
+    let token = |thread| {
+        let generation = harness.capabilities.begin_turn(thread);
+        harness
+            .capabilities
+            .mint("bot", thread, &generation, Kind::Data)
+            .unwrap()
+    };
+    let app = router(harness.clone());
+    let load = json!({"method":"tools/call","params":{"name":"data_load","arguments":{"source":"sales.csv"}}});
+    let (status, loaded) = post(&app, &token("first"), &load).await;
+    assert_eq!(status, 200);
+    assert_ne!(loaded["result"]["isError"], true, "{loaded}");
+    let next = token("next");
+    let sql = format!("SELECT * FROM '{}'", file.display());
+    let read = json!({"method":"tools/call","params":{"name":"data_sql","arguments":{"sql":sql}}});
+    for request in [read, load] {
+        let (status, refused) = post(&app, &next, &request).await;
+        assert_eq!(status, 200);
+        assert_eq!(refused["result"]["isError"], true, "{refused}");
+    }
+}
+
+#[test]
+fn an_exact_file_grant_never_becomes_a_directory_grant() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    let file = root.join("sales.csv");
+    std::fs::write(&file, "id\n1\n").unwrap();
+    let grant = ReadRoot::File(file.clone());
+    std::fs::remove_file(&file).unwrap();
+    std::fs::create_dir(&file).unwrap();
+    let other = file.join("other.csv");
+    std::fs::write(&other, "id\n2\n").unwrap();
+    let db = BotDb::open(&root.join("db"), &[], &[grant]).unwrap();
+    let sql = format!("SELECT * FROM '{}'", other.display());
+    assert!(db.run(&sql, 1).is_err());
 }

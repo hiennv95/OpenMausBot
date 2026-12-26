@@ -12,7 +12,7 @@ use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::Request;
 use omb_backend::data::chart::compile_chart;
-use omb_backend::data::engine::{BotDb, Column};
+use omb_backend::data::engine::{BotDb, Column, ReadRoot};
 use omb_backend::data::load::LoadScope;
 use omb_backend::data::routes::router;
 use omb_backend::data::tools::DataService;
@@ -124,7 +124,7 @@ impl Fixture {
         }
         let reader = tempfile::tempdir().unwrap();
         let parent = Path::new(path).parent().unwrap().to_owned();
-        let db = BotDb::open(reader.path(), &[], &[parent]).unwrap();
+        let db = BotDb::open(reader.path(), &[], &[ReadRoot::Directory(parent)]).unwrap();
         let sql = format!("SELECT * FROM read_parquet('{path}')");
         json!(db.run(&sql, usize::MAX).unwrap().rows)
     }

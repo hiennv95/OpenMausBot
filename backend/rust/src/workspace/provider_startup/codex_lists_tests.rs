@@ -85,24 +85,51 @@ async fn a_token_that_needs_renewing_is_not_sent() {
 }
 
 #[test]
-fn a_codex_home_that_names_a_model_is_left_to_node() {
+fn a_codex_home_that_adds_models_is_left_to_node() {
     let home = tempfile::tempdir().unwrap();
-    assert!(!adds_models(home.path()));
+    assert_eq!(native_default(home.path()), Ok(None));
     std::fs::write(
         home.path().join("config.toml"),
         "[features]\nmodels = true\n",
     )
     .unwrap();
-    assert!(!adds_models(home.path()));
+    assert_eq!(native_default(home.path()), Ok(None));
     for text in [
-        "model = \"x\"",
+        "model_catalog_json = \"x\"",
         " model_provider=\"y\"",
         "[model_providers.z]",
     ] {
         std::fs::write(home.path().join("config.toml"), text).unwrap();
-        assert!(adds_models(home.path()), "{text}");
+        assert!(native_default(home.path()).is_err(), "{text}");
     }
     std::fs::remove_file(home.path().join("config.toml")).unwrap();
     std::fs::write(home.path().join("fast.config.toml"), "").unwrap();
-    assert!(adds_models(home.path()));
+    assert!(native_default(home.path()).is_err());
+}
+
+#[test]
+fn only_a_listed_root_model_overrides_the_cli_default() {
+    let home = tempfile::tempdir().unwrap();
+    for (config, expected) in [
+        ("model = \"extra\"\n[profile]\nmodel = 'missing'", "extra"),
+        (" model = 'extra' ", "extra"),
+        ("model = extra # preferred", "extra"),
+        ("model = \"extra\" # preferred", "first"),
+        ("model = 'unknown'", "first"),
+        ("[profile]\nmodel = 'extra'", "first"),
+    ] {
+        std::fs::write(home.path().join("config.toml"), config).unwrap();
+        let catalog = startup_catalog::ModelCatalog::from_value(json!({
+            "default": "first", "options": [
+                {"id": "first", "label": "First"}, {"id": "extra", "label": "Extra"}
+            ]
+        }))
+        .unwrap();
+        let model = native_default(home.path()).unwrap();
+        assert_eq!(
+            select_model(catalog, model.as_deref()).default,
+            expected,
+            "{config}"
+        );
+    }
 }

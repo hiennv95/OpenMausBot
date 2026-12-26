@@ -191,11 +191,17 @@ export function rustModules(src) {
       if (!/^(?:\s*#\[[^\]]*\])*\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*;$/.test(masked.slice(found.index, end))) excluded.push({ from: found.index, to: end, why });
       attribute.lastIndex = end;
     }
-    const declaration = /(?:pub(?:\([^)]*\))?\s+)?\bmod\s+([A-Za-z0-9_]+)\s*;/g;
+    const declaration = /(?:pub(?:\([^)]*\))?\s+)?\bmod\s+([A-Za-z0-9_]+)\s*([;{])/g;
+    const inline = [];
     while ((found = declaration.exec(masked))) {
+      while (inline.at(-1)?.end < found.index) inline.pop();
+      if (found[2] === "{") {
+        inline.push({ name: found[1], end: matching(masked, declaration.lastIndex - 1) });
+        continue;
+      }
       const attributes = attributesBefore(masked, found.index);
       const block = { masked: masked.slice(attributes, found.index), text: text.slice(attributes, found.index) };
-      const child = childFile(file, found[1], /#\[path\s*=\s*"([^"]+)"\]/.exec(block.text)?.[1]);
+      const child = childFile(file, inline.map((entry) => entry.name), found[1], /#\[path\s*=\s*"([^"]+)"\]/.exec(block.text)?.[1]);
       if (!child || kind.has(child)) continue;
       const gated = [...block.masked.matchAll(/#\[/g)].map((m) => attributeKind(block.text.slice(m.index, matching(block.masked, m.index + 1) + 1))).find(Boolean);
       const inside = excluded.find((range) => found.index >= range.from && found.index < range.to);
@@ -209,10 +215,10 @@ export function rustModules(src) {
   return files.map((file) => ({ file, kind: kind.get(file), ...parsed.get(file) }));
 }
 
-function childFile(parent, name, pathAttr) {
+function childFile(parent, inline, name, pathAttr) {
   const own = basename(parent);
-  const base = ["lib.rs", "main.rs", "mod.rs"].includes(own) ? dirname(parent) : parent.slice(0, -3);
-  if (pathAttr) return resolve(dirname(parent), pathAttr);
+  const base = join(["lib.rs", "main.rs", "mod.rs"].includes(own) ? dirname(parent) : parent.slice(0, -3), ...inline);
+  if (pathAttr) return resolve(inline.length ? base : dirname(parent), pathAttr);
   for (const candidate of [join(base, `${name}.rs`), join(base, name, "mod.rs")]) {
     try {
       if (statSync(candidate).isFile()) return candidate;

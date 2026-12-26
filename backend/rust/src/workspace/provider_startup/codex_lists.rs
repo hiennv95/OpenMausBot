@@ -8,6 +8,7 @@ use omb_backend::bot_link::dial;
 use omb_backend::engine::claude_invocation::{Entries, bot_box_requested, strip_credentials};
 use omb_backend::engine::provider_fleet::{ProviderInstance, provider_fleet};
 use omb_backend::engine::{codex_catalog, startup_catalog};
+use omb_backend::js_data::trim;
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -29,6 +30,7 @@ enum Source {
     Native {
         home: PathBuf,
         codex_home: Option<PathBuf>,
+        model: Option<String>,
     },
 }
 
@@ -113,8 +115,9 @@ pub(super) async fn refresh(
                     ),
                     // Pinned Node also lists models served on this computer, which are not asked for here: a list
                     // saved without them is marked as not confirmed, so Node reads its own.
-                    Source::Native { home, codex_home } => {
-                        (native_models(&host, &workspace, home, codex_home.as_deref()).await, 0.0)
+                    Source::Native { home, codex_home, model } => {
+                        let catalog = native_models(&host, &workspace, home, codex_home.as_deref()).await;
+                        (catalog.map(|catalog| select_model(catalog, model.as_deref())), 0.0)
                     }
                 }
             } => found,
@@ -155,11 +158,10 @@ fn home_overrides_only(saved: &Value) -> bool {
 /// the saved list holds none of Node's additions that a new read would drop.
 fn native_source(root: &std::fs::File, entry: &ProviderInstance) -> Option<Source> {
     let account = AccountHome::select(entry)?;
-    if let Some(codex) = &account.codex
-        && adds_models(&codex.path)
-    {
-        return None;
-    }
+    let model = match &account.codex {
+        Some(codex) => native_default(&codex.path).ok()?,
+        None => None,
+    };
     let custom = startup_catalog::read_instance(root, &entry.id)
         .ok()?
         .is_some_and(|saved| {
@@ -170,28 +172,58 @@ fn native_source(root: &std::fs::File, entry: &ProviderInstance) -> Option<Sourc
                 .any(|option| option.get("custom") == Some(&Value::Bool(true)))
         });
     (!custom).then(|| Source::Native {
+        model,
         home: account.home,
         codex_home: account.codex.map(|codex| codex.path),
     })
 }
 
-/// Whether anything unreadable or present in a Codex home could put a model of its own into Node's list.
-fn adds_models(home: &Path) -> bool {
+fn select_model(
+    mut catalog: startup_catalog::ModelCatalog,
+    model: Option<&str>,
+) -> startup_catalog::ModelCatalog {
+    if let Some(model) = model
+        && catalog.options().iter().any(|option| option["id"] == model)
+    {
+        catalog.default = model.to_owned();
+    }
+    catalog
+}
+
+fn native_default(home: &Path) -> Result<Option<String>, ()> {
     let missing = |error: &std::io::Error| error.kind() == std::io::ErrorKind::NotFound;
     let config = match read_small(&home.join("config.toml")) {
         Ok(text) => text,
         Err(error) if missing(&error) => String::new(),
-        Err(_) => return true,
+        Err(_) => return Err(()),
     };
-    let configured = config.lines().map(str::trim).any(|line| {
-        line.starts_with("[model_providers.")
-            || line.split_once('=').is_some_and(|(key, _)| {
-                matches!(
-                    key.trim(),
-                    "model" | "model_provider" | "model_catalog_json"
-                )
-            })
-    });
+    let mut model = None;
+    let mut root = true;
+    for line in config.lines().map(trim) {
+        if line.starts_with("[model_providers.") {
+            return Err(());
+        }
+        if line.starts_with('[') && line.ends_with(']') {
+            root = false;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        match trim(key) {
+            "model_provider" | "model_catalog_json" => return Err(()),
+            "model" if root => {
+                let value = trim(value);
+                let value = match value.chars().next() {
+                    Some(quote @ ('"' | '\'')) => value[1..].strip_suffix(quote).unwrap_or(value),
+                    _ => trim(value.split_once(" #").map_or(value, |(id, _)| id)),
+                };
+                if !value.is_empty() {
+                    model = Some(value.to_owned());
+                }
+            }
+            _ => {}
+        }
+    }
     let has = |directory: &Path, suffix: &str| match std::fs::read_dir(directory) {
         Ok(mut entries) => entries.any(|entry| {
             entry.map_or(true, |entry| {
@@ -200,7 +232,10 @@ fn adds_models(home: &Path) -> bool {
         }),
         Err(error) => !missing(&error),
     };
-    configured || has(home, ".config.toml") || has(&home.join("model-catalogs"), ".json")
+    if has(home, ".config.toml") || has(&home.join("model-catalogs"), ".json") {
+        return Err(());
+    }
+    Ok(model)
 }
 
 fn read_small(path: &Path) -> std::io::Result<String> {

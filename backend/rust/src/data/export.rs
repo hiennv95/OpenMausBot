@@ -4,6 +4,7 @@
 //! Security: DuckDB writes the file into the bot's own temporary folder, which it may reach while it reads nothing outside
 //! the conversation's folders; the backend then moves it to the checked destination.
 
+use super::engine::ReadRoot;
 use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -209,7 +210,7 @@ fn xlsx_refused() -> DataError {
 /// `exportData`.
 pub(super) fn export_data(
     bot: &Bot,
-    roots: &[PathBuf],
+    roots: &[ReadRoot],
     export_roots: &[PathBuf],
     call: &Arc<Call>,
     lane: Lane,

@@ -10,8 +10,12 @@ const R = "backend/rust/src/";
 /** Every process the default release build can start. `node`: whether the launch can need a Node.js the person
  * installed. "engine": only when the engine CLI on PATH is itself a Node script (an npm install). */
 const SPAWNS = [
+  { file: "chat_api/mcp.rs", argument: "&server.command", runs: "configured MCP stdio server for API engines", node: "engine" },
+  { file: "memory/upkeep.rs", argument: "program", runs: "configured engine for memory upkeep", node: "engine" },
+  { file: "acp/run.rs", argument: "&prepared.program", runs: "configured ACP or Pi engine for a turn", node: "engine" },
   { file: "codex/login.rs", argument: "cli", count: 2, runs: "Codex CLI, sign-in and status", node: "engine" },
-  { file: "codex/run.rs", argument: "&self.shared.config.cli", runs: "Codex CLI app-server for a turn", node: "engine" },
+  { file: "codex/run.rs", argument: "cli", runs: "Codex CLI app-server for a turn", node: "engine" },
+  { file: "codex/warm.rs", argument: "\"/usr/sbin/sysctl\"", runs: "sysctl hw.memsize for the Codex process pool", node: "never" },
   { file: "engine/claude_invocation/probe.rs", argument: "path", runs: "Claude CLI --version and catalog probe", node: "engine" },
   { file: "engine/claude_invocation.rs", argument: "&self.program", runs: "Claude CLI for a turn (OMB_CLAUDE_DISPATCH=1)", node: "engine" },
   { file: "engine/droid_catalog.rs", argument: "cli", runs: "Droid CLI model list", node: "engine" },
@@ -24,13 +28,20 @@ const SPAWNS = [
   { file: "launch_timings.rs", argument: "\"/usr/sbin/sysctl\"", runs: "sysctl, launch timings", node: "never" },
   { file: "settings_status.rs", argument: "\"/usr/sbin/sysctl\"", runs: "sysctl, settings status", node: "never" },
   { file: "workspace/provider_startup.rs", argument: "cli", count: 2, runs: "engine CLIs at startup (version, catalog)", node: "engine" },
+  { file: "workspace/provider_startup/codex_lists.rs", argument: "&cli", runs: "native Codex CLI app-server for the instance's model list", node: "engine" },
   { file: "workspace/share/template_export.rs", argument: "\"/usr/bin/id\"", runs: "id, template export", node: "never" },
   { file: "workspace_lease.rs", argument: "path", runs: "sysctl and ioreg, machine id (macOS)", node: "never" },
 ];
 
 /** Every socket and HTTP or TLS client in the default release build, with where it can reach. */
 const NETWORK = [
-  { file: "bot_link/dial.rs", kind: "tcp-connect", to: "the place address the owner paired (bot link dialer)" },
+  { file: "chat_api/http.rs", kind: "tcp-connect", to: "configured HTTP API engine" },
+  { file: "chat_api/http.rs", kind: "tls-client", to: "same, over verified TLS" },
+  { file: "chat_api/http.rs", kind: "http-client", to: "same" },
+  { file: "engine/egress.rs", kind: "tcp-listen", to: "loopback with per-proxy authorization" },
+  { file: "media_http.rs", kind: "tcp-connect", to: "configured media provider" },
+  { file: "media_http.rs", kind: "http-client", to: "same" },
+  { file: "bot_link/dial.rs", kind: "tcp-connect", to: "paired bot link address or the ChatGPT plan model list at api.openai.com" },
   { file: "bot_link/dial.rs", kind: "tls-client", to: "same, verified against webpki-roots" },
   { file: "bot_link/dial.rs", kind: "http-client", to: "same" },
   { file: "claude_hook.rs", kind: "tcp-connect", to: "127.0.0.1 hook URL only" },
@@ -38,6 +49,8 @@ const NETWORK = [
   { file: "companion_host.rs", kind: "tcp-listen", to: "OMB_COMPANION_LAN, private or link-local IPv4 only" },
   { file: "email/wire.rs", kind: "tcp-connect", to: "IMAP/SMTP servers the person typed or that discovery found (email)" },
   { file: "email/wire.rs", kind: "tls-client", to: "same, verified against webpki-roots; STARTTLS refused means nothing is sent" },
+  { file: "engine/egress.rs", kind: "name-lookup", to: "a DNS name allowed by this bot's CONNECT policy" },
+  { file: "engine/egress.rs", kind: "tcp-connect", to: "only checked addresses and ports of that policy, including literal IPs" },
   { file: "engine/local_hosts.rs", kind: "tcp-connect", to: "127.0.0.1 local model servers" },
   { file: "engine/local_hosts.rs", kind: "http-client", to: "127.0.0.1 local model servers" },
   { file: "harness_mcp/agents_call.rs", kind: "tcp-connect", to: "OMB_HARNESS_URL, loopback only" },
@@ -50,6 +63,8 @@ const NETWORK = [
   { file: "mcp_oauth/form.rs", kind: "tcp-connect", to: "token and revoke endpoints of a connector the person added (MCP OAuth); http only to this computer" },
   { file: "mcp_oauth/form.rs", kind: "tls-client", to: "same, verified against webpki-roots" },
   { file: "mcp_oauth/form.rs", kind: "http-client", to: "same" },
+  { file: "phone_push/relay.rs", kind: "tcp-connect", to: "phone push control plane with an installation credential, HTTPS or loopback HTTP" },
+  { file: "phone_push/relay.rs", kind: "http-client", to: "same, no redirect followed" },
   { file: "workspace/integration_http.rs", kind: "tcp-connect", to: "Netlify API and mail autoconfig (published pages, email); contract-fixture build maps them to 127.0.0.1 stand-ins" },
   { file: "workspace/integration_http.rs", kind: "tls-client", to: "same, verified against webpki-roots; no redirect followed" },
   { file: "workspace/integration_http.rs", kind: "http-client", to: "same" },
@@ -67,6 +82,24 @@ const NETWORK = [
 /** External hosts written in the default release build. Only those whose `why` says "asked" are contacted, by a client
  * declared in NETWORK; the rest are a label, a pattern, a value written into a config or compared with a saved one. */
 const RUST_HOSTS = [
+  { file: "chat_api/provider.rs", host: "openrouter.ai", why: "configured API engine" },
+  { file: "chat_api/provider.rs", host: "api.minimax.io", why: "configured API engine" },
+  { file: "chat_api/provider.rs", host: "api.minimaxi.com", why: "configured API engine" },
+  { file: "chat_api/provider.rs", host: "api.x.ai", why: "configured API engine" },
+  { file: "chat_api/provider.rs", host: "api.groq.com", why: "configured API engine" },
+  { file: "chat_api/provider.rs", host: "api.cerebras.ai", why: "configured API engine" },
+  { file: "chat_api/provider.rs", host: "api.mistral.ai", why: "configured API engine" },
+  { file: "chat_api/provider.rs", host: "api.meta.ai", why: "configured API engine" },
+  { file: "chat_api/provider.rs", host: "api.modelgo.ai", why: "configured API engine" },
+  { file: "chat_api/provider.rs", host: "llm.eu.greenference.com", why: "configured API engine" },
+  { file: "speech.rs", host: "api.elevenlabs.io", why: "configured speech provider" },
+  { file: "speech.rs", host: "api.deepseek.com", why: "configured speech provider" },
+  { file: "speech.rs", host: "generativelanguage.googleapis.com", why: "configured speech provider" },
+  { file: "speech.rs", host: "api.x.ai", why: "configured speech provider" },
+  { file: "speech.rs", host: "api.fish.audio", why: "configured speech provider" },
+  { file: "icloud_calendar/caldav.rs", host: "caldav.icloud.com", why: "iCloud Calendar service" },
+  { file: "workspace/postiz.rs", host: "api.postiz.com", why: "Postiz key check" },
+  { file: "icloud_calendar/caldav.rs", host: "apple.com", why: "iCalendar XML namespace" },
   { file: "announcements.rs", host: "raw.githubusercontent.com", count: 4, why: "Node's feed URLs; Rust never fetches them" },
   { file: "community_catalog.rs", host: "github.com", why: "repositoryUrl label of the bundled catalog" },
   { file: "data/chart.rs", host: "vega.github.io", why: "Vega-Lite $schema value" },
@@ -90,6 +123,7 @@ const RUST_HOSTS = [
   { file: "pages/owner_links.rs", host: "unpkg.com", why: "CSP allow-list, same as shared/app-frame/csp.ts" },
   { file: "pages/owner_links.rs", host: "fonts.googleapis.com", why: "CSP allow-list, same as shared/app-frame/csp.ts" },
   { file: "pages/owner_links.rs", host: "fonts.gstatic.com", why: "CSP allow-list, same as shared/app-frame/csp.ts" },
+  { file: "phone_push.rs", host: "accounts.openmausbot.com", why: "asked: phone push relay with an installation credential unless OMB_CONTROL_PLANE_URL overrides it" },
   { file: "postiz.rs", host: "api.postiz.com", why: "Postiz Cloud address written into the bot's MCP config" },
   { file: "settings_status/helpers.rs", host: "openrouter.ai", why: "default decider endpoint shown in settings" },
   { file: "workspace/github_sign_in.rs", host: "api.github.com", why: "asked: checks a GitHub token the person saved" },
@@ -104,19 +138,27 @@ const RUST_HOSTS = [
   { file: "workspace/google_mcp/services.rs", host: "tasksmcp.googleapis.com", why: "Google MCP address written into the bot's MCP config" },
   { file: "workspace/google_mcp/services.rs", host: "chatmcp.googleapis.com", why: "Google MCP address written into the bot's MCP config" },
   { file: "workspace/google_mcp/services.rs", host: "people.googleapis.com", why: "Google MCP address written into the bot's MCP config" },
+  { file: "workspace/provider_startup/codex_lists.rs", host: "api.openai.com", why: "asked: refresh the model list for a configured ChatGPT plan account" },
   { file: "workspace/share/github_link/address.rs", host: "raw.githubusercontent.com", why: "asked: GitHub link import fetches template files here, over https, with no redirect and no token" },
   { file: "workspace/webhooks.rs", host: "bots.example.com", why: "example in an error message" },
 ];
 
-const RUST_NODE_LITERALS = [{ file: "launch_timings.rs", value: "node", why: "launch-timings probe label" }];
+const RUST_NODE_LITERALS = [
+  { file: "chat_api/http.rs", value: "node", why: "HTTP user agent matching the Node provider" },
+  { file: "launch_timings.rs", value: "node", why: "launch-timings probe label" },
+  ...Object.entries({ nvm: 1, npm: 1, pnpm: 1, yarn: 1, bun: 3, deno: 2, "bun {}": 1 }).map(([value, count]) => ({
+    file: "workspace/claude_dispatch/live_step.rs", value, count, why: "display label for a command reported by Claude",
+  })),
+];
 
 /** Files of the default release build that name a hosted credential or role (OMB_CLOUD_*, OMB_ADMIN_*). None
- * authorizes a request: they strip it from engine environments, refuse to start, or report it in settings. */
+ * authorizes a request: they strip it from engine environments, restrict local operations, configure explicit voice service access, set a startup timeout or report it in settings. */
 const HOSTED_ENV_FILES = [
+  "chat_api/tools.rs", "speech.rs", "workspace/wired/burgers.rs",
   "engine/claude_invocation/environment.rs", "engine/claude_invocation.rs", "harness_mcp/agents.rs", "main.rs",
   "settings_status/helpers.rs", "settings_status/linux_threads.rs", "settings_status/live.rs",
-  "workspace/claude_dispatch/agents_mount.rs", "workspace/claude_dispatch/prepare.rs", "workspace/provider_settings.rs",
-  "workspace/provider_startup.rs", "workspace/routines.rs", "workspace/x_connector.rs", "workspace_backup/export.rs",
+  "workspace/bot_api_door.rs", "workspace/claude_dispatch/agents_mount.rs", "workspace/claude_dispatch/prepare.rs", "workspace/provider_settings.rs",
+  "workspace/provider_startup.rs", "workspace/provider_startup/codex_lists.rs", "workspace/routines.rs", "workspace/x_connector.rs", "workspace_backup/export.rs",
 ];
 
 /** Crates that would give the backend an HTTP, DNS or WebSocket client of its own, and the only packages allowed to
@@ -198,7 +240,7 @@ describe("the default Rust backend launches and contacts only what is declared",
     }
   });
 
-  it("names hosted credentials only where they are stripped, refused or reported", () => {
+  it("names hosted credentials only where they are stripped, restrict access or are reported", () => {
     const files = [...new Set(rust.hostedEnv.map((row) => row.file))].sort();
     assert.deepEqual(files, HOSTED_ENV_FILES.map((file) => R + file).sort());
   });
@@ -239,6 +281,7 @@ describe("the scanner sees what it must and skips what does not ship", () => {
     try {
       write("lib.rs", [
         "mod shipped;",
+        "#[cfg(test)] mod ignored { mod child; }",
         "#[cfg(test)]\nmod only_tests;",
         "#[cfg(all(unix, feature = \"contract-fixture\"))]\nmod fixture;",
         "#[cfg(any(unix, feature = \"contract-fixture\"))]\nmod unix_or_fixture;",
@@ -253,14 +296,18 @@ describe("the scanner sees what it must and skips what does not ship", () => {
         "#[cfg(test)]\nmod tests {\n    fn t() { let _ = std::process::Command::new(\"node\"); let s = \"}\"; }\n}",
         "#[cfg(not(test))]\nfn kept() { let _ = std::process::Command::new(\"pnpm\"); }",
       ].join("\n"));
+      write("ignored/child.rs", 'fn t() { let _ = std::process::Command::new("node"); }');
       write("only_tests.rs", "fn t() { let _ = std::process::Command::new(\"node\"); }\n");
       write("fixture.rs", "fn f() { let _ = std::process::Command::new(\"node\"); }\n");
       write("unix_or_fixture.rs", "fn u() { let _ = std::net::TcpListener::bind(\"0.0.0.0:1\"); }\n");
       write("elsewhere/renamed.rs", "fn r() { let _ = std::process::Command::new(\"bunx\"); }\n");
-      write("main.rs", "fn main() {}\n");
+      write("main.rs", "mod acp; fn main() {}\n");
+      write("acp.rs", "mod engines { pub(super) mod cline; } mod sibling;");
+      write("acp/engines/cline.rs", 'fn run() { let _ = std::process::Command::new(cli); }');
+      write("acp/sibling.rs", "fn sibling() {}");
       const scan = scanRust(src);
       assert.deepEqual(scan.spawn.map((row) => `${row.file.split("/").pop()}:${row.line} ${row.argument}`).sort(), [
-        "renamed.rs:1 \"bunx\"", "shipped.rs:11 \"pnpm\"", "shipped.rs:3 \"npx\"",
+        "cline.rs:1 cli", "renamed.rs:1 \"bunx\"", "shipped.rs:11 \"pnpm\"", "shipped.rs:3 \"npx\"",
       ]);
       assert.deepEqual(scan.nodeLiterals.map((row) => row.value).sort(), ["bunx", "npx", "pnpm"]);
       assert.deepEqual(scan.network.map((row) => row.kind).sort(), ["tcp-connect", "tcp-listen"]);

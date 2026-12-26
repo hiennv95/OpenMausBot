@@ -1,5 +1,6 @@
 //! Each bot's open database, Data sheet and running cards, shared by the bot's tools and the person's Data tab.
 
+use super::engine::ReadRoot;
 use std::collections::HashMap;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -216,7 +217,7 @@ pub(super) enum Lane {
 }
 
 struct Open {
-    roots: Vec<PathBuf>,
+    roots: Vec<ReadRoot>,
     bot: Mutex<BotDb>,
     panel: Mutex<BotDb>,
     interrupts: [Arc<duckdb::InterruptHandle>; 2],
@@ -335,7 +336,7 @@ impl Bot {
         &self.folder
     }
 
-    fn reopen(&self, open: &mut Option<Open>, roots: &[PathBuf]) -> Result<(), DataError> {
+    fn reopen(&self, open: &mut Option<Open>, roots: &[ReadRoot]) -> Result<(), DataError> {
         // DuckDB opens a file once per process, so both old connections go first.
         *open = None;
         if !self.budget.holds(self) {
@@ -400,9 +401,8 @@ impl Bot {
         true
     }
 
-    /// Opens the database unless it is open, whatever folders it was opened with.
-    pub fn ensure_open(&self, roots: &[PathBuf]) -> Result<(), DataError> {
-        let is_open = |open: &Option<Open>| open.is_some();
+    pub fn ensure_open(&self, roots: &[ReadRoot]) -> Result<(), DataError> {
+        let is_open = |open: &Option<Open>| open.as_ref().is_some_and(|open| open.roots == roots);
         if is_open(&self.open.read().unwrap_or_else(PoisonError::into_inner)) {
             return Ok(());
         }
@@ -418,7 +418,7 @@ impl Bot {
     pub fn with_db<T>(
         &self,
         lane: Lane,
-        roots: &[PathBuf],
+        roots: &[ReadRoot],
         call: &Call,
         work: impl FnOnce(&BotDb) -> Result<T, DataError>,
     ) -> Result<T, DataError> {
@@ -433,7 +433,7 @@ impl Bot {
     fn with_db_now<T>(
         &self,
         lane: Lane,
-        roots: &[PathBuf],
+        roots: &[ReadRoot],
         call: &Call,
         work: impl FnOnce(&BotDb) -> Result<T, DataError>,
     ) -> Result<T, DataError> {
@@ -467,7 +467,7 @@ impl Bot {
     }
 
     /// Drops a result table nobody shows any more; one that stays costs only disk.
-    pub fn forget_result(&self, roots: &[PathBuf], name: &str) {
+    pub fn forget_result(&self, roots: &[ReadRoot], name: &str) {
         let call = Call::default();
         let _ = self.with_db(Lane::Panel, roots, &call, |database| {
             database.drop_result(name, &call.watch)

@@ -273,6 +273,12 @@ pub use super::{js_len, js_slice};
 
 const PLAIN_IDENTIFIER: &str = r"^[a-z_][a-z0-9_]*$";
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ReadRoot {
+    Directory(PathBuf),
+    File(PathBuf),
+}
+
 impl BotDb {
     /// Opens (creating) `<folder>/data.duckdb` with Node's instance settings and the results schema.
     ///
@@ -281,7 +287,7 @@ impl BotDb {
     pub fn open(
         folder: &Path,
         settings: &[(String, String)],
-        roots: &[PathBuf],
+        roots: &[ReadRoot],
     ) -> Result<Self, DataError> {
         std::fs::create_dir_all(folder)
             .map_err(|error| DataError::new("engine_unavailable", &error.to_string()))?;
@@ -309,13 +315,21 @@ impl BotDb {
                 .map(|keyword| keyword.to_lowercase())
                 .collect();
             drop(statement);
-            let allowed = roots
-                .iter()
-                .map(|root| format!("'{}'", root.to_string_lossy().replace('\'', "''")))
-                .collect::<Vec<_>>()
-                .join(", ");
+            let mut directories = Vec::new();
+            let mut files = Vec::new();
+            for root in roots {
+                let (path, allowed) = match root {
+                    ReadRoot::Directory(path) => (path, &mut directories),
+                    ReadRoot::File(path) if path.is_file() => (path, &mut files),
+                    ReadRoot::File(_) => continue,
+                };
+                if path.canonicalize().as_ref().ok() == Some(path) {
+                    allowed.push(format!("'{}'", path.to_string_lossy().replace('\'', "''")));
+                }
+            }
             conn.execute_batch(&format!(
-                "SET allowed_directories = [{allowed}]; SET enable_external_access = false"
+                "SET allowed_directories = [{}]; SET allowed_paths = [{}]; SET enable_external_access = false",
+                directories.join(", "), files.join(", ")
             ))?;
             let interrupt = conn.interrupt_handle();
             Ok(Self {
