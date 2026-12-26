@@ -22,7 +22,7 @@ use super::tools::bound_columns;
 use super::{DataError, limits};
 
 const LOAD_COLUMNS_MAX: usize = 200;
-const FOLDER_ENTRIES_MAX: usize = 20_000;
+pub const FOLDER_ENTRIES_MAX: usize = 20_000;
 
 /// Where one conversation's `data_load` and `data_sql` may read files.
 #[derive(Debug, Clone)]
@@ -156,6 +156,12 @@ fn reader_for(extension: &str, kind: &str) -> Result<Option<Reader>, DataError> 
     }))
 }
 
+pub fn supported_folder_file(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| matches!(reader_for(extension_of(name), "auto"), Ok(Some(_))))
+}
+
 fn lexical(cwd: &Path, source: &str) -> PathBuf {
     let home = || std::env::var_os("HOME").map(PathBuf::from);
     let joined = match source.strip_prefix("~/") {
@@ -235,8 +241,38 @@ fn is_remote(source: &str) -> bool {
 }
 
 /// The compression-aware suffixes of each reader's files below `folder`, not following links.
-fn families(folder: &Path) -> Result<Vec<(Reader, BTreeSet<String>)>, DataError> {
+fn families(
+    folder: &Path,
+    exact_files: Option<&[PathBuf]>,
+) -> Result<Vec<(Reader, BTreeSet<String>)>, DataError> {
     let mut found: Vec<(Reader, BTreeSet<String>)> = Vec::new();
+    let mut add = |path: &Path, exact: bool| {
+        let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+            return;
+        };
+        let extension = extension_of(name);
+        let Ok(Some(reader)) = reader_for(extension, "auto") else {
+            return;
+        };
+        let compression = &name[without_compression(name).len()..];
+        let target = if exact {
+            escape_glob(&path.to_string_lossy())
+        } else {
+            format!("{extension}{compression}").to_lowercase()
+        };
+        match found.iter_mut().find(|(known, _)| *known == reader) {
+            Some((_, targets)) => {
+                targets.insert(target);
+            }
+            None => found.push((reader, BTreeSet::from([target]))),
+        }
+    };
+    if let Some(files) = exact_files {
+        for file in files {
+            add(file, true);
+        }
+        return Ok(found);
+    }
     let mut waiting = std::collections::VecDeque::from([folder.to_owned()]);
     let mut seen = 0;
     while let Some(folder) = waiting.pop_front() {
@@ -264,28 +300,15 @@ fn families(folder: &Path) -> Result<Vec<(Reader, BTreeSet<String>)>, DataError>
                 waiting.push_back(entry.path());
                 continue;
             }
-            let name = entry.file_name().to_string_lossy().into_owned();
-            let extension = extension_of(&name);
-            let Ok(Some(reader)) = reader_for(extension, "auto") else {
-                continue;
-            };
-            if !kind.is_file() {
-                continue;
-            }
-            let compression = &name[without_compression(&name).len()..];
-            let suffix = format!("{extension}{compression}").to_lowercase();
-            match found.iter_mut().find(|(known, _)| *known == reader) {
-                Some((_, suffixes)) => {
-                    suffixes.insert(suffix);
-                }
-                None => found.push((reader, BTreeSet::from([suffix]))),
+            if kind.is_file() {
+                add(&entry.path(), false);
             }
         }
     }
     Ok(found)
 }
 
-fn plan(scope: &LoadScope, args: &Value) -> Result<Vec<Plan>, DataError> {
+fn plan(scope: &LoadScope, args: &Value, exact_files: bool) -> Result<Vec<Plan>, DataError> {
     let text = |key: &str| args.get(key).and_then(Value::as_str);
     let source = text("source").unwrap_or_default();
     let kind = text("kind").unwrap_or("auto");
@@ -298,13 +321,26 @@ fn plan(scope: &LoadScope, args: &Value) -> Result<Vec<Plan>, DataError> {
     }
     let path = lexical(&scope.cwd, source);
     let local = path.to_string_lossy().into_owned();
+    let exact_folder = exact_files
+        && path.canonicalize().is_ok_and(|folder| {
+            !scope.roots.is_empty()
+                && scope
+                    .roots
+                    .iter()
+                    .all(|file| file != &folder && file.starts_with(&folder))
+        });
     let globbed = local.contains(['*', '?', '[', ']']);
     let glob_base = match local.find(['*', '?', '[', ']']) {
         Some(at) => Path::new(&local[..at]).to_owned(),
         None => path.clone(),
     };
-    let exists = scope.admits(&path) && path.exists();
+    let exists = exact_folder || (scope.admits(&path) && path.exists());
     if (globbed || kind == "folder") && !exists {
+        if exact_files {
+            return Err(unsupported(
+                "The source does not name a granted file or folder.",
+            ));
+        }
         scope.check(if globbed {
             if local[..glob_base.as_os_str().len()].ends_with('/') {
                 &glob_base
@@ -338,12 +374,14 @@ fn plan(scope: &LoadScope, args: &Value) -> Result<Vec<Plan>, DataError> {
             warnings: Vec::new(),
         }]);
     }
-    scope.check(&path)?;
+    if !exact_folder {
+        scope.check(&path)?;
+    }
     let details = path
         .metadata()
         .map_err(|_| DataError::new("source_not_found", &format!("{local} does not exist.")))?;
     if details.is_dir() {
-        let families = families(&path)?;
+        let families = families(&path, exact_folder.then_some(&scope.roots[..]))?;
         if families.is_empty() {
             return Err(unsupported(&format!(
                 "{local} holds no csv, tsv, json or parquet files."
@@ -366,6 +404,9 @@ fn plan(scope: &LoadScope, args: &Value) -> Result<Vec<Plan>, DataError> {
                 targets: suffixes
                     .iter()
                     .map(|suffix| {
+                        if exact_folder {
+                            return suffix.clone();
+                        }
                         let any_case: String = suffix
                             .chars()
                             .map(|ch| {
@@ -538,11 +579,12 @@ pub(super) fn load_data(
     database: &BotDb,
     bot: &Bot,
     scope: &LoadScope,
+    exact_files: bool,
     args: &Value,
     watch: &Watch,
 ) -> Result<Value, DataError> {
     let started = Instant::now();
-    let plans = plan(scope, args)?;
+    let plans = plan(scope, args, exact_files)?;
     let replace = args.get("replace") != Some(&Value::Bool(false));
     let none = Map::new();
     let options = args
@@ -578,7 +620,11 @@ pub(super) fn load_data(
         }
         existing.push(name.clone());
 
-        let files = checked_files(database, scope, &plan, watch)?;
+        let files = if exact_files && plan.many {
+            plan.targets.clone()
+        } else {
+            checked_files(database, scope, &plan, watch)?
+        };
         let create = |targets: &[String], filename: Option<&str>| {
             format!(
                 "CREATE {}TABLE {} AS SELECT * FROM {}",

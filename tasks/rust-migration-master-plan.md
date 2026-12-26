@@ -48,9 +48,9 @@ Mốc audit `6627e119`, cập nhật theo đầu nhánh `39dc97f2`, đối chứ
 | B3 | Kiểm bot và phòng ban dưới lease khi cập nhật tạm dừng. Xóa dấu tạm dừng riêng của bot khi xóa bot, giữ trạng thái tạm dừng của phòng ban. | So thao tác tạm dừng cạnh tranh với lượt xóa, thứ tự frame, và trạng thái sau restart khi phòng ban vẫn bị tạm dừng. |
 | E5 | Lưu brief của gói nhóm cùng danh mục phòng ban, có journal cho format 2 và 3. | Nhập nhóm có brief, kiểm dữ liệu sau restart và Node mở lại, phục hồi lần ghi gián đoạn, và nhập gói cá nhân có brief. Các tính năng gói còn bị từ chối vẫn mở. |
 | E6 | Phát `home-widget.deleted` khi gỡ widget và khi xóa bot sở hữu widget. | So sự kiện desktop và Companion, thứ tự sau `bot.deleted`, widget của bot khác và danh sách sau restart. Ghim widget từ lượt bot vẫn chờ dispatch. |
-| E9 | Nối sự kiện `data` từ sheet đã lưu vào SSE, áp dụng quyền xem bot cho thành viên. | Chạy `wire-data` với nguồn của hội thoại hiện tại, nguồn của hội thoại khác, live SSE và replay cho owner/thành viên. Phạm vi folder, glob và SQL đọc file tùy ý vẫn mở. |
+| E9 | Nối sự kiện `data` từ sheet đã lưu vào SSE, áp dụng quyền xem bot cho thành viên. `data_load` qua MCP nhận thư mục của hội thoại và chỉ cấp quyền DuckDB trên từng file đã kiểm tra. | Chạy `wire-data` với thư mục nhiều định dạng, symlink, file bí mật, nguồn của hội thoại khác, live SSE và replay cho owner/thành viên. Glob nhập trực tiếp, thư mục của tab Data và SQL đọc file tùy ý vẫn mở. |
 
-`cargo fmt --all`, `cargo check --locked --all-features --all-targets` và 53 unit test của các mục trên đã đạt. Lượt này giữ việc đối chiếu Node và thử điện thoại ở đợt nghiệm thu cuối theo quyết định 13.
+Lượt tích hợp đầu đạt `cargo fmt --all`, `cargo check --locked --all-features --all-targets` và 53 unit test. Thay đổi nạp thư mục đạt hai unit test Data, gồm lượt nạp CSV và JSON thật bằng DuckDB trong fixture. Đối chiếu Node và thử điện thoại ở đợt nghiệm thu cuối theo quyết định 13.
 
 ## 1. Kiến trúc đích và mục tiêu
 

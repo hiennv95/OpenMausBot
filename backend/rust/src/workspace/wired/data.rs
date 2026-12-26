@@ -7,7 +7,7 @@ use axum::http::{Method, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
-use omb_backend::data::load::LoadScope;
+use omb_backend::data::load::{FOLDER_ENTRIES_MAX, LoadScope, supported_folder_file};
 use omb_backend::data::tools::DataService;
 use omb_backend::harness_mcp::Capability;
 use omb_backend::skills::manage::SkillCards;
@@ -187,14 +187,56 @@ fn data_file(places: &bot_files::source::Places, source: &str) -> Option<LoadSco
             return None;
         }
     }
-    if !real.is_file() || history::message_file::in_secret_folder_path(&real) {
+    if history::message_file::in_secret_folder_path(&requested)
+        || history::message_file::in_secret_folder_path(&real)
+    {
         return None;
     }
-    // A directory grant would include sibling attachments and the bot's private secrets.
-    Some(LoadScope {
-        cwd,
-        roots: vec![real],
-    })
+    let roots = if real.is_file() {
+        vec![real]
+    } else if !attached
+        && real.is_dir()
+        && !requested
+            .components()
+            .any(|part| part == std::path::Component::ParentDir)
+    {
+        folder_files(&real, &data)?
+    } else {
+        return None;
+    };
+    Some(LoadScope { cwd, roots })
+}
+
+fn folder_files(folder: &Path, data: &Path) -> Option<Vec<PathBuf>> {
+    let mut dirs = vec![folder.to_owned()];
+    let mut files = Vec::new();
+    let mut seen = 0;
+    while let Some(dir) = dirs.pop() {
+        for entry in std::fs::read_dir(dir).ok()? {
+            seen += 1;
+            if seen > FOLDER_ENTRIES_MAX {
+                return None;
+            }
+            let entry = entry.ok()?;
+            let path = entry.path();
+            if history::message_file::in_secret_folder_path(&path)
+                || (!folder.starts_with(data) && path.starts_with(data))
+            {
+                continue;
+            }
+            let kind = entry.file_type().ok()?;
+            if kind.is_dir() {
+                dirs.push(path);
+            } else if kind.is_file()
+                && supported_folder_file(&path)
+                && path.canonicalize().as_ref().ok() == Some(&path)
+            {
+                files.push(path);
+            }
+        }
+    }
+    files.sort();
+    Some(files)
 }
 
 pub(crate) fn publish_sheet(workspace: &Weak<Workspace>, frame: Value) {
@@ -286,8 +328,8 @@ mod tests {
         }
     }
 
-    #[test]
-    fn data_file_is_one_file_in_the_calling_task_or_its_own_attachment() {
+    #[tokio::test]
+    async fn data_load_uses_only_files_in_the_calling_task_or_its_own_attachment() {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path().canonicalize().unwrap();
         let data = root.join("data");
@@ -310,6 +352,9 @@ mod tests {
             fs::write(path, "id\n1\n").unwrap();
         }
         symlink(&other, work.join("link.csv")).unwrap();
+        symlink(&sibling, work.join("linked-folder")).unwrap();
+        fs::create_dir(work.join("nested")).unwrap();
+        fs::write(work.join("nested/report.JSON"), "[{}]").unwrap();
         let snapshot = json!({"bots":[{"id":"bot","tasks":[{"threadId":"task","cwd":work}]}]});
         let rows = [json!({"attachments":[{"path":own}]})];
         let places = bot_files::places(
@@ -328,15 +373,35 @@ mod tests {
             data_file(&places, own.to_str().unwrap()).unwrap().roots,
             [own]
         );
+        assert_eq!(
+            data_file(&places, ".").unwrap().roots,
+            [work.join("nested/report.JSON"), work.join("sales.csv")]
+        );
         for path in [
             other.to_str().unwrap(),
             "link.csv",
             "../sibling/sales.csv",
             ".openmausbot-secrets/private.csv",
-            ".",
+            "linked-folder",
             "*.csv",
         ] {
             assert!(data_file(&places, path).is_none(), "{path}");
         }
+        let service = DataService::new(data.clone(), |_| None);
+        let request = json!({"method":"tools/call", "params":{
+            "name":"data_load", "arguments":{"source":".", "name":"reports"}
+        }});
+        let (result, _) = service
+            .call_showing("bot", &request, Arc::new(|| true), data_file(&places, "."))
+            .await
+            .unwrap();
+        let tables = result["structuredContent"]["tables"]
+            .as_array()
+            .unwrap_or_else(|| {
+                panic!("folder load failed: {result}");
+            });
+        assert_eq!(tables.len(), 2);
+        assert!(tables.iter().all(|table| table["rowCount"] == 1));
+        assert!(tables.iter().any(|table| table["name"] == "reports_csv"));
     }
 }

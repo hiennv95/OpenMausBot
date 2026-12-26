@@ -46,6 +46,7 @@ impl DataService {
         is_active: Arc<dyn Fn() -> bool + Send + Sync>,
         turn_scope: Option<LoadScope>,
     ) -> Result<(Value, Option<Value>), RpcRefusal> {
+        let exact_files = turn_scope.is_some() && request["params"]["name"] == "data_load";
         let (scope, roots) = match turn_scope {
             Some(scope) => (
                 Some(scope.clone()),
@@ -137,7 +138,15 @@ impl DataService {
                     export_data(&bot, &roots, &export_roots, call, Lane::Bot, &input)
                 }
                 _ => bot.with_db(Lane::Bot, &roots, call, |database| {
-                    run_tool(database, &bot, scope.as_ref(), &name, &args, &call.watch)
+                    run_tool(
+                        database,
+                        &bot,
+                        scope.as_ref(),
+                        exact_files,
+                        &name,
+                        &args,
+                        &call.watch,
+                    )
                 }),
             };
             match outcome {
@@ -173,6 +182,7 @@ fn run_tool(
     database: &BotDb,
     bot: &Bot,
     scope: Option<&LoadScope>,
+    exact_files: bool,
     name: &str,
     args: &Value,
     watch: &Watch,
@@ -200,7 +210,7 @@ fn run_tool(
         }
         "data_sql" => run_sql(database, bot, args, watch),
         "data_load" => match scope {
-            Some(scope) => load_data(database, bot, scope, args, watch),
+            Some(scope) => load_data(database, bot, scope, exact_files, args, watch),
             None => Err(DataError::new("engine_unavailable", NOT_PORTED)),
         },
         _ => Err(DataError::new("invalid_input", "Unknown Data tool.")),

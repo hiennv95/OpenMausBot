@@ -193,7 +193,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   Tiến độ 24/12: trang Data và công cụ Data của bot đã nối vào server khi build với `--features data`; bản mặc định chưa có ([bằng chứng](../verification/baselines/2026-12-24-wiring/README.md)). Còn: `data_load` theo thư mục hội thoại, tin báo `data` trực tiếp.
 
   Tiến độ 24/12: nạp file, bảng, chart và xuất csv, parquet khớp Node trong test sau cờ biên dịch `data` ([bằng chứng](../verification/baselines/2026-12-24-e9-charts/README.md)). Còn: nối vào backend đang chạy, ảnh chart, chart viết tay; Excel, SQLite và URL tạm chặn theo quyết định 24/12.
-  Tiến độ 26/12: MCP cấp quyền đọc một file theo hội thoại và sheet đã lưu phát sự kiện `data` theo quyền xem bot. Folder, glob, SQL đọc file tùy ý và đối chiếu SSE còn mở.
+  Tiến độ 26/12: MCP cấp quyền đọc một file hoặc các file trong thư mục của hội thoại và sheet đã lưu phát sự kiện `data` theo quyền xem bot. Glob nhập trực tiếp, thư mục của tab Data, SQL đọc file tùy ý và đối chiếu SSE còn mở.
 
   `data-workspace`
 
